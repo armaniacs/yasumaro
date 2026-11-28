@@ -8,7 +8,7 @@
 
 ### Built-in AI とは
 
-Built-in AI（Chrome/Edge の内蔵 AI）は、ブラウザに内蔵された AI モデルを使用して、インターネット接続なしで AI 処理を実行する機能です。Chrome では Gemini Nano、Edge では Phi-mini を使用します。API キー不要で、データはデバイス外に送信されません。
+Built-in AI（Chrome/Edge の内蔵 AI）は、ブラウザに内蔵された AI モデルを使用して、インターネット接続なしで AI 処理を実行する機能です。Chrome では Gemini Nano、Edge では Phi-mini を使用します。API キーは不要で、データはデバイス外に送信されません。
 
 ### 「Built-in AI is currently downloadable」と表示される場合
 
@@ -27,71 +27,71 @@ AI テストでこのメッセージが表示される場合、モデルがま�
 
 ### 2. Chrome の場合
 
-#### 2.1 フラグを有効化（必要な場合）
+#### 2.1 フラグを有効化
 
-利用可否はダッシュボードの診断パネル（`Dashboard → Diagnostics` の内蔵 AI セクション）で確認します。フラグが無効な場合は、アプリ内の案内に従って以下のフラグを有効化します:
+利用可否はダッシュボードの診断パネル（`Dashboard → Diagnostics` の内蔵 AI セクション）で確認します。フラグが無効な場合は、アプリ内の案内に従って以下のフラグを有効化します。
 
 1. アドレスバーに `chrome://flags/#prompt-api-for-gemini-nano` を入力
-2. **Enabled** または **Enabled multilingual** を選択
-3. **Relaunch** をクリックして Chrome を再起動
+2. 「Enabled」または「Enabled multilingual」を選択
+3. 「Relaunch」をクリックして Chrome を再起動
 
-上記で解決しない場合のみ、以下も確認します:
+上記で解決しない場合のみ、以下も確認します。
 
 1. アドレスバーに `chrome://flags/#optimization-guide-on-device-model` を入力
-2. **Enabled** を選択
-3. **Relaunch** をクリックして Chrome を再起動
+2. 「Enabled」を選択
+3. 「Relaunch」をクリックして Chrome を再起動
 
 #### 2.2 モデルのダウンロード
 
-1. Yasumaro の初期設定画面で「AI テスト」ボタンをクリックして状態を確認します（「AI テスト」は状態を報告するだけで、ダウンロードは開始しません）
+1. Yasumaro の初期設定画面で「AI テスト」ボタンをクリックして状態を確認します（「AI テスト」は状態を表示するだけで、ダウンロードは開始しません）
 2. 「Built-in AI is currently downloadable」と表示された場合、ダッシュボードの診断パネル（`Dashboard → Diagnostics` の内蔵 AI セクション）を開き、進捗表示つきのダウンロードボタンからダウンロードを開始します
-3. ダウンロードには数分〜数十分かかります（回線速度による）
+3. ダウンロードには数分〜数十分かかります（回線速度によって異なります）
 4. ダウンロード完了後、再度「AI テスト」を実行すると「✓ Built-in AI: ok」と表示されます
 
 #### 2.3 トラブルシューティング
 
-モデルが正常に動作しない場合:
+モデルが正常に動作しない場合は、以下の手順で確認します。
 
 1. Chrome を再起動
 2. アドレスバーに `chrome://on-device-internals` を入力
-3. **Model Status** タブでエラーがないか確認
+3. 「Model Status」タブでエラーがないか確認
 4. DevTools コンソールで `await LanguageModel.availability({ expectedOutputs: [{ type: 'text', languages: ['ja'] }] })` を実行し、`available` が返るか確認
 
 ### 3. Edge の場合
 
-Edge も Chromium ベースで同一の Prompt API 形状をサポートしていますが、Edge では Phi-mini モデルが使用されます。
+Edge も Chromium ベースで同一形式の Prompt API をサポートしていますが、Edge では Phi-mini モデルが使用されます。
 
 #### 3.1 フラグを有効化
 
 1. アドレスバーに `edge://flags/#optimization-guide-on-device-model` を入力
-2. **Enabled** を選択
-3. **Relaunch** をクリックして Edge を再起動
+2. 「Enabled」を選択
+3. 「Relaunch」をクリックして Edge を再起動
 
-Phi-mini モデルを使用する場合:
+Phi-mini モデルを使用する場合は、以下も設定します。
 
 1. アドレスバーに `edge://flags/#edge-llm-prompt-api-for-phi-mini` を入力
-2. **Enabled** を選択
-3. **Relaunch** をクリック
+2. 「Enabled」を選択
+3. 「Relaunch」をクリック
 
 #### 3.2 モデルのダウンロード
 
-1. Yasumaro の初期設定画面で「AI テスト」ボタンをクリックして状態を確認します（「AI テスト」は状態を報告するだけで、ダウンロードは開始しません）
+1. Yasumaro の初期設定画面で「AI テスト」ボタンをクリックして状態を確認します（「AI テスト」は状態を表示するだけで、ダウンロードは開始しません）
 2. 「Built-in AI is currently downloadable」と表示された場合、ダッシュボードの診断パネル（`Dashboard → Diagnostics` の内蔵 AI セクション）を開き、進捗表示つきのダウンロードボタンからダウンロードを開始します
 3. ダウンロードには数分〜数十分かかります
-4. ダウンロード完了後、再度「AI テスト」を実行
+4. ダウンロード完了後、再度「AI テスト」を実行します
 
 #### 3.3 トラブルシューティング
 
 1. Edge を再起動
 2. アドレスバーに `edge://on-device-internals` を入力
-3. **Model Status** タブでエラーがないか確認
+3. 「Model Status」タブでエラーがないか確認
 4. DevTools コンソールで `await LanguageModel.availability({ expectedOutputs: [{ type: 'text', languages: ['ja'] }] })` を実行
 
 ### 4. よくある質問
 
 #### Q: ダウンロードに時間がかかります
 
-A: モデルサイズは数 GB あります。高速なインターネット接続環境で実行してください。ダウンロード中は Yasumaro の他の機能は使用可能です。
+A: モデルサイズは数 GB あります。高速なインターネット接続環境で実行してください。ダウンロード中は Yasumaro の他の機能を使用できます。
 
 #### Q: 「unavailable」と表示されます
 
@@ -103,7 +103,7 @@ A: 空き容量が 10GB 未満になり、モデルが削除された可能性�
 
 #### Q: Chrome と Edge の両方で使用できますか
 
-A: はい、それぞれのブラウザで個別にモデルをダウンロードする必要があります。
+A: はい、使用できます。ただし、それぞれのブラウザで個別にモデルをダウンロードする必要があります。
 
 #### Q: いまの状態（利用可能かどうか）をまとめて確認したい
 

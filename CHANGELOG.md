@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+## [6.9.81] - 2026-11-29
+
+このリリースはセキュリティ監査で検出された脆弱性・メモリ増幅の修正、内部モジュールの分割・再編、およびユーザー向けドキュメント 24 件の日本語推敲を含みます。
+
 ### 修正
 
 - 研究レポートの引用リンクのリンクテキストに、plain-text 用のサニタイザ(`sanitizeForObsidian`)が誤って使用されていた問題を修正(リンクテキスト用の `sanitizeForMarkdownLinkText` に差し替え。攻撃者ページのタイトルに `x](javascript:alert(1))` 等が含まれる場合、引用リンクのラッパーが早期に閉じられ、攻撃者が選択したリンク先をユーザーの Obsidian ノートとローカル .md に注入できていた)
@@ -21,6 +25,11 @@
 - byteStats フィールド集合の 2 定義(messaging/types.ts と background/messageTypes.ts)を中立層 ByteStatsFields に統一(cleansedReason に 2 型系が存在する混同も発見・修正: クレンジング実行理由は CleansedReason、AI 要約除去理由は AiSummaryCleansedReason)
 - レート制限の失敗回数カウンタの書き込みを storageTransaction CAS 経由に変更(読み書き間の await でカウンタが失われる lost-update race を解消。unlock flow 専用のため脆弱性ではないが defense-in-depth hardening)
 - encryptionSession の平文 secret fallback に unlock 成功後の retry-wrap を追加(KEK store 不可能時に平文値が chrome.storage に残留する window を bounded にする hardening)
+
+### ドキュメント
+
+- ユーザー向けガイド 24 ファイル(`docs/SETUP_GUIDE.md`、`docs/FAQ.md`、`docs/PRIVACY.md`、`docs/PII_FEATURE_GUIDE.md` 等)の日本語パートを yomiyasu スキルで推敲・更新(簡体字・脱字の修正、直訳調・装飾記号・過剰太字・不要読点の整理。英語パートと仕様の意味は不変、`public/PRIVACY.md` も同一内容に同期)
+- `src/background/` クラスタ再編後の旧パス参照を更新し、新サブディレクトリ(`recording/` / `scheduling/` / `queue/`)を `dev-docs/ARCHITECTURE_MAP.md` 等に反映
 
 ### テスト
 
