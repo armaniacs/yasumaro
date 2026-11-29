@@ -474,6 +474,8 @@ GitHub Release を作成する際は、`CHANGELOG.md` の該当セクション�
 
 タグ push(`v*`)を起点とするリリースでは、拡張機能アーカイブと並行して Rust 製 CLI(`cli/`)が crates.io へ公開されます(`scripts/publish/cargo.mjs`)。事前にリポジトリの secrets へ `CARGO_REGISTRY_TOKEN`(crates.io の publish 権限付きトークン)の登録が必要です。`cli/Cargo.toml` の版は `package.json` と一致させてください(不一致時は公開前に失敗します)。再実行時は公開済み版の再公開を成功扱いにします。
 
+ストアへのアップロードは 3 チャネル(CWS / Edge Add-ons / AMO)が独立して動きます。失敗時の再実行は各チャネルの冪等性が前提です。CWS は同版再アップロードを成功扱いにし(`scripts/publish/cws.mjs`)、crates.io も同様ですが、**AMO は同版再提出を `Conflict` で拒否するため、リリースジョブの再実行は AMO ステップを赤のままにします**(AMO 自体の提出は済んでいるので実害なし)。Edge Add-ons の publish は、ストア側で別の提出が処理中のとき `InProgressSubmission` で失敗することがあります(スクリプトは 60 秒間隔で最大 3 回リトライします)。zip のアップロード自体は成功しており下書きは Partner Center に登録済みのため、2026-11-29 以降の方針として、この場合は再実行せず **Edge Partner Center から後日手動で publish します**。
+
 依存更新を含むリリースでは、事前に `npm run generate:dependings` で `docs/DEPENDINGS.md` の数値を更新し、`npm run check:dependings`(または `npm run release:check -- --category=dependings`)が通過することを確認してください。数値の再生成では「最終確認日」行は保持され、実際に確認を行った日にだけ `npm run generate:dependings -- --confirm-date` で当日へ更新します。§5 の判定文と §6 の受容記録は手書きで更新します。
 
 ---
@@ -943,5 +945,7 @@ Include for bug reports:
 When creating a GitHub Release, use the corresponding section in `CHANGELOG.md` as the release notes and include the Yasumaro brand notice from `docs/RELEASE_POLICY.md` at the top.
 
 A tag push (`v*`) also publishes the Rust CLI (`cli/`) to crates.io (`scripts/publish/cargo.mjs`) alongside the extension archives. Register `CARGO_REGISTRY_TOKEN` (a crates.io token with publish scope) in the repository secrets beforehand. Keep `cli/Cargo.toml` in sync with `package.json` (a mismatch fails the step before publishing). Re-runs treat an already-published version as success.
+
+Store uploads run through three independent channels (CWS / Edge Add-ons / AMO), and re-running a failed release assumes each channel is idempotent. CWS treats a same-version re-upload as success (`scripts/publish/cws.mjs`), and so does crates.io, but **AMO rejects a same-version re-submission with `Conflict`, so re-running the release job leaves the AMO step red** (harmless in practice: the original submission is already under review). The Edge Add-ons publish step can fail with `InProgressSubmission` while the store still processes another submission (the script retries up to 3 times, 60 s apart). The zip upload itself has already succeeded and the draft is on Partner Center, so per the policy set on 2026-11-29, do not re-run in that case: **publish the pending version manually from Edge Partner Center later.**
 
 For releases containing dependency updates, refresh the figures in `docs/DEPENDINGS.md` with `npm run generate:dependings` beforehand and confirm `npm run check:dependings` (or `npm run release:check -- --category=dependings`) passes. The `- 最終確認日:` (final check date) line is preserved by the generator; advance it to today with `npm run generate:dependings -- --confirm-date` only after an actual review. Update the §5 verdict and §6 acceptance records by hand.
