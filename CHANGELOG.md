@@ -4,6 +4,27 @@
 
 ## [Unreleased]
 
+### 修正
+
+- CLI (`cli/`) が WAL モードの .db を読み取り専用で開いたとき、DB の隣に `-shm` / `-wal` ファイルを残す問題を修正(未反映の `-wal` が無い場合は SQLite の `immutable=1` URI で開く。`-wal` がある場合は未反映フレームを読むため従来どおり開く)
+- CLI の DB に必須列(`id` / `created_at` / `is_deleted`)が欠けている場合、欠けている列名を示して終了コード 1 で終了するように変更
+
+### 変更
+
+- CLI を Beta 期間中は crates.io に公開しないよう変更(`publish = false`、リリース workflow から公開ステップを削除。インストールは `cargo install --path cli` のみ。crates.io 上の既存版はサポート対象外)
+- CLI の仕様を Rust crate 自身(コードとテスト)とし、存在しない JS 実装への参照を README・コメントから削除
+
+### テスト・CI
+
+- CI に CLI の fmt・clippy・test を検証する `cli` ジョブを追加
+- 拡張機能の DB スキーマと CLI の契約テストを追加(スキーマ fixture を `npm run gen:cli-schema-fixture` で生成し、fixture が古くなると vitest が失敗する)
+- CLI の日本語検索・読み取り専用保証・export 各形式・`--offset`・`--copy` 失敗・設定ファイル経由の DB 解決・FTS 構文の無害化をテストで固定
+- `cli/Cargo.toml` と `package.json` のバージョン一致を vitest で検査
+
+### リファクタリング
+
+- CLI の `main.rs` を引数定義 (`cli.rs`) とコマンド実装 (`commands.rs`) に分割(外部挙動は不変)
+
 ## [6.9.81] - 2026-11-29
 
 このリリースはセキュリティ監査で検出された脆弱性・メモリ増幅の修正、内部モジュールの分割・再編、およびユーザー向けドキュメント 24 件の日本語推敲を含みます。
