@@ -61,13 +61,64 @@ impl From<crate::config::ConfigError> for CliError {
 /// The error names `path` and points at the Dashboard Diagnostics/Export
 /// flow, because the usual cause is that no database was exported yet.
 pub fn open_readonly(path: &Path) -> Result<Connection, CliError> {
-    Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|_| {
+    let opened = match immutable_uri(path) {
+        Some(uri) => Connection::open_with_flags(
+            uri,
+            OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
+        ),
+        None => Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY),
+    };
+    opened.map_err(|_| {
         CliError::Usage(format!(
             "cannot open database: {}\nExport it first from the Yasumaro dashboard \
              (Diagnostics/Export) or the archive panel, then pass --db PATH.",
             path.display()
         ))
     })
+}
+
+/// SQLite header bytes 18/19 (file format write/read version) are `2` in
+/// WAL mode.
+const WAL_FORMAT_VERSION: u8 = 2;
+
+/// `file:` URI with `immutable=1` for a WAL-mode file that has no `-wal`
+/// sibling, else `None` (plain read-only open).
+///
+/// Even a read-only connection to a WAL database creates `-shm`/`-wal`
+/// files beside it and leaves them behind, because it may not checkpoint or
+/// delete them. `immutable=1` skips the WAL index entirely. That is only
+/// safe when no `-wal` file exists: such a file may hold committed pages not
+/// yet checkpointed (or belong to a live writer), and immutable mode would
+/// silently ignore them.
+fn immutable_uri(path: &Path) -> Option<String> {
+    let mut wal_name = path.as_os_str().to_owned();
+    wal_name.push("-wal");
+    if Path::new(&wal_name).exists() {
+        return None;
+    }
+    let mut header = [0u8; 20];
+    let mut file = std::fs::File::open(path).ok()?;
+    std::io::Read::read_exact(&mut file, &mut header).ok()?;
+    if header[18] != WAL_FORMAT_VERSION || header[19] != WAL_FORMAT_VERSION {
+        return None;
+    }
+    let text = path.to_str()?;
+    let mut uri = String::from(if text.starts_with('/') {
+        // An empty authority keeps a leading `//` in the path from being
+        // parsed as a host.
+        "file://"
+    } else {
+        "file:"
+    });
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'/' | b'.' | b'_' | b'-' | b'~') {
+            uri.push(char::from(byte));
+        } else {
+            uri.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    uri.push_str("?immutable=1");
+    Some(uri)
 }
 
 /// Whether a table named `name` exists in `sqlite_master`.
@@ -174,6 +225,68 @@ mod tests {
             "error must point at Dashboard Diagnostics/Export: {message}"
         );
         assert_eq!(err.exit_code(), 2);
+    }
+
+    fn sidecar(path: &Path, suffix: &str) -> PathBuf {
+        let mut name = path.as_os_str().to_owned();
+        name.push(suffix);
+        PathBuf::from(name)
+    }
+
+    fn remove_with_sidecars(path: &Path) {
+        for suffix in ["-wal", "-shm"] {
+            let _ = std::fs::remove_file(sidecar(path, suffix));
+        }
+        remove_db(path);
+    }
+
+    fn create_wal_db(path: &Path) {
+        create_db(
+            path,
+            "PRAGMA journal_mode=WAL; CREATE TABLE browsing_logs (id INTEGER); \
+             INSERT INTO browsing_logs VALUES (1);",
+        );
+        assert!(
+            !sidecar(path, "-wal").exists(),
+            "closing the writer checkpoints and removes -wal"
+        );
+    }
+
+    fn row_count(conn: &Connection) -> i64 {
+        conn.query_row("SELECT COUNT(*) FROM browsing_logs", [], |row| row.get(0))
+            .expect("count rows")
+    }
+
+    #[test]
+    fn readonly_open_of_wal_db_leaves_no_sidecar_files() {
+        // Characters that need URI escaping must still reach the same file.
+        let path = unique_db_path("wal dir?#%");
+        create_wal_db(&path);
+        let before = std::fs::read(&path).expect("db bytes");
+        let conn = open_readonly(&path).expect("WAL db must open");
+        assert_eq!(row_count(&conn), 1);
+        assert!(conn.execute("CREATE TABLE probe (id INTEGER)", []).is_err());
+        drop(conn);
+        assert!(!sidecar(&path, "-wal").exists(), "no -wal left behind");
+        assert!(!sidecar(&path, "-shm").exists(), "no -shm left behind");
+        assert_eq!(std::fs::read(&path).expect("db bytes"), before);
+        remove_with_sidecars(&path);
+    }
+
+    #[test]
+    fn readonly_open_reads_uncheckpointed_wal_content() {
+        let path = unique_db_path("wal-live");
+        create_wal_db(&path);
+        let writer = Connection::open(&path).expect("writer");
+        writer
+            .execute_batch("PRAGMA wal_autocheckpoint=0; INSERT INTO browsing_logs VALUES (2);")
+            .expect("uncheckpointed insert");
+        assert!(sidecar(&path, "-wal").exists());
+        let conn = open_readonly(&path).expect("WAL db with live -wal must open");
+        assert_eq!(row_count(&conn), 2, "rows still in -wal must be visible");
+        drop(conn);
+        drop(writer);
+        remove_with_sidecars(&path);
     }
 
     #[test]
