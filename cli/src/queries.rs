@@ -2,7 +2,9 @@
 //!
 //! - [`DISPLAY_COLUMNS`] filtered by the real `browsing_logs` columns; the
 //!   `SELECT` list is built dynamically so missing columns simply yield
-//!   `None` fields instead of failing.
+//!   `None` fields instead of failing. The exception is
+//!   [`REQUIRED_COLUMNS`]: every read path fails with exit 1 and names the
+//!   missing ones.
 //! - [`sanitize_fts_term`]: strip `"` characters, trim, truncate to 200 chars.
 //! - [`escape_like`]: escape `\`, `%`, `_` for `LIKE ... ESCAPE '\'`.
 //! - filters: `is_deleted = 0` always, plus optional `domain`, `starred`,
@@ -162,14 +164,34 @@ pub fn escape_like(term: &str) -> String {
         .replace('_', "\\_")
 }
 
-/// Display columns that really exist, in display order.
-fn select_columns(conn: &Connection) -> Result<Vec<String>, CliError> {
-    let real = crate::db::real_columns(conn)?;
-    Ok(DISPLAY_COLUMNS
+/// Columns the queries reference outside the `SELECT` list (filters,
+/// ordering, id lookup, the FTS join). Unlike the other display columns
+/// they cannot be skipped, so their absence is reported up front instead of
+/// surfacing as an SQLite "no such column" error from whichever query ran.
+pub const REQUIRED_COLUMNS: &[&str] = &["id", "created_at", "is_deleted"];
+
+/// [`REQUIRED_COLUMNS`] absent from `real`, in declaration order.
+fn missing_required_columns(real: &[String]) -> Vec<&'static str> {
+    REQUIRED_COLUMNS
         .iter()
-        .filter(|column| real.iter().any(|name| name == *column))
-        .map(|column| (*column).to_owned())
-        .collect())
+        .copied()
+        .filter(|column| !real.iter().any(|name| name == column))
+        .collect()
+}
+
+/// Real `browsing_logs` columns, failing (exit 1) when a required one is
+/// missing.
+fn checked_real_columns(conn: &Connection) -> Result<Vec<String>, CliError> {
+    let real = crate::db::real_columns(conn)?;
+    let missing = missing_required_columns(&real);
+    if missing.is_empty() {
+        Ok(real)
+    } else {
+        Err(CliError::Db(format!(
+            "browsing_logs is missing required column(s): {}",
+            missing.join(", ")
+        )))
+    }
 }
 
 /// WHERE fragment plus bound params for the shared filters.
@@ -310,14 +332,15 @@ fn run_select(
     Ok(records)
 }
 
+/// Display columns that really exist, in display order (never empty: the
+/// required columns are display columns).
 fn require_columns(conn: &Connection) -> Result<Vec<String>, CliError> {
-    let columns = select_columns(conn)?;
-    if columns.is_empty() {
-        return Err(internal(
-            "browsing_logs table has none of the expected columns".to_owned(),
-        ));
-    }
-    Ok(columns)
+    let real = checked_real_columns(conn)?;
+    Ok(DISPLAY_COLUMNS
+        .iter()
+        .filter(|column| real.iter().any(|name| name == *column))
+        .map(|column| (*column).to_owned())
+        .collect())
 }
 
 /// Full-text / substring search over the history.
@@ -409,6 +432,7 @@ pub fn get_by_id(conn: &Connection, id: i64) -> Result<Option<Record>, CliError>
 /// Live-row statistics.
 pub fn get_stats(conn: &Connection) -> Result<Stats, CliError> {
     const LIVE: &str = "is_deleted = 0";
+    checked_real_columns(conn)?;
     let count: i64 = conn
         .query_row(
             &format!("SELECT COUNT(*) FROM browsing_logs WHERE {LIVE}"),
@@ -882,6 +906,78 @@ mod tests {
             .expect("row must exist");
         assert_eq!(row.url.as_deref(), Some("https://example.com/only"));
         remove_db(&path);
+    }
+
+    fn owned(names: &[&str]) -> Vec<String> {
+        names.iter().map(|name| (*name).to_owned()).collect()
+    }
+
+    #[test]
+    fn missing_required_columns_empty_when_all_present() {
+        let real = owned(&["id", "url", "created_at", "is_deleted"]);
+        assert!(missing_required_columns(&real).is_empty());
+    }
+
+    #[test]
+    fn missing_required_columns_names_the_one_absent_column() {
+        let real = owned(&["id", "url", "created_at"]);
+        assert_eq!(missing_required_columns(&real), vec!["is_deleted"]);
+    }
+
+    /// Read-only handle on a DB whose `browsing_logs` lacks `is_deleted`.
+    fn db_without_is_deleted(tag: &str) -> (Connection, PathBuf) {
+        let path = unique_db_path(tag);
+        let writer = Connection::open(&path).expect("test fixture: create db");
+        writer
+            .execute_batch(
+                "CREATE TABLE browsing_logs (\
+                 id INTEGER PRIMARY KEY, url TEXT NOT NULL, created_at INTEGER NOT NULL); \
+                 INSERT INTO browsing_logs (url, created_at) VALUES ('https://example.com', 1);",
+            )
+            .expect("test fixture: schema without is_deleted");
+        drop(writer);
+        let conn = crate::db::open_readonly(&path).expect("test fixture: reopen");
+        (conn, path)
+    }
+
+    fn assert_missing_is_deleted(err: &CliError) {
+        assert_eq!(
+            err.to_string(),
+            "browsing_logs is missing required column(s): is_deleted"
+        );
+        assert_eq!(err.exit_code(), 1);
+    }
+
+    #[test]
+    fn read_paths_reject_db_missing_a_required_column() {
+        let (conn, path) = db_without_is_deleted("missing-required");
+        let query = LogQuery::default();
+        assert_missing_is_deleted(&list_logs(&conn, &query).expect_err("list must fail"));
+        assert_missing_is_deleted(
+            &search_logs(&conn, "example", &query).expect_err("search must fail"),
+        );
+        assert_missing_is_deleted(&get_by_id(&conn, 1).expect_err("show must fail"));
+        assert_missing_is_deleted(&get_stats(&conn).expect_err("stats must fail"));
+        remove_db(&path);
+    }
+
+    #[test]
+    fn required_columns_are_display_columns() {
+        for column in REQUIRED_COLUMNS {
+            assert!(DISPLAY_COLUMNS.contains(column), "{column}");
+        }
+    }
+
+    /// The vitest contract test checks this list against the extension's
+    /// schema, so it must stay equal to what the CLI actually reads.
+    #[test]
+    fn cli_columns_fixture_matches_display_columns() {
+        let listed: Vec<&str> = include_str!("../tests/fixtures/cli-columns.txt")
+            .lines()
+            .map(str::trim)
+            .filter(|line| !line.is_empty() && !line.starts_with('#'))
+            .collect();
+        assert_eq!(listed, DISPLAY_COLUMNS);
     }
 
     #[test]

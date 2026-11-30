@@ -24,8 +24,7 @@ import { createEngine } from '../sqliteBoot.js';
 import { WASM_ASSET_URLS } from '../wasmAssets.js';
 import type { SqliteEngine, SqliteValue } from '../sqliteEngine.js';
 import {
-  SCHEMA_SQL,
-  ARCHIVE_META_SCHEMA_SQL,
+  ARCHIVE_SCHEMA_STATEMENTS,
   ARCHIVE_INSERT_SQL,
   ARCHIVE_INSERT_COLUMN_NAMES,
   buildArchiveInsertParams,
@@ -166,9 +165,9 @@ export async function handleArchiveCreate(
     stagingName = await prepareOutgoing();
     archiveEngine = await createEngine(stagingName, WASM_ASSET_URLS.opfsEngineWasm);
 
-    // Archive schema: browsing_logs + indexes, NO FTS5, NO triggers, no audit_log.
-    await archiveEngine.exec(SCHEMA_SQL);
-    await archiveEngine.exec(ARCHIVE_META_SCHEMA_SQL);
+    for (const statement of ARCHIVE_SCHEMA_STATEMENTS) {
+      await archiveEngine.exec(statement);
+    }
 
     const scope = `created_at <= ?${includeDeleted ? '' : ' AND is_deleted = 0'}`;
     let inserted = 0;

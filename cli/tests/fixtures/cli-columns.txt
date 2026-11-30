@@ -1,0 +1,16 @@
+# browsing_logs columns the CLI reads (queries::DISPLAY_COLUMNS).
+# A Rust unit test keeps this list equal to DISPLAY_COLUMNS; a vitest test
+# checks every name against src/offscreen/schema.ts (id + COLUMN_NAMES).
+id
+url
+title
+summary
+tags
+created_at
+domain
+visit_duration
+scroll_ratio
+is_starred
+is_deleted
+obsidian_synced
+gist_synced

@@ -187,6 +187,12 @@ export const ARCHIVE_META_SCHEMA_SQL = `
   );
 `;
 
+/**
+ * DDL an archive.db is created with, in execution order: browsing_logs and its
+ * indexes, then the meta table — no FTS5, no triggers, no audit_log.
+ */
+export const ARCHIVE_SCHEMA_STATEMENTS: readonly string[] = [SCHEMA_SQL, ARCHIVE_META_SCHEMA_SQL];
+
 /** id-preserving insert order for archive.db (main COLUMN_NAMES + leading id). */
 export const ARCHIVE_INSERT_COLUMN_NAMES = ['id', ...COLUMN_NAMES] as const;
 
