@@ -3,6 +3,11 @@
 /**
  * cargo.mjs — crates.io publish of the `yasumaro` CLI for release.yml.
  *
+ * Currently unused: while the CLI is Beta, cli/Cargo.toml sets
+ * `publish = false` and release.yml has no step that runs this script. It is
+ * kept (with its tests) so publishing can be re-enabled at the stable
+ * release by removing `publish = false` and restoring that step.
+ *
  * The GitHub Release flow (tag push `v*`) publishes the `yasumaro` Rust CLI
  * (`cli/`) to crates.io alongside the extension archives, so
  * `cargo install yasumaro` tracks the tagged version. Every input arrives

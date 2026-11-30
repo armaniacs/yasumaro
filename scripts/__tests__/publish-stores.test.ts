@@ -12,9 +12,10 @@
  * 動作の意味論（出力メッセージ）は移設前後で不変でなければならない。
  */
 import { describe, it, expect } from 'vitest';
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { uploadAndPublishCws, publishedVersionOnRecord } from '../publish/cws.mjs';
 import { publishCargo, crateVersion } from '../publish/cargo.mjs';
 import { uploadAndPublishEdge, publishTerminalErrorCode } from '../publish/edge.mjs';
@@ -1107,6 +1108,21 @@ describe('lib', () => {
 });
 
 describe('cargo', () => {
+  describe('Beta publish stop', () => {
+    const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+    it('release.yml has no crates.io publish step', () => {
+      const workflow = readFileSync(join(repoRoot, '.github', 'workflows', 'release.yml'), 'utf8');
+      expect(workflow).not.toContain('scripts/publish/cargo.mjs');
+      expect(workflow).not.toContain('crates.io');
+    });
+
+    it('cli/Cargo.toml refuses publishing', () => {
+      const manifest = readFileSync(join(repoRoot, 'cli', 'Cargo.toml'), 'utf8');
+      expect(manifest).toMatch(/^publish = false$/m);
+    });
+  });
+
   describe('crateVersion', () => {
     it('reads the first version line and yields empty on missing', () => {
       expect(crateVersion('[package]\nname = "yasumaro"\nversion = "6.9.71"\n')).toBe('6.9.71');

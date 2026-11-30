@@ -4,12 +4,13 @@ version = "6.9.81"
 edition = "2021"
 license = "MIT"
 description = "Read-only CLI for exported Yasumaro history databases"
-homepage = "https://github.com/armaniacs/yasumaro"
 documentation = "https://github.com/armaniacs/yasumaro/blob/main/cli/README.md"
 repository = "https://github.com/armaniacs/yasumaro"
 keywords = ["sqlite", "history", "cli"]
 categories = ["command-line-utilities"]
 readme = "README.md"
+# Beta: the interface is unstable, so the crate must not reach crates.io.
+publish = false
 
 [[bin]]
 name = "yasumaro"
