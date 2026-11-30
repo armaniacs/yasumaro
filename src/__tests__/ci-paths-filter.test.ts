@@ -192,6 +192,9 @@ function jobsFor(file: string): Record<string, boolean> {
     build: filterMatches(allow.filters.build ?? [], file, allow.quantifier),
     gitleaks,
   };
+  if (jobs.has('cli')) {
+    result.cli = filterMatches(allow.filters.cli ?? [], file, allow.quantifier);
+  }
   if (jobs.has('bench-check')) {
     result['bench-check'] = filterMatches(allow.filters.bench ?? [], file, allow.quantifier);
   }
@@ -240,6 +243,7 @@ describe('job structure', () => {
     ['validate', 'validate'],
     ['wasm-test', 'wasm'],
     ['dod-check', 'pbi'],
+    ['cli', 'cli'],
     ...(jobs.has('bench-check') ? [['bench-check', 'bench']] : []),
   ])('gates %s on the %s classification', (job, output) => {
     const found = jobs.get(job);
@@ -259,7 +263,7 @@ describe('job structure', () => {
 
   it('declares every classification output it is consumed through', () => {
     const declaration = lines.slice(0, lines.indexOf('  validate:')).join('\n');
-    const required = ['validate', 'wasm', 'pbi', 'build'];
+    const required = ['validate', 'wasm', 'pbi', 'build', 'cli'];
     if (jobs.has('bench-check')) required.push('bench');
     for (const output of required) {
       expect(declaration, `changes job does not export "${output}"`).toContain(`${output}: \${{ steps.`);
@@ -311,7 +315,27 @@ describe('behavioural matrix', () => {
     // dist/chromium-mv3 (PBI 2026-10-12-03), so the gate's own script must
     // trigger the job that produces the artifact it reads.
     ['scripts/release-checks/check-manifest.mjs', ['validate', 'build', 'gitleaks'], false],
+    ['cli/src/main.rs', ['validate', 'cli', 'gitleaks'], false],
+    ['cli/Cargo.lock', ['validate', 'cli', 'gitleaks'], false],
   ];
+
+  it('runs the cli job when ci.yml itself changes', () => {
+    expect(jobsFor('.github/workflows/ci.yml').cli).toBe(true);
+  });
+
+  it('runs fmt, clippy -D warnings and test in the cli job with SHA-pinned actions', () => {
+    const start = lines.indexOf('  cli:');
+    expect(start).toBeGreaterThan(-1);
+    const end = lines.findIndex((l, i) => i > start && /^ {2}[a-z][\w-]*:$/.test(l));
+    const body = lines.slice(start, end === -1 ? undefined : end).join('\n');
+    expect(body).toContain('cargo fmt --manifest-path cli/Cargo.toml --check');
+    expect(body).toMatch(/cargo clippy --manifest-path cli\/Cargo\.toml .*-- -D warnings/);
+    expect(body).toContain('cargo test --manifest-path cli/Cargo.toml');
+    expect(body).toContain("hashFiles('cli/Cargo.lock')");
+    for (const m of body.matchAll(/uses:\s*(\S+)/g)) {
+      expect(m[1], `${m[1]} is not SHA-pinned`).toMatch(/@[0-9a-f]{40}$/);
+    }
+  });
 
   it.each(MATRIX)('%s runs %j', (file, expected, benchRuns) => {
     const want = jobs.has('bench-check') && benchRuns ? [...expected, 'bench-check'] : expected;

@@ -65,6 +65,7 @@ npm test
 | `validate` | `.md` / `docs/**` / `LICENSE` 以外のファイルが1つでも変更された場合 |
 | `wasm-test` | `wasm/**`、`scripts/wasm-crates.mjs`、`package.json`、`package-lock.json`、CI 設定 |
 | `dod-check` | `pbi/**`、`scripts/check-pbi-dod.js`、CI 設定 |
+| `cli` | `cli/**`、`.github/workflows/ci.yml` (`cargo fmt --check` / `cargo clippy -D warnings` / `cargo test`) |
 | `build` | `src/**`、`entrypoints/**`、`public/**`、`wasm/**`、依存ファイル、CI 設定（**かつ `validate` の成功が前提**） |
 
 設計上の要点として、`validate` の判定は「検証対象の許可リスト」ではなく
@@ -541,6 +542,7 @@ longer triggers a WASM rebuild or an extension build.
 | `validate` | At least one file outside `.md`, `docs/**` and `LICENSE` changed |
 | `wasm-test` | `wasm/**`, `scripts/wasm-crates.mjs`, `package.json`, `package-lock.json`, or CI config changed |
 | `dod-check` | `pbi/**`, `scripts/check-pbi-dod.js`, or CI config changed |
+| `cli` | `cli/**` or `.github/workflows/ci.yml` changed (`cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`) |
 | `build` | `src/**`, `entrypoints/**`, `public/**`, `wasm/**`, dependency files or CI config changed ― **and only if `validate` succeeded** |
 
 The design point worth knowing: `validate` is decided by *subtracting* a docs
