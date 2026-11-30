@@ -90,6 +90,10 @@ const WAL_FORMAT_VERSION: u8 = 2;
 /// safe when no `-wal` file exists: such a file may hold committed pages not
 /// yet checkpointed (or belong to a live writer), and immutable mode would
 /// silently ignore them.
+///
+/// A leftover `-wal` (e.g. after a crash) therefore forces the plain open,
+/// and SQLite may then leave a `-shm` behind. That is accepted: skipping
+/// unread WAL frames would return stale data.
 fn immutable_uri(path: &Path) -> Option<String> {
     let mut wal_name = path.as_os_str().to_owned();
     wal_name.push("-wal");
@@ -102,15 +106,43 @@ fn immutable_uri(path: &Path) -> Option<String> {
     if header[18] != WAL_FORMAT_VERSION || header[19] != WAL_FORMAT_VERSION {
         return None;
     }
-    let text = path.to_str()?;
-    let mut uri = String::from(if text.starts_with('/') {
-        // An empty authority keeps a leading `//` in the path from being
-        // parsed as a host.
-        "file://"
+    immutable_uri_for(path.to_str()?, cfg!(windows))
+}
+
+/// Build the `immutable=1` URI for `text`; `windows` selects Windows path
+/// syntax so both styles are testable on any OS. `None` means the path
+/// cannot be expressed safely as a URI and the caller falls back to a plain
+/// open.
+fn immutable_uri_for(text: &str, windows: bool) -> Option<String> {
+    let (prefix, rest) = if windows {
+        // `canonicalize` yields verbatim `\\?\C:\...`; only the drive form
+        // maps onto SQLite's `file:///C:/...` syntax. UNC and other verbatim
+        // forms have no unambiguous URI spelling.
+        let stripped = text.strip_prefix(r"\\?\").unwrap_or(text);
+        let slashed = stripped.replace('\\', "/");
+        if slashed.starts_with("//") {
+            return None;
+        }
+        let bytes = slashed.as_bytes();
+        if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+            // Drive-relative `C:x.db` depends on per-drive cwd state.
+            if bytes.get(2) != Some(&b'/') {
+                return None;
+            }
+            (
+                format!("file:///{}:", char::from(bytes[0])),
+                slashed[2..].to_owned(),
+            )
+        } else if text.starts_with(r"\\?\") {
+            return None;
+        } else {
+            (uri_scheme_prefix(&slashed).to_owned(), slashed)
+        }
     } else {
-        "file:"
-    });
-    for byte in text.bytes() {
+        (uri_scheme_prefix(text).to_owned(), text.to_owned())
+    };
+    let mut uri = prefix;
+    for byte in rest.bytes() {
         if byte.is_ascii_alphanumeric() || matches!(byte, b'/' | b'.' | b'_' | b'-' | b'~') {
             uri.push(char::from(byte));
         } else {
@@ -119,6 +151,16 @@ fn immutable_uri(path: &Path) -> Option<String> {
     }
     uri.push_str("?immutable=1");
     Some(uri)
+}
+
+fn uri_scheme_prefix(path: &str) -> &'static str {
+    if path.starts_with('/') {
+        // An empty authority keeps a leading `//` in the path from being
+        // parsed as a host.
+        "file://"
+    } else {
+        "file:"
+    }
 }
 
 /// Whether a table named `name` exists in `sqlite_master`.
@@ -287,6 +329,37 @@ mod tests {
         drop(conn);
         drop(writer);
         remove_with_sidecars(&path);
+    }
+
+    #[test]
+    fn immutable_uri_unix_forms() {
+        assert_eq!(
+            immutable_uri_for("/tmp/x.db", false).as_deref(),
+            Some("file:///tmp/x.db?immutable=1")
+        );
+        assert_eq!(
+            immutable_uri_for("/a b/%?#/日本.db", false).as_deref(),
+            Some("file:///a%20b/%25%3F%23/%E6%97%A5%E6%9C%AC.db?immutable=1")
+        );
+        assert_eq!(
+            immutable_uri_for("//host/x.db", false).as_deref(),
+            Some("file:////host/x.db?immutable=1")
+        );
+    }
+
+    #[test]
+    fn immutable_uri_windows_forms() {
+        assert_eq!(
+            immutable_uri_for(r"C:\a b\日本.db", true).as_deref(),
+            Some("file:///C:/a%20b/%E6%97%A5%E6%9C%AC.db?immutable=1")
+        );
+        assert_eq!(
+            immutable_uri_for(r"\\?\C:\x.db", true).as_deref(),
+            Some("file:///C:/x.db?immutable=1")
+        );
+        assert_eq!(immutable_uri_for(r"\\server\share\x.db", true), None);
+        assert_eq!(immutable_uri_for(r"\\?\UNC\server\share\x.db", true), None);
+        assert_eq!(immutable_uri_for("C:x.db", true), None);
     }
 
     #[test]
