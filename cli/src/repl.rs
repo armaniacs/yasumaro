@@ -26,8 +26,8 @@ use std::path::{Path, PathBuf};
 use clap::Parser as _;
 use rustyline::error::ReadlineError;
 
+use crate::cli::{Commands, Env, SearchArgs};
 use crate::db::CliError;
-use crate::{Commands, Env, SearchArgs};
 
 /// Prompt printed before every REPL line.
 pub const REPL_PROMPT: &str = "yasumaro> ";
@@ -117,7 +117,7 @@ pub fn parse_repl_line(line: &str) -> ReplLine {
             ..Default::default()
         })));
     }
-    match crate::Cli::try_parse_from(
+    match crate::cli::Cli::try_parse_from(
         std::iter::once("yasumaro").chain(tokens.iter().map(String::as_str)),
     ) {
         Ok(cli) => match cli.command {
@@ -267,12 +267,12 @@ pub fn run_repl() -> i32 {
                         let _ = writeln!(out, "{message}\n{UNKNOWN_HINT}");
                     }
                     ReplLine::Run(command) => {
-                        let _ = crate::dispatch(
+                        let _ = crate::commands::dispatch(
                             &command,
                             &env,
                             &mut out,
                             &mut err_out,
-                            &crate::real_copy,
+                            &crate::commands::real_copy,
                         );
                     }
                 }
