@@ -15,13 +15,9 @@ mod params;
 mod queries;
 mod repl;
 
-/// Process exit codes shared by all tasks.
-/// JS map (`tools/yasumaro-cli/cli.mjs` at ref `a4889355` on branch
-/// `feature/yasumaro-cli`): `EXIT_OK = 0` (`:7`) <-> [`EXIT_OK`],
-/// `EXIT_ERROR = 1` (`:8`) <-> [`EXIT_ERROR`], `EXIT_USAGE = 2` (`:9`)
-/// <-> [`EXIT_USAGE`], `EXIT_COPY = 3` (`:10`) <-> [`EXIT_COPY`].
-/// Drift procedure: compare against
-/// `git show feature/yasumaro-cli:tools/yasumaro-cli/cli.mjs`.
+/// Process exit codes shared by all tasks. They are part of the CLI's
+/// scripting contract: 1 = runtime/database error, 2 = usage error,
+/// 3 = clipboard copy failed after the output was already written.
 pub const EXIT_OK: i32 = 0;
 pub const EXIT_ERROR: i32 = 1;
 pub const EXIT_USAGE: i32 = 2;
@@ -29,11 +25,10 @@ pub const EXIT_COPY: i32 = 3;
 
 /// Read-only CLI for exported Yasumaro history databases.
 ///
-/// Bare invocation (no subcommand) starts the interactive shell; every
-/// subcommand mirrors the JS reference flags (`tools/yasumaro-cli/args.mjs`
-/// on branch `feature/yasumaro-cli`). Value flags stay `String` so the
-/// [`params`] parsers — not clap's type errors — produce the JS message
-/// text (`invalid --limit: …` and friends, exit 2).
+/// Bare invocation (no subcommand) starts the interactive shell. Value flags
+/// stay `String` so the [`params`] parsers — not clap's type errors — produce
+/// the user-facing message text (`invalid --limit: …` and friends, exit 2),
+/// which is shared with the REPL.
 #[derive(Debug, Parser)]
 #[command(
     name = "yasumaro",
@@ -45,7 +40,7 @@ pub(crate) struct Cli {
     pub(crate) command: Option<Commands>,
 }
 
-/// Subcommands mirroring the JS `COMMANDS` list.
+/// Subcommands.
 #[derive(Debug, PartialEq, Eq, Subcommand)]
 pub(crate) enum Commands {
     /// Search history (requires --query TEXT)
@@ -62,14 +57,6 @@ pub(crate) enum Commands {
     Config(ConfigArgs),
 }
 
-/// Args map vs JS `tools/yasumaro-cli/args.mjs` (ref `a4889355`):
-/// `COMMANDS` (`:9`) <-> [`Commands`]; `VALUE_FLAGS`/`BOOL_FLAGS`
-/// (`:11-16`, parsed at `:24-55`) <-> the `#[arg(long)]` flags below.
-/// `SearchArgs`/`ListArgs`/`ShowArgs`/`StatsArgs`/`ExportArgs` cover the same
-/// per-command flags (`query`, `domain`, `tag`, `starred`, `limit`, `offset`,
-/// `from`, `to`, `db`, `json`, `copy`, plus `format`/`out`/`id` where the JS
-/// allows them). Parser mechanics differ (JS hand-rolled `parseArgs` vs
-/// clap), so drift checks compare flag sets and messages, not parser code.
 #[derive(Debug, Default, PartialEq, Eq, Args)]
 pub(crate) struct SearchArgs {
     /// Full-text query
@@ -236,19 +223,8 @@ impl Env {
     }
 }
 
-/// Usage text equivalent to the HELP string in the JS reference
-/// (`tools/yasumaro-cli/cli.mjs:12-26` at ref `a4889355`). It doubles as the
-/// top-level `--help` long body (see [`parse_cli`]), so the clap help and
-/// the JS HELP stay one text.
-/// Sentence map (JS `HELP` line <-> `usage_text()` line, 1:1 at the ref):
-/// title (`:12`), `Usage:` (`:14`), `search`/`list`/`show`/`stats`/`export`/
-/// `config`/shell lines (`:15-21`), `Common flags:` (`:23`), `Config file:`
-/// (`:24`), `Database resolution:` (`:25`). Verified identical at the ref;
-/// any added/removed/changed sentence is drift and must be mirrored here.
-/// Drift procedure: diff against
-/// `git show feature/yasumaro-cli:tools/yasumaro-cli/cli.mjs` `HELP`.
-/// Note: JS `help-topic`/`version` commands have no Rust counterpart struct;
-/// clap serves `--help`/`--version` instead (see `parse_cli` docs).
+/// Usage text. It doubles as the top-level `--help` long body (see
+/// [`parse_cli`]) so the hand-written overview and clap's help stay one text.
 fn usage_text() -> &'static str {
     "yasumaro - read-only CLI for exported Yasumaro history databases\n\
      \n\
@@ -266,10 +242,10 @@ fn usage_text() -> &'static str {
      Database resolution: --db > $YASUMARO_DB > config db_path > ./yasumaro.db\n"
 }
 
-/// Parse stdio args: like `Cli::try_parse` but with the JS-equivalent
-/// [`usage_text`] as the `--help` long body. Parse failures print to the
-/// right stream and exit with clap's code (0 for help/version, 2 for usage
-/// errors — the JS exit-2 parity for unknown commands/flags).
+/// Parse stdio args: like `Cli::try_parse` but with [`usage_text`] as the
+/// `--help` long body. Parse failures print to the right stream and exit
+/// with clap's code (0 for help/version, 2 for usage errors, matching
+/// [`EXIT_USAGE`] for unknown commands/flags).
 fn parse_cli() -> Cli {
     let command = Cli::command().long_about(usage_text());
     let matches = command
@@ -289,7 +265,7 @@ fn fail(stderr: &mut dyn std::io::Write, err: &db::CliError) -> i32 {
     err.exit_code()
 }
 
-/// Open the history database for one command (JS `withDb` parity): load the
+/// Open the history database for one command: load the
 /// config file, resolve the DB path (`--db` > `$YASUMARO_DB` > config
 /// `db_path` > `./yasumaro.db`), expand `~/`, open read-only, require the
 /// `browsing_logs` table, run, then close on drop.
@@ -310,8 +286,8 @@ fn with_db<R>(
 }
 
 /// Shared filter flags for search/list/export (one struct so the builder
-/// stays under the argument-count lint; JS `parseLimit`/`parseOffset`/
-/// `parseDateBound` parity via [`params`], every failure exit 2).
+/// stays under the argument-count lint; values are parsed by [`params`],
+/// every failure exit 2).
 struct FilterFlags<'a> {
     domain: Option<&'a str>,
     tag: Option<&'a str>,
@@ -339,9 +315,7 @@ fn build_query(
 
 /// Collect the filter flags out of a search-style args struct.
 /// Aggregation point for the search filters (`domain`, `tag`, `starred`,
-/// `limit`, `offset`, `from`, `to`), mirroring the JS `filters(q)` field set
-/// (`tools/yasumaro-cli/queries.mjs:27-38` at ref `a4889355`); value parsing
-/// (`parseLimit`/`parseOffset`/`parseDateBound` parity) lives in [`params`]
+/// `limit`, `offset`, `from`, `to`); value parsing lives in [`params`]
 /// with usage failures at exit 2.
 macro_rules! filter_flags {
     ($args:expr) => {
@@ -371,7 +345,7 @@ fn emit_or_fail(
     }
 }
 
-/// Serialize `value` to pretty JSON (JS `toJson` shape); encoding failures
+/// Serialize `value` to pretty JSON; encoding failures
 /// are internal errors (exit 1).
 fn json_or_internal<T: serde::Serialize + ?Sized>(value: &T) -> Result<String, db::CliError> {
     output::to_json(value)
@@ -432,8 +406,8 @@ fn run_show(
     let result = with_db(args.db.as_deref(), env, |conn, _cfg| {
         let id = params::parse_id(args.id.as_deref())?;
         let row = queries::get_by_id(conn, id)?;
-        // A missing id prints `not found` (or JSON `null`) with exit 0,
-        // like the JS `formatRecord`/`toJson(row ?? null)` flow.
+        // A missing id prints `not found` (or JSON `null`) with exit 0:
+        // an absent record is a valid answer, not an error.
         let text = if args.json {
             json_or_internal(&row)?
         } else {
@@ -457,7 +431,7 @@ fn run_stats(
             return Ok(("no records\n".to_owned(), args.copy));
         }
         let text = if args.json {
-            // JS `toJson({ version: 1, command: 'stats', ...stats })` shape.
+            // `version` lets scripts detect future envelope changes.
             let value = serde_json::json!({
                 "version": 1,
                 "command": "stats",
@@ -483,7 +457,6 @@ fn run_export(
     stderr: &mut dyn std::io::Write,
     copy_fn: &dyn Fn(&str) -> Result<(), String>,
 ) -> i32 {
-    // JS `parsed.options.format ?? 'json'` plus the `invalid --format` guard.
     let format_name = args.format.as_deref().unwrap_or("json");
     if !matches!(format_name, "json" | "csv" | "md") {
         let shown = args.format.as_deref().unwrap_or("");
@@ -519,7 +492,7 @@ fn run_export(
         Err(err) => return fail(stderr, &err),
     };
     // `--out FILE` writes the file only when explicit; write failures are
-    // exit 1 (JS `cannot write …` parity). With `--copy` the same string
+    // exit 1. With `--copy` the same string
     // goes to the clipboard while stdout stays silent.
     if let Some(out) = args.out.as_deref() {
         if let Err(err) = std::fs::write(out, &text) {
@@ -554,11 +527,10 @@ fn run_config(
             return fail(stderr, &failure);
         }
     };
-    // Like the JS `runConfig`, only env + config feed the DB resolution
-    // (the `config` subcommand takes no `--db` flag).
+    // Only env + config feed the DB resolution (the `config` subcommand
+    // takes no `--db` flag).
     let db_path = config::resolve_db_path(None, env.env_db.as_deref(), cfg.db_path.as_deref());
     if args.json {
-        // JS `toJson({ version: 1, command: 'config', config: effective })`.
         let value = serde_json::json!({
             "version": 1,
             "command": "config",
@@ -599,7 +571,7 @@ fn run_config(
     }
 }
 
-/// Dispatch one parsed subcommand (JS `runCommand` parity); shared by
+/// Dispatch one parsed subcommand; shared by
 /// [`parse_cli`] and the REPL so both spellings run identical code.
 pub(crate) fn dispatch(
     command: &Commands,
@@ -621,7 +593,6 @@ pub(crate) fn dispatch(
 fn real_main() -> i32 {
     let cli = parse_cli();
     match cli.command {
-        // Bare invocation starts the interactive shell (JS null-command).
         None => repl::run_repl(),
         Some(command) => {
             let stdout = std::io::stdout();
@@ -839,7 +810,7 @@ mod tests {
     }
 
     #[test]
-    fn search_json_returns_js_shaped_rows() {
+    fn search_json_returns_matching_rows_with_display_columns() {
         let db = unique_temp_path("search.db");
         fixture_db(&db);
         let (code, stdout, _, _) = run_with(&search_command("Guide", true), &db, Ok(()));

@@ -1,8 +1,5 @@
 //! Query layer for the Yasumaro CLI.
 //!
-//! Ports the semantics of the JS reference (`tools/yasumaro-cli/queries.mjs`
-//! on branch `feature/yasumaro-cli`) exactly:
-//!
 //! - [`DISPLAY_COLUMNS`] filtered by the real `browsing_logs` columns; the
 //!   `SELECT` list is built dynamically so missing columns simply yield
 //!   `None` fields instead of failing.
@@ -16,38 +13,18 @@
 //!   is at least [`FTS_MIN_CHARS`] chars, otherwise a `LIKE` fallback over
 //!   `url`/`title`/`summary`/`tags`.
 //! - [`list_logs`]: filters only, `ORDER BY created_at DESC`.
-//! - [`get_by_id`]: single row by id (no `is_deleted` filter, like the JS).
+//! - [`get_by_id`]: single row by id (no `is_deleted` filter, so an explicit
+//!   id still reaches a soft-deleted row).
 //! - [`get_stats`]: live count, `MIN`/`MAX(created_at)`, top domains
 //!   (`LIMIT 10`, `count DESC, domain ASC`, non-null domains only) and
 //!   per-day counts (`date(created_at/1000,'unixepoch')`, `LIMIT 30`).
 //!
 //! Date parsing (`--from`/`--to` strings, `--to` end-of-day inclusive) stays
-//! a CLI-layer concern for Task 5: every query here takes resolved
+//! a CLI-layer concern: every query here takes resolved
 //! `from_ms`/`to_ms: Option<i64>` millisecond bounds.
 //!
-//! JS correspondence map (drift detector; JS ref commit `a4889355` on branch
-//! `feature/yasumaro-cli`, read-only via
-//! `git show feature/yasumaro-cli:tools/yasumaro-cli/queries.mjs`):
-//!
-//! | JS (`queries.mjs`) | Rust (this file) | check |
-//! | `:4` `DISPLAY_COLUMNS` (13 cols) | `:36-50` | same names and order |
-//! | `:6` `FTS_MIN_CHARS = 3` | `:52` | exact value |
-//! | `:7` `SEARCH_MAX_CHARS = 200` | `:55` | exact value |
-//! | `:19-21` `sanitizeFtsTerm` | `:145` `sanitize_fts_term` | strip `"`, trim, truncate 200 |
-//! | `:23-25` `escapeLike` | `:155` `escape_like` | escape `\`, `%`, `_` |
-//! | `:27-38` `filters` | `:179` `build_filters` | `is_deleted = 0` plus domain/starred/tag/from/to |
-//! | `:40-60` `searchLogs` | `:317` `search_logs` | empty term is exit 2; FTS `MATCH` when FTS table exists and sanitized term is at least 3 chars, else `LIKE` over url/title/summary/tags |
-//! | `:62-70` `listLogs` | `:373` `list_logs` | filters only, `ORDER BY created_at DESC` |
-//! | `:72-75` `getById` | `:389` `get_by_id` | no `is_deleted` filter |
-//! | `:77-88` `getStats` | `:405` `get_stats` | live count, `MIN`/`MAX(created_at)`, top 10 domains, per-day `LIMIT 30` |
-//!
-//! Length-unit edge: JS `.slice(0, 200)` and `[...s].length` count UTF-16
-//! units / code points, while Rust `.chars()` counts scalar values. They
-//! agree on BMP text and may differ on non-BMP input; keep the truncation
-//! and FTS-threshold behavior aligned when either side changes.
-//! Drift procedure: re-run the `git show` above at a new ref, diff each JS
-//! row against its Rust row, and move both sides (or record `TO CHECK`)
-//! before changing behavior.
+//! Lengths (truncation and the FTS threshold) count Unicode scalar values,
+//! so multi-byte text is never cut mid-character.
 
 use rusqlite::types::Value;
 use rusqlite::{Connection, OptionalExtension, Row};
@@ -55,7 +32,7 @@ use serde::Serialize;
 
 use crate::db::CliError;
 
-/// Columns the CLI ever displays, in display order (JS `DISPLAY_COLUMNS`).
+/// Columns the CLI ever displays, in display order.
 /// Only the subset that really exists in the database is selected.
 pub const DISPLAY_COLUMNS: &[&str] = &[
     "id",
@@ -73,9 +50,10 @@ pub const DISPLAY_COLUMNS: &[&str] = &[
     "gist_synced",
 ];
 
-/// Minimum sanitized-term length (in chars) for the FTS path (JS `FTS_MIN_CHARS`).
+/// Minimum sanitized-term length (in chars) for the FTS path; shorter terms
+/// use the `LIKE` fallback.
 pub const FTS_MIN_CHARS: usize = 3;
-/// Maximum search-term length (in chars, JS `SEARCH_MAX_CHARS`).
+/// Maximum search-term length (in chars).
 pub const SEARCH_MAX_CHARS: usize = 200;
 
 /// One `browsing_logs` row, restricted to [`DISPLAY_COLUMNS`].
@@ -99,10 +77,10 @@ pub struct Record {
     pub gist_synced: Option<i64>,
 }
 
-/// Filter set shared by `search_logs` and `list_logs` (JS `q` object).
+/// Filter set shared by `search_logs` and `list_logs`.
 ///
 /// `from_ms`/`to_ms` are resolved millisecond bounds; `--to` end-of-day
-/// expansion happens in the CLI layer (Task 5).
+/// expansion happens in the CLI layer.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LogQuery {
     /// Exact `domain = ?` match.
@@ -115,9 +93,9 @@ pub struct LogQuery {
     pub from_ms: Option<i64>,
     /// `created_at <= to_ms` (already end-of-day expanded by the caller).
     pub to_ms: Option<i64>,
-    /// `LIMIT` (JS default 50).
+    /// `LIMIT`.
     pub limit: i64,
-    /// `OFFSET` (JS default 0).
+    /// `OFFSET`.
     pub offset: i64,
 }
 
@@ -149,8 +127,8 @@ pub struct DayCount {
     pub count: i64,
 }
 
-/// Database statistics (JS `getStats` shape; serde names use the JS camelCase
-/// keys so later `--json` output matches the JS CLI).
+/// Database statistics. Serde names use camelCase keys because they are the
+/// stable `--json` contract consumed by scripts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Stats {
     pub count: i64,
@@ -164,7 +142,8 @@ pub struct Stats {
     pub per_day: Vec<DayCount>,
 }
 
-/// Strip `"` characters, trim, truncate to 200 chars (JS `sanitizeFtsTerm`).
+/// Strip `"` characters, trim, truncate to 200 chars; stripping quotes keeps
+/// the term a single FTS phrase so user input cannot inject FTS syntax.
 #[must_use]
 pub fn sanitize_fts_term(term: &str) -> String {
     term.replace('"', "")
@@ -174,7 +153,8 @@ pub fn sanitize_fts_term(term: &str) -> String {
         .collect()
 }
 
-/// Escape `\`, `%`, `_` for `LIKE ... ESCAPE '\'` (JS `escapeLike`).
+/// Escape `\`, `%`, `_` for `LIKE ... ESCAPE '\'` so user input matches
+/// literally.
 #[must_use]
 pub fn escape_like(term: &str) -> String {
     term.replace('\\', "\\\\")
@@ -340,7 +320,7 @@ fn require_columns(conn: &Connection) -> Result<Vec<String>, CliError> {
     Ok(columns)
 }
 
-/// Full-text / substring search over the history (JS `searchLogs` parity).
+/// Full-text / substring search over the history.
 ///
 /// An empty (post-trim, truncated) term is a usage error (exit 2). The FTS
 /// path needs the `browsing_logs_fts` table plus at least [`FTS_MIN_CHARS`]
@@ -396,7 +376,7 @@ pub fn search_logs(
     run_select(conn, &sql, params, &columns)
 }
 
-/// Filtered history listing, newest first (JS `listLogs` parity).
+/// Filtered history listing, newest first.
 pub fn list_logs(conn: &Connection, query: &LogQuery) -> Result<Vec<Record>, CliError> {
     let columns = require_columns(conn)?;
     let filters = build_filters(query, "");
@@ -411,8 +391,8 @@ pub fn list_logs(conn: &Connection, query: &LogQuery) -> Result<Vec<Record>, Cli
     run_select(conn, &sql, params, &columns)
 }
 
-/// One row by id, or `None` when absent (JS `getById` parity: no
-/// `is_deleted` filter, so deleted rows are still returned).
+/// One row by id, or `None` when absent. No `is_deleted` filter: an
+/// explicit id lookup still returns soft-deleted rows.
 pub fn get_by_id(conn: &Connection, id: i64) -> Result<Option<Record>, CliError> {
     let columns = require_columns(conn)?;
     let sql = format!(
@@ -426,7 +406,7 @@ pub fn get_by_id(conn: &Connection, id: i64) -> Result<Option<Record>, CliError>
         .map_err(|err| internal(format!("query failed: {err}")))
 }
 
-/// Live-row statistics (JS `getStats` parity).
+/// Live-row statistics.
 pub fn get_stats(conn: &Connection) -> Result<Stats, CliError> {
     const LIVE: &str = "is_deleted = 0";
     let count: i64 = conn
@@ -532,7 +512,7 @@ mod tests {
         let _ = std::fs::remove_file(path);
     }
 
-    /// Scratch DB with the full JS-parity schema and seed rows.
+    /// Scratch DB with the full `browsing_logs` schema and seed rows.
     ///
     /// Returns the read-only handle plus whether the FTS table exists (when
     /// `with_fts` is set but FTS5 is unavailable the table creation fails and
@@ -876,7 +856,7 @@ mod tests {
         let path = unique_db_path("minimal");
         let writer = Connection::open(&path).expect("test fixture: create db");
         // NOTE: `is_deleted` is kept because the shared list/search filters
-        // reference it (JS parity: the JS fails the same way without it).
+        // reference it and fail without it.
         // All other display columns are omitted to prove SELECT tolerance.
         writer
             .execute_batch(
@@ -905,7 +885,7 @@ mod tests {
     }
 
     #[test]
-    fn stats_serialize_with_js_keys() {
+    fn stats_serialize_with_camel_case_keys() {
         // `serde_json` is a main dependency since the export work landed, so
         // the key names are read straight off the serialized value.
         let stats = Stats {

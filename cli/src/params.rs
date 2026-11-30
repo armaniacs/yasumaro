@@ -1,41 +1,37 @@
 //! CLI flag validation for the Yasumaro CLI.
 //!
-//! Ports the JS reference parsers (`parseLimit`/`parseOffset`/`parseId`/
-//! `parseDateBound` in `tools/yasumaro-cli/commands.mjs` on branch
-//! `feature/yasumaro-cli`):
-//!
-//! - `parse_limit`: default from config (JS `config.limit ?? DEFAULT_LIMIT`),
+//! - `parse_limit`: default from config (falling back to `DEFAULT_LIMIT`),
 //!   otherwise a plain integer `> 0`;
 //! - `parse_offset`: default `0`, otherwise a plain integer `>= 0`;
-//! - `parse_id`: required, any plain integer (the JS only rejects
-//!   non-integers, so negatives pass);
-//! - `parse_date_bound`: `Date.parse` semantics restricted to `YYYY-MM-DD`
-//!   and full ISO-8601; invalid input is a usage error; `--to` adds
-//!   `86400000 - 1` ms so the whole day matches (end-of-day inclusive).
+//! - `parse_id`: required, any plain integer (negatives pass: they simply
+//!   match no row, so rejecting them would add a message without value);
+//! - `parse_date_bound`: `YYYY-MM-DD` (UTC midnight) or full ISO-8601;
+//!   invalid input is a usage error; `--to` adds `86400000 - 1` ms so the
+//!   whole day matches (end-of-day inclusive).
 //!
-//! Every failure is [`CliError::Usage`] (exit 2) with the JS message text.
+//! Every failure is [`CliError::Usage`] (exit 2) with an `invalid <flag>: …`
+//! style message.
 //!
-//! Deviations from `Date.parse` (documented, unreachable via valid flags):
-//! only `YYYY-MM-DD` and ISO-8601 shapes are accepted (JS additionally parses
-//! locale shapes like `Jan 15 2026`); huge integers beyond `i64` are rejected
-//! (JS `parseInt` would return an imprecise float) — both surface as
-//! `invalid …` usage errors.
+//! Locale date shapes like `Jan 15 2026` are rejected so a date means the
+//! same thing on every machine; integers beyond `i64` are rejected rather
+//! than rounded — both surface as `invalid …` usage errors.
 
 use chrono::{DateTime, Local, NaiveDate, NaiveDateTime, TimeZone};
 
 use crate::db::CliError;
 
-/// Milliseconds per day; `--to` adds this minus one (JS `86400000 - 1`).
+/// Milliseconds per day minus one; `--to` adds this so the bound is inclusive.
 pub const END_OF_DAY_INCLUSIVE_MS: i64 = 86_400_000 - 1;
 
-/// JS `/^-?\d+$/` parity: an optional leading `-` followed by 1+ ASCII digits.
+/// An optional leading `-` followed by 1+ ASCII digits (`/^-?\d+$/`); `+1`,
+/// `1.0` and `1e3` are rejected so flag values are unambiguous.
 fn is_plain_integer(text: &str) -> bool {
     let digits = text.strip_prefix('-').map_or(text, |rest| rest);
     !digits.is_empty() && digits.bytes().all(|byte| byte.is_ascii_digit())
 }
 
-/// Parse a plain integer flag value (JS `parseInt` shape check plus exact
-/// `i64` range); failures name the flag, like the JS `invalid …` messages.
+/// Parse a plain integer flag value (shape check plus exact `i64` range);
+/// failures name the flag (`invalid <flag>: <value>`).
 fn parse_plain_integer(text: &str, flag: &str) -> Result<i64, CliError> {
     if !is_plain_integer(text) {
         return Err(CliError::Usage(format!("invalid {flag}: {text}")));
@@ -71,8 +67,8 @@ pub fn parse_offset(value: Option<&str>) -> Result<i64, CliError> {
     }
 }
 
-/// Parse `--id` for `show`: required, any plain integer (negatives pass, like
-/// the JS which only rejects non-integers).
+/// Parse `--id` for `show`: required, any plain integer (negatives pass and
+/// simply match no row).
 pub fn parse_id(value: Option<&str>) -> Result<i64, CliError> {
     match value {
         None => Err(CliError::Usage("show requires --id N".to_owned())),
@@ -172,7 +168,6 @@ mod tests {
         assert_eq!(err.to_string(), "show requires --id N");
         assert_eq!(err.exit_code(), 2);
         assert_eq!(parse_id(Some("42")).expect("42 is valid"), 42);
-        // JS parity: only non-integers are rejected, negatives pass.
         assert_eq!(parse_id(Some("-7")).expect("-7 passes"), -7);
         for bad in ["abc", "1.5", ""] {
             let err = parse_id(Some(bad)).expect_err("id must fail");
@@ -183,8 +178,8 @@ mod tests {
 
     #[test]
     fn date_bound_accepts_yyyy_mm_dd_as_utc_midnight() {
-        // 2026-01-10T00:00:00Z — same epoch the JS `Date.parse` yields and
-        // the value the queries fixtures seed as `DAY_10`.
+        // 2026-01-10T00:00:00Z — the value the queries fixtures seed as
+        // `DAY_10`, so `--from` lines up with stored timestamps.
         assert_eq!(
             parse_date_bound(Some("2026-01-10"), "--from").expect("date parses"),
             Some(1_768_003_200_000)

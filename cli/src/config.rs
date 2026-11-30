@@ -1,8 +1,5 @@
 //! Configuration file handling for the Yasumaro CLI.
 //!
-//! Mirrors the semantics of the JS reference (`tools/yasumaro-cli/config.mjs`
-//! on branch `feature/yasumaro-cli`):
-//!
 //! - config path: `$YASUMARO_CONFIG` > `$XDG_CONFIG_HOME/yasumaro/config.toml`
 //!   > `$HOME/.config/yasumaro/config.toml`
 //! - DB path: `--db` > `$YASUMARO_DB` > config `db_path` > `./yasumaro.db`
@@ -17,11 +14,11 @@ use std::path::{Path, PathBuf};
 use serde::Deserialize;
 use thiserror::Error;
 
-/// Default row limit for list/search output (JS `DEFAULT_LIMIT`).
+/// Default row limit for list/search output.
 pub const DEFAULT_LIMIT: i64 = 50;
-/// Default REPL history file (JS `DEFAULT_HISTORY_FILE`).
+/// Default REPL history file.
 pub const DEFAULT_HISTORY_FILE: &str = "~/.yasumaro_history";
-/// Default cap on REPL history lines (JS `DEFAULT_HISTORY_MAX_LINES`).
+/// Default cap on REPL history lines.
 pub const DEFAULT_HISTORY_MAX_LINES: i64 = 500;
 
 /// Fallback DB path when neither flag, env, nor config provides one.
@@ -81,9 +78,9 @@ pub enum ConfigError {
 
 /// Resolve the config file path from explicit overrides (test seam).
 ///
-/// Order mirrors the JS `defaultConfigPath`: `YASUMARO_CONFIG` >
-/// `XDG_CONFIG_HOME` > `$HOME/.config`. Empty strings fall through like
-/// the JS `||` operator.
+/// Order: `YASUMARO_CONFIG` > `XDG_CONFIG_HOME` > `$HOME/.config`. Empty
+/// values count as unset and fall through, because the XDG Base Directory
+/// spec treats an empty `XDG_CONFIG_HOME` as unset.
 fn resolve_config_path(
     yasumaro_config: Option<&str>,
     xdg_config_home: Option<&str>,
@@ -113,9 +110,10 @@ pub fn default_config_path() -> PathBuf {
     )
 }
 
-/// Expand a leading `~/` to the home directory (JS `expandHome` parity).
+/// Expand a leading `~/` to the home directory.
 ///
-/// Only the `~/` prefix is expanded; a bare `~` and all other paths are
+/// Only the `~/` prefix is expanded; `~user` forms are not supported, so a
+/// bare `~` and all other paths are
 /// returned unchanged. When the home directory cannot be determined the
 /// path is returned unchanged instead of failing.
 pub fn expand_home(path: &str) -> PathBuf {
@@ -129,8 +127,9 @@ pub fn expand_home(path: &str) -> PathBuf {
 }
 
 /// Resolve the DB path: `--db` > `$YASUMARO_DB` > config `db_path` >
-/// `./yasumaro.db` (JS `resolveDbPath` parity, `??` semantics: an empty
-/// string still wins over the fallback).
+/// `./yasumaro.db`. An explicitly set empty string still wins over the
+/// fallback, so a misconfiguration fails loudly instead of silently opening
+/// `./yasumaro.db`.
 pub fn resolve_db_path(
     cli_db: Option<&str>,
     env_db: Option<&str>,
@@ -184,7 +183,7 @@ impl TryFrom<RawConfig> for AppConfig {
 
 /// Load the config file at `path`.
 ///
-/// A missing file yields defaults (JS `ENOENT` parity). Any other read
+/// A missing file yields defaults, since the config file is optional. Any other read
 /// error becomes [`ConfigError::Io`]; content problems become
 /// [`ConfigError::Parse`] / [`ConfigError::Invalid`].
 pub fn load_config_file(path: &Path) -> Result<AppConfig, ConfigError> {
@@ -251,7 +250,7 @@ mod tests {
             resolve_config_path(None, None, Some(Path::new("/home/u"))),
             PathBuf::from("/home/u/.config/yasumaro/config.toml")
         );
-        // An empty XDG value falls back, like the JS `||` operator.
+        // An empty XDG value counts as unset.
         assert_eq!(
             resolve_config_path(None, Some(""), Some(Path::new("/home/u"))),
             PathBuf::from("/home/u/.config/yasumaro/config.toml")
@@ -307,7 +306,7 @@ mod tests {
     }
 
     #[test]
-    fn validation_messages_mirror_js_reference() {
+    fn validation_messages_name_the_invalid_key() {
         let err = parse_config_str("limit = 0").expect_err("limit 0 must fail");
         assert_eq!(
             err.to_string(),
@@ -329,7 +328,6 @@ mod tests {
         );
         assert_eq!(expand_home("/abs/path"), PathBuf::from("/abs/path"));
         assert_eq!(expand_home("relative/path"), PathBuf::from("relative/path"));
-        // JS parity: a bare `~` is left untouched.
         assert_eq!(expand_home("~"), PathBuf::from("~"));
     }
 

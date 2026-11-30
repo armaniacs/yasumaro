@@ -169,7 +169,7 @@ fn search_without_query_exits_2() {
 }
 
 #[test]
-fn search_json_returns_js_shaped_rows() {
+fn search_json_returns_matching_rows_with_display_columns() {
     let fix = Fixture::new("search-json", "");
     let mut cmd = fix.command();
     cmd.args(["search", "--query", "Guide", "--json", "--db"]);

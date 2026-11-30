@@ -1,13 +1,10 @@
 //! Read-only SQLite access for the Yasumaro CLI.
 //!
-//! Mirrors the semantics of the JS reference (`tools/yasumaro-cli/db.mjs`
-//! on branch `feature/yasumaro-cli`):
-//!
 //! - the database is opened read-only and never created;
 //! - an open failure names the path and points at the Dashboard
-//!   Diagnostics/Export flow (caller maps it to exit code 2, like the JS
-//!   default `CliError` exit code);
-//! - a missing `browsing_logs` table is exit code 1 (JS explicit code).
+//!   Diagnostics/Export flow (exit code 2: the user passed an unusable path);
+//! - a missing `browsing_logs` table is exit code 1 (the file opened but is
+//!   not a history database).
 
 use std::path::Path;
 
@@ -17,7 +14,7 @@ use thiserror::Error;
 use crate::{EXIT_COPY, EXIT_ERROR, EXIT_USAGE};
 
 /// Process exit codes shared with `main.rs`: Usage -> 2, Db/Internal -> 1,
-/// Copy -> 3 (JS `CliError` parity: default 2, missing table 1).
+/// Copy -> 3.
 #[derive(Debug, Error)]
 pub enum CliError {
     /// Usage or resolution failure (bad flag, unresolvable DB path,
@@ -61,8 +58,8 @@ impl From<crate::config::ConfigError> for CliError {
 
 /// Open the SQLite database strictly read-only (never creates the file).
 ///
-/// Mirrors the JS `openReadonly` message: the error names `path` and points
-/// at the Dashboard Diagnostics/Export flow.
+/// The error names `path` and points at the Dashboard Diagnostics/Export
+/// flow, because the usual cause is that no database was exported yet.
 pub fn open_readonly(path: &Path) -> Result<Connection, CliError> {
     Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(|_| {
         CliError::Usage(format!(
@@ -86,7 +83,7 @@ fn table_present(conn: &Connection, name: &str) -> Result<bool, CliError> {
     Ok(present.is_some())
 }
 
-/// Require the `browsing_logs` table (JS `assertBrowsingLogs` parity).
+/// Require the `browsing_logs` table.
 pub fn assert_browsing_logs(conn: &Connection) -> Result<(), CliError> {
     if table_present(conn, "browsing_logs")? {
         Ok(())
@@ -97,7 +94,7 @@ pub fn assert_browsing_logs(conn: &Connection) -> Result<(), CliError> {
     }
 }
 
-/// Whether the `browsing_logs_fts` table exists (JS `hasFts` parity).
+/// Whether the `browsing_logs_fts` table exists.
 pub fn has_fts(conn: &Connection) -> Result<bool, CliError> {
     table_present(conn, "browsing_logs_fts")
 }

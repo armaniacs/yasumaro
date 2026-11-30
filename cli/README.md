@@ -9,9 +9,9 @@ Read-only CLI for exported Yasumaro history databases. It never writes to
 the database (read-only open); the only write it performs is appending REPL
 history to the history file described below.
 
-This is a Rust port of the JS reference implementation under
-`tools/yasumaro-cli/` (branch `feature/yasumaro-cli`). The JS version is the
-specification; this crate coexists with it and does not replace it.
+This crate is the specification of the CLI: its code and tests (unit tests
+under `src/` and end-to-end tests under `tests/`) define the supported
+behavior.
 
 ## Getting a history database (.db)
 
