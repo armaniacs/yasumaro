@@ -29,8 +29,9 @@ cargo install --path cli
 yasumaro --help
 ```
 
-While the CLI is in Beta it is not published on crates.io; installing from
-the repository with `cargo install --path cli` is the only supported way.
+While the CLI is in Beta it is not published to crates.io, and versions
+already on crates.io are unsupported. Install from the repository with
+`cargo install --path cli`.
 
 ## Config file (config.toml)
 

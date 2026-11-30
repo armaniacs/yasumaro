@@ -144,8 +144,9 @@ pub struct Stats {
     pub per_day: Vec<DayCount>,
 }
 
-/// Strip `"` characters, trim, truncate to 200 chars; stripping quotes keeps
-/// the term a single FTS phrase so user input cannot inject FTS syntax.
+/// Strip `"` characters, trim, truncate to 200 chars. The caller wraps the
+/// result in one quoted FTS phrase; removing embedded quotes keeps the input
+/// from closing that phrase early.
 #[must_use]
 pub fn sanitize_fts_term(term: &str) -> String {
     term.replace('"', "")

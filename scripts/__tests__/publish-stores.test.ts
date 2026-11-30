@@ -1121,6 +1121,16 @@ describe('cargo', () => {
       const manifest = readFileSync(join(repoRoot, 'cli', 'Cargo.toml'), 'utf8');
       expect(manifest).toMatch(/^publish = false$/m);
     });
+
+    // The release-time drift check lived in the removed publish step, so the
+    // versions are compared here instead.
+    it('cli/Cargo.toml version matches package.json', () => {
+      const manifest = readFileSync(join(repoRoot, 'cli', 'Cargo.toml'), 'utf8');
+      const pkg = JSON.parse(readFileSync(join(repoRoot, 'package.json'), 'utf8')) as { version: string };
+      const crate = crateVersion(manifest);
+      expect(crate).not.toBe('');
+      expect(crate).toBe(pkg.version);
+    });
   });
 
   describe('crateVersion', () => {

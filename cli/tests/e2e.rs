@@ -5,7 +5,7 @@
 //! hermetic env (`YASUMARO_CONFIG`/`YASUMARO_DB` set or removed explicitly,
 //! cwd = temp dir). Nothing touches the real clipboard or writes outside
 //! the temp dir. Clipboard-mock coverage lives in the `dispatch` unit
-//! tests in `src/main.rs`; these tests cover process behavior: exit codes,
+//! tests in `src/commands.rs`; these tests cover process behavior: exit codes,
 //! stdout shapes, `--out` files, and env handling.
 
 use std::io::Write as _;

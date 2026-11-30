@@ -8,9 +8,9 @@
  * kept (with its tests) so publishing can be re-enabled at the stable
  * release by removing `publish = false` and restoring that step.
  *
- * The GitHub Release flow (tag push `v*`) publishes the `yasumaro` Rust CLI
- * (`cli/`) to crates.io alongside the extension archives, so
- * `cargo install yasumaro` tracks the tagged version. Every input arrives
+ * Once re-enabled, the GitHub Release flow (tag push `v*`) would publish the
+ * `yasumaro` Rust CLI (`cli/`) to crates.io alongside the extension archives,
+ * so `cargo install yasumaro` tracks the tagged version. Every input arrives
  * via env, and the branching is exported for
  * scripts/__tests__/publish-stores.test.ts.
  *
