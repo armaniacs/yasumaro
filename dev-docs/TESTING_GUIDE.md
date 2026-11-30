@@ -56,6 +56,20 @@ Automated tests have limitations due to Chrome Extension architecture. Manual ve
    5. Negative cases: switch the protocol field to `http` and repeat → no certificate link; point Host at an unreachable port so the test times out → timeout sentence, still no certificate link.
    6. Same run in Chromium → the link appears but the Firefox-specific note does not.
 
+## Rust CLI schema fixtures
+
+The CLI under `cli/` reads exported `.db` files, so its end-to-end tests (`cli/tests/e2e.rs`) build their databases from SQL fixtures generated from the extension schema:
+
+| Fixture | Shape |
+|---------|-------|
+| `cli/tests/fixtures/schema.sql` | Dashboard `.db` export: the boot sequence of `src/offscreen/sqliteBoot.ts` (schema, migrations, FTS5 and its triggers) |
+| `cli/tests/fixtures/archive-schema.sql` | Archive panel `.db`: `ARCHIVE_SCHEMA_STATEMENTS` in `src/offscreen/schema.ts` (no FTS5) |
+| `cli/tests/fixtures/cli-columns.txt` | `browsing_logs` columns the CLI reads (hand-maintained, equal to `DISPLAY_COLUMNS` in `cli/src/queries.rs`) |
+
+- Regenerate after any change to `src/offscreen/schema.ts` or `src/offscreen/migrations.ts`, then commit the result: `npm run gen:cli-schema-fixture`
+- Drift check: `scripts/__tests__/cliSchemaFixture.test.ts` (part of `npm test`) compares the generated SQL with the committed fixtures and fails with the regenerate command in its message; it also checks every name in `cli-columns.txt` against `id` + `COLUMN_NAMES`.
+- `cargo test` reads the fixtures only and never runs node; the generation logic lives in `scripts/cliSchemaFixture.ts` (better-sqlite3), shared by the script and the drift test.
+
 ## Test-support placement convention (PBI-14)
 
 ## Test-support placement convention (PBI-14)
