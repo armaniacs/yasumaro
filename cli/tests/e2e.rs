@@ -1,4 +1,4 @@
-//! End-to-end tests for the Yasumaro CLI (Task 5).
+//! End-to-end tests for the Yasumaro CLI.
 //!
 //! Each test builds a scratch fixture DB + scratch config inside its own
 //! temp dir, then drives the real binary (`CARGO_BIN_EXE_yasumaro`) with a
