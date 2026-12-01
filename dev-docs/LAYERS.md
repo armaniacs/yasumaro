@@ -84,6 +84,10 @@ src/utils/storage/aiDomainPolicy.ts ― ドメイン別AI送信政策の正規�
 src/utils/storage/savedCollections.ts ― 保存済みコレクションの正規化。検証はここに置き、設定パイプラインが repository 鎖を引かないようにする（PBI 2026-10-23-06）
 src/utils/storage/autoTagRules.ts ― 自動タグ規則の正規化と照合。記録パイプラインが repository 鎖を引かずに照合できるようにする（PBI 2026-10-23-06）
 src/utils/storage/encryptionSession.ts
+src/utils/storage/encryptionSessionCore.ts ― 暗号セッション核: 鍵キャッシュ状態 + getOrCreateEncryptionKey + lock 状態操作 + withPreservedSessionCache（PBI 2026-11-28-04 の 3 責務分割で新設、facade は encryptionSession.ts）
+src/utils/storage/masterPasswordLifecycle.ts ― マスターパスワードの set/unlock/change/remove/忘れ復旧（PBI 2026-11-28-04 で encryptionSession.ts から移設、Core を一方向 import）
+src/utils/storage/anonymousSecretEnvelope.ts ― 匿名 secret envelope と HMAC 署名 secret（PBI 2026-11-28-04 で移設、cachedHmacSecret はここに属する）
+src/utils/storage/apiKeyReencryption.ts ― API キー KEK 再暗号化手続き。クラスタ内依存なし（鍵は resolveKeys で受ける）
 src/utils/storage/SettingsRepository.ts ― 旧 settingsStore.ts の後継。trustDb 系との循環は dynamic import で回避（Layer 1-循環の後継関係）
 src/utils/storage/savedUrlRepository.ts
 src/utils/storage/domainFilterCache.ts

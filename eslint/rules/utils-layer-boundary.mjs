@@ -98,6 +98,12 @@ const LAYER1_FILES = [
   // Auto-tag rule normalizer + matcher: same placement reason (PBI 2026-10-23-06).
   'src/utils/storage/autoTagRules.ts',
   'src/utils/storage/encryptionSession.ts',
+  // Encryption session cluster split (PBI 2026-11-28-04): the facade keeps the
+  // public surface; the siblings hold the moved responsibilities.
+  'src/utils/storage/encryptionSessionCore.ts',
+  'src/utils/storage/masterPasswordLifecycle.ts',
+  'src/utils/storage/anonymousSecretEnvelope.ts',
+  'src/utils/storage/apiKeyReencryption.ts',
   'src/utils/storage/savedUrlRepository.ts',
   'src/utils/storage/domainFilterCache.ts',
   'src/utils/storage/privacyConsent.ts',
