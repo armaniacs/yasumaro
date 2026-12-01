@@ -76,7 +76,7 @@ npm run smoke:ga -- --skip-build --write-log
 | 6 | Markdown 書き出しの内容 | 対応する step の単体テスト(実 downloads は手動のみ) |
 | 7 | プライバシー判定とマスク、確認通知の Save クリック経路(実通知 ID の生成から保留記録・同意ゲート・重複防止まで。OS 通知の実クリックは手動のみ) | 対応する pipeline テスト、`testDir/e2e/manual-entry-routes.spec.ts` |
 | 8 | 暗号化バックアップの分割形式 | `testDir/e2e/encrypted-backup-split.spec.ts` |
-| 9 | 全削除の確認ダイアログ分岐 | 対応する panel テスト(実表示の目視は手動のみ) |
+| 9 | 全削除の確認ダイアログ分岐 | `testDir/e2e/privacy-delete-all-data.spec.ts`(確認ダイアログの Cancel/Confirm 分岐と実 SQLite 全削除。実表示の目視は手動のみ) |
 | 10 | 保存 pre-flight と送信ゲートと CSP | `testDir/e2e/webhook-egress.spec.ts` |
 
 ## 実施ログ
