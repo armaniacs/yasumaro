@@ -29,6 +29,7 @@ import { LogType } from '../../../utils/logger/types.js';
 import { addLog } from '../../../utils/logger/core.js';
 import type { RecordingContext, StepDeps } from '../types.js';
 import { StorageKeys } from '../../../utils/storage/types.js';
+import { makeObsidianClientStub } from './helpers/makeObsidianClientStub.js';
 
 type ExplicitUndefined<T> = { [K in keyof T]?: T[K] | undefined };
 
@@ -56,9 +57,9 @@ function makeContext(overrides: ExplicitUndefined<RecordingContext['settings']> 
 }
 
 function makeMockObsidian() {
-  return {
-    appendToDailyNote: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
-  } as unknown as StepDeps['obsidian'] & { appendToDailyNote: ReturnType<typeof vi.fn> };
+  // Type-safe stub (PBI 2026-12-02-01): the member signature is drift-checked
+  // against the real ObsidianClient inside the factory.
+  return makeObsidianClientStub();
 }
 
 describe('saveToObsidianStep — obsidian_enabled flag', () => {

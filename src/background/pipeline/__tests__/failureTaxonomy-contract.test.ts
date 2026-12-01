@@ -81,12 +81,13 @@ import { resolveFailure } from '../../../utils/failureTaxonomy.js';
 import { useTimerClock } from '../../../../testDir/waitPolicy.js';
 import { PrivacyPipeline } from '../../privacyPipeline.js';
 import { RemoteAIService } from '../../ai/RemoteAIService.js';
+import { makeAiServiceStub } from './helpers/makeAiServiceStub.js';
 import { createProviderStrategy } from '../../ai/providerCatalog.js';
 import { AIProviderStrategy, type AISummaryResult } from '../../ai/providers/ProviderStrategy.js';
 import { HttpProviderStrategy, type HttpProviderHooks } from '../../ai/providers/HttpProviderStrategy.js';
 import type { Settings } from '../../../utils/storage/types.js';
 import type { SettingsReader } from '../../../utils/storage/SettingsRepository.js';
-import type { AIService, AISummaryOptions } from '../../ai/AIService.js';
+import type { AISummaryOptions } from '../../ai/AIService.js';
 
 function bodyOf(text: string) {
   let sent = false;
@@ -319,10 +320,12 @@ describe('privacyPipeline boundary', () => {
   const settings = { PRIVACY_MODE: 'masked_cloud', PII_SANITIZE_LOGS: false } as unknown as Settings;
 
   function makePrivacyPipeline(aiResult: AISummaryResult): PrivacyPipeline {
-    const aiService = {
+    // Type-safe stub (PBI 2026-12-02-01): member signatures drift-checked in
+    // the factory; only the members PrivacyPipeline reaches are wired.
+    const aiService = makeAiServiceStub({
       getSupportedModes: () => ['masked_cloud'],
-      generateSummary: (async () => aiResult) as unknown as AIService['generateSummary'],
-    } as unknown as AIService;
+      generateSummary: vi.fn<() => Promise<AISummaryResult>>().mockResolvedValue(aiResult),
+    });
     return new PrivacyPipeline(settings, aiService, {
       sanitizeRegex: async (text: string) => ({ text, maskedItems: [] }),
     });

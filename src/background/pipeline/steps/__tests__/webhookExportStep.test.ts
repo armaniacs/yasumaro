@@ -37,6 +37,8 @@ import type { RecordingContext, StepDeps } from '../../types.js';
 import type { PrivacyInfo } from '../../../../utils/privacyChecker.js';
 import { executeWebhookExport } from '../webhookExportStep.js';
 import { WEBHOOK_EXPORT_SETTINGS_KEY } from '../../../webhookExport/webhookExportSettings.js';
+import { makeObsidianClientStub } from '../../__tests__/helpers/makeObsidianClientStub.js';
+import { makeAiServiceStub } from '../../__tests__/helpers/makeAiServiceStub.js';
 import { WEBHOOK_EXPORT_HISTORY_KEY } from '../../../webhookExport/webhookExportHistory.js';
 
 const mockedAddLog = addLog as unknown as ReturnType<typeof vi.fn>;
@@ -60,9 +62,11 @@ function makeContext(overrides: Partial<RecordingContext> = {}): RecordingContex
 }
 
 function makeDeps(privacyReader?: StepDeps['privacyReader']): StepDeps {
+  // Type-safe stubs (PBI 2026-12-02-01): obsidian and aiService are
+  // drift-checked inside their factories, so no cast is needed here.
   return {
-    obsidian: { appendToDailyNote: vi.fn() } as unknown as StepDeps['obsidian'],
-    aiService: {} as StepDeps['aiService'],
+    obsidian: makeObsidianClientStub(),
+    aiService: makeAiServiceStub(),
     privacyReader,
   };
 }

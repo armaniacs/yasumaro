@@ -3,19 +3,12 @@
  * PBI 2026-10-23-06: the rule undo touches only logged URLs carrying the
  * tag, and aborts with a count on write failure.
  */
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, expectTypeOf, vi } from 'vitest';
 import { AutoTagUndoError, undoAutoTagRule, type AutoTagUndoDeps } from '../autoTagUndo.js';
+import { makeAutoTagUndoDeps } from './helpers/makeAutoTagUndoDeps.js';
 
-function deps(overrides: Partial<AutoTagUndoDeps> = {}): AutoTagUndoDeps & { updateTags: ReturnType<typeof vi.fn> } {
-  const updateTags = vi.fn(async (_id: number, _tags: string) => {});
-  // Single type-level cast: the vi.fn satisfies both the deps contract and the
-  // mock accessor tests read; the intersection annotation defeats structural
-  // inference but the runtime object is unchanged.
-  return {
-    queryByTag: async () => [],
-    updateTags,
-    ...overrides,
-  } as unknown as AutoTagUndoDeps & { updateTags: ReturnType<typeof vi.fn> };
+function deps(overrides: Partial<AutoTagUndoDeps> = {}) {
+  return makeAutoTagUndoDeps(overrides);
 }
 
 const LOG = [
@@ -58,5 +51,20 @@ describe('undoAutoTagRule', () => {
     const error = await undoAutoTagRule(failing, 'r1', 'docs', LOG).catch((e) => e);
     expect(error).toBeInstanceOf(AutoTagUndoError);
     expect((error as AutoTagUndoError).removed).toBe(1);
+  });
+});
+
+describe('makeAutoTagUndoDeps', () => {
+  it('returns the full AutoTagUndoDeps port with an assertable updateTags mock', async () => {
+    const d = deps();
+    // Type-level pin (PBI 2026-12-02-01): the factory's return type satisfies
+    // the port, so a product-side member change breaks HERE, not per-test.
+    expectTypeOf(d).toMatchTypeOf<AutoTagUndoDeps>();
+    expectTypeOf(d.updateTags).toBeCallableWith(1, 'news');
+
+    // Runtime smoke: defaults are inert and updateTags is a vi.fn mock.
+    await d.updateTags(1, 'news');
+    expect(d.updateTags).toHaveBeenCalledTimes(1);
+    expect(await d.queryByTag('docs')).toEqual([]);
   });
 });
