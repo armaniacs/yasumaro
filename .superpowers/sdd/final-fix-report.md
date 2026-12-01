@@ -96,3 +96,46 @@ npm run build
 - duplicate 重複は Spec §6 通り保存ブロックしない（警告のみ）。Review の「同様に警告を出し保存を止めるか」は P1必須が必須、duplicate は任意のため、少なくとも P1 を止める実装で要件を満たす。必要なら duplicate でもブロックする1行をコメント解除で有効化可能。
 - `settingsForm.ts` の `collectCurrentProviderPrioritySlots` ヘルパは未使用だが、外部からの B/A 分岐収集用に残置。不要であれば後続クリーンアップで削除可能。
 - 初期値ロジックは `generalSettingsPanel.ts` の `resolveInitialLayout` に一元化。新規ユーザー判定（`onboardingWizardCompleted==false && priorityList.length===0 → 'b'`）はそちらで永続化される。
+
+---
+
+# Final Fix Report ― CLI Beta hardening (feature/cli-beta-hardening)
+
+- Date: 2026-12-01
+- Commit: 1faabb786
+- Status: Fixed, verified
+
+## 対応した指摘
+
+1. バージョンドリフト検出: `scripts/__tests__/publish-stores.test.ts` の `Beta publish stop` に `cli/Cargo.toml version matches package.json` を追加（`crateVersion` を再利用、空文字も失敗扱い）
+2. `scripts/publish/cargo.mjs` ヘッダ: 公開フロー説明を「再有効化した場合」の条件付き記述に変更
+3. `cli/tests/e2e.rs`: dispatch ユニットテストの所在を `src/commands.rs` に修正
+4. `cli/src/queries.rs`: `sanitize_fts_term` のコメントを「呼び出し側で単一の引用フレーズに包み、埋め込み引用符除去でフレーズの早期終了を防ぐ」に弱めた（呼び出し側 `format!("\"{sanitized}\"")` を確認済み）
+5. `cli/README.md`: Beta 中は crates.io に公開しない / 既存の crates.io 版は非サポート / `cargo install --path cli` でインストール、に変更
+
+## 検証結果
+
+```
+npx vitest run --config testDir/vitest.config.ts scripts/__tests__/publish-stores.test.ts
+→ Test Files 1 passed (1), Tests 52 passed (52), exit=0
+cargo test --manifest-path cli/Cargo.toml
+→ 全スイート ok（e2e: 18 passed）, exit=0
+cargo clippy --manifest-path cli/Cargo.toml --all-targets -- -D warnings
+→ Finished, exit=0
+cargo fmt --manifest-path cli/Cargo.toml --check
+→ exit=0
+node scripts/check-docs-chars.mjs
+→ docs: 2061 files scanned, 0 with violations
+```
+
+## ドリフト検出の実証
+
+`cli/Cargo.toml` の version を一時的に 6.9.81 → 6.9.80 に変更して実行:
+
+```
+FAIL scripts/__tests__/publish-stores.test.ts > cargo > Beta publish stop > cli/Cargo.toml version matches package.json
+AssertionError: expected '6.9.80' to be '6.9.81'
+Tests 1 failed | 51 skipped (52)
+```
+
+その後 6.9.81 に戻し、`git status` で Cargo.toml が未変更であることを確認。
