@@ -4,8 +4,8 @@ import {
   createStepDeps,
   createSaveSqliteParams,
 } from '../contextBuilder.js';
-import type { ObsidianClient } from '../../obsidianClient.js';
 import type { SqliteClient } from '../../sqlite/offscreenGateway.js';
+import { makeObsidianClientStub } from './helpers/makeObsidianClientStub.js';
 
 describe('contextBuilder', () => {
   it('createRetryContext builds privacy Result with tags when provided', () => {
@@ -51,7 +51,7 @@ describe('contextBuilder', () => {
   });
 
   it('createStepDeps handles optional urlStore/sqliteClient via explicit conditionals', () => {
-    const obsidian = { appendToDailyNote: async () => {} } as unknown as ObsidianClient;
+    const obsidian = makeObsidianClientStub();
     const depsWithoutOptionals = createStepDeps({ obsidian, aiService: null });
     expect(depsWithoutOptionals.obsidian).toBe(obsidian);
     expect(depsWithoutOptionals.urlStore).toBeUndefined();

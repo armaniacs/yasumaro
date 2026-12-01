@@ -65,6 +65,8 @@ import * as storage from '../../../../utils/storage/types.js';
 import * as storageSavedUrls from '../../../../utils/storage/savedUrlRepository.js';
 import { addLog } from '../../../../utils/logger/core.js';
 import type { RecordingContext, StepDeps, UrlStore } from '../../types.js';
+import { makeObsidianClientStub } from '../../__tests__/helpers/makeObsidianClientStub.js';
+import { makeAiServiceStub } from '../../__tests__/helpers/makeAiServiceStub.js';
 
 const mockGetSavedUrls = storageSavedUrls.getSavedUrlsWithTimestamps as MockedFunction<typeof storageSavedUrls.getSavedUrlsWithTimestamps>;
 
@@ -211,7 +213,9 @@ describe('checkDuplicateStep', () => {
   describe('deps.urlStore による注入 (InMemoryUrlStore)', () => {
     it('does not call getSavedUrlsWithTimestamps via chrome.storage when deps.urlStore is provided', async () => {
       const urlStore = new InMemoryUrlStore(new Map([['https://example.com/page1', Date.now()]]));
-      const deps = { urlStore } as unknown as StepDeps;
+      // Type-safe stubs (PBI 2026-12-02-01): obsidian and aiService are
+      // drift-checked inside their factories, so no cast is needed here.
+      const deps = { obsidian: makeObsidianClientStub(), aiService: makeAiServiceStub(), urlStore } satisfies StepDeps;
       const context = makeContext();
 
       await expect(checkDuplicateStep(context, deps)).rejects.toThrow(DuplicateError);
@@ -220,7 +224,7 @@ describe('checkDuplicateStep', () => {
 
     it('passes new URLs normally when InMemoryUrlStore is injected', async () => {
       const urlStore = new InMemoryUrlStore();
-      const deps = { urlStore } as unknown as StepDeps;
+      const deps = { obsidian: makeObsidianClientStub(), aiService: makeAiServiceStub(), urlStore } satisfies StepDeps;
       const context = makeContext();
 
       await expect(checkDuplicateStep(context, deps)).resolves.toBe(context);
