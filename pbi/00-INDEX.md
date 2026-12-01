@@ -25,6 +25,18 @@ holistic-code-review (plans/2026-11-28-0145-holistic-review-1128a.md、未レビ
 | ⬜ 03 | [2026-11-28-03-refactor-background-cluster-reorg.md](2026-11-28-03-refactor-background-cluster-reorg.md) | 🔧非機能追加 | 2.0 | 5 | background/ フラット 67 ファイルのクラスタ再編 (recording/scheduling/queue)。独立 PR 推奨 |
 | ⬜ 04 | [2026-11-28-04-refactor-encryption-session-split.md](2026-11-28-04-refactor-encryption-session-split.md) | 🔧非機能追加 | 2.4 | 8 | encryptionSession 1,128 行の 3 責務分割 (golden pin 先行、暗号領域) |
 
+### 2026-12-01 CLI Beta 整備ラウンド cli-beta (5件) ― ✅ 5件完了・アーカイブ済み 🔧非機能追加 🧪テスト
+
+Rust CLI を Beta として整備したラウンド: CI に cli ジョブ追加、crates.io 公開の停止、仕様の Rust 一元化、拡張機能 DB スキーマとの契約テスト、main.rs 分割。全 5 件を PR #227 で実装 (最終レビュー指摘の修正込み、`npm run validate` + cli ジョブ全緑)。PBI 01 は初回 CI 実行でピン留めツールチェーン (1.98.1, minimal) に rustfmt が無く失敗し、6a09107 で `rustup component add` を追加して解消。ブランチ: feature/cli-beta-hardening。
+
+| NN | PBI | 種別 | RICE | SP | 備考 |
+|---|---|---|---:|---:|---|
+| ~~01~~ | [2026-12-01-01-fix-cli-ci-job.md](../dev-docs/archived/pbi/2026-12-01-01-fix-cli-ci-job.md) | 🔧非機能追加 | ― | 2 | ✅ 完了（2026-12-01 アーカイブ済み）。ci.yml に cli ジョブ (fmt/clippy/test、`cli/**` + ci.yml パスフィルタ)。CI 設定のみでユニットテストなしは仕様どおり |
+| ~~02~~ | [2026-12-01-02-fix-cli-stop-crates-publish.md](../dev-docs/archived/pbi/2026-12-01-02-fix-cli-stop-crates-publish.md) | 🔧非機能追加 | ― | 1 | ✅ 完了（2026-12-01 アーカイブ済み）。cli/Cargo.toml に publish = false、release.yml から crates.io 公開を削除。cargo.mjs は正式版再開用に保持し冒頭で未使用の旨を記載。README は cargo install --path cli のみ案内 |
+| ~~03~~ | [2026-12-01-03-fix-cli-rust-as-spec.md](../dev-docs/archived/pbi/2026-12-01-03-fix-cli-rust-as-spec.md) | 🔧非機能追加 | ― | 2 | ✅ 完了（2026-12-01 アーカイブ済み）。cli/ 内の JS 実装参照 (JS / tools/yasumaro-cli / parity) を 0 件化。crate 自身を仕様と明記、挙動変更なし |
+| ~~04~~ | [2026-12-01-04-feat-cli-schema-contract-test.md](../dev-docs/archived/pbi/2026-12-01-04-feat-cli-schema-contract-test.md) | 🧪テスト | ― | 5 | ✅ 完了（2026-12-01 アーカイブ済み）。schema.ts から schema.sql fixture を生成 (gen-cli-schema-fixture.mjs) し drift テスト化。e2e.rs は fixture 読み込みに移行、cli-columns.txt で CLI が使う列を契約検査 |
+| ~~05~~ | [2026-12-01-05-fix-cli-split-main.md](../dev-docs/archived/pbi/2026-12-01-05-fix-cli-split-main.md) | 🔧非機能追加 | ― | 3 | ✅ 完了（2026-12-01 アーカイブ済み）。main.rs 1,084 行 → 49 行 (cli.rs 339 + commands.rs 677)。--help 出力は不変、ARCHITECTURE_MAP に CLI の節を追記 |
+
 ### 2026-11-27 VulnHunter セキュリティ監査ラウンド vulnhunt-1127 (7件) ― ✅ 7件完了・アーカイブ済み fix ✨chore
 
 VulnHunter セキュリティ監査 (yasumaro_VULNHUNT_RESULTS_2026-11-27-190000、GLM-5.3-Flash ユーザー指定継続) の発見 9 件 (CONFIRMED 脆弱性 6 + Code Quality 3) に対応する修正ラウンド。exploit tests 16/16 PASS が脆弱挙動を現行コードで再現済み (フェーズ0 再確認済み)。RICE 降順で 02 → 03/04/05/06/07 → 08。バッチ 1 (02/05/06/08 並列) → バッチ 2 (03/04/07 並列)。最終ゲート: `npm run validate` 全緑 (19,388 件) + build 緑。台帳は [2026-11-27-09-backlog-vulnhunt-1127.md](2026-11-27-09-backlog-vulnhunt-1127.md) を参照。ブランチ: 1128a。

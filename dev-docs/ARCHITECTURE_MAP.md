@@ -47,6 +47,14 @@ Content Scripts (entrypoints/content/ + src/content/)
   ├── throttle.ts → rAF throttling
   ├── getContentHandler.ts → GET_CONTENT handler (deps-injected, chrome-free unit testable)
   └── selectionCapture.ts → GET_SELECTION handler (PBI 2026-10-31-03; raw selection travels verbatim, normalization is consumer-side)
+
+CLI (cli/)
+  ├── main.rs → Entry point only (mod declarations + real_main)
+  ├── cli.rs → clap argument definitions + Env
+  ├── commands.rs → run_* subcommand implementations + shared helpers
+  ├── db.rs → Read-only SQLite open (WAL side-file cleanup, Windows file:/// URI fallback)
+  ├── queries.rs → Query builders (search/list/show/stats) + FTS term sanitization
+  └── config.rs / params.rs / output.rs / copy.rs / repl.rs → Config / option parsing / output / clipboard / REPL
 ```
 
 ## Shared Modules Quick Index
@@ -82,5 +90,6 @@ Content Scripts (entrypoints/content/ + src/content/)
 | Trust Database | `src/utils/trustDb/` | Domain trust verification with 3-step check |
 | Permission Manager | `src/utils/permissionManager.ts` | chrome.permissions API wrapper + denied domain tracking |
 | CSP Settings | `src/dashboard/cspSettings.ts` | Conditional CSP configuration for AI providers |
+| CLI (Rust) | `cli/` | Read-only inspection CLI over the exported history `.db` (Beta: not published to crates.io). The crate's code + tests are the specification; DB schema contract is pinned by `cli/tests/fixtures/schema.sql` (regenerate with `node scripts/gen-cli-schema-fixture.mjs`; drift test `scripts/__tests__/cliSchemaFixture.test.ts`) |
 
 **Before implementing major features**, review [ADR/](ADR/) for existing architectural decisions and consistency.
