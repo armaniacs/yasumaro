@@ -14,6 +14,15 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
+### 2026-12-02 夜間型負債返済フォローアップ followup-1202 (2件) ― ⬜ 未着手 🔧非機能追加
+
+夜間自律ループでテストコードの型エラー baseline を 437 → 1 まで返済した (7 バッチ、全 CI 緑) あとのなぜなぜ分析 30×3 から、根本対策 2 件を PBI 化したラウンド。01 は port 単位の型安全モックファクトリ整備 (テーマ A: 実装詳細型に依存する手組み立てモックの温床をなくす)。02 は GET_CONTENT uniformity never-pin の整合 (テーマ B: 型 pin と PBI 2026-09-22-04 optional payload の意図対立、Option A/B/C の判断材料つき、意思決定ゲート通過まで実装しない)。02 完了で baseline は 0 になる。テーマ C (E2E 環境差) は PBI 化せず docs で対応済み。台帳は [2026-12-02-00-backlog-followup-1202.md](2026-12-02-00-backlog-followup-1202.md) を参照。
+
+| NN | PBI | 種別 | RICE | SP | 備考 |
+|---|---|---|---:|---:|---|
+| 01 | [2026-12-02-01-refactor-port-mock-factories.md](2026-12-02-01-refactor-port-mock-factories.md) | 🔧非機能追加 | 1.3 | 5 | ⬜ 未着手。port 単位型安全モックファクトリ。deps 自前組み立て 44 ファイルが対象 |
+| 02 | [2026-12-02-02-fix-uniformity-pin-get-content.md](2026-12-02-02-fix-uniformity-pin-get-content.md) | 🔧非機能追加 | 2.0 | 2 | ⬜ 未着手 (意思決定待ち)。GET_CONTENT never-pin 整合。Option A 推奨。完了で baseline 1 → 0 |
+
 ### 2026-11-28 holistic 改善ラウンド holistic-1128a (4件) ― 🔶 部分実装 (01/02/03/04 全件完了・アーカイブ済み) 🔧非機能追加
 
 holistic-code-review (plans/2026-11-28-0145-holistic-review-1128a.md、未レビュー領域重点: pipeline / content / utils 粒度 / cli Rust / entrypoints 配線) の改善テーマ TOP 5 から得た 4 候補 (テーマ 5+2 を同一変更セットで統合) を PBI 化したラウンド。01/02 は 2026-11-28 に実装し PR #225 で main へ反映済み (CHANGELOG 追記済み)。03 は 2026-12-01 に実装 (独立ブランチ refactor/background-cluster-1128a、PR #228、シム Sunset 裁定は台帳参照)。04 は 2026-12-01 に実装 (独立ブランチ refactor/encryption-session-1128a、facade 化で消費者無変更)。台帳は [2026-11-28-00-backlog-holistic-1128a.md](2026-11-28-00-backlog-holistic-1128a.md) を参照。ブランチ: 1128a。
