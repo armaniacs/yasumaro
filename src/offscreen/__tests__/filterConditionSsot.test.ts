@@ -65,7 +65,7 @@ describe('buildExtraWhereSql — search projection honors excludeDeleted (PBI 20
 describe('search builders honor excludeDeleted (PBI 2026-09-12-27)', () => {
   it('FTS: includeDeletedFilter false drops b.is_deleted = 0', () => {
     const stmts = buildFtsSearchStatements(
-      { extraWhereSql: '', extraWhereSqlFts: '', extraParams: [], includeDeletedFilter: false },
+      { extraWhereSql: '', extraParams: [], includeDeletedFilter: false },
       { ftsQuery: 'test', orderClause: 'rank DESC', limit: 10, offset: 0, tagFilter: null },
     );
     expect(stmts.countSql).not.toContain('b.is_deleted = 0');
@@ -74,7 +74,7 @@ describe('search builders honor excludeDeleted (PBI 2026-09-12-27)', () => {
 
   it('FTS: includeDeletedFilter true keeps b.is_deleted = 0', () => {
     const stmts = buildFtsSearchStatements(
-      { extraWhereSql: '', extraWhereSqlFts: '', extraParams: [], includeDeletedFilter: true },
+      { extraWhereSql: '', extraParams: [], includeDeletedFilter: true },
       { ftsQuery: 'test', orderClause: 'rank DESC', limit: 10, offset: 0, tagFilter: null },
     );
     expect(stmts.countSql).toContain('b.is_deleted = 0');
@@ -82,7 +82,7 @@ describe('search builders honor excludeDeleted (PBI 2026-09-12-27)', () => {
 
   it('LIKE: includeDeletedFilter false drops is_deleted = 0', () => {
     const stmts = buildLikeSearchStatements(
-      { extraWhereSql: '', extraWhereSqlFts: '', extraParams: [], includeDeletedFilter: false },
+      { extraWhereSql: '', extraParams: [], includeDeletedFilter: false },
       { likePattern: '%test%', orderClause: 'created_at DESC', limit: 10, offset: 0, tagFilter: null },
     );
     expect(stmts.countSql).not.toContain('is_deleted = 0');
@@ -90,7 +90,7 @@ describe('search builders honor excludeDeleted (PBI 2026-09-12-27)', () => {
 
   it('LIKE: includeDeletedFilter true keeps is_deleted = 0', () => {
     const stmts = buildLikeSearchStatements(
-      { extraWhereSql: '', extraWhereSqlFts: '', extraParams: [], includeDeletedFilter: true },
+      { extraWhereSql: '', extraParams: [], includeDeletedFilter: true },
       { likePattern: '%test%', orderClause: 'created_at DESC', limit: 10, offset: 0, tagFilter: null },
     );
     expect(stmts.countSql).toContain('is_deleted = 0');
@@ -98,13 +98,19 @@ describe('search builders honor excludeDeleted (PBI 2026-09-12-27)', () => {
 });
 
 describe('plain path — buildQuerySpec parity (PBI 2026-09-12-27)', () => {
+  // buildQuerySpec consumes applyReadPolicy's branded AlreadyCappedQuery; the
+  // plain-path parity tests exercise the builder directly, so the fixture
+  // confers the brand with a type-level-only cast (runtime shape unchanged).
+  const capped = (q: { limit: number; excludeDeleted?: boolean }) =>
+    q as unknown as Parameters<typeof buildQuerySpec>[0];
+
   it('plain listing keeps the deleted filter by default', () => {
-    const spec = buildQuerySpec({ limit: 10 }, { caps: QUERY_CAPS, fts5Available: false });
+    const spec = buildQuerySpec(capped({ limit: 10 }), { caps: QUERY_CAPS, fts5Available: false });
     expect(spec.where).toContain('is_deleted = 0');
   });
 
   it('plain listing drops the deleted filter when excludeDeleted is false', () => {
-    const spec = buildQuerySpec({ limit: 10, excludeDeleted: false }, { caps: QUERY_CAPS, fts5Available: false });
+    const spec = buildQuerySpec(capped({ limit: 10, excludeDeleted: false }), { caps: QUERY_CAPS, fts5Available: false });
     expect(spec.where).not.toContain('is_deleted = 0');
   });
 });

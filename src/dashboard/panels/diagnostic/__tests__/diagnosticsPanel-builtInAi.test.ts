@@ -21,7 +21,7 @@ describe('renderBuiltInAiStatus', () => {
   test('available: renders only the status row and hides the download button', () => {
     const statsEl = createStatsEl();
     const downloadBtn = createDownloadBtn();
-    const result: BuiltInAiDiagnosticsResult = { status: 'available', guidance: null };
+    const result: BuiltInAiDiagnosticsResult = { status: 'available', guidance: null, diskSpace: null };
 
     renderBuiltInAiStatus(statsEl, downloadBtn, result);
 
@@ -32,7 +32,7 @@ describe('renderBuiltInAiStatus', () => {
   test('downloadable: shows the download button', () => {
     const statsEl = createStatsEl();
     const downloadBtn = createDownloadBtn();
-    const result: BuiltInAiDiagnosticsResult = { status: 'downloadable', guidance: null };
+    const result: BuiltInAiDiagnosticsResult = { status: 'downloadable', guidance: null, diskSpace: null };
 
     renderBuiltInAiStatus(statsEl, downloadBtn, result);
 
@@ -42,7 +42,7 @@ describe('renderBuiltInAiStatus', () => {
   test('downloading: keeps the download button hidden', () => {
     const statsEl = createStatsEl();
     const downloadBtn = createDownloadBtn();
-    const result: BuiltInAiDiagnosticsResult = { status: 'downloading', guidance: null };
+    const result: BuiltInAiDiagnosticsResult = { status: 'downloading', guidance: null, diskSpace: null };
 
     renderBuiltInAiStatus(statsEl, downloadBtn, result);
 
@@ -55,6 +55,7 @@ describe('renderBuiltInAiStatus', () => {
     const result: BuiltInAiDiagnosticsResult = {
       status: 'unavailable',
       guidance: { url: 'chrome://flags/#prompt-api-for-gemini-nano', flagName: 'Prompt API for Gemini Nano' },
+      diskSpace: null,
     };
 
     renderBuiltInAiStatus(statsEl, downloadBtn, result);
@@ -67,7 +68,7 @@ describe('renderBuiltInAiStatus', () => {
   test('unavailable without guidance: shows the generic unsupported message', () => {
     const statsEl = createStatsEl();
     const downloadBtn = createDownloadBtn();
-    const result: BuiltInAiDiagnosticsResult = { status: 'unavailable', guidance: null };
+    const result: BuiltInAiDiagnosticsResult = { status: 'unavailable', guidance: null, diskSpace: null };
 
     renderBuiltInAiStatus(statsEl, downloadBtn, result);
 
@@ -78,8 +79,8 @@ describe('renderBuiltInAiStatus', () => {
     const statsEl = createStatsEl();
     const downloadBtn = createDownloadBtn();
 
-    renderBuiltInAiStatus(statsEl, downloadBtn, { status: 'unavailable', guidance: null });
-    renderBuiltInAiStatus(statsEl, downloadBtn, { status: 'available', guidance: null });
+    renderBuiltInAiStatus(statsEl, downloadBtn, { status: 'unavailable', guidance: null, diskSpace: null });
+    renderBuiltInAiStatus(statsEl, downloadBtn, { status: 'available', guidance: null, diskSpace: null });
 
     expect(statsEl.textContent).not.toContain('does not support');
     expect(statsEl.textContent).toContain('Available');

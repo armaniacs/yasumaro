@@ -104,7 +104,7 @@ describe('statusPanel cleansing feedback synthesis', () => {
       },
     });
 
-    const entry = mockEnqueueFeedback.mock.calls[0][0];
+    const entry = mockEnqueueFeedback.mock.calls[0]![0];
     expect(entry.removedByReason).toEqual({
       hardStripRemoved: 4,
       keywordStripRemoved: 2,
@@ -126,7 +126,7 @@ describe('statusPanel cleansing feedback synthesis', () => {
       },
     });
 
-    expect(mockEnqueueFeedback.mock.calls[0][0].removedByReason).toEqual({});
+    expect(mockEnqueueFeedback.mock.calls[0]![0].removedByReason).toEqual({});
   });
 
   it('shows an error and never enqueues when the content request fails', async () => {
@@ -148,7 +148,9 @@ describe('statusPanel cleansing feedback AI summary passthrough', () => {
   it('passes the AI summary stats as their own field, never inside the count map', async () => {
     await clickReport({
       content: '<p>hello</p>',
-      cleanseStats: { hardStripRemoved: 4 },
+      // Partial on purpose: the builder must pass counts through as-is and
+      // never invent the missing fields; the cast only satisfies the wire type.
+      cleanseStats: { hardStripRemoved: 4 } as NonNullable<ContentResponse['cleanseStats']>,
       aiSummaryCleansedStats: {
         aiSummaryOriginalBytes: 31204,
         aiSummaryCleansedBytes: 21000,
@@ -158,7 +160,7 @@ describe('statusPanel cleansing feedback AI summary passthrough', () => {
       },
     });
 
-    const entry = mockEnqueueFeedback.mock.calls[0][0];
+    const entry = mockEnqueueFeedback.mock.calls[0]![0];
     expect(entry.aiSummary).toEqual({
       reason: 'ads',
       reasons: ['ads', 'nav'],
@@ -170,9 +172,9 @@ describe('statusPanel cleansing feedback AI summary passthrough', () => {
   });
 
   it('omits the AI summary field when the response carries no AI stats', async () => {
-    await clickReport({ content: '<p>hello</p>', cleanseStats: { hardStripRemoved: 4 } });
+    await clickReport({ content: '<p>hello</p>', cleanseStats: { hardStripRemoved: 4 } as NonNullable<ContentResponse['cleanseStats']> });
 
-    const entry = mockEnqueueFeedback.mock.calls[0][0];
+    const entry = mockEnqueueFeedback.mock.calls[0]![0];
     expect(entry.aiSummary).toBeUndefined();
     expect('aiSummary' in entry).toBe(false);
   });

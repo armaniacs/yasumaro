@@ -283,7 +283,7 @@ describe('extractSentencesStep', () => {
       await extractSentencesStep(ctx);
 
       expect(extractSentencesHybrid).toHaveBeenCalledTimes(1);
-      expect((extractSentencesHybrid as Mock).mock.calls[0][0]).toBe('PIN-SANITIZED');
+      expect((extractSentencesHybrid as Mock).mock.calls[0]![0]).toBe('PIN-SANITIZED');
     });
 
     it('pins fallback to privacyResult.summary when sanitizedSummary is empty', async () => {
@@ -296,26 +296,23 @@ describe('extractSentencesStep', () => {
 
       await extractSentencesStep(ctx);
 
-      expect((extractSentencesHybrid as Mock).mock.calls[0][0]).toBe('PIN-PRIVACY');
+      expect((extractSentencesHybrid as Mock).mock.calls[0]![0]).toBe('PIN-PRIVACY');
     });
 
     it('pins fallback to truncatedContent when upper sources are missing', async () => {
       statsMock();
       const ctx = extractContext({
-        sanitizedSummary: undefined,
-        privacyResult: undefined,
         truncatedContent: 'PIN-TRUNCATED',
       });
 
       await extractSentencesStep(ctx);
 
-      expect((extractSentencesHybrid as Mock).mock.calls[0][0]).toBe('PIN-TRUNCATED');
+      expect((extractSentencesHybrid as Mock).mock.calls[0]![0]).toBe('PIN-TRUNCATED');
     });
 
     it('pins empty default: extraction skipped when all sources empty', async () => {
       const ctx = extractContext({
         sanitizedSummary: '',
-        privacyResult: undefined,
         truncatedContent: '',
       });
 
@@ -353,7 +350,7 @@ describe('extractSentencesStep', () => {
       await extractSentencesStep(ctx);
 
       expect(extractSentencesHybrid).toHaveBeenCalledTimes(1);
-      expect((extractSentencesHybrid as Mock).mock.calls[0][0]).toBe('PIN-TRUNCATED');
+      expect((extractSentencesHybrid as Mock).mock.calls[0]![0]).toBe('PIN-TRUNCATED');
     });
   });
 });

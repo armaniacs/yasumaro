@@ -27,8 +27,12 @@ export function emptyProject(): Record<string, unknown> {
   return {};
 }
 
-/** Wire payload for ops that send no fields (bare message, no params). */
-export function emptyPayload(): Record<string, unknown> {
+/** Wire payload for ops that send no fields (bare message, no params).
+ *  The ignored param keeps the literal row type aligned with the tables'
+ *  wide `encodePayload: (op) => payload` contract, so callers may pass the
+ *  op the gateway forwards (a 0-arg literal would make `row.encodePayload(op)`
+ *  a call-signature error at the per-row type). */
+export function emptyPayload(_op?: unknown): Record<string, unknown> {
   return {};
 }
 
@@ -47,12 +51,14 @@ export function stagingNameArg(payload: Record<string, unknown>): unknown[] {
   return [payload.stagingName as string];
 }
 
-/** Decoder for ops whose success carries no public value. */
-export function voidDecode(): undefined {
+/** Decoder for ops whose success carries no public value.
+ *  The ignored param mirrors the tables' wide `decodeGateway: (response) => G`
+ *  contract, so per-row literal types accept the response the gateway passes. */
+export function voidDecode(_response?: unknown): undefined {
   return undefined;
 }
 
 /** Decoder for ops that project a bare success to true (init/healthCheck). */
-export function trueDecode(): true {
+export function trueDecode(_response?: unknown): true {
   return true;
 }
