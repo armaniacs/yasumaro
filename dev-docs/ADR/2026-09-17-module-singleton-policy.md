@@ -16,7 +16,7 @@ singleton が並存する（いずれも実コードで現状確認済み）。
    （`ObsidianClient` のコンストラクタ引数 `options.mutex` が未指定時の既定値、
    テスト用アクセサ `_globalWriteMutex` あり）。container の `obsidian` entry は
    `new ObsidianClient()` であり、この mutex を内包する。単一実体。
-2. `src/background/pendingChromeStorageQueue.ts` ― module スコープの `activeQueue` ＋
+2. `src/background/queue/pendingChromeStorageQueue.ts` ― module スコープの `activeQueue` ＋
    `setPendingWriteQueue()` による注入点（`getActiveQueue` が未設定時は
    `ChromeStorageAdapter` で遅延構築、テストでは InMemory 系 adapter に差し替え）。
    `compositionManifest` には `pendingWriteQueue` entry
@@ -27,7 +27,7 @@ singleton が並存する（いずれも実コードで現状確認済み）。
    `setPendingWriteQueue` の生産コードからの呼び出しもない（呼び出しはテストのみ）。
    なお manifest の `onReady` 配線は PBI 2026-09-03-05 で撤去され、現 manifest に
    `onReady` 付き entry は0件である（`CompositionEntry` 型の `onReady?` フィールドは残る）。
-3. `src/background/offlineNetworkQueue.ts` ― ファイル末尾で構築される
+3. `src/background/queue/offlineNetworkQueue.ts` ― ファイル末尾で構築される
    `sharedOfflineNetworkQueue`。`compositionManifest` の `recordingPipeline` entry と
    `alarmRegistry` entry の `getOfflineNetworkQueue` が import して使う。
    `offlineNetworkQueue` の manifest 登録自体は存在しない。一方コンストラクタは
@@ -54,7 +54,7 @@ module state も container 実体も共に消え、復帰時に `service-worker.
 ただし「依存を構築する経路が2つある」状態は、新規機能の実装者がどちらに寄せるべきかを
 判断できず、`onReady` での初期化順序という暗黙の時間結合を生む。
 
-統制の良い先例として、`src/background/persistentRetryQueue.ts` の promise-chain ロック
+統制の良い先例として、`src/background/queue/persistentRetryQueue.ts` の promise-chain ロック
 （VULN-056 対策：`enqueue` / `flush` / `flushBatch` / `mutate` が `queueLock` 経由で直列化され、
 load-then-save の競合を防ぐ）は module singleton に依存せず adapter 注入
 （`QueueStorageAdapter`：`ChromeStorageAdapter` / `InMemoryAdapter`）で解決している。
@@ -100,8 +100,8 @@ load-then-save の競合を防ぐ）は module singleton に依存せず adapter
 
 ## Implements
 - `src/background/obsidianClient.ts` ― `globalWriteMutex` 宣言箇所の ADR 参照 doc comment
-- `src/background/pendingChromeStorageQueue.ts` ― `activeQueue` 宣言箇所の ADR 参照 doc comment
-- `src/background/offlineNetworkQueue.ts` ― `sharedOfflineNetworkQueue` 宣言箇所の ADR 参照 doc comment
+- `src/background/queue/pendingChromeStorageQueue.ts` ― `activeQueue` 宣言箇所の ADR 参照 doc comment
+- `src/background/queue/offlineNetworkQueue.ts` ― `sharedOfflineNetworkQueue` 宣言箇所の ADR 参照 doc comment
 - `src/messaging/messageTransport.ts` ― `messageTransport` 宣言箇所の ADR 参照 doc comment
 - `src/background/sqlite/offscreenGateway.ts` ― `getSharedSqliteClient` 宣言箇所の ADR 参照 doc comment
 
@@ -110,10 +110,10 @@ load-then-save の競合を防ぐ）は module singleton に依存せず adapter
 - `src/background/createBackgroundServices.ts` ― register／resolve／`onReady` 実行ループ
 - `src/background/serviceContainer.ts` ― register/resolve/override
 - `src/background/service-worker.ts` ― 起動時の `createBackgroundServices()` 呼び出し
-- `src/background/persistentRetryQueue.ts` ― adapter 注入＋promise-chain ロックの先例（VULN-056）
+- `src/background/queue/persistentRetryQueue.ts` ― adapter 注入＋promise-chain ロックの先例（VULN-056）
 - `src/utils/storage/SettingsRepository.ts` ― `settingsRepository` singleton（調査のみ、本 PBI では編集しない）
-- `src/background/retryPendingWrites.ts` ― module facade 経由のリトライ実体
-- `src/background/alarmRegistry.ts` ― `flushPendingWrites` の alarm 経路消費
+- `src/background/queue/retryPendingWrites.ts` ― module facade 経由のリトライ実体
+- `src/background/scheduling/alarmRegistry.ts` ― `flushPendingWrites` の alarm 経路消費
 - `dev-docs/ADR/2026-08-20-utils-layer-circular-dependency.md` ― `onReady` 配線の沿革
 - PBI: `pbi/2026-09-17-08-investigate-module-singleton-policy.md`
 - 5 Whys: `/tmp/whywhy/pbi08-module-singleton-policy.md`

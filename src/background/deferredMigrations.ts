@@ -10,7 +10,7 @@ import { logInfo, logError } from '../utils/logger/api.js';
 import { errorMessage } from '../utils/errorUtils.js';
 import { migrateToSingleSettingsObject, migrateLoopbackProviderOriginConfirmations } from '../utils/storage/settingsMigration.js';
 import { migrateLegacyPendingPagesKey } from '../utils/pendingStorage.js';
-import { SessionStore } from './sessionStore.js';
+import { SessionStore } from './scheduling/sessionStore.js';
 import { MigrationService } from './migrationService.js';
 import type { SqliteClient } from './sqlite/offscreenGateway.js';
 

@@ -65,8 +65,8 @@ vi.mock('../../utils/logger/api.js', async () =>
   }),
 );
 
-import { RecordingCacheInstance, InMemoryRecordingCacheStore } from '../recordingCache.js';
-import { SESSION_KEYS } from '../sessionStore.js';
+import { RecordingCacheInstance, InMemoryRecordingCacheStore } from '../recording/recordingCache.js';
+import { SESSION_KEYS } from '../scheduling/sessionStore.js';
 
 beforeEach(() => {
   vi.clearAllMocks();

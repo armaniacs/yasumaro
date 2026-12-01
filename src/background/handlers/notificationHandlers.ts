@@ -7,7 +7,7 @@ import { logWarn, logError } from '../../utils/logger/api.js';
 import { errorMessage } from '../../utils/errorUtils.js';
 import { buildRecordRequest } from '../recordRequestBuilder.js';
 import { SingleFlight } from '../../utils/singleFlight.js';
-import type { AdmissionOutcome, RecordAdmissionKind } from '../recordingAdmission.js';
+import type { AdmissionOutcome, RecordAdmissionKind } from '../recording/recordingAdmission.js';
 import type { RecordingData, RecordingResult } from '../../messaging/types.js';
 
 const ALLOWED_URL_SCHEMES = ['http:', 'https:', 'chrome-extension:', 'moz-extension:', 'edge:'];

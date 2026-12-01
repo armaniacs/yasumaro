@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { createMessageRouter } from '../MessageRouter.js';
-import { NoOpOfflineNetworkQueue } from '../../offlineNetworkQueue.js';
+import { NoOpOfflineNetworkQueue } from '../../queue/offlineNetworkQueue.js';
 
 function makeDeps() {
   return {

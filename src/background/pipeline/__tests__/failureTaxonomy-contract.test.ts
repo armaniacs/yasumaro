@@ -76,7 +76,7 @@ import { ObsidianClient } from '../../obsidianClient.js';
 import { defaultRetryPolicy } from '../retryPolicy.js';
 import { StepExecutor } from '../stepExecutor.js';
 import { ErrorStrategy, type PipelineStep, type RecordingContext, type StepDeps } from '../types.js';
-import type { OfflineNetworkQueue } from '../../offlineNetworkQueue.js';
+import type { OfflineNetworkQueue } from '../../queue/offlineNetworkQueue.js';
 import { resolveFailure } from '../../../utils/failureTaxonomy.js';
 import { useTimerClock } from '../../../../testDir/waitPolicy.js';
 import { PrivacyPipeline } from '../../privacyPipeline.js';

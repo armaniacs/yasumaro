@@ -34,7 +34,7 @@ import type { ObsidianClient } from '../obsidianClient.js';
 import type { AIService } from '../ai/AIService.js';
 import type { SqliteClient } from '../sqlite/offscreenGateway.js';
 import type { PrivacyInfo } from '../../utils/privacyChecker.js';
-import type { OfflineNetworkQueue } from '../offlineNetworkQueue.js';
+import type { OfflineNetworkQueue } from '../queue/offlineNetworkQueue.js';
 import { PerUrlMutexMap } from './perUrlMutex.js';
 import { StepExecutor, type StepDelayFn } from './stepExecutor.js';
 import { hasPrivacyConsent } from '../../utils/storage/privacyConsent.js';

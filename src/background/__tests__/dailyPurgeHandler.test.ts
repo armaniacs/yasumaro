@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { handleDailyPurgeAlarm, sweepExpiredLocalExportBuffers } from '../dailyPurgeHandler.js';
+import { handleDailyPurgeAlarm, sweepExpiredLocalExportBuffers } from '../scheduling/dailyPurgeHandler.js';
 import { LOCAL_MARKDOWN_BUFFER_RETENTION_DAYS } from '../localMarkdownExportRetention.js';
 import { settingsRepository } from '../../utils/storage/SettingsRepository.js';
 import { logInfo } from '../../utils/logger/api.js';

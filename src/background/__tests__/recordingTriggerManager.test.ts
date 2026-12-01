@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { RecordingTriggerManager } from '../recordingTriggerManager.js';
+import { RecordingTriggerManager } from '../recording/recordingTriggerManager.js';
 import { settingsRepository } from '../../utils/storage/SettingsRepository.js';
 
 describe('RecordingTriggerManager', () => {

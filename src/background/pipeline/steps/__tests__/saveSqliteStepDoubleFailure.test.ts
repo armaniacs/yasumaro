@@ -28,7 +28,7 @@ vi.mock('../../../../utils/logger/api.js', async () =>
 
 import { addLog } from '../../../../utils/logger/core.js';
 import { saveSqliteStep } from '../saveSqliteStep.js';
-import { enqueuePendingRecord } from '../../../pendingSqliteQueue.js';
+import { enqueuePendingRecord } from '../../../queue/pendingSqliteQueue.js';
 import type { BrowsingLogRecord } from '../../../../utils/sqlite-types.js';
 
 function errorMessages(): string[] {

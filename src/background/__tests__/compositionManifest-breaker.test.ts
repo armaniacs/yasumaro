@@ -9,7 +9,7 @@ import { compositionManifest } from '../compositionManifest.js';
 import { ServiceContainer, type ServiceKey } from '../serviceContainer.js';
 import { ProviderBreaker } from '../ai/providerBreaker.js';
 import { RemoteAIService } from '../ai/RemoteAIService.js';
-import type { SessionStorePort } from '../sessionStore.js';
+import type { SessionStorePort } from '../scheduling/sessionStore.js';
 
 function memoryStore(): SessionStorePort {
   const data = new Map<string, unknown>();

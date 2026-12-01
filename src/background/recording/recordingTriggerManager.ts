@@ -4,12 +4,12 @@
  * Integrates with chrome.alarms for periodic snapshots.
  */
 
-import { StorageKeys } from '../utils/storage/types.js';
-import { DEFAULT_MIN_SCROLL_DEPTH, DEFAULT_MIN_VISIT_DURATION } from '../utils/visitThresholds.js';
-import { settingsRepository } from '../utils/storage/SettingsRepository.js';
-import { decideRecordingTrigger } from './pipeline/recordingDecision.js';
-import { readSettingsSnapshot } from '../utils/storage/settingsSnapshot.js';
-import { ChromeStoragePort } from '../utils/storage/storagePort.js';
+import { StorageKeys } from '../../utils/storage/types.js';
+import { DEFAULT_MIN_SCROLL_DEPTH, DEFAULT_MIN_VISIT_DURATION } from '../../utils/visitThresholds.js';
+import { settingsRepository } from '../../utils/storage/SettingsRepository.js';
+import { decideRecordingTrigger } from '../pipeline/recordingDecision.js';
+import { readSettingsSnapshot } from '../../utils/storage/settingsSnapshot.js';
+import { ChromeStoragePort } from '../../utils/storage/storagePort.js';
 import { isRecordingPaused } from './recordingPauseGate.js';
 
 // ============================================================================

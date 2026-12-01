@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { isValidNotificationUrl, createNotificationHandlers } from '../notificationHandlers.js';
-import type { AdmissionOutcome } from '../../recordingAdmission.js';
+import type { AdmissionOutcome } from '../../recording/recordingAdmission.js';
 
 vi.mock('../urlNotificationHandlers.js', () => ({
   decodeUrlFromNotificationId: vi.fn(async (id: string) => {

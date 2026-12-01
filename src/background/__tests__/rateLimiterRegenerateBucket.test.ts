@@ -8,7 +8,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { RateLimiter } from '../rateLimiter.js';
-import { SessionStore } from '../sessionStore.js';
+import { SessionStore } from '../scheduling/sessionStore.js';
 
 function makeSessionStore(): SessionStore {
   const map = new Map<string, unknown>();

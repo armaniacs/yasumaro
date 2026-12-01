@@ -19,7 +19,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ObsidianClient } from '../obsidianClient.js';
 import { createMessageRouter } from '../handlers/MessageRouter.js';
 import { CURRENT_PROTOCOL_VERSION } from '../../messaging/protocol.js';
-import { NoOpOfflineNetworkQueue } from '../offlineNetworkQueue.js';
+import { NoOpOfflineNetworkQueue } from '../queue/offlineNetworkQueue.js';
 import * as storage from '../../utils/storage/types.js';
 
 const mockGetSettings = vi.hoisted(() => vi.fn());

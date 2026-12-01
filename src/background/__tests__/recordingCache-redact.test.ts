@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { redactSettingsApiKeys } from '../recordingCache.js';
+import { redactSettingsApiKeys } from '../recording/recordingCache.js';
 
 describe('redactSettingsApiKeys (VULN-014)', () => {
   it('returns a copy with every API key field emptied', () => {

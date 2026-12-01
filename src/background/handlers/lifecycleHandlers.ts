@@ -4,7 +4,7 @@
  * Extracted from service-worker.ts for modularization (PBI-26).
  * Handles install, update, and startup lifecycle events.
  */
-import type { RecordingCacheInstance } from '../recordingCache.js';
+import type { RecordingCacheInstance } from '../recording/recordingCache.js';
 import { updateDomainFilterCache } from '../../utils/storage/domainFilterCache.js';
 import { settingsRepository } from '../../utils/storage/SettingsRepository.js';
 import { migrateLegacyPrivacyConsent } from '../../utils/storage/privacyConsent.js';
@@ -14,7 +14,7 @@ import { ErrorCode } from '../../utils/logger/types.js';
 import { logInfo, logDebug, logWarn, logError } from '../../utils/logger/api.js';
 import { errorMessage } from '../../utils/errorUtils.js';
 import { updateConsentBadge } from '../consentBadge.js';
-import { flushPendingRecords } from '../pendingSqliteQueue.js';
+import { flushPendingRecords } from '../queue/pendingSqliteQueue.js';
 import type { SqliteClient } from '../sqlite/offscreenGateway.js';
 import { StorageKeys } from '../../utils/storage/types.js';
 import { PROVIDER_DEFAULT_BASE_URLS } from '../../utils/storage/providerDefaultBaseUrls.js';

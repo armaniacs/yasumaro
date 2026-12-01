@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { PersistentRetryQueue, type RetryableItem } from '../persistentRetryQueue.js';
-import type { QueueStorageAdapter } from '../queueStorageAdapter.js';
+import { PersistentRetryQueue, type RetryableItem } from '../queue/persistentRetryQueue.js';
+import type { QueueStorageAdapter } from '../queue/queueStorageAdapter.js';
 
 interface TestItem extends RetryableItem {
   id: string;

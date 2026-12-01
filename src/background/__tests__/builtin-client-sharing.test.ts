@@ -8,7 +8,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { compositionManifest } from '../compositionManifest.js';
 import { ServiceContainer, type ServiceKey } from '../serviceContainer.js';
-import type { SessionStorePort } from '../sessionStore.js';
+import type { SessionStorePort } from '../scheduling/sessionStore.js';
 import { RemoteAIService } from '../ai/RemoteAIService.js';
 import type { LocalAIService } from '../ai/LocalAIService.js';
 import type { AIService } from '../ai/AIService.js';

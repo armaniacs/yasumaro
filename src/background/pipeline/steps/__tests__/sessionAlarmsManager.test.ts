@@ -205,7 +205,7 @@ async function loadFreshModule() {
   vi.resetModules();
   setupChromeAlarms();
   setupStorageMocks();
-  const mod = await import('../../../sessionAlarmsManager.js');
+  const mod = await import('../../../scheduling/sessionAlarmsManager.js');
   return mod;
 }
 
@@ -218,7 +218,7 @@ async function loadFreshService() {
   vi.resetModules();
   setupChromeAlarms();
   setupStorageMocks();
-  const { SessionAlarmService } = await import('../../../SessionAlarmService.js');
+  const { SessionAlarmService } = await import('../../../scheduling/SessionAlarmService.js');
   // PBI 2026-10-18-20: lock delivery is confirmed by the response body, and
   // the global callback-style runtime mock answers a promise-style sender
   // with undefined, which the producer now treats as unconfirmed and retries

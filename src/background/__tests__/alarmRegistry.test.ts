@@ -20,16 +20,16 @@ vi.mock('../localMarkdownIdleFlusher.js', () => ({
   flushYesterdaysExport: (...args: unknown[]) => flushYesterdaysExportMock(...args),
   initExportScheduler: (...args: unknown[]) => initExportSchedulerMock(...args),
 }));
-vi.mock('../dailyPurgeHandler.js', () => ({
+vi.mock('../scheduling/dailyPurgeHandler.js', () => ({
   handleDailyPurgeAlarm: vi.fn(async () => {}),
 }));
-vi.mock('../pendingSqliteQueue.js', () => ({
+vi.mock('../queue/pendingSqliteQueue.js', () => ({
   flushPendingRecords: vi.fn(async () => {}),
 }));
-vi.mock('../pendingChromeStorageQueue.js', () => ({
+vi.mock('../queue/pendingChromeStorageQueue.js', () => ({
   flushPendingWrites: vi.fn(async () => {}),
 }));
-vi.mock('../offlineQueueProcessor.js', () => ({
+vi.mock('../queue/offlineQueueProcessor.js', () => ({
   createOfflineQueueProcessor: () => vi.fn(async () => {}),
 }));
 vi.mock('../../utils/logger/types.js', async () =>
@@ -51,12 +51,12 @@ vi.mock('../../utils/logger/api.js', async () =>
   }),
 );
 
-import { createAlarmRegistry, type AlarmHandlerDeps } from '../alarmRegistry.js';
-import { handleDailyPurgeAlarm } from '../dailyPurgeHandler.js';
-import { flushPendingRecords } from '../pendingSqliteQueue.js';
+import { createAlarmRegistry, type AlarmHandlerDeps } from '../scheduling/alarmRegistry.js';
+import { handleDailyPurgeAlarm } from '../scheduling/dailyPurgeHandler.js';
+import { flushPendingRecords } from '../queue/pendingSqliteQueue.js';
 import type { ReviewSummaryGenerator } from '../reviewSummaryGenerator.js';
-import type { SessionAlarmService } from '../SessionAlarmService.js';
-import { SESSION_REMINDER_ALARM_NAME, type SessionReminderAlarms } from '../sessionReminderAlarms.js';
+import type { SessionAlarmService } from '../scheduling/SessionAlarmService.js';
+import { SESSION_REMINDER_ALARM_NAME, type SessionReminderAlarms } from '../scheduling/sessionReminderAlarms.js';
 import type { SettingsReader } from '../../utils/storage/SettingsRepository.js';
 import { StorageKeys } from '../../utils/storage/types.js';
 
@@ -398,11 +398,11 @@ describe('createAlarmRegistry', () => {
 
   it('routes the recording-resume alarm to clearPause', async () => {
     const clearSpy = vi.fn(async () => undefined);
-    vi.doMock('../recordingPause.js', () => ({
+    vi.doMock('../recording/recordingPause.js', () => ({
       clearPause: clearSpy,
       PAUSE_ALARM_NAME: 'yasumaro-recording-resume',
     }));
-    const { createAlarmRegistry } = await import('../alarmRegistry.js');
+    const { createAlarmRegistry } = await import('../scheduling/alarmRegistry.js');
     const registry = createAlarmRegistry(makeDeps());
     registry.handleAlarm(alarm('yasumaro-recording-resume'));
     await vi.waitFor(() => expect(clearSpy).toHaveBeenCalledTimes(1));
@@ -410,22 +410,22 @@ describe('createAlarmRegistry', () => {
 
   it('routes the pause-tick alarm to the pause module refresh', async () => {
     const refreshSpy = vi.fn(async () => undefined);
-    vi.doMock('../recordingPause.js', () => ({
+    vi.doMock('../recording/recordingPause.js', () => ({
       refreshPauseTick: refreshSpy,
     }));
-    const { createAlarmRegistry } = await import('../alarmRegistry.js');
+    const { createAlarmRegistry } = await import('../scheduling/alarmRegistry.js');
     const registry = createAlarmRegistry(makeDeps());
     registry.handleAlarm(alarm('yasumaro-recording-pause-tick'));
     await waitForMock(() => expect(refreshSpy).toHaveBeenCalledTimes(1));
   });
 
   it('logs pause-tick refresh failure uniformly instead of void-firing', async () => {
-    vi.doMock('../recordingPause.js', () => ({
+    vi.doMock('../recording/recordingPause.js', () => ({
       refreshPauseTick: vi.fn(async () => {
         throw new Error('tick gone');
       }),
     }));
-    const { createAlarmRegistry } = await import('../alarmRegistry.js');
+    const { createAlarmRegistry } = await import('../scheduling/alarmRegistry.js');
     const registry = createAlarmRegistry(makeDeps());
     registry.handleAlarm(alarm('yasumaro-recording-pause-tick'));
     await waitForMock(() =>

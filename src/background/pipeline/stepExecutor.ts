@@ -11,7 +11,7 @@ import {
   type StepDeps,
   type OfflineJobKind,
 } from './types.js';
-import type { OfflineNetworkQueue } from '../offlineNetworkQueue.js';
+import type { OfflineNetworkQueue } from '../queue/offlineNetworkQueue.js';
 import { RetryPolicy, defaultRetryPolicy } from './retryPolicy.js';
 import { resolveFailure, type FailureKindValue } from '../../utils/failureTaxonomy.js';
 import { extractOfflinePayload } from '../recordRequestBuilder.js';

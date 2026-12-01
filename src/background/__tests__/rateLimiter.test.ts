@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { RateLimiter } from '../rateLimiter.js';
-import { SessionStore, type SessionStorePort } from '../sessionStore.js';
+import { SessionStore, type SessionStorePort } from '../scheduling/sessionStore.js';
 
 function makeSessionStore(): SessionStore {
   const map = new Map<string, unknown>();

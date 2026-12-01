@@ -7,7 +7,7 @@ import {
   runDigestBatch,
   type DigestBatchCheckpoint,
   type DigestCheckpointStore,
-} from '../digestBatchJob.js';
+} from '../scheduling/digestBatchJob.js';
 
 function makeStore(initial: { checkpoint?: DigestBatchCheckpoint | null; completed?: string | null } = {}): DigestCheckpointStore & {
   savedCheckpoints: DigestBatchCheckpoint[];

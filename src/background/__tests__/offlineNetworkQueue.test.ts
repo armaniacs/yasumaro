@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { OfflineNetworkQueue, type OfflineJob } from '../offlineNetworkQueue.js';
+import { OfflineNetworkQueue, type OfflineJob } from '../queue/offlineNetworkQueue.js';
 
 describe('OfflineNetworkQueue', () => {
   let queue: OfflineNetworkQueue;

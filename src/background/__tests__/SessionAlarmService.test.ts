@@ -6,7 +6,7 @@
 
 
 import { describe, test, expect, beforeEach, vi } from 'vitest';
-import { SessionAlarmService } from '../SessionAlarmService.js';
+import { SessionAlarmService } from '../scheduling/SessionAlarmService.js';
 import type { Clock, StoragePort, StorageArea, AlarmPort } from '../../utils/ports.js';
 
 // PBI 2026-10-18-20: the unconfirmed-delivery failure log is the observable

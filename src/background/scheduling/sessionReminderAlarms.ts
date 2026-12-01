@@ -16,21 +16,21 @@
  * alarmRegistry row and service-worker.ts (PBI O2).
  */
 
-import type { ReminderCandidateLike } from '../utils/sessionReminder/reminderNotify.js';
+import type { ReminderCandidateLike } from '../../utils/sessionReminder/reminderNotify.js';
 import {
   loadReminderState,
   markReminderFired,
   saveReminderState,
-} from '../utils/sessionReminder/reminderStore.js';
+} from '../../utils/sessionReminder/reminderStore.js';
 import {
   pickReminderToFire,
   reminderNotificationId,
   reminderNotificationOptions,
-} from '../utils/sessionReminder/reminderNotify.js';
-import { formatLocalDateString } from '../utils/localDate.js';
-import { errorMessage } from '../utils/errorUtils.js';
-import { logError, logInfo } from '../utils/logger/api.js';
-import { ErrorCode } from '../utils/logger/types.js';
+} from '../../utils/sessionReminder/reminderNotify.js';
+import { formatLocalDateString } from '../../utils/localDate.js';
+import { errorMessage } from '../../utils/errorUtils.js';
+import { logError, logInfo } from '../../utils/logger/api.js';
+import { ErrorCode } from '../../utils/logger/types.js';
 import { shouldCreateStandingAlarm } from './standingAlarmGuard.js';
 import {
   CHROME_ALARM_PORT,
@@ -39,7 +39,7 @@ import {
   type AlarmPort,
   type Clock,
   type StoragePort,
-} from '../utils/ports.js';
+} from '../../utils/ports.js';
 
 export const SESSION_REMINDER_ALARM_NAME = 'session_reminder_daily';
 /** Hourly re-check; the day gate decides whether anything fires. */

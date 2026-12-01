@@ -307,7 +307,7 @@ vi.mock('../../utils/storage/quota.js', async (importOriginal) => {
 vi.mock('../../utils/domainUtils.js');
 vi.mock('../privacyPipeline.js');
 vi.mock('../../utils/pendingStorage.js');
-vi.mock('../recordingCache.js', () => {
+vi.mock('../recording/recordingCache.js', () => {
   const sharedCacheState: {
     settingsCache: unknown | null;
     cacheTimestamp: number | null;
@@ -434,7 +434,7 @@ vi.mock('../../utils/logger/api.js', async () =>
     ErrorCode: { STORAGE_READ_FAILURE: 'STRG_RD_001', STORAGE_MIGRATION_FAILURE: 'STRG_MIG_001', BADGE_UPDATE_FAILED: 'UI_BADGE_001', INTERNAL_ERROR: 'INT_001', API_REQUEST_FAILURE: 'API_REQ_001', INVALID_INPUT: 'VAL_INP_001', CRYPTO_HMAC_FAILURE: 'CRPT_HMAC_001', UNKNOWN_ERROR: 'UNKN_001' },
   }),
 );
-vi.mock('../sessionAlarmsManager.js', () => ({
+vi.mock('../scheduling/sessionAlarmsManager.js', () => ({
     updateActivity: vi.fn().mockResolvedValue(undefined),
     initialize: vi.fn().mockResolvedValue(undefined),
 }));
@@ -475,7 +475,7 @@ vi.mock('../../utils/storage/privacyConsent.js', () => ({
 vi.mock('../localMarkdownExportCore.js', () => ({
     flushBufferedExports: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock('../pendingSqliteQueue.js', () => ({
+vi.mock('../queue/pendingSqliteQueue.js', () => ({
     flushPendingRecords: vi.fn().mockResolvedValue(undefined),
     enqueuePendingRecord: vi.fn().mockResolvedValue(undefined),
     // PBI 2026-10-05-26 wires the queue through the manifest factory, so the
@@ -552,10 +552,10 @@ type RecordingCacheMockShape = {
     invalidateUrlCache: ReturnType<typeof vi.fn>;
     getPrivacyCache: ReturnType<typeof vi.fn>;
 };
-import * as recordingCacheModule from '../recordingCache.js';
+import * as recordingCacheModule from '../recording/recordingCache.js';
 const RecordingCache = (recordingCacheModule as unknown as { RecordingCache: RecordingCacheMockShape }).RecordingCache;
 
-import type { QueuedChromeStorageWrite } from '../pendingChromeStorageQueue.js';
+import type { QueuedChromeStorageWrite } from '../queue/pendingChromeStorageQueue.js';
 // The retry/enqueue paths never read createdAt/retryCount, which the queue fills
 // itself; the metadata-patch fixtures below intentionally omit them.
 const asQueuedWrite = (write: Record<string, unknown>): QueuedChromeStorageWrite =>
@@ -563,12 +563,12 @@ const asQueuedWrite = (write: Record<string, unknown>): QueuedChromeStorageWrite
 import { RecordingOrchestrator } from '../pipeline/RecordingOrchestrator.js';
 import * as fetchUtils from '../../utils/fetch.js';
 import * as headerDetector from '../headerDetector.js';
-import * as sessionAlarmsManager from '../sessionAlarmsManager.js';
+import * as sessionAlarmsManager from '../scheduling/sessionAlarmsManager.js';
 import * as savedUrlRepository from '../../utils/storage/savedUrlRepository.js';
 import * as permissionManager from '../../utils/permissionManager.js';
 import { ErrorCode } from '../../utils/logger/types.js';
 import { logError, logWarn } from '../../utils/logger/api.js';
-import { resetVisitRateLimiter, RecordingAdmission } from '../recordingAdmission.js';
+import { resetVisitRateLimiter, RecordingAdmission } from '../recording/recordingAdmission.js';
 import type {
     ValidVisitMessage,
     FetchUrlMessage,
@@ -1834,7 +1834,7 @@ describe('service-worker handlers', () => {
         it('retries the pending SQLite queue on the offline-network-retry alarm', async () => {
             if (!onAlarmListener) throw new Error('onAlarm listener not registered');
 
-            const flushPendingRecords = (await import('../pendingSqliteQueue.js')).flushPendingRecords as ReturnType<typeof vi.fn>;
+            const flushPendingRecords = (await import('../queue/pendingSqliteQueue.js')).flushPendingRecords as ReturnType<typeof vi.fn>;
             flushPendingRecords.mockClear();
 
             onAlarmListener({ name: 'yasumaro-offline-network-retry' } as chrome.alarms.Alarm);
@@ -1850,7 +1850,7 @@ describe('service-worker handlers', () => {
 
             await chrome.storage.local.remove('pending_chrome_storage_writes');
 
-            const { enqueuePendingWrite } = await import('../pendingChromeStorageQueue.js');
+            const { enqueuePendingWrite } = await import('../queue/pendingChromeStorageQueue.js');
             await enqueuePendingWrite(asQueuedWrite({
                 type: 'metadataPatch',
                 key: 'savedUrlsWithTimestamps',

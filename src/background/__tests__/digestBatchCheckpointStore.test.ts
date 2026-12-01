@@ -10,7 +10,7 @@ import {
   createDigestBatchCheckpointStore,
   createProductionDigestBatchCheckpointStore,
   validateDigestBatchCheckpoint,
-} from '../digestBatchCheckpointStore.js';
+} from '../scheduling/digestBatchCheckpointStore.js';
 import { StorageKeys } from '../../utils/storage/types.js';
 import type { SettingsReader, SettingsRepository } from '../../utils/storage/SettingsRepository.js';
 import type { StorageArea } from '../../utils/ports.js';

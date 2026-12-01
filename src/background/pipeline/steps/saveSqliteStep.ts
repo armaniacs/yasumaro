@@ -2,7 +2,7 @@ import type { SqliteClient } from '../../sqlite/offscreenGateway.js';
 import type { BrowsingLogRecord } from '../../../utils/sqlite-types.js';
 import { LogType } from '../../../utils/logger/types.js';
 import { addLog } from '../../../utils/logger/core.js';
-import { enqueuePendingRecord } from '../../pendingSqliteQueue.js';
+import { enqueuePendingRecord } from '../../queue/pendingSqliteQueue.js';
 import { buildRegenerateUpdateFields, type RegenerateUpdateFieldKey } from '../mappers/regenerateUpdateFields.js';
 
 /**

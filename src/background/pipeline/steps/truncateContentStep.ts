@@ -6,7 +6,7 @@
 import { LogType } from '../../../utils/logger/types.js';
 import { addLog } from '../../../utils/logger/core.js';
 import { MAX_RECORD_SIZE } from '../../../utils/limits.js';
-import { truncateForRecording } from '../../recordingValidator.js';
+import { truncateForRecording } from '../../recording/recordingValidator.js';
 import type { RecordingContext, PipelineStepFunction } from '../types.js';
 
 /**

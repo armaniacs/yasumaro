@@ -10,18 +10,18 @@
  * sent exactly once at that handover.
  */
 import type { OfflineJob } from './offlineNetworkQueue.js';
-import type { RecordingData } from '../messaging/types.js';
-import { pickDefined } from '../utils/objectUtils.js';
-import { ErrorCode } from '../utils/logger/types.js';
-import { logError, logWarn } from '../utils/logger/api.js';
-import { errorMessage } from '../utils/errorUtils.js';
-import { getMessageOr } from '../utils/i18n.js';
-import { resolveFailure } from '../utils/failureTaxonomy.js';
-import { isPreconditionConflict } from '../utils/obsidianConditionalWrite.js';
-import { addPendingPage, PENDING_MAX_TTL_MS } from '../utils/pendingStorage.js';
-import { claimRecoveryOwner, releaseRecoveryOwner } from '../utils/recoveryClaimStore.js';
-import { notifyRecordingError } from './pipeline/resultBuilder.js';
-import { buildOfflineRetryRequest, type OfflineJobPayload } from './recordRequestBuilder.js';
+import type { RecordingData } from '../../messaging/types.js';
+import { pickDefined } from '../../utils/objectUtils.js';
+import { ErrorCode } from '../../utils/logger/types.js';
+import { logError, logWarn } from '../../utils/logger/api.js';
+import { errorMessage } from '../../utils/errorUtils.js';
+import { getMessageOr } from '../../utils/i18n.js';
+import { resolveFailure } from '../../utils/failureTaxonomy.js';
+import { isPreconditionConflict } from '../../utils/obsidianConditionalWrite.js';
+import { addPendingPage, PENDING_MAX_TTL_MS } from '../../utils/pendingStorage.js';
+import { claimRecoveryOwner, releaseRecoveryOwner } from '../../utils/recoveryClaimStore.js';
+import { notifyRecordingError } from '../pipeline/resultBuilder.js';
+import { buildOfflineRetryRequest, type OfflineJobPayload } from '../recordRequestBuilder.js';
 
 // Pending-recovery handover TTL — the same PENDING_MAX_TTL_MS the outcome
 // policy (recordingOutcome) and the pending_pages clamp assign, by one shared

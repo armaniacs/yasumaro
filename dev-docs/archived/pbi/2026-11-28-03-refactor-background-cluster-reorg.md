@@ -28,12 +28,12 @@ Scenario: セッション/アラーム系が scheduling/ に集約される
 ```
 
 ## 受け入れ基準
-- [ ] recordingAdmission/recordingCache/recordingPause/recordingPauseGate/recordingTriggerManager/recordingValidator が src/background/recording/ に移動している (pipeline/ と handlers/recordingHandlers.ts は現位置維持)
-- [ ] alarmRegistry/sessionAlarmsManager/SessionAlarmService/standingAlarmGuard/dailyPurgeHandler/digestBatch*/sessionReminder* が src/background/scheduling/ に移動している
-- [ ] queue/payload.ts と persistentRetryQueue/pending*/offline* が src/background/queue/ に集約されている
-- [ ] 全 import パスが更新され、type-check / validate が緑
-- [ ] SessionAlarmService シムの Sunset 判断が台帳に記録されている (非公開化 + シム統一 or シム廃止)
-- [ ] `npm run validate` + `npm run build` が通る
+- [x] recordingAdmission/recordingCache/recordingPause/recordingPauseGate/recordingTriggerManager/recordingValidator が src/background/recording/ に移動している (pipeline/ と handlers/recordingHandlers.ts は現位置維持)
+- [x] alarmRegistry/sessionAlarmsManager/SessionAlarmService/standingAlarmGuard/dailyPurgeHandler/digestBatch*/sessionReminder* が src/background/scheduling/ に移動している
+- [x] queue/payload.ts と persistentRetryQueue/pending*/offline* が src/background/queue/ に集約されている
+- [x] 全 import パスが更新され、type-check / validate が緑
+- [x] SessionAlarmService シムの Sunset 判断が台帳に記録されている (非公開化 + シム統一 or シム廃止)
+- [x] `npm run validate` + `npm run build` が通る
 
 ## テスト戦略（t_wadaスタイル）
 
@@ -77,9 +77,14 @@ grep -rn "from '../queue/payload" src --include="*.ts" | head -4
 - 実時間待ち禁止
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする
-- [ ] テストカバレッジが基準を満たす (統合)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ロールバック手段: git mv の逆 (1 コミット)
-- [ ] ドキュメント更新の要否判定: dev-docs/ARCHITECTURE_MAP.md のファイルツリーが実在パスと一致しなくなるため、ARCHITECTURE_MAP 更新が必要 (本 PBI 内で対応)
+- [x] 全 BDD シナリオが自動テストとして実装されパスする
+- [x] テストカバレッジが基準を満たす (統合)
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ロールバック手段: git mv の逆 (1 コミット)
+- [x] ドキュメント更新の要否判定: dev-docs/ARCHITECTURE_MAP.md のファイルツリーが実在パスと一致しなくなるため、ARCHITECTURE_MAP 更新が必要 (本 PBI 内で対応)
+
+## 実装記録 (2026-12-01)
+- 実装: コミット `9378be0` (refactor/background-cluster-1128a ブランチ)。git mv で 3 クラスタ 26 ファイルを移動し、import / vi.mock 指定子 / ADR リンク / lint allowlist (eslint.config.js SSOT) / ドキュメント参照を新位置へ更新。フラット 67 → 41 ファイル。
+- シム Sunset 裁定: **シム廃止** (台帳「積み残しと判断事項」に記録)。compositionManifest のコンテナ singleton とシム内モジュール singleton の二重インスタンスが実在するため、後続 PBI で updateActivity をコンテナ経由に一本化する。本 PBI は配線変更を含めない (移動のみ)。
+- 検証: lint / type-check / type-check:test:baseline / vitest 19,465 件全パス / validate:json / check-i18n / lint:layers-docs / lint:adr-links / check:docs-chars / build 緑。

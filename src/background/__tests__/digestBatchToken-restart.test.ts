@@ -10,13 +10,13 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { waitForMock } from '../../../testDir/waitPolicy.js';
-import type { AlarmHandlerDeps } from '../alarmRegistry.js';
+import type { AlarmHandlerDeps } from '../scheduling/alarmRegistry.js';
 
 const TOKEN_SESSION_KEY = 'digestBatchRunToken';
 
 async function freshDigestModule() {
   vi.resetModules();
-  return import('../digestBatchAlarm.js');
+  return import('../scheduling/digestBatchAlarm.js');
 }
 
 /** Disabled-setting deps: the tick returns early, but the token still advances. */

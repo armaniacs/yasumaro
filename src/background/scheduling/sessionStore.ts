@@ -1,7 +1,7 @@
-import { LogType } from '../utils/logger/types.js';
-import { addLog } from '../utils/logger/core.js';
-import { errorMessage } from '../utils/errorUtils.js';
-import { ChromeStoragePort, type StoragePort } from '../utils/storage/storagePort.js';
+import { LogType } from '../../utils/logger/types.js';
+import { addLog } from '../../utils/logger/core.js';
+import { errorMessage } from '../../utils/errorUtils.js';
+import { ChromeStoragePort, type StoragePort } from '../../utils/storage/storagePort.js';
 
 export const SESSION_KEYS = {
   SKIP_AI_RATE_LIMITER: 'sw:rateLimiter',

@@ -14,7 +14,7 @@ import {
   schedulePause,
   clearPause,
   type PauseStorage,
-} from '../recordingPause.js';
+} from '../recording/recordingPause.js';
 
 describe('isPaused', () => {
   it('returns true before the deadline and false at/after it', () => {

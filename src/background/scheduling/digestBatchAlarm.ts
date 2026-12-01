@@ -47,15 +47,15 @@
  */
 
 import { runDigestBatch, type DigestBatchEntry } from './digestBatchJob.js';
-import { buildCompletedWeekPeriod } from './reviewSummaryGenerator.js';
+import { buildCompletedWeekPeriod } from '../reviewSummaryGenerator.js';
 import { createProductionDigestBatchCheckpointStore } from './digestBatchCheckpointStore.js';
 import type { DigestCheckpointStore } from './digestBatchJob.js';
-import { StorageKeys } from '../utils/storage/types.js';
-import { LogType } from '../utils/logger/types.js';
-import { addLog } from '../utils/logger/core.js';
-import { CHROME_STORAGE_PORT } from '../utils/ports.js';
-import { MAX_QUERY_ROWS } from '../utils/computeLimits.js';
-import type { BrowsingLogRecord } from '../utils/sqlite-types.js';
+import { StorageKeys } from '../../utils/storage/types.js';
+import { LogType } from '../../utils/logger/types.js';
+import { addLog } from '../../utils/logger/core.js';
+import { CHROME_STORAGE_PORT } from '../../utils/ports.js';
+import { MAX_QUERY_ROWS } from '../../utils/computeLimits.js';
+import type { BrowsingLogRecord } from '../../utils/sqlite-types.js';
 import type { AlarmHandlerDeps } from './alarmRegistry.js';
 
 /**

@@ -8,17 +8,17 @@ import { describe, it, expect, vi } from 'vitest';
 import { compositionManifest } from '../compositionManifest.js';
 import { ServiceContainer } from '../serviceContainer.js';
 import { settingsRepository } from '../../utils/storage/SettingsRepository.js';
-import { InMemoryAdapter } from '../persistentRetryQueue.js';
+import { InMemoryAdapter } from '../queue/persistentRetryQueue.js';
 import {
   createPendingSqliteQueue,
   setQueueForTesting as setSqliteQueueForTesting,
   enqueuePendingRecord,
   flushPendingRecords,
-} from '../pendingSqliteQueue.js';
+} from '../queue/pendingSqliteQueue.js';
 import {
   createOfflineNetworkQueue,
   setQueueForTesting as setOfflineQueueForTesting,
-} from '../offlineNetworkQueue.js';
+} from '../queue/offlineNetworkQueue.js';
 import { createSqliteClientDeps, setObsidianClient } from '../handlers/dashboardSqlite/deps.js';
 
 function manifestEntry(key: string) {
@@ -82,7 +82,7 @@ describe('NN26 queue test injection (no real storage)', () => {
     container.override('offlineNetworkQueue', memQueue);
     entry.onReady!(container);
 
-    const mod = await import('../offlineNetworkQueue.js');
+    const mod = await import('../queue/offlineNetworkQueue.js');
     expect(mod.sharedOfflineNetworkQueue).toBe(memQueue);
 
     await memQueue.enqueue({ type: 'ai_summary', payload: { url: 'https://nn26.example.com' } });
@@ -93,7 +93,7 @@ describe('NN26 queue test injection (no real storage)', () => {
     const injected = createOfflineNetworkQueue(new InMemoryAdapter());
     setOfflineQueueForTesting(injected);
 
-    const mod = await import('../offlineNetworkQueue.js');
+    const mod = await import('../queue/offlineNetworkQueue.js');
     expect(mod.sharedOfflineNetworkQueue).toBe(injected);
   });
 });
