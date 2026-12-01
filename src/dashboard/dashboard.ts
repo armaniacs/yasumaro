@@ -84,11 +84,18 @@ export async function initDashboard(): Promise<void> {
 
   document.getElementById('historyExportAllMarkdownBtn')?.addEventListener('click', handleHistoryExportLocalMarkdown);
   document.getElementById('exportLocalMarkdownBtn')?.addEventListener('click', handleExportLocalMarkdown);
-  try { await initTrancoConsentPanel(); } catch (e) { void logError('[Dashboard] initTrancoConsentPanel error', { error: errorMessage(e) }, ErrorCode.INTERNAL_ERROR, 'dashboard'); }
 
   // Sidebar + panel "Report a Bug" entry points — the shared controller and
   // the queued-button flush live in panels/diagnostic/issueReportEntry.ts.
+  // Wire it BEFORE the first await: the entry points are static HTML, and a
+  // click arriving while the Tranco storage round trip below is pending would
+  // silently land on an unwired button (observed as the E2E flake where the
+  // hung-availability scenario never opened the preview modal — PR #227
+  // usability job). main.ts wires page-level buttons before navigation for
+  // the same reason.
   initIssueReportEntry();
+
+  try { await initTrancoConsentPanel(); } catch (e) { void logError('[Dashboard] initTrancoConsentPanel error', { error: errorMessage(e) }, ErrorCode.INTERNAL_ERROR, 'dashboard'); }
 
   // PBI 2026-10-22-02: first-launch onboarding banner (3 choices, dismissed
   // once). Page-level wiring that targets only static HTML.

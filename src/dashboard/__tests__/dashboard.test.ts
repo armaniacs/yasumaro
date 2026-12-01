@@ -489,8 +489,11 @@ vi.mock('./domainFilterTagUI.js', () => ({
 vi.mock('./tagsPanel.js', () => ({
     initTagsPanel: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock('./trancoConsent.js', () => ({
+vi.mock('../trancoConsent.js', () => ({
     initTrancoConsentPanel: vi.fn().mockResolvedValue(undefined),
+}));
+vi.mock('../panels/diagnostic/issueReportEntry.js', () => ({
+    initIssueReportEntry: vi.fn(),
 }));
 vi.mock('../../utils/storage/privacyConsent.js', () => ({
     getPrivacyConsent: vi.fn().mockResolvedValue({ hasConsented: false }),
@@ -764,5 +767,34 @@ describe('initDashboard', () => {
         const { initDashboard } = await import('../dashboard.js');
         document.body.innerHTML = '';
         await expect(initDashboard()).resolves.toBeUndefined();
+    });
+
+    it('wires the issue report entry synchronously, before the Tranco storage round trip', async () => {
+        // Regression for the E2E timing flake (PR #227 usability job,
+        // dashboard-issue-report hung-availability scenario): the sidebar
+        // "Report a Bug" listener is attached inside initDashboard, and the
+        // E2E suite clicks the static button right after page load. If the
+        // attach waits on the Tranco storage round trip, a click arriving in
+        // that window is silently dropped (no listener) and the preview
+        // modal never opens. The attach must therefore happen before the
+        // first await — same contract as main.ts wiring page-level buttons
+        // before navigation.
+        const { initIssueReportEntry } = await import('../panels/diagnostic/issueReportEntry.js');
+        const { initTrancoConsentPanel } = await import('../trancoConsent.js');
+        let resolveTranco: (() => void) | undefined;
+        vi.mocked(initTrancoConsentPanel).mockImplementation(
+            () => new Promise<void>((resolve) => { resolveTranco = resolve; })
+        );
+        vi.mocked(initIssueReportEntry).mockClear();
+        document.body.innerHTML = '';
+        try {
+            // fire-and-forget, exactly like main.ts
+            void initDashboard();
+            // Synchronous window: no await has run yet in initDashboard, so
+            // the static-HTML wiring must already be done.
+            expect(initIssueReportEntry).toHaveBeenCalled();
+        } finally {
+            resolveTranco?.();
+        }
     });
 });
