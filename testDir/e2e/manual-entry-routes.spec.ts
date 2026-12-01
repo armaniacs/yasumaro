@@ -335,6 +335,12 @@ async function setupManualRoute(
 }
 
 test.describe('Manual entry routes through the deployed SW wiring @extension', () => {
+  // Headroom for CI cold starts: setup rides the probe-init condition wait
+  // (up to 30s when degraded) and the record polls run up to 20s, so a
+  // slow-but-healthy run can press against the 60s project default. The
+  // privacy-confirm test below overrides this with its own larger budget.
+  test.setTimeout(120_000);
+
   test('omnibox input-entered records the active tab', async ({ context, extensionId }) => {
     const { page, optionsPage, client, before, grant } = await setupManualRoute(context, extensionId);
 
