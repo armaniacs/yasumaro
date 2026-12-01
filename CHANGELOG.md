@@ -20,10 +20,13 @@
 - 拡張機能の DB スキーマと CLI の契約テストを追加(スキーマ fixture を `npm run gen:cli-schema-fixture` で生成し、fixture が古くなると vitest が失敗する)
 - CLI の日本語検索・読み取り専用保証・export 各形式・`--offset`・`--copy` 失敗・設定ファイル経由の DB 解決・FTS 構文の無害化をテストで固定
 - `cli/Cargo.toml` と `package.json` のバージョン一致を vitest で検査
+- dashboard の Report a Bug 配線を初期化の Tranco storage 待ちより前に移動(usability E2E の hung-availability シナリオが不定期に失敗する問題を解消)
 
 ### リファクタリング
 
 - CLI の `main.rs` を引数定義 (`cli.rs`) とコマンド実装 (`commands.rs`) に分割(外部挙動は不変)
+- `src/background/` 直下のフラット 26 ファイルを `recording/`・`scheduling/`・`queue/` クラスタへ再編(フラット 67 → 41 ファイル。外部挙動・エクスポート不変。SessionAlarmService シムの Sunset 裁定はシム廃止とし、後続で updateActivity をコンテナ singleton 経由に一本化)
+- `encryptionSession.ts` (1,128 行) をセッション核 (`encryptionSessionCore.ts`) と 3 責務モジュール (マスターパスワード・匿名 secret envelope・API キー再暗号化) へ分割し、`encryptionSession.ts` は facade 化(公開面 20 シンボルは golden pin で不変、クラスタ内依存は一方向。HMAC secret キャッシュを鍵キャッシュから分離)
 
 ## [6.9.81] - 2026-11-29
 
