@@ -243,8 +243,8 @@ describe('sqliteEngineContext coverage — _doInit 3分岐', () => {
     const ok = await ctx.init();
 
     expect(ok).toBe(true);
-    expect(hostState.fts5Available).toBe(true);
-    expect(hostState.opfsWorker).not.toBeNull();
+    expect(hostState!.fts5Available).toBe(true);
+    expect(hostState!.opfsWorker).not.toBeNull();
     expect(mockInitIdbEngine).not.toHaveBeenCalled();
     // OPFS 成功時は FALLBACK_MODE を立てない
     expect(chrome.storage.local.set).not.toHaveBeenCalledWith({ [StorageKeys.OPFS_FALLBACK_MODE]: true });
@@ -261,13 +261,13 @@ describe('sqliteEngineContext coverage — _doInit 3分岐', () => {
     const ok = await ctx.init();
 
     expect(ok).toBe(true);
-    expect(hostState.fts5Available).toBe(true);
-    expect(hostState.idbEngine).not.toBeNull();
+    expect(hostState!.fts5Available).toBe(true);
+    expect(hostState!.idbEngine).not.toBeNull();
     expect(mockRunMigrationBackup).toHaveBeenCalledOnce();
     expect(mockInitIdbEngine).toHaveBeenCalledOnce();
     expect(mockRunMigrationRestore).toHaveBeenCalledOnce();
     expect(mockTryMigrateFallback).toHaveBeenCalledOnce();
-    expect(hostState.usingFallbackStorage).toBe(false);
+    expect(hostState!.usingFallbackStorage).toBe(false);
   });
 
   it('Edge case: falls back to FallbackStorage and sets FALLBACK_MODE when both OPFS and IDB fail', async () => {
@@ -280,9 +280,9 @@ describe('sqliteEngineContext coverage — _doInit 3分岐', () => {
     const ok = await ctx.init();
 
     expect(ok).toBe(false);
-    expect(hostState.usingFallbackStorage).toBe(true);
-    expect(hostState.fallbackStorage).not.toBeNull();
-    expect(hostState.lastInitError).toBe('IDB blocked');
+    expect(hostState!.usingFallbackStorage).toBe(true);
+    expect(hostState!.fallbackStorage).not.toBeNull();
+    expect(hostState!.lastInitError).toBe('IDB blocked');
     expect(chrome.storage.local.set).toHaveBeenCalledWith({ [StorageKeys.OPFS_FALLBACK_MODE]: true });
   });
 
@@ -290,13 +290,13 @@ describe('sqliteEngineContext coverage — _doInit 3分岐', () => {
     setOpfsAvailable(false);
     mockInitIdbEngine.mockResolvedValue(false);
     // lastInitError が null の場合はデフォルトメッセージが throw される
-    hostState.lastInitError = null;
+    hostState!.lastInitError = null;
 
     const ok = await ctx.init();
 
     expect(ok).toBe(false);
-    expect(hostState.lastInitError).toBe('SQLite: IDB engine init failed');
-    expect(hostState.usingFallbackStorage).toBe(true);
+    expect(hostState!.lastInitError).toBe('SQLite: IDB engine init failed');
+    expect(hostState!.usingFallbackStorage).toBe(true);
   });
 
   it('terminates the OPFS Worker when it exists in catch', async () => {
@@ -316,7 +316,7 @@ describe('sqliteEngineContext coverage — _doInit 3分岐', () => {
     } as unknown as typeof MockWorker;
 
     mockInitIdbEngine.mockResolvedValue(false);
-    hostState.lastInitError = 'boom';
+    hostState!.lastInitError = 'boom';
 
     const ok = await ctx.init();
 
@@ -325,7 +325,7 @@ describe('sqliteEngineContext coverage — _doInit 3分岐', () => {
     // このパスでは OPFS Worker は INIT 失敗後に残る？ createOpfsWorker は Worker を state にセットするが
     // initOpfsWorker が false を返しても Worker は state に残る実装なので、catch では terminate される
     // ただし上記モックでは Worker が state に残るため、usingFallbackStorage が立つ
-    expect(hostState.usingFallbackStorage).toBe(true);
+    expect(hostState!.usingFallbackStorage).toBe(true);
   });
 
   it('continues the fallback even when chrome.storage.local.set throws (offscreen context)', async () => {
@@ -336,24 +336,24 @@ describe('sqliteEngineContext coverage — _doInit 3分岐', () => {
     const ok = await ctx.init();
 
     expect(ok).toBe(false);
-    expect(hostState.usingFallbackStorage).toBe(true);
+    expect(hostState!.usingFallbackStorage).toBe(true);
   });
 
   it('covers the early-return branches of init', async () => {
     // opfsWorker が既にある場合は true
-    hostState.opfsWorker = { terminate: vi.fn() } as unknown as Worker;
+    hostState!.opfsWorker = { terminate: vi.fn() } as unknown as Worker;
     await expect(ctx.init()).resolves.toBe(true);
-    hostState.opfsWorker = null;
+    hostState!.opfsWorker = null;
 
     // idbEngine が既にある場合は true
-    hostState.idbEngine = {} as unknown as never;
+    hostState!.idbEngine = {} as unknown as never;
     await expect(ctx.init()).resolves.toBe(true);
-    hostState.idbEngine = null;
+    hostState!.idbEngine = null;
 
     // usingFallbackStorage が true なら false
-    hostState.usingFallbackStorage = true;
+    hostState!.usingFallbackStorage = true;
     await expect(ctx.init()).resolves.toBe(false);
-    hostState.usingFallbackStorage = false;
+    hostState!.usingFallbackStorage = false;
 
     // initPromise が既にある場合は同じ Promise インスタンスは deduplicate される（解決値が同じ）
     setOpfsAvailable(false);
@@ -383,7 +383,7 @@ describe('sqliteEngineContext coverage — _doInit 3分岐', () => {
 
     // execWithCache は idbEngineLifecycle の execWithCache に委譲（mock）
     mockExecWithCache.mockResolvedValue(undefined);
-    hostState.idbEngine = { exec: vi.fn(), query: vi.fn() } as unknown as never;
+    hostState!.idbEngine = { exec: vi.fn(), query: vi.fn() } as unknown as never;
     await expect(ctx.execWithCache('SELECT 1', [])).resolves.toBeUndefined();
     expect(mockExecWithCache).toHaveBeenCalledOnce();
     // resetBackend is private now (PBI-05) — its effect is covered through
@@ -408,12 +408,12 @@ describe('sqliteEngineContext coverage — _doInit 3分岐', () => {
 
     // resetForTesting は全状態をクリアする（resetBackend を内包）
     ctx.resetForTesting();
-    expect(hostState.idbEngine).toBeNull();
-    expect(hostState.fts5Available).toBe(false);
-    expect(hostState.opfsWorker).toBeNull();
-    expect(hostState.usingFallbackStorage).toBe(false);
-    expect(hostState.lastInitError).toBeNull();
-    expect(hostState._backend).toBeNull();
+    expect(hostState!.idbEngine).toBeNull();
+    expect(hostState!.fts5Available).toBe(false);
+    expect(hostState!.opfsWorker).toBeNull();
+    expect(hostState!.usingFallbackStorage).toBe(false);
+    expect(hostState!.lastInitError).toBeNull();
+    expect(hostState!._backend).toBeNull();
   });
 });
 

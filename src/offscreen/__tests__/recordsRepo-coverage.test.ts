@@ -29,6 +29,7 @@ const mockBackend = vi.hoisted(() => ({
   purgeContent: vi.fn().mockResolvedValue({ success: true, purged: 0 }),
   backupDb: vi.fn().mockResolvedValue({ success: true, data: new Uint8Array() }),
   healthCheck: vi.fn().mockResolvedValue({ success: true }),
+  serialize: vi.fn().mockResolvedValue({ success: true, data: new Uint8Array() }),
 }));
 
 const engineMock = vi.hoisted(() => ({

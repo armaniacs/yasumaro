@@ -8,6 +8,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useTimerClock } from '../../../testDir/waitPolicy.js';
+import type { MultiProviderTestResult } from '../../background/ai/AIService.js';
 
 vi.mock('../aiTestProgressClient.js', () => ({
   subscribeAiTestProgress: vi.fn(),
@@ -41,25 +42,27 @@ type ProgressListener = (progress: { provider: string; index: number; total: num
 
 interface Harness {
   target: HTMLElement;
-  run: ReturnType<typeof vi.fn>;
+  run: ReturnType<typeof vi.fn<(runId: string) => Promise<MultiProviderTestResult>>>;
   draw: {
-    onProviderAnnounced: ReturnType<typeof vi.fn>;
-    onProgressStarted: ReturnType<typeof vi.fn>;
-    onResultRendered: ReturnType<typeof vi.fn>;
-    multiProviderSummary: ReturnType<typeof vi.fn>;
-    singleProviderSummary: ReturnType<typeof vi.fn>;
-    onError: ReturnType<typeof vi.fn>;
+    onProviderAnnounced: ReturnType<typeof vi.fn<() => void>>;
+    onProgressStarted: ReturnType<typeof vi.fn<() => void>>;
+    onResultRendered: ReturnType<typeof vi.fn<(target: HTMLElement, result: MultiProviderTestResult) => void>>;
+    multiProviderSummary: ReturnType<typeof vi.fn<(target: HTMLElement, result: MultiProviderTestResult) => void>>;
+    singleProviderSummary: ReturnType<typeof vi.fn<(target: HTMLElement, result: MultiProviderTestResult) => void>>;
+    onError: ReturnType<typeof vi.fn<(target: HTMLElement, error: unknown) => void>>;
   };
-  onStart: ReturnType<typeof vi.fn>;
-  onFinish: ReturnType<typeof vi.fn>;
-  unsubscribe: ReturnType<typeof vi.fn>;
+  onStart: ReturnType<typeof vi.fn<() => void>>;
+  onFinish: ReturnType<typeof vi.fn<() => void>>;
+  unsubscribe: ReturnType<typeof vi.fn<() => void>>;
   emitProgress: (progress: { provider: string; index: number; total: number }) => void;
 }
 
-function harness(result: unknown = { success: true, message: 'ok', providers: [] }): Harness {
+function harness(
+  result: MultiProviderTestResult = { success: true, message: 'ok', providers: [] },
+): Harness {
   const target = document.createElement('div');
   document.body.appendChild(target);
-  const unsubscribe = vi.fn();
+  const unsubscribe = vi.fn<() => void>();
   let listener: ProgressListener | undefined;
   mockedSubscribe.mockImplementation((_runId, onProgress) => {
     listener = onProgress as ProgressListener;
@@ -67,17 +70,21 @@ function harness(result: unknown = { success: true, message: 'ok', providers: []
   });
   return {
     target,
-    run: vi.fn().mockResolvedValue(result),
+    run: vi.fn<(runId: string) => Promise<MultiProviderTestResult>>().mockResolvedValue(result),
     draw: {
-      onProviderAnnounced: vi.fn(),
-      onProgressStarted: vi.fn(),
-      onResultRendered: vi.fn(),
-      multiProviderSummary: vi.fn((el: HTMLElement) => { el.textContent = 'multi-summary'; }),
-      singleProviderSummary: vi.fn((el: HTMLElement) => { el.textContent = 'single-summary'; }),
-      onError: vi.fn(),
+      onProviderAnnounced: vi.fn<() => void>(),
+      onProgressStarted: vi.fn<() => void>(),
+      onResultRendered: vi.fn<(target: HTMLElement, result: MultiProviderTestResult) => void>(),
+      multiProviderSummary: vi.fn<(target: HTMLElement, result: MultiProviderTestResult) => void>(
+        (el: HTMLElement) => { el.textContent = 'multi-summary'; },
+      ),
+      singleProviderSummary: vi.fn<(target: HTMLElement, result: MultiProviderTestResult) => void>(
+        (el: HTMLElement) => { el.textContent = 'single-summary'; },
+      ),
+      onError: vi.fn<(target: HTMLElement, error: unknown) => void>(),
     },
-    onStart: vi.fn(),
-    onFinish: vi.fn(),
+    onStart: vi.fn<() => void>(),
+    onFinish: vi.fn<() => void>(),
     unsubscribe,
     emitProgress: (progress) => listener?.(progress),
   };
