@@ -297,8 +297,13 @@ const KEY_PARAMETERIZED_HELPERS = [
         tracedMembers: [],
     },
     {
-        file: 'src/utils/storage/encryptionSession.ts',
-        reason: 'the HMAC quarantine key is a template of the classified hmac_secret plus the cross-file QUARANTINE_SUFFIX constant (not a StorageKeys value)',
+        file: 'src/utils/storage/anonymousSecretEnvelope.ts',
+        reason: 'the HMAC quarantine key is a template of the classified hmac_secret plus the cross-file QUARANTINE_SUFFIX constant (not a StorageKeys value); moved here from the encryptionSession.ts split (PBI 2026-11-28-04)',
+        tracedMembers: [],
+    },
+    {
+        file: 'src/utils/storage/masterPasswordLifecycle.ts',
+        reason: 'forgot recovery removes the scattered API-key fields via a dynamic API_KEY_FIELD_NAMES.filter(...) list (all members classified in API_KEY_FIELDS); moved here from the encryptionSession.ts split (PBI 2026-11-28-04)',
         tracedMembers: [],
     },
 ] as const;

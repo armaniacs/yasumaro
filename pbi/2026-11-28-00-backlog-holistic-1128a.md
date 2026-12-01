@@ -29,7 +29,7 @@ TOP 5 から得た 4 候補 (テーマ 5+2 を同一変更セットとして統�
 | 01 | [2026-11-28-01-refactor-byte-stats-fields-unification.md](../dev-docs/archived/pbi/2026-11-28-01-refactor-byte-stats-fields-unification.md) | 🔧非機能追加 | 5.0 | 2 | ✅ 完了（2026-12-01 アーカイブ済み、実装 58c4b3227 / PR #225） |
 | 02 | [2026-11-28-02-refactor-content-kernel-disposers.md](../dev-docs/archived/pbi/2026-11-28-02-refactor-content-kernel-disposers.md) | 🔧非機能追加 | 4.0 | 3 | ✅ 完了（2026-12-01 アーカイブ済み、実装 PR #225） |
 | 03 | [2026-11-28-03-refactor-background-cluster-reorg.md](../dev-docs/archived/pbi/2026-11-28-03-refactor-background-cluster-reorg.md) | 🔧非機能追加 | 2.0 | 5 | ✅ 完了（2026-12-01 アーカイブ済み、実装 9378be0） |
-| 04 | [2026-11-28-04-refactor-encryption-session-split.md](2026-11-28-04-refactor-encryption-session-split.md) | 🔧非機能追加 | 2.4 | 8 | ⬜ |
+| 04 | [2026-11-28-04-refactor-encryption-session-split.md](../dev-docs/archived/pbi/2026-11-28-04-refactor-encryption-session-split.md) | 🔧非機能追加 | 2.4 | 8 | ✅ 完了（2026-12-01 アーカイブ済み、実装 ef7c57a） |
 
 ## 積み残しと判断事項
 
@@ -48,3 +48,4 @@ TOP 5 から得た 4 候補 (テーマ 5+2 を同一変更セットとして統�
 ## 検証記録 (ラウンド終了後に記載)
 
 - PBI 03 (2026-12-01): lint / type-check / type-check:test:baseline / vitest 19,465 件全パス / validate:json / check-i18n / check-innerhtml-escape / check-deprecated-aliases / lint:layers-docs / lint:adr-links / check:docs-chars / check:deps:audit-warn / check-privacy / build 緑。実装コミット 9378be0 (refactor/background-cluster-1128a)。
+- PBI 04 (2026-12-01): lint / type-check / type-check:test:baseline / vitest 19,500 件全パス / `npm run validate` / build / check:docs-chars 緑。実装コミット ef7c57a (refactor/encryption-session-1128a)。facade 化により消費者 13 ファイル無変更、既存 encryptionSession テスト群 17 ファイル無変更で緑。

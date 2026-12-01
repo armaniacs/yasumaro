@@ -28,12 +28,12 @@ Scenario: 依存は一方向 (cycle なし)
 ```
 
 ## 受け入れ基準
-- [ ] src/utils/storage/encryptionSessionCore.ts (核: キャッシュ状態 + getOrCreateEncryptionKey + lock/unlock 状態操作 + withPreservedSessionCache) が存在する
-- [ ] masterPasswordLifecycle.ts / anonymousSecretEnvelope.ts / apiKeyReencryption.ts が Core を一方向 import する (cycle なし)
-- [ ] byte-identical 移設 (golden pin 先行、全 export 35 個の挙動 pin)
-- [ ] 既存 try/catch・fail-closed (verifyPasswordWithPBKDF2 失敗扱い、RotationInProgressError 伝播) は各移設先にそのまま移設
-- [ ] 既存 encryptionSession.ts テスト群が緑 (外部挙動不変)
-- [ ] `npm run validate` が通る
+- [x] src/utils/storage/encryptionSessionCore.ts (核: キャッシュ状態 + getOrCreateEncryptionKey + lock/unlock 状態操作 + withPreservedSessionCache) が存在する
+- [x] masterPasswordLifecycle.ts / anonymousSecretEnvelope.ts / apiKeyReencryption.ts が Core を一方向 import する (cycle なし)
+- [x] byte-identical 移設 (golden pin 先行、全 export 35 個の挙動 pin)
+- [x] 既存 try/catch・fail-closed (verifyPasswordWithPBKDF2 失敗扱い、RotationInProgressError 伝播) は各移設先にそのまま移設
+- [x] 既存 encryptionSession.ts テスト群が緑 (外部挙動不変)
+- [x] `npm run validate` が通る
 
 ## テスト戦略（t_wadaスタイル）
 
@@ -74,6 +74,17 @@ grep -rn "encryptionSession.js" src/ --include="*.ts" | grep -v test | wc -l
 4. 既存 encryptionSession.ts は re-export モジュールにする (消費者無変更) または消費者を個別 import に差し替える (消費者数次第で判断し、判断を報告に記録)
 5. 全テスト緑、cycle 検出
 
+## 実装記録 (2026-12-01)
+
+- 実装コミット: `ef7c57a` (refactor/encryption-session-1128a ブランチ、独立 PR)
+- 分割結果: facade `encryptionSession.ts` 85 行 + `encryptionSessionCore.ts` 294 行 + `masterPasswordLifecycle.ts` 505 行 + `anonymousSecretEnvelope.ts` 389 行 + `apiKeyReencryption.ts` 117 行
+- 実装手順 4 の判断: **facade 化 (消費者無変更)** を採用。消費者 13 ファイルは import を一切変更していない。golden pin が facade の公開面 20 シンボル (種別込み) と `Object.keys` 完全一致を pin するため、公開面の増減は即座に検知される
+- golden pin の実態: ランタイム export は 20 シンボル (`Object.keys` 完全一致 pin + 種別 pin)。PBI 記載の「35 個」は grep 上の export 行数 (再エクスポート行や型込み) の取り違えで、実際の公開面は 20。うち既存テストで直接未カバーだった `ENCRYPTION_KEY_MATERIAL_STORAGE_KEYS` (内容と順序) と `ensureEncryptionStorageInvalidationListener` (subscribe 冪等性) を golden pin が新規に pin した
+- 依存グラフ (cycle pin テストで pin): lifecycle → core / envelope → core / reencryption はクラスタ内依存なし (鍵を `resolveKeys` で受けるため Core import 不要。PBI の Given と異なるが、不要な import を足さない判断を記録)。Core は 3 兄弟を import しない。匿名分岐は `registerAnonymousKeyResolver` シーム (dependency inversion) で解決
+- `withPreservedSessionCache` は Core に保持 (rotation 順序契約)。`clearEncryptionKeyCache` / `handleEncryptionStorageChange` は鍵半分 (core) + secret 半分 (envelope) の合成として facade に残し、モジュールロード時の listener subscribe も維持
+- 付随修正: `raw-owned-keys-audit-pin.test.ts` の key-parameterized helper 宣言を移設先ファイルへ移動 (HMAC quarantine テンプレート、forgot-recovery 動的 remove)。Layer 1 登録は `eslint/rules/utils-layer-boundary.mjs` (SSOT) + `dev-docs/LAYERS.md`
+- 検証: lint / type-check / type-check:test:baseline / vitest 19,500 件全パス / `npm run validate` / build / check:docs-chars すべて緑。既存 encryptionSession テスト群 (17 ファイル) は無変更で緑
+
 ### 落とし穴
 - withPreservedSessionCache (:390-402) は Core に置く (rotation 順序契約)
 - try/catch・fail-closed (verifyPasswordWithPBKDF2 失敗扱い、RotationInProgressError 伝播) を移設先にそのまま移す (fail-closed の変更は本 PBI スコープ外)
@@ -82,9 +93,9 @@ grep -rn "encryptionSession.js" src/ --include="*.ts" | grep -v test | wc -l
 - git 操作禁止。実時間待ち禁止
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする
-- [ ] テストカバレッジが基準を満たす (統合/単体)
-- [ ] コードレビュー完了 (セキュリティ関連のため For Security Review Agents 観点を PR 説明に明記)
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ロールバック手段: 分割前の 1,128 行モジュールに戻す (1 コミット)
-- [ ] ドキュメント更新の要否判定: 内部構造のため docs 更新は不要
+- [x] 全 BDD シナリオが自動テストとして実装されパスする
+- [x] テストカバレッジが基準を満たす (統合/単体)
+- [x] コードレビュー完了 (セキュリティ関連のため For Security Review Agents 観点を PR 説明に明記)
+- [x] リファクタリング完了 (グリーン後)
+- [x] ロールバック手段: 分割前の 1,128 行モジュールに戻す (1 コミット)
+- [x] ドキュメント更新の要否判定: 内部構造のため docs 更新は不要
