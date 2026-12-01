@@ -74,9 +74,12 @@ Scenario: baseline 0 運用で新規テストがエラーを増やさない
 - コミット `32e8135` (test(background))
 - フェーズ 1: port は MessageRouterDeps (夜間返済キャスト最上位、3 ファイル)。`src/background/handlers/__tests__/helpers/makeMessageRouterDeps.ts` に `satisfies MessageRouterDeps` ファクトリと `makeRecordingAdmissionStub` (RecordingAdmission は private deps のクラスのため、`Pick<RecordingAdmission, 'admit'>` で drift チェックした単一の境界キャスト) を新設。pin テスト 3 件 (返り値型等価 / 不明 override は型エラー / デフォルト deps で router 稼働)
 - フェーズ 2 バッチ 1: hotspot 2 ファイル (consentStateChanged / recordSecurity) + senderTrust / senderTrustCoverage / MessageRouter.validators / askHistoryHandlers / sqlite-security-integrity の計 7 ファイルを置換。`as unknown as` 5 件、`Awaited<ReturnType<...>>` 2 件、`undefined as never` / `{} as never` 約 30 件を排除。assert 対象メンバーは vi.fn のまま override で維持、断言不変
+- フェーズ 2 バッチ 2 (`2000f8f` + `8571cc4`): `makeObsidianClientStub` (Pick ベース、実メンバー契約の vi.fn シグネチャ) / `makeAiServiceStub` (satisfies AIService) / `makeAutoTagUndoDeps` (satisfies AutoTagUndoDeps、pin テスト付き) を新設し 6 ファイルを置換、二段キャスト 8 件を排除
+- フェーズ 2 バッチ 3 (`e5114bc`): `makeUntouchedStepDeps` (どのメンバーへもアクセスで throw する Proxy、型は StepDeps、pin テスト 3 件) を新設し `undefined as unknown as StepDeps` 17 件を置換、deps 未使用 pin をキャストなしで表現
 - 実証された型設計: オーバーライドは `Partial<T>` スプレッド (exactOptionalPropertyTypes 下で optional payload を持つメンバーなし、問題なし)
-- baseline 0 維持、validate 全緑 (19,504 tests)
-- 残置: 残り deps 自前組み立てファイルはフェーズ 2 継続候補 (置換は任意、AutoTagUndoDeps 等が次候補)。以後の新規 deps テストはファクトリ経由を推奨
+- 意図的に残す例外: 実クラス (RecordingAdmission / ObsidianClient) へのスタブは各ファクトリ内の単一境界キャストのみ (ドキュメント化済み)。実クラステスト (obsidianClient-failureTaxonomy 等) は対象外
+- baseline 0 維持、validate 全緑 (19,508 tests)
+- 残置: 残り deps 自前組み立てファイルは小口散在のみ (hotspot は 3 バッチで解消)。以後の新規 deps テストはファクトリ経由を推奨
 
 ## 技術的考慮事項
 

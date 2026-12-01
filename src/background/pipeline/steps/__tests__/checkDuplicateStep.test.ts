@@ -10,7 +10,7 @@
  * - InMemoryUrlStore を deps.urlStore に注入した場合の同挙動
  */
 
-import { vi } from 'vitest';;
+import { vi } from 'vitest';
 import type { MockedFunction } from 'vitest';
 
 vi.mock('../../../../utils/logger/types.js', async () =>
