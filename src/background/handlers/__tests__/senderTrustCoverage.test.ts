@@ -12,6 +12,7 @@ import { describe, it, expect } from 'vitest';
 import { checkSenderTrust, type SenderTrustLevel } from '../senderTrust.js';
 import { createMessageRouter } from '../MessageRouter.js';
 import type { MessageRouterDeps } from '../MessageRouter.js';
+import { makeMessageRouterDeps } from './helpers/makeMessageRouterDeps.js';
 
 const RUNTIME_ID = 'this-extension-id';
 
@@ -67,33 +68,7 @@ const EXPECTED_TRUST: Record<string, SenderTrustLevel> = {
 };
 
 function makeDeps(): MessageRouterDeps {
-  return {
-    runtimeId: RUNTIME_ID,
-    recordingPipeline: { record: async () => ({ success: true }) },
-    tabCache: { add: () => undefined, update: () => undefined },
-    obsidian: { testConnection: async () => ({ success: true, message: 'ok' }) },
-    aiService: { testConnection: async () => ({ success: true, message: 'ok', providers: [] }), generateSummary: async () => ({ success: true, summary: 'ok' }) },
-    researchReportGenerator: undefined as never,
-    askEvidenceSearch: undefined as never,
-    recordingAdmission: {} as never,
-    fetchManualContent: undefined as never,
-    fetchRegenerated: undefined as never,
-    setUrlContent: undefined as never,
-    buildAllowedUrls: () => new Set(),
-    getSettings: async () => ({}),
-    isDomainAllowed: async () => true,
-    clearSettingsCache: () => undefined,
-    notifyAiTestProgress: () => undefined,
-    getPrivacyCache: () => null,
-    updateActivity: async () => undefined,
-    lockSession: async () => undefined,
-    autoSavedBadgeTabs: { add: () => undefined, has: () => false },
-    initExportScheduler: async () => undefined,
-    updateConsentBadge: async () => undefined,
-    generateWeeklySummary: async () => true,
-    generateMonthlySummary: async () => true,
-    dashboardSqliteHandler: () => undefined,
-  };
+  return makeMessageRouterDeps({ runtimeId: RUNTIME_ID });
 }
 
 const contentScriptSender = {

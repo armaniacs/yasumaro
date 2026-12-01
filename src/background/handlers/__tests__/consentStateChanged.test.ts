@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createConsentStateChangedHandler } from '../systemHandlers.js';
 import { createMessageRouter } from '../MessageRouter.js';
 import type { MessageRouterDeps } from '../MessageRouter.js';
+import { makeMessageRouterDeps } from './helpers/makeMessageRouterDeps.js';
 
 describe('createConsentStateChangedHandler', () => {
   it('calls updateConsentBadge and responds success for a valid sender id', async () => {
@@ -26,35 +27,11 @@ describe('createConsentStateChangedHandler', () => {
    * Sender authorization moved from the handler body to the MessageRouter trust
    * table, so these dispatch through the router — calling the handler directly
    * would bypass the layer that now enforces the rule.
+   * Deps come from the shared type-safe factory (PBI 2026-12-02-01); only the
+   * member under test is overridden.
    */
   function makeDeps(updateConsentBadge: MessageRouterDeps['updateConsentBadge']): MessageRouterDeps {
-    return {
-      runtimeId: 'test-extension-id',
-      recordingPipeline: { record: async () => ({ success: true }) },
-      tabCache: { add: () => undefined, update: () => undefined },
-      obsidian: { testConnection: async () => ({ success: true }) } as unknown as MessageRouterDeps['obsidian'],
-      aiService: { testConnection: async () => ({ success: true }) } as unknown as MessageRouterDeps['aiService'],
-      researchReportGenerator: undefined as never,
-      askEvidenceSearch: undefined as never,
-      recordingAdmission: {} as never,
-      fetchManualContent: undefined as never,
-      fetchRegenerated: undefined as never,
-      setUrlContent: undefined as never,
-      buildAllowedUrls: () => new Set(),
-      getSettings: async () => ({}),
-      isDomainAllowed: async () => true,
-      clearSettingsCache: () => undefined,
-      notifyAiTestProgress: () => undefined,
-      getPrivacyCache: () => null,
-      updateActivity: async () => undefined,
-      lockSession: async () => undefined,
-      autoSavedBadgeTabs: { add: () => undefined, has: () => false },
-      initExportScheduler: async () => undefined,
-      updateConsentBadge,
-      generateWeeklySummary: async () => true,
-      generateMonthlySummary: async () => true,
-      dashboardSqliteHandler: () => undefined,
-    };
+    return makeMessageRouterDeps({ updateConsentBadge });
   }
 
   it('rejects messages from external extensions', async () => {

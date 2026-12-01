@@ -1,6 +1,7 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { createMessageRouter } from '../MessageRouter.js';
 import type { MessageRouterDeps } from '../MessageRouter.js';
+import { makeMessageRouterDeps } from './helpers/makeMessageRouterDeps.js';
 
 /**
  * Validator integration tests driven through the MessageRouter dispatch seam.
@@ -12,33 +13,15 @@ describe('MessageRouter — validator integration', () => {
   let deps: MessageRouterDeps;
 
   beforeEach(() => {
-    deps = {
+    // Asserted members stay as vi.fn mocks; the rest come from the shared
+    // type-safe factory (PBI 2026-12-02-01).
+    deps = makeMessageRouterDeps({
       runtimeId: 'test-id',
       recordingPipeline: { record: vi.fn().mockResolvedValue({ success: true }) },
-      tabCache: { add: vi.fn(), update: vi.fn() },
-      obsidian: { testConnection: vi.fn().mockResolvedValue({ success: true }) },
-      aiService: { testConnection: vi.fn().mockResolvedValue({ success: true }), generateSummary: vi.fn() },
-      askEvidenceSearch: undefined as never,
-      researchReportGenerator: {} as never,
-      recordingAdmission: { admit: vi.fn().mockResolvedValue({ settings: {} }) } as never,
-      fetchManualContent: vi.fn(),
-      fetchRegenerated: vi.fn().mockResolvedValue({ content: '' }),
-      setUrlContent: vi.fn(),
-      buildAllowedUrls: vi.fn().mockReturnValue(new Set()),
-      getSettings: vi.fn().mockResolvedValue({}),
-      isDomainAllowed: vi.fn().mockResolvedValue(true),
-      clearSettingsCache: vi.fn(),
-      notifyAiTestProgress: vi.fn(),
-      getPrivacyCache: vi.fn().mockReturnValue(null),
-      updateActivity: vi.fn().mockResolvedValue(undefined),
-      lockSession: vi.fn().mockResolvedValue(undefined),
-      autoSavedBadgeTabs: { add: vi.fn(), has: vi.fn().mockReturnValue(false) },
-      initExportScheduler: vi.fn().mockResolvedValue(undefined),
-      updateConsentBadge: vi.fn().mockResolvedValue(undefined),
+      dashboardSqliteHandler: vi.fn(),
       generateWeeklySummary: vi.fn().mockResolvedValue(true),
       generateMonthlySummary: vi.fn().mockResolvedValue(true),
-      dashboardSqliteHandler: vi.fn(),
-    };
+    });
   });
 
   it('rejects invalid VALID_VISIT before the handler runs', () => {

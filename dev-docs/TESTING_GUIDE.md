@@ -92,8 +92,6 @@ The CLI under `cli/` reads exported `.db` files, so its end-to-end tests (`cli/t
 
 ## Test-support placement convention (PBI-14)
 
-## Test-support placement convention (PBI-14)
-
 - Test-only doubles, fakes, and seams live under `src/**/__tests__/helpers/` (e.g. `src/content/__tests__/helpers/`, existing `src/background/__tests__/helpers/`).
 - Production files must not define test-only symbols; production code must not import from `__tests__/helpers/`.
 - New suffixes (`*.testkit.ts`) or top-level `src/test-support/` directories are not used.

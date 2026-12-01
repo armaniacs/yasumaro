@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { checkSenderTrust } from '../senderTrust.js';
 import { createMessageRouter } from '../MessageRouter.js';
 import type { MessageRouterDeps } from '../MessageRouter.js';
+import { makeMessageRouterDeps } from './helpers/makeMessageRouterDeps.js';
 
 const RUNTIME_ID = 'this-extension-id';
 
@@ -162,33 +163,13 @@ describe('checkSenderTrust', () => {
  */
 describe('MessageRouter — trust enforcement', () => {
   function makeDeps(): MessageRouterDeps {
-    return {
+    // Asserted members stay as vi.fn mocks; the rest come from the shared
+    // type-safe factory (PBI 2026-12-02-01).
+    return makeMessageRouterDeps({
       runtimeId: RUNTIME_ID,
-      recordingPipeline: { record: vi.fn().mockResolvedValue({ success: true }) },
-      tabCache: { add: vi.fn(), update: vi.fn() },
-      obsidian: { testConnection: vi.fn().mockResolvedValue({ success: true }) },
-      aiService: { testConnection: vi.fn().mockResolvedValue({ success: true }), generateSummary: vi.fn() },
-      researchReportGenerator: undefined as never,
-      askEvidenceSearch: undefined as never,
-      recordingAdmission: {} as never,
-      fetchManualContent: undefined as never,
-      fetchRegenerated: undefined as never,
-      setUrlContent: undefined as never,
-      buildAllowedUrls: vi.fn().mockReturnValue(new Set()),
-      getSettings: vi.fn().mockResolvedValue({}),
-      isDomainAllowed: vi.fn().mockResolvedValue(true),
-      clearSettingsCache: vi.fn(),
-      notifyAiTestProgress: vi.fn(),
-      getPrivacyCache: vi.fn().mockReturnValue(null),
-      updateActivity: vi.fn().mockResolvedValue(undefined),
-      lockSession: vi.fn().mockResolvedValue(undefined),
-      autoSavedBadgeTabs: { add: vi.fn(), has: vi.fn().mockReturnValue(false) },
+      aiService: { testConnection: vi.fn().mockResolvedValue({ success: true, message: 'ok', providers: [] }), generateSummary: vi.fn() },
       initExportScheduler: vi.fn().mockResolvedValue(undefined),
-      updateConsentBadge: vi.fn().mockResolvedValue(undefined),
-      generateWeeklySummary: vi.fn().mockResolvedValue(true),
-      generateMonthlySummary: vi.fn().mockResolvedValue(true),
-      dashboardSqliteHandler: vi.fn(),
-    };
+    });
   }
 
   it('does not run the extension-only TEST_AI handler for a content script', () => {

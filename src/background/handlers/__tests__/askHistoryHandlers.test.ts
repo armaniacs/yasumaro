@@ -12,6 +12,7 @@ import { createAskHistoryHandler } from '../askHistoryHandlers.js';
 import { createMessageRouter, type MessageRouterDeps } from '../MessageRouter.js';
 import type { AISummaryResult, AiConnectionTestResult } from '../../ai/AIService.js';
 import type { BrowsingLogRecord } from '../../../utils/sqlite-types.js';
+import { makeMessageRouterDeps, makeRecordingAdmissionStub } from './helpers/makeMessageRouterDeps.js';
 
 function makeRow(id: number, overrides: Partial<BrowsingLogRecord> = {}): BrowsingLogRecord {
   return {
@@ -259,36 +260,16 @@ describe('ASK_HISTORY production wiring (PBI 2026-10-23-08)', () => {
         return { success: true, message: 'ok', providers: [] };
       }
     }
-    const deps: MessageRouterDeps = {
+    const deps: MessageRouterDeps = makeMessageRouterDeps({
       runtimeId: 'test-id',
-      recordingPipeline: { record: vi.fn().mockResolvedValue({ success: true }) },
-      tabCache: { add: vi.fn(), update: vi.fn() },
-      obsidian: { testConnection: vi.fn().mockResolvedValue({ success: true }) },
       aiService: new ThisDependentAiService('wired'),
       askEvidenceSearch: vi.fn().mockResolvedValue({
         success: true,
         data: { rows: [makeRow(1)], total: 1 },
-      }) as never,
-      recordingAdmission: { admit: vi.fn().mockResolvedValue({ settings: {} }) } as never,
-      fetchManualContent: vi.fn(),
-      fetchRegenerated: vi.fn().mockResolvedValue({ content: '' }),
-      setUrlContent: vi.fn(),
-      buildAllowedUrls: vi.fn().mockReturnValue(new Set()),
-      getSettings: vi.fn().mockResolvedValue({}),
-      isDomainAllowed: vi.fn().mockResolvedValue(true),
-      clearSettingsCache: vi.fn(),
-      notifyAiTestProgress: vi.fn(),
-      getPrivacyCache: vi.fn().mockReturnValue(null),
-      updateActivity: vi.fn().mockResolvedValue(undefined),
-      lockSession: vi.fn().mockResolvedValue(undefined),
-      autoSavedBadgeTabs: { add: vi.fn(), has: vi.fn().mockReturnValue(false) },
-      initExportScheduler: vi.fn().mockResolvedValue(undefined),
-      updateConsentBadge: vi.fn().mockResolvedValue(undefined),
-      generateWeeklySummary: vi.fn().mockResolvedValue(true),
-      generateMonthlySummary: vi.fn().mockResolvedValue(true),
-      researchReportGenerator: {} as never,
+      }),
+      recordingAdmission: makeRecordingAdmissionStub(vi.fn().mockResolvedValue({ settings: {} })),
       dashboardSqliteHandler: vi.fn(),
-    };
+    });
     const router = createMessageRouter(deps);
     const sendResponse = vi.fn();
     const sender = { id: 'test-id' } as unknown as chrome.runtime.MessageSender;

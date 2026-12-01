@@ -13,6 +13,7 @@ import { join } from 'path';
 import { repoRootFromUrl } from '../../testDir/repoRoot.js';
 import { createMessageRouter } from '../background/handlers/MessageRouter.js';
 import type { MessageRouterDeps } from '../background/handlers/MessageRouter.js';
+import { makeMessageRouterDeps } from '../background/handlers/__tests__/helpers/makeMessageRouterDeps.js';
 import { UPDATABLE_FIELDS } from '../offscreen/schema.js';
 
 // Source-scanning gates below always read the real repo tree, even when
@@ -59,33 +60,7 @@ describe('SQLite Security & Data Integrity', () => {
     ];
 
     function makeDeps(): MessageRouterDeps {
-      return {
-        runtimeId: RUNTIME_ID,
-        recordingPipeline: { record: async () => ({ success: true }) },
-        tabCache: { add: () => undefined, update: () => undefined },
-        obsidian: { testConnection: async () => ({ success: true }) as Awaited<ReturnType<MessageRouterDeps['obsidian']['testConnection']>> },
-        aiService: { testConnection: async () => ({ success: true }) as Awaited<ReturnType<MessageRouterDeps['aiService']['testConnection']>>, generateSummary: async () => ({ success: true, summary: 'ok' }) },
-        researchReportGenerator: undefined as never,
-        askEvidenceSearch: undefined as never,
-        recordingAdmission: {} as never,
-        fetchManualContent: undefined as never,
-        fetchRegenerated: undefined as never,
-        setUrlContent: undefined as never,
-        buildAllowedUrls: () => new Set(),
-        getSettings: async () => ({}),
-        isDomainAllowed: async () => true,
-        clearSettingsCache: () => undefined,
-        notifyAiTestProgress: () => undefined,
-        getPrivacyCache: () => null,
-        updateActivity: async () => undefined,
-        lockSession: async () => undefined,
-        autoSavedBadgeTabs: { add: () => undefined, has: () => false },
-        initExportScheduler: async () => undefined,
-        updateConsentBadge: async () => undefined,
-        generateWeeklySummary: async () => true,
-        generateMonthlySummary: async () => true,
-        dashboardSqliteHandler: vi.fn(),
-      };
+      return makeMessageRouterDeps({ dashboardSqliteHandler: vi.fn() });
     }
 
     it('registers DASHBOARD_SQLITE as extension-only', () => {
