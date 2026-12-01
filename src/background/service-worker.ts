@@ -413,12 +413,84 @@ const _contextClickHandler = createContextClickHandler({ handleManualRecord: han
 // ============================================================================
 // The omnibox and the keyboard command ride the same recordTabContent core
 // as the context menu; the confirmation notification carries the page title.
+//
+// E2E note (probe builds only): omnibox / keyboard / context-menu invocations
+// all carry the user's activeTab grant in production - the grant is what
+// makes tab.url visible without the "tabs" permission. A programmatic
+// handler invocation (the __owSwE2e hook below) produces no grant, so
+// chrome.tabs.query omits url entirely and every entry route would take its
+// no-URL skip. On probe builds only, queryActiveTab merges a harness-supplied
+// grant (set via __owSwE2e.applyActiveTabGrant) into the REAL chrome.tabs
+// .query result when the tab id matches, standing in for exactly the fields
+// Chrome's grant would add. The boolean folds to false in release builds, so
+// the seam is dead-code eliminated together with the hook block below.
+declare const __OW_E2E_PROBE__: boolean | undefined;
+const SW_E2E_HOOK_COMPILED_IN: boolean =
+    typeof __OW_E2E_PROBE__ === 'undefined' || __OW_E2E_PROBE__ === true;
 const _entryFrictionDeps = {
-  recordTabContent: { handleManualRecord: handleManualRecordForContextMenu },
+    recordTabContent: { handleManualRecord: handleManualRecordForContextMenu },
+    ...(SW_E2E_HOOK_COMPILED_IN
+        ? {
+              queryActiveTab: async (): Promise<chrome.tabs.Tab | null> => {
+                  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+                  const granted = (
+                      globalThis as unknown as {
+                          __owSwE2eGrant?: { id: number; url?: string; title?: string } | null;
+                      }
+                  ).__owSwE2eGrant;
+                  if (!tab || !granted || tab.id !== granted.id) return tab ?? null;
+                  return {
+                      ...tab,
+                      ...(granted.url !== undefined ? { url: granted.url } : {}),
+                      ...(granted.title !== undefined ? { title: granted.title } : {}),
+                  };
+              },
+          }
+        : {}),
 };
 const _keyboardCommandHandler = createKeyboardCommandHandler(_entryFrictionDeps);
 const _omniboxInputHandler = createOmniboxInputHandler(_entryFrictionDeps);
 export { _keyboardCommandHandler, _omniboxInputHandler };
+
+// ============================================================================
+// E2E hook: manual entry routes + privacy-confirm notification click
+// (probe builds only)
+// ============================================================================
+// Chrome fires these events only from browser-outer UI (omnibox keyword,
+// keyboard shortcut, native context menu, OS notification button) that
+// neither CDP nor Playwright can drive, so the E2E suite invokes the very
+// handler instances registered below through `globalThis.__owSwE2e` and
+// asserts the deployed pipeline behind them. The only uncovered link is
+// Chrome itself delivering the OS/browser-UI event.
+//
+// Build-time kill switch: same `__OW_E2E_PROBE__` define as
+// src/utils/e2eTestState.ts and src/content/e2eProbeRelay.ts (strict opt-in,
+// wxt.config.ts resolveE2eProbeDefine). Release builds dead-code eliminate
+// the whole block; CI E2E builds (tests.yml sets OW_E2E_PROBE=1) keep it.
+// No runtime arming on purpose: the hook lives on the service worker global,
+// which extension pages cannot reach — only the CDP harness (Playwright
+// worker.evaluate, the same trusted channel the probe fixtures use) can.
+if (SW_E2E_HOOK_COMPILED_IN) {
+    (globalThis as unknown as {
+        __owSwE2e?: Record<string, unknown>;
+        __owSwE2eGrant?: { id: number; url?: string; title?: string } | null;
+    }).__owSwE2e = {
+        omniboxInput: (text: string) => _omniboxInputHandler(text),
+        keyboardCommand: (command: string) => _keyboardCommandHandler(command),
+        contextClick: (info: chrome.contextMenus.OnClickData, tab?: chrome.tabs.Tab) =>
+            _contextClickHandler(info, tab),
+        notificationButtonClicked: (notificationId: string, buttonIndex: number) =>
+            handleNotificationButtonClicked(notificationId, buttonIndex),
+        // Stands in for the activeTab grant Chrome attaches to real user
+        // invocations (omnibox / commands / context menu). The queryActiveTab
+        // seam above merges it into the real chrome.tabs.query result by id.
+        applyActiveTabGrant: (grant: { id: number; url?: string; title?: string } | null) => {
+            (globalThis as unknown as {
+                __owSwE2eGrant?: { id: number; url?: string; title?: string } | null;
+            }).__owSwE2eGrant = grant;
+        },
+    };
+}
 
 const handleAlarm = alarmRegistry?.handleAlarm;
 

@@ -70,11 +70,11 @@ npm run smoke:ga -- --skip-build --write-log
 |---|---|---|
 | 1 | オンボーディングバナー、プライバシー同意 | `testDir/e2e/onboarding-banner.spec.ts`、`testDir/e2e/privacy-consent.spec.ts` |
 | 2 | content script の記録判定 | `testDir/e2e/content-script-recording.spec.ts` |
-| 3 | ポップアップの記録ボタン | 対応する popup 系 spec(詳細は TESTING_GUIDE) |
+| 3 | ポップアップの記録ボタン、omnibox とショートカットと右クリックのハンドラー経路(実ハンドラー発火から SQLite 記録・確認通知まで。アドレスバーや OS での実キー操作は手動のみ) | 対応する popup 系 spec(詳細は TESTING_GUIDE)、`testDir/e2e/manual-entry-routes.spec.ts` |
 | 4 | 412 の 1 回再書き込みと通知・保留の分岐 | `src/background/pipeline/__tests__/RecordingPipeline.test.ts`、`recordingOutcome.test.ts`(単体) |
 | 5 | プロバイダー別の要約分岐 | 対応する provider 系テスト(実 API 呼び出しは手動のみ) |
 | 6 | Markdown 書き出しの内容 | 対応する step の単体テスト(実 downloads は手動のみ) |
-| 7 | プライバシー判定とマスク | 対応する pipeline テスト(実通知の操作は手動のみ) |
+| 7 | プライバシー判定とマスク、確認通知の Save クリック経路(実通知 ID の生成から保留記録・同意ゲート・重複防止まで。OS 通知の実クリックは手動のみ) | 対応する pipeline テスト、`testDir/e2e/manual-entry-routes.spec.ts` |
 | 8 | 暗号化バックアップの分割形式 | `testDir/e2e/encrypted-backup-split.spec.ts` |
 | 9 | 全削除の確認ダイアログ分岐 | 対応する panel テスト(実表示の目視は手動のみ) |
 | 10 | 保存 pre-flight と送信ゲートと CSP | `testDir/e2e/webhook-egress.spec.ts` |

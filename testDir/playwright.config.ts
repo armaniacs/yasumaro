@@ -91,6 +91,7 @@ export default defineConfig({
         '**/overcut-guard-recording.spec.ts',
         '**/recording-traceId.spec.ts',
         '**/session-timeline-reminders.spec.ts',
+        '**/manual-entry-routes.spec.ts',
       ],
       timeout: 60_000,
       expect: { timeout: 15_000 },
@@ -115,6 +116,10 @@ export default defineConfig({
         '**/overcut-guard-recording.spec.ts',
         '**/recording-traceId.spec.ts',
         '**/session-timeline-reminders.spec.ts',
+        // Privacy-confirm flow fixture waits out the real stay threshold
+        // (~5s) on /private-page.html, so the spec belongs to the
+        // real-time-heavy group with the other stay/scroll specs.
+        '**/manual-entry-routes.spec.ts',
       ],
       timeout: 60_000,
       expect: { timeout: 15_000 },
