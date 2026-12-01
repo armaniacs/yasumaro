@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { StepExecutor, type StepDelayFn } from '../stepExecutor.js';
 import { ErrorStrategy } from '../types.js';
-import type { PipelineStep, RecordingContext, StepDeps } from '../types.js';
+import type { PipelineStep, RecordingContext } from '../types.js';
 import type { OfflineNetworkQueue } from '../../queue/offlineNetworkQueue.js';
 import { createFailure, tagFailure, type FailureKindValue } from '../../../utils/failureTaxonomy.js';
+import { makeUntouchedStepDeps } from './helpers/makeUntouchedStepDeps.js';
 
 function makeContext(overrides?: Partial<RecordingContext>): RecordingContext {
   return {
@@ -34,7 +35,7 @@ describe('StepExecutor', () => {
         errorStrategy: ErrorStrategy.FATAL,
         execute: vi.fn().mockResolvedValue(makeContext({ data: { url: 'ok' } as any })),
       };
-      const result = await executor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps);
+      const result = await executor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps());
       expect(step.execute).toHaveBeenCalledTimes(1);
       expect(result.data.url).toBe('ok');
     });
@@ -48,7 +49,7 @@ describe('StepExecutor', () => {
           .mockRejectedValueOnce(new Error('transient'))
           .mockResolvedValue(makeContext()),
       };
-      const result = await executor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps);
+      const result = await executor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps());
       expect(step.execute).toHaveBeenCalledTimes(2);
       expect(result).toBeDefined();
       // 1-origin retry counter: the first retry waits base * 2^1, not base.
@@ -63,7 +64,7 @@ describe('StepExecutor', () => {
         execute: vi.fn().mockRejectedValue(new Error('persistent')),
       };
       await expect(
-        executor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps),
+        executor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps()),
       ).rejects.toThrow('persistent');
       expect(delay.mock.calls.map(([ms]) => ms)).toEqual([2000, 4000, 5000]);
     });
@@ -77,7 +78,7 @@ describe('StepExecutor', () => {
         execute: vi.fn().mockRejectedValue(new Error('persistent')),
       };
       await expect(
-        localExecutor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps),
+        localExecutor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps()),
       ).rejects.toThrow('persistent');
       expect(step.execute).toHaveBeenCalledTimes(2); // initial + 1 retry
     });
@@ -91,7 +92,7 @@ describe('StepExecutor', () => {
         execute: vi.fn().mockRejectedValue(new Error('network timeout')),
       };
       await expect(
-        executor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps),
+        executor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps()),
       ).rejects.toThrow('network timeout');
       expect(queue.enqueue).toHaveBeenCalledWith(
         expect.objectContaining({ type: 'ai_summary' }),
@@ -107,7 +108,7 @@ describe('StepExecutor', () => {
         execute: vi.fn().mockRejectedValue(new Error('null pointer')),
       };
       await expect(
-        executor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps),
+        executor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps()),
       ).rejects.toThrow('null pointer');
       expect(queue.enqueue).not.toHaveBeenCalled();
     });
@@ -120,7 +121,7 @@ describe('StepExecutor', () => {
         execute: vi.fn().mockRejectedValue(new Error('fetch failed')),
       };
       await expect(
-        executor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps),
+        executor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps()),
       ).rejects.toThrow('fetch failed');
       expect(queue.enqueue).not.toHaveBeenCalled();
     });
@@ -132,7 +133,7 @@ describe('StepExecutor', () => {
         execute: vi.fn().mockRejectedValue(new Error('boom')),
       };
       await expect(
-        executor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps),
+        executor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps()),
       ).rejects.toThrow('boom');
       expect(step.execute).toHaveBeenCalledTimes(1);
     });
@@ -145,7 +146,7 @@ describe('StepExecutor', () => {
         execute: vi.fn().mockRejectedValue(new Error('instant fail')),
       };
       await expect(
-        executor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps),
+        executor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps()),
       ).rejects.toThrow('instant fail');
       expect(step.execute).toHaveBeenCalledTimes(1);
     });
@@ -186,7 +187,7 @@ describe('StepExecutor', () => {
         execute: vi.fn().mockRejectedValue(new Error('request timeout')),
       };
       await expect(
-        executor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps),
+        executor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps()),
       ).rejects.toThrow('timeout');
       expect(queue.enqueue).toHaveBeenCalled();
     });
@@ -200,7 +201,7 @@ describe('StepExecutor', () => {
         execute: vi.fn().mockRejectedValue('syntax error'),
       };
       await expect(
-        executor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps),
+        executor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps()),
       ).rejects.toThrow('syntax error');
       expect(queue.enqueue).not.toHaveBeenCalled();
     });
@@ -217,7 +218,7 @@ describe('StepExecutor', () => {
         execute: vi.fn().mockRejectedValue(error),
       };
       await expect(
-        executor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps),
+        executor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps()),
       ).rejects.toThrow('wrapped');
       expect(queue.enqueue).toHaveBeenCalled();
     });
@@ -231,7 +232,7 @@ describe('StepExecutor', () => {
         execute: vi.fn().mockRejectedValue(null),
       };
       await expect(
-        executor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps),
+        executor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps()),
       ).rejects.toBeNull();
       expect(queue.enqueue).not.toHaveBeenCalled();
     });
@@ -245,7 +246,7 @@ describe('StepExecutor', () => {
         execute: vi.fn().mockRejectedValue(new Error('AI service unavailable')),
       };
       await expect(
-        executor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps),
+        executor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps()),
       ).rejects.toThrow('AI service unavailable');
       expect(queue.enqueue).toHaveBeenCalled();
     });
@@ -273,7 +274,7 @@ describe('StepExecutor', () => {
         execute: vi.fn().mockRejectedValue(error),
       };
       await expect(
-        executor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps),
+        executor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps()),
       ).rejects.toThrow('Failed to connect to Obsidian');
 
       if (enqueued) {

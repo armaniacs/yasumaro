@@ -75,7 +75,7 @@ vi.mock('../../../utils/storage/urlWhitelist.js', () => ({
 import { ObsidianClient } from '../../obsidianClient.js';
 import { defaultRetryPolicy } from '../retryPolicy.js';
 import { StepExecutor } from '../stepExecutor.js';
-import { ErrorStrategy, type PipelineStep, type RecordingContext, type StepDeps } from '../types.js';
+import { ErrorStrategy, type PipelineStep, type RecordingContext } from '../types.js';
 import type { OfflineNetworkQueue } from '../../queue/offlineNetworkQueue.js';
 import { resolveFailure } from '../../../utils/failureTaxonomy.js';
 import { useTimerClock } from '../../../../testDir/waitPolicy.js';
@@ -88,6 +88,7 @@ import { HttpProviderStrategy, type HttpProviderHooks } from '../../ai/providers
 import type { Settings } from '../../../utils/storage/types.js';
 import type { SettingsReader } from '../../../utils/storage/SettingsRepository.js';
 import type { AISummaryOptions } from '../../ai/AIService.js';
+import { makeUntouchedStepDeps } from './helpers/makeUntouchedStepDeps.js';
 
 function bodyOf(text: string) {
   let sent = false;
@@ -385,7 +386,7 @@ describe('StepExecutor carrier parity', () => {
     const executor = new StepExecutor(queue as unknown as OfflineNetworkQueue);
     const step = makeStep('saveObsidian', error);
     return executor
-      .executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps)
+      .executeWithStrategy(step, makeContext(), makeUntouchedStepDeps())
       .then(() => ({ enqueued: false }))
       .catch(() => ({ enqueued: queue.enqueue.mock.calls.length > 0 }));
   }

@@ -34,7 +34,8 @@ import {
   type QueuePort,
 } from '../queue/offlineNetworkQueue.js';
 import { StepExecutor } from '../pipeline/stepExecutor.js';
-import { ErrorStrategy, type PipelineStep, type RecordingContext, type StepDeps } from '../pipeline/types.js';
+import { ErrorStrategy, type PipelineStep, type RecordingContext } from '../pipeline/types.js';
+import { makeUntouchedStepDeps } from '../pipeline/__tests__/helpers/makeUntouchedStepDeps.js';
 
 function makeJob(url: string): OfflineJob {
   return { id: `id-${url}`, type: 'ai_summary', payload: { url }, createdAt: Date.now(), retryCount: 0 };
@@ -200,7 +201,7 @@ describe('StepExecutor offline-enqueue failure visibility', () => {
     };
 
     await expect(
-      executor.executeWithStrategy(step, makeContext(), undefined as unknown as StepDeps),
+      executor.executeWithStrategy(step, makeContext(), makeUntouchedStepDeps()),
     ).rejects.toThrow('network timeout');
     expect(messagesOf('ERROR').some((m) => m.includes('failed to enqueue offline job'))).toBe(true);
   });
