@@ -108,7 +108,6 @@ test.describe('Popup - Private Page Interaction @interaction @extension', () => 
   testInteraction('should handle dialog cancel action', async ({ popupPage: page }) => {
     // Setup: Add pending page to storage and reload
     await page.evaluate(async () => {
-      // @ts-expect-error - chrome API available in extension context
       await chrome.storage.local.set({
         pending_pages: [{
           url: 'https://private.example.com/page1',
@@ -133,7 +132,6 @@ test.describe('Popup - Private Page Interaction @interaction @extension', () => 
 
   testInteraction('should handle save once action', async ({ popupPage: page }) => {
     await page.evaluate(async () => {
-      // @ts-expect-error - chrome API available in extension context
       await chrome.storage.local.set({
         pending_pages: [{
           url: 'https://private.example.com/page2',
@@ -155,7 +153,6 @@ test.describe('Popup - Private Page Interaction @interaction @extension', () => 
 
   testInteraction('should handle save domain action', async ({ popupPage: page }) => {
     await page.evaluate(async () => {
-      // @ts-expect-error - chrome API available in extension context
       await chrome.storage.local.set({
         pending_pages: [{
           url: 'https://private.example.com/page3',
@@ -177,7 +174,6 @@ test.describe('Popup - Private Page Interaction @interaction @extension', () => 
 
   testInteraction('should display pending pages when available', async ({ popupPage: page }) => {
     await page.evaluate(async () => {
-      // @ts-expect-error - chrome API available in extension context
       await chrome.storage.local.set({
         pending_pages: [
           {
@@ -209,7 +205,6 @@ test.describe('Popup - Private Page Interaction @interaction @extension', () => 
 
   testInteraction('should toggle select all checkboxes', async ({ popupPage: page }) => {
     await page.evaluate(async () => {
-      // @ts-expect-error - chrome API available in extension context
       await chrome.storage.local.set({
         pending_pages: [
           {

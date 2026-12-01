@@ -121,7 +121,7 @@ test.describe('Archive recommended verifications (Y3/Y4/Y6/G3/G4/G5) @extension'
       subtype: 'archive_query', stagingName: incomingName, query: '', limit: 100, offset: 0,
     });
     expect(query.success).toBe(true);
-    const row = (query.rows as Array<{ id: number; url: string }>)[0];
+    const row = (query.rows as Array<{ id: number; url: string }>)[0]!;
     expect(row.url).toBe(`https://archive-y3.test/${stamp}`);
 
     // archive_update's token binds the row id (same binding as the SW verify).
@@ -241,7 +241,7 @@ test.describe('Archive recommended verifications (Y3/Y4/Y6/G3/G4/G5) @extension'
     });
     expect(literal.success).toBe(true);
     expect(Number(literal.total)).toBe(1);
-    expect(((literal.rows as Array<{ title: string }>)[0]).title).toBe('100%_done');
+    expect(((literal.rows as Array<{ title: string }>)[0]!).title).toBe('100%_done');
 
     // Control: a plain substring matches both rows.
     const both = await client.dashboardMsg({
@@ -402,7 +402,7 @@ test.describe('Archive recommended verifications (Y3/Y4/Y6/G3/G4/G5) @extension'
     await expect(page.locator('.archive-session-row').first()).toContainText('y5 row');
 
     // The dirty flag survives reload too: edit the title, reload, re-check.
-    const row = (query.rows as Array<{ id: number }>)[0];
+    const row = (query.rows as Array<{ id: number }>)[0]!;
     const updateToken = await client.tokenFor('archive_update', [incomingName], row.id);
     const update = await client.dashboardMsg({
       subtype: 'archive_update', stagingName: incomingName, id: row.id, changes: { title: 'y5 edited' }, confirmToken: updateToken, scopeHash: await client.scopeHash([incomingName]),

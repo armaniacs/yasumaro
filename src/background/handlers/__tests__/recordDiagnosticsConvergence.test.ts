@@ -51,8 +51,8 @@ const DIAG: {
   aiSummaryOriginalBytes: 400,
   aiSummaryCleansedBytes: 300,
   aiSummaryCleansedElements: 2,
-  aiSummaryCleansedReason: 'keyword',
-  aiSummaryCleansedReasons: ['keyword'],
+  aiSummaryCleansedReason: 'ads',
+  aiSummaryCleansedReasons: ['ads'],
   cleansedReason: 'keyword',
   fallbackTriggered: true,
   fallbackReason: 'content_overcut',
@@ -91,9 +91,9 @@ function runValidVisit(url: string, payload: Record<string, unknown>): Promise<R
     addBadgeTab: vi.fn(),
     hasBadgeTab: vi.fn().mockReturnValue(true),
   });
-  const message = { type: 'VALID_VISIT', payload } as ValidVisitMessage;
+  const message = { type: 'VALID_VISIT', payload } as unknown as ValidVisitMessage;
   const sender = { tab: { id: 1, url, title: 'T' } } as chrome.runtime.MessageSender;
-  return handler(message, sender, vi.fn()).then(() => recordVisit.mock.calls[0][0]);
+  return handler(message, sender, vi.fn()).then(() => recordVisit.mock.calls[0]![0]);
 }
 
 function runManual(payload: Record<string, unknown>): Promise<RecordingData> {
@@ -108,7 +108,7 @@ function runManual(payload: Record<string, unknown>): Promise<RecordingData> {
     type: 'MANUAL_RECORD',
     payload: { title: 'T', url: 'https://example.com/m', content: 'body', ...payload },
   } as ManualRecordMessage;
-  return handler(message, EXTENSION_SENDER, vi.fn()).then(() => record.mock.calls[0][0]);
+  return handler(message, EXTENSION_SENDER, vi.fn()).then(() => record.mock.calls[0]![0]);
 }
 
 function runSave(payload: Record<string, unknown>): Promise<RecordingData> {
@@ -122,7 +122,7 @@ function runSave(payload: Record<string, unknown>): Promise<RecordingData> {
     type: 'SAVE_RECORD',
     payload: { title: 'T', url: 'https://example.com/s', content: 'body', ...payload },
   } as SaveRecordMessage;
-  return handler(message, EXTENSION_SENDER, vi.fn()).then(() => record.mock.calls[0][0]);
+  return handler(message, EXTENSION_SENDER, vi.fn()).then(() => record.mock.calls[0]![0]);
 }
 
 function runRegenerate(extracted: ContentResponse): Promise<RecordingData> {

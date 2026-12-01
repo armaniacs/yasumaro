@@ -15,7 +15,9 @@ import { useIdbStorage } from '@subframe7536/sqlite-wasm/idb';
 interface ProbeStep {
   name: string;
   ok: boolean;
-  detail?: string;
+  // `| undefined` (exactOptionalPropertyTypes): steps may carry an explicit
+  // undefined detail from the ternaries below; JSON drops it on the wire.
+  detail?: string | undefined;
 }
 
 interface ProbeResult {
@@ -164,7 +166,7 @@ async function probeIdb(): Promise<{ steps: ProbeStep[]; persisted: boolean }> {
   return { steps, persisted };
 }
 
-async function main(): Promise<ProbeResult> {
+async function main(): Promise<void> {
   const caps = {
     opfsDirectory: typeof navigator.storage?.getDirectory === 'function',
     syncAccessHandle:

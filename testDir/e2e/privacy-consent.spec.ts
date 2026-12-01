@@ -158,7 +158,6 @@ test.describe('Privacy Consent Modal - Interaction @interaction @extension', () 
   // first-launch consent flow. Condition waits use expect.poll only.
   async function reopenConsentModal(page: Page): Promise<void> {
     await page.evaluate(async () => {
-      // @ts-expect-error - chrome API available in extension context
       await chrome.storage.local.remove([
         'privacy_consent',
         'privacyConsent',

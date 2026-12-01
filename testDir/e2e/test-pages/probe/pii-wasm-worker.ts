@@ -54,11 +54,11 @@ function expectKind(result: WasmResult, kind: string, original?: string): string
   if (items.length !== 1) {
     return `expected 1 masked item, got ${JSON.stringify(items)}`;
   }
-  if (items[0].type !== kind) {
-    return `expected type "${kind}", got "${items[0].type}"`;
+  if (items[0]!.type !== kind) {
+    return `expected type "${kind}", got "${items[0]!.type}"`;
   }
-  if (original !== undefined && items[0].original !== original) {
-    return `expected original "${original}", got "${items[0].original}"`;
+  if (original !== undefined && items[0]!.original !== original) {
+    return `expected original "${original}", got "${items[0]!.original}"`;
   }
   return null;
 }

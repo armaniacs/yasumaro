@@ -83,7 +83,6 @@ function makeContext(overrides: Partial<RecordingContext> = {}): RecordingContex
 function setupAllDeny() {
   mockIsDomainAllowed.mockResolvedValue(false);
   mockExtractDomain.mockReturnValue('example.com');
-  // @ts-expect-error - mock
   (permissionManager.getPermissionManager as any).mockReturnValue({
     isHostPermitted: vi.fn<() => Promise<boolean>>().mockResolvedValue(false),
     recordDeniedVisit: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),
@@ -152,7 +151,6 @@ describe('recording decision conflict matrix (behavior pin)', () => {
   it('domain+permission allow, rest deny -> trust wins (DOMAIN_NOT_TRUSTED)', async () => {
     setupAllDeny();
     mockIsDomainAllowed.mockResolvedValue(true);
-    // @ts-expect-error - mock
     (permissionManager.getPermissionManager as any).mockReturnValue({
       isHostPermitted: vi.fn<() => Promise<boolean>>().mockResolvedValue(true),
       recordDeniedVisit: vi.fn(),
@@ -163,7 +161,6 @@ describe('recording decision conflict matrix (behavior pin)', () => {
   it('domain+permission+trust allow, privacy denies -> privacy wins (PRIVATE_PAGE_DETECTED)', async () => {
     setupAllDeny();
     mockIsDomainAllowed.mockResolvedValue(true);
-    // @ts-expect-error - mock
     (permissionManager.getPermissionManager as any).mockReturnValue({
       isHostPermitted: vi.fn<() => Promise<boolean>>().mockResolvedValue(true),
       recordDeniedVisit: vi.fn(),
@@ -182,7 +179,6 @@ describe('recording decision conflict matrix (behavior pin)', () => {
   it('all gates allow -> no rejection (null)', async () => {
     mockIsDomainAllowed.mockResolvedValue(true);
     mockExtractDomain.mockReturnValue('example.com');
-    // @ts-expect-error - mock
     (permissionManager.getPermissionManager as any).mockReturnValue({
       isHostPermitted: vi.fn<() => Promise<boolean>>().mockResolvedValue(true),
       recordDeniedVisit: vi.fn(),
@@ -222,7 +218,6 @@ describe('recording decision conflict matrix (behavior pin)', () => {
 
     // permission alone
     mockExtractDomain.mockReturnValue('example.com');
-    // @ts-expect-error - mock
     (permissionManager.getPermissionManager as any).mockReturnValue({
       isHostPermitted: vi.fn<() => Promise<boolean>>().mockResolvedValue(false),
       recordDeniedVisit: vi.fn<() => Promise<void>>().mockResolvedValue(undefined),

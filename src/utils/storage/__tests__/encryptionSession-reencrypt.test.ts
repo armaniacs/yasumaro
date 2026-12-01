@@ -286,7 +286,7 @@ describe('encryptionSession KEK rotation', () => {
       await unlockWithPassword('OldP@ssw0rd123!');
       await seedCiphertext('obsidian_api_key', 'nested', 'sk-live-obsidian');
       // Ciphertext-shaped but bound to no known KEK.
-      const garbageField = API_KEY_FIELD_NAMES.find((f) => f === 'provider_api_key') ?? garbageField;
+      const garbageField = API_KEY_FIELD_NAMES.find((f) => f === 'provider_api_key') ?? 'provider_api_key';
     const garbage = { ciphertext: btoa('unrelated-ciphertext-payload-000'), iv: btoa('unrelated-iv-0') };
       await chrome.storage.local.set({ [garbageField]: garbage });
       const metaBefore = await snapshotAuth();
@@ -377,8 +377,10 @@ describe('encryptionSession KEK rotation', () => {
     function corruptReadBackAfterWrite(field: string): () => void {
       const getMock = vi.mocked(chrome.storage.local.get) as unknown as ReturnType<typeof vi.fn>;
       const setMock = vi.mocked(chrome.storage.local.set) as unknown as ReturnType<typeof vi.fn>;
-      const originalGet = getMock.getMockImplementation()!;
-      const originalSet = setMock.getMockImplementation()!;
+      // getMockImplementation() is typed `Procedure | Constructable` on the
+      // bare Mock; only the procedure half is ever stored here, so narrow it.
+      const originalGet = getMock.getMockImplementation()! as (...args: unknown[]) => unknown;
+      const originalSet = setMock.getMockImplementation()! as (...args: unknown[]) => unknown;
       let written = false;
       setMock.mockImplementation((items: Record<string, unknown>) => {
         if ('settings' in items || field in items) written = true;
