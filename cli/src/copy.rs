@@ -1,8 +1,5 @@
 //! Clipboard copy backend for the Yasumaro CLI.
 //!
-//! Mirrors the JS reference (`tools/yasumaro-cli/copy.mjs` on branch
-//! `feature/yasumaro-cli`):
-//!
 //! - macOS (`darwin`) uses `pbcopy` with no arguments;
 //! - Windows (`win32`) uses `clip` with no arguments;
 //! - other platforms try `xclip -selection clipboard` then
@@ -20,7 +17,9 @@
 use std::io::Write as _;
 use std::process::{Command, Stdio};
 
-/// Platform tags in the JS `process.platform` vocabulary (`darwin`/`win32`/…).
+/// Internal platform tags (`darwin`/`win32`/`linux`): stable OS names kept
+/// independent of the `std::env::consts::OS` spelling, so the backend table
+/// and tests do not depend on the host the binary was built for.
 pub const PLATFORM_MACOS: &str = "darwin";
 pub const PLATFORM_WINDOWS: &str = "win32";
 
@@ -36,7 +35,7 @@ pub enum AttemptError {
     Failed(String),
 }
 
-/// Candidate `(program, args)` backends for a JS-style platform tag.
+/// Candidate `(program, args)` backends for an internal platform tag.
 fn candidates(platform: &str) -> Vec<(&'static str, Vec<&'static str>)> {
     match platform {
         p if p == PLATFORM_MACOS => vec![("pbcopy", Vec::new())],
@@ -48,12 +47,11 @@ fn candidates(platform: &str) -> Vec<(&'static str, Vec<&'static str>)> {
     }
 }
 
-/// Map `std::env::consts::OS` (`macos`/`windows`/…) to the JS
-/// `process.platform` tag consumed by [`copy_with`].
+/// Map `std::env::consts::OS` (`macos`/`windows`/…) to the internal
+/// platform tag consumed by [`copy_with`].
 fn current_platform() -> &'static str {
-    // Any non-Apple/non-Windows tag takes the xclip/xsel path via the
-    // fallthrough in `candidates` (`std::env::consts::OS` reports e.g.
-    // `linux`, and the JS tag for the same kernel is also `linux`).
+    // Every other OS (Linux, BSDs, ...) collapses to `linux` so it takes the
+    // xclip/xsel path via the fallthrough in `candidates`.
     match std::env::consts::OS {
         "macos" => PLATFORM_MACOS,
         "windows" => PLATFORM_WINDOWS,
@@ -61,11 +59,11 @@ fn current_platform() -> &'static str {
     }
 }
 
-/// Copy `text` using `runner` on `platform` (a JS `process.platform` tag).
+/// Copy `text` using `runner` on `platform` (an internal platform tag).
 ///
 /// Returns `Ok(())` on the first succeeding backend, else the failure reason
 /// as `Err(String)` (the caller writes `copy failed: {reason}` to stderr and
-/// exits 3, like the JS `emit` flow). `runner` is generic so tests can pass
+/// exits 3). `runner` is generic so tests can pass
 /// closures borrowing their capture state.
 pub fn copy_with<F>(text: &str, platform: &str, runner: &F) -> Result<(), String>
 where
@@ -113,8 +111,8 @@ fn real_runner(program: &str, args: &[&str], input: &str) -> Result<(), AttemptE
             .write_all(input.as_bytes())
             .map_err(|err| AttemptError::Failed(err.to_string()))?;
     }
-    // `stdin` is dropped here, closing the pipe before `wait`, like the
-    // synchronous `spawnSync({ input })` in the JS reference.
+    // `stdin` is dropped here, closing the pipe before `wait`; otherwise the
+    // helper never sees EOF and `wait` deadlocks.
     let status = child
         .wait()
         .map_err(|err| AttemptError::Failed(err.to_string()))?;

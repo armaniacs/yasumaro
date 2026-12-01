@@ -1,27 +1,24 @@
 //! Interactive shell (REPL) for the Yasumaro CLI.
 //!
-//! Ports the JS reference (`tools/yasumaro-cli/repl.mjs` on branch
-//! `feature/yasumaro-cli`):
-//!
 //! - prompt [`REPL_PROMPT`];
 //! - [`REPL_HELP`] on `help`, and the `Type 'help' ...` hint after an
-//!   unparsable line (written to stdout, like the JS);
+//!   unparsable line (written to stdout: it is part of the interactive
+//!   conversation, not a diagnostic);
 //! - `search <words>` shorthand (no `--query`, more than one token): the
 //!   remaining tokens are joined with a single space and used as the query,
-//!   flags included (JS builds `--query <joined>` the same way, so flags
-//!   cannot be combined with the shorthand — use the `--query` form);
+//!   flags included, so flags cannot be combined with the shorthand — use
+//!   the `--query` form;
 //! - `exit`/`.exit`/`quit` and Ctrl+D leave the shell;
 //! - history file from config `history_file` (`''` disables), trimmed to
-//!   `history_max_lines` on load and on save (`previous ++ new`, like the JS
-//!   `trimHistory([...previousLines, ...newLines], maxLines)`).
+//!   `history_max_lines` on load and on save (`previous ++ new`), so
+//!   concurrent sessions append instead of overwriting each other.
 //!
 //! Line editing comes from `rustyline` (MIT): it provides Emacs-style editing
-//! and Ctrl+R reverse-i-search natively, which is the JS
-//! `node:readline` reverse-i-search parity noted in the plan. The history
-//! file itself is managed here (read/trim/add/save) rather than via
-//! `rustyline`'s `load_history`/`save_history` so the trim-on-load and
-//! empty-line filtering match the JS exactly, including the trailing-newline
-//! file layout.
+//! and Ctrl+R reverse-i-search natively. The history file itself is managed
+//! here (read/trim/add/save) rather than via `rustyline`'s
+//! `load_history`/`save_history` so trim-on-load, empty-line filtering and
+//! the plain one-entry-per-line layout (trailing newline) stay under this
+//! crate's control.
 
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -29,13 +26,13 @@ use std::path::{Path, PathBuf};
 use clap::Parser as _;
 use rustyline::error::ReadlineError;
 
+use crate::cli::{Commands, Env, SearchArgs};
 use crate::db::CliError;
-use crate::{Commands, Env, SearchArgs};
 
-/// Prompt printed before every REPL line (JS `REPL_PROMPT`).
+/// Prompt printed before every REPL line.
 pub const REPL_PROMPT: &str = "yasumaro> ";
 
-/// Help text printed for the `help` command (JS `REPL_HELP`, verbatim).
+/// Help text printed for the `help` command.
 pub const REPL_HELP: &str = "Available commands:\n\
                               \x20 search <words> [--domain D] [--tag T] [--starred] [--limit N] [--json]  (or: search --query \"TEXT\" ...)\n\
                               \x20 list [--domain D] [--tag T] [--starred] [--from DATE] [--to DATE] [--json]\n\
@@ -48,10 +45,10 @@ pub const REPL_HELP: &str = "Available commands:\n\
                               \n\
                               Ctrl+R searches history (native readline reverse-i-search).\n";
 
-/// Hint appended after an unparsable REPL line (JS `UNKNOWN_HINT`).
+/// Hint appended after an unparsable REPL line.
 const UNKNOWN_HINT: &str = "Type 'help' for available commands.";
 
-/// How one REPL line was classified (JS `parseReplLine` result shapes).
+/// How one REPL line was classified.
 #[derive(Debug, PartialEq, Eq)]
 pub enum ReplLine {
     /// Blank line: reprompt.
@@ -70,8 +67,9 @@ pub enum ReplLine {
 }
 
 /// Shell-style tokenizing: single/double quotes group words, the quotes are
-/// stripped, and an unterminated quote runs to end of line (JS `splitShell`
-/// parity; ASCII/Unicode whitespace both split).
+/// stripped, and an unterminated quote runs to end of line rather than
+/// erroring, so a typo never drops the line (ASCII/Unicode whitespace both
+/// split).
 #[must_use]
 pub fn split_shell(line: &str) -> Vec<String> {
     let mut out = Vec::new();
@@ -100,7 +98,7 @@ pub fn split_shell(line: &str) -> Vec<String> {
     out
 }
 
-/// Classify one REPL line (JS `parseReplLine` parity).
+/// Classify one REPL line.
 #[must_use]
 pub fn parse_repl_line(line: &str) -> ReplLine {
     let tokens = split_shell(line);
@@ -119,7 +117,7 @@ pub fn parse_repl_line(line: &str) -> ReplLine {
             ..Default::default()
         })));
     }
-    match crate::Cli::try_parse_from(
+    match crate::cli::Cli::try_parse_from(
         std::iter::once("yasumaro").chain(tokens.iter().map(String::as_str)),
     ) {
         Ok(cli) => match cli.command {
@@ -138,8 +136,8 @@ pub fn parse_repl_line(line: &str) -> ReplLine {
     }
 }
 
-/// Keep the last `max_lines` entries (JS `trimHistory` parity; `max_lines`
-/// of zero yields an empty vec).
+/// Keep the last `max_lines` entries (`max_lines` of zero yields an empty
+/// vec).
 #[must_use]
 pub fn trim_history(lines: Vec<String>, max_lines: usize) -> Vec<String> {
     let skip = lines.len().saturating_sub(max_lines);
@@ -148,8 +146,8 @@ pub fn trim_history(lines: Vec<String>, max_lines: usize) -> Vec<String> {
 
 /// Load history lines from `path`: missing file yields `[]`, a trailing
 /// newline is dropped, empty lines are filtered, and the result is trimmed
-/// to `max_lines` (JS `readHistoryFile` parity; unreadable files are an
-/// internal failure, like the JS rethrow).
+/// to `max_lines`. An unreadable (but existing) file is an internal failure
+/// so history is never silently discarded.
 pub fn read_history_file(path: &Path, max_lines: usize) -> Result<Vec<String>, CliError> {
     let text = match std::fs::read_to_string(path) {
         Ok(text) => text,
@@ -172,7 +170,7 @@ pub fn read_history_file(path: &Path, max_lines: usize) -> Result<Vec<String>, C
 }
 
 /// Persist `lines` to `path`, creating parent directories as needed; an
-/// empty history writes an empty file (JS save parity).
+/// empty history writes an empty file.
 pub fn write_history_file(path: &Path, lines: &[String]) -> Result<(), CliError> {
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
@@ -269,12 +267,12 @@ pub fn run_repl() -> i32 {
                         let _ = writeln!(out, "{message}\n{UNKNOWN_HINT}");
                     }
                     ReplLine::Run(command) => {
-                        let _ = crate::dispatch(
+                        let _ = crate::commands::dispatch(
                             &command,
                             &env,
                             &mut out,
                             &mut err_out,
-                            &crate::real_copy,
+                            &crate::commands::real_copy,
                         );
                     }
                 }

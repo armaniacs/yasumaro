@@ -9,9 +9,9 @@ Read-only CLI for exported Yasumaro history databases. It never writes to
 the database (read-only open); the only write it performs is appending REPL
 history to the history file described below.
 
-This is a Rust port of the JS reference implementation under
-`tools/yasumaro-cli/` (branch `feature/yasumaro-cli`). The JS version is the
-specification; this crate coexists with it and does not replace it.
+This crate is the specification of the CLI: its code and tests (unit tests
+under `src/` and end-to-end tests under `tests/`) define the supported
+behavior.
 
 ## Getting a history database (.db)
 
@@ -29,11 +29,9 @@ cargo install --path cli
 yasumaro --help
 ```
 
-After the crate is published on crates.io, it can be installed directly:
-
-```sh
-cargo install yasumaro
-```
+While the CLI is in Beta it is not published to crates.io, and versions
+already on crates.io are unsupported. Install from the repository with
+`cargo install --path cli`.
 
 ## Config file (config.toml)
 
@@ -165,9 +163,43 @@ performs is appending to the REPL history file above.
 | Code | Meaning |
 | --- | --- |
 | 0 | Success |
-| 1 | Runtime error (cannot open the database, cannot write a file, and similar) |
-| 2 | Usage error (unknown command, bad flag or value, broken config, unresolved database) |
+| 1 | Runtime error (cannot write a file, `browsing_logs` missing or lacking a required column (`id`, `created_at`, `is_deleted`; the error names the missing ones), and similar) |
+| 2 | Usage error (unknown command, bad flag or value, broken config, unresolved or unopenable database) |
 | 3 | `--copy` failed (the output itself was still printed) |
+
+## Development
+
+```sh
+cargo fmt --manifest-path cli/Cargo.toml --check
+cargo clippy --manifest-path cli/Cargo.toml --all-targets -- -D warnings
+cargo test --manifest-path cli/Cargo.toml
+```
+
+### Schema fixtures
+
+The end-to-end tests build their databases from SQL fixtures generated
+from the extension's schema, so they run against the shape of a real
+exported `.db` rather than a hand-written table:
+
+- `tests/fixtures/schema.sql`: the Dashboard `.db` export (the live
+  database: FTS5 table and sync triggers included)
+- `tests/fixtures/archive-schema.sql`: the archive panel `.db` (no FTS5,
+  so search uses the `LIKE` path)
+- `tests/fixtures/cli-columns.txt`: the `browsing_logs` columns the CLI
+  reads (kept equal to `DISPLAY_COLUMNS` by a unit test)
+
+`cargo test` only reads these files; it never runs node. After changing
+`src/offscreen/schema.ts` or `src/offscreen/migrations.ts`, regenerate
+the fixtures from the repository root and commit them:
+
+```sh
+npm run gen:cli-schema-fixture
+```
+
+The vitest suite (`scripts/__tests__/cliSchemaFixture.test.ts`) fails
+with that command in its message while the committed fixtures differ
+from the generated ones, and also fails when a column in
+`cli-columns.txt` is not a `browsing_logs` column of the extension.
 
 ## License notes
 

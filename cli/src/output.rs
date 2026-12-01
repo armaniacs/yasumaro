@@ -1,8 +1,5 @@
 //! Display formatting, export builders, and the emit flow.
 //!
-//! Ports the JS reference (`output.mjs` plus the `emit`/export section of
-//! `commands.mjs` on branch `feature/yasumaro-cli`):
-//!
 //! - [`format_date`]: epoch millis as `YYYY-MM-DD HH:MM` in local time,
 //!   zero-padded;
 //! - [`format_rows`]: `{id} {date}{star} {domain} {title60}` per row, joined
@@ -13,18 +10,17 @@
 //!   with a trailing `\n`;
 //! - [`to_json`]: 2-space pretty JSON plus a trailing `\n`;
 //! - [`to_json`] backs both `--json` output and the `json` export shape;
-//! - [`export_csv`]/[`export_md`]: the `csv`/`md` `--format` shapes (CSV quotes per RFC 4180, which matches the JS `csvCell`);
+//! - [`export_csv`]/[`export_md`]: the `csv`/`md` `--format` shapes (CSV quotes per RFC 4180 so spreadsheets read the export as-is);
 //! - [`emit`]: write text to stdout, then optionally copy; a copy failure
 //!   writes `copy failed: {reason}` to stderr and returns exit 3 while the
 //!   already-written output is kept.
 //!
-//! Deviations (all unreachable with real query results, documented here):
-//! a missing `id`/`created_at`/`domain` renders as `''` (JS would print
-//! `undefined`); `format_stats` with `None` bounds renders an empty range end
-//! (JS would print the epoch for `null`); title truncation counts Unicode
-//! scalar values while JS `slice` counts UTF-16 units (identical for BMP
-//! text). `runStats` never calls `format_stats` on empty stats anyway —
-//! `count == 0` emits `no records\n` like the JS.
+//! Edge cases (unreachable with real query results): a missing
+//! `id`/`created_at`/`domain` renders as `''`; `format_stats` with `None`
+//! bounds renders an empty range end; title truncation counts Unicode scalar
+//! values so multi-byte text is never split mid-character. The stats command
+//! never calls `format_stats` on empty stats anyway — `count == 0` emits
+//! `no records\n`.
 //!
 //! [`DISPLAY_COLUMNS`]: crate::queries::DISPLAY_COLUMNS
 
@@ -36,7 +32,7 @@ use crate::queries::{Record, Stats, DISPLAY_COLUMNS};
 use crate::{EXIT_COPY, EXIT_ERROR, EXIT_OK};
 
 /// Format epoch millis as `YYYY-MM-DD HH:MM` in local time, zero-padded
-/// (JS `formatDate` parity). Out-of-range millis render as `''`.
+/// Out-of-range millis render as `''`.
 #[must_use]
 pub fn format_date(millis: i64) -> String {
     match DateTime::from_timestamp_millis(millis) {
@@ -74,9 +70,8 @@ fn cell_value(record: &Record, column: &str) -> String {
     }
 }
 
-/// `(key, rendered value)` pairs in [`DISPLAY_COLUMNS`] order (the JS
-/// `Object.entries(row)` order, since the JS selects the same columns in the
-/// same order).
+/// `(key, rendered value)` pairs in [`DISPLAY_COLUMNS`] order, the same
+/// order the queries select them in.
 fn record_entries(record: &Record) -> Vec<(&'static str, String)> {
     DISPLAY_COLUMNS
         .iter()
@@ -152,7 +147,7 @@ pub fn format_stats(stats: &Stats) -> String {
     lines.join("\n") + "\n"
 }
 
-/// 2-space pretty JSON plus a trailing `\n` (JS `toJson` parity).
+/// 2-space pretty JSON plus a trailing `\n`.
 pub fn to_json<T: Serialize + ?Sized>(value: &T) -> Result<String, serde_json::Error> {
     serde_json::to_string_pretty(value).map(|mut text| {
         text.push('\n');
@@ -161,8 +156,8 @@ pub fn to_json<T: Serialize + ?Sized>(value: &T) -> Result<String, serde_json::E
 }
 
 /// CSV export with a header row: `columns` joined by commas, then one quoted
-/// record per row (JS `formatExportCsv` parity; the `csv` writer quotes exactly
-/// when a cell contains `,"` or a line break, like the JS `csvCell`).
+/// record per row (the `csv` writer quotes exactly when a cell contains `,"`
+/// or a line break).
 pub fn export_csv(rows: &[Record], columns: &[&str]) -> Result<String, CliError> {
     let mut writer = csv::WriterBuilder::new()
         .terminator(csv::Terminator::Any(b'\n'))
@@ -185,8 +180,7 @@ pub fn export_csv(rows: &[Record], columns: &[&str]) -> Result<String, CliError>
     String::from_utf8(bytes).map_err(|err| CliError::Internal(format!("cannot encode CSV: {err}")))
 }
 
-/// Markdown export: one `- [title](url)` bullet per record (JS
-/// `formatExportMd` parity); empty input yields an empty string.
+/// Markdown export: one `- [title](url)` bullet per record; empty input yields an empty string.
 #[must_use]
 pub fn export_md(rows: &[Record]) -> String {
     if rows.is_empty() {
@@ -207,7 +201,8 @@ pub fn export_md(rows: &[Record]) -> String {
 ///
 /// Returns the process exit code: `0` on success; `1` when stdout fails;
 /// `3` when the copy backend fails (the `copy failed: {reason}` warning goes
-/// to stderr and the already-written output is kept, like the JS `emit`).
+/// to stderr and the already-written output is kept, since the clipboard is
+/// a convenience on top of the primary stdout result).
 /// `copy_fn` is the injectable backend (see [`crate::copy`]); it is generic
 /// so tests can pass closures borrowing their capture state.
 pub fn emit<F>(
@@ -238,8 +233,8 @@ mod tests {
     use crate::queries::{DayCount, DomainCount};
     use chrono::TimeZone as _;
 
-    /// Epoch millis for a local wall-clock time (mirrors the JS tests'
-    /// `new Date('2026-01-10T09:05:00').getTime()`, which is also local).
+    /// Epoch millis for a local wall-clock time, so expectations hold in
+    /// any host time zone (`format_date` renders local time).
     fn local_millis(year: i32, month: u32, day: u32, hour: u32, minute: u32) -> i64 {
         Local
             .with_ymd_and_hms(year, month, day, hour, minute, 0)

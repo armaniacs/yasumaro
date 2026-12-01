@@ -53,6 +53,7 @@
     "check-bundle-size": "node scripts/check-bundle-size.mjs",
     "generate-notices": "node scripts/generate-third-party-notices.mjs",
     "generate:dependings": "node scripts/generate-dependings.mjs",
+    "gen:cli-schema-fixture": "node scripts/gen-cli-schema-fixture.mjs",
     "check:dependings": "node scripts/release-checks/check-dependings.mjs",
     "check-licenses": "node scripts/check-licenses.mjs",
     "bench": "npm run bench:micro && npm run bench:e2e",
