@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { PersistentRetryQueue, ChromeStorageAdapter } from '../persistentRetryQueue.js';
+import { PersistentRetryQueue, ChromeStorageAdapter } from '../queue/persistentRetryQueue.js';
 
 describe('StorageBackedQueue (PersistentRetryQueue)', () => {
   beforeEach(() => {

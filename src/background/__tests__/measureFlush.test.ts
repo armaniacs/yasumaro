@@ -19,7 +19,7 @@ vi.mock('../../utils/logger/core.js', async () =>
   }),
 );
 
-import { measureFlush } from '../pendingChromeStorageQueue.js';
+import { measureFlush } from '../queue/pendingChromeStorageQueue.js';
 
 describe('measureFlush', () => {
   it('logs recovered/remaining with the chrome-queue wording', async () => {

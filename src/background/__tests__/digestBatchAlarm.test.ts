@@ -7,11 +7,11 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { waitForMock } from '../../../testDir/waitPolicy.js';
-import { runReviewDigestBatch, DIGEST_BATCH_CHUNK_SIZE } from '../digestBatchAlarm.js';
-import { DIGEST_BATCH_CHECKPOINT_KEY } from '../digestBatchCheckpointStore.js';
+import { runReviewDigestBatch, DIGEST_BATCH_CHUNK_SIZE } from '../scheduling/digestBatchAlarm.js';
+import { DIGEST_BATCH_CHECKPOINT_KEY } from '../scheduling/digestBatchCheckpointStore.js';
 import { buildCompletedWeekPeriod } from '../reviewSummaryGenerator.js';
 import type { ReviewSummaryGenerator } from '../reviewSummaryGenerator.js';
-import type { AlarmHandlerDeps } from '../alarmRegistry.js';
+import type { AlarmHandlerDeps } from '../scheduling/alarmRegistry.js';
 import type { SettingsReader, SettingsRepository } from '../../utils/storage/SettingsRepository.js';
 import type { StorageArea } from '../../utils/ports.js';
 import { StorageKeys } from '../../utils/storage/types.js';

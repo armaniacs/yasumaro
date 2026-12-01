@@ -1,7 +1,7 @@
-import type { Settings } from '../utils/storage/types.js';
-import { pickDefined } from '../utils/objectUtils.js';
-import type { MessageSenderLike, RateLimiter } from './rateLimiter.js';
-import { visitRateLimiter } from './visitRateLimiter.js';
+import type { Settings } from '../../utils/storage/types.js';
+import { pickDefined } from '../../utils/objectUtils.js';
+import type { MessageSenderLike, RateLimiter } from '../rateLimiter.js';
+import { visitRateLimiter } from '../visitRateLimiter.js';
 import { isRecordingPaused } from './recordingPauseGate.js';
 
 /** The recording kinds the admission pre-stage serves. */

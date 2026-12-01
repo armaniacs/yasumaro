@@ -1,4 +1,4 @@
-import { SessionStore, SESSION_KEYS, SessionStoreReadError, type SessionStorePort } from './sessionStore.js';
+import { SessionStore, SESSION_KEYS, SessionStoreReadError, type SessionStorePort } from './scheduling/sessionStore.js';
 import { RATE_LIMITS } from '../constants/appConstants.js';
 import { StorageKeys } from '../utils/storage/types.js';
 import { logWarn } from '../utils/logger/api.js';

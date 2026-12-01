@@ -6,10 +6,10 @@
  * of being dropped (M14).
  */
 
-import { LogType } from '../utils/logger/types.js';
-import { addLog } from '../utils/logger/core.js';
-import type { BrowsingLogRecord } from '../utils/sqlite-types.js';
-import { PENDING_MAX_TTL_MS } from '../utils/pendingStorage.js';
+import { LogType } from '../../utils/logger/types.js';
+import { addLog } from '../../utils/logger/core.js';
+import type { BrowsingLogRecord } from '../../utils/sqlite-types.js';
+import { PENDING_MAX_TTL_MS } from '../../utils/pendingStorage.js';
 import { PersistentRetryQueue, ChromeStorageAdapter } from './persistentRetryQueue.js';
 import type { QueueStorageAdapter } from './queueStorageAdapter.js';
 import { measureFlush } from './pendingChromeStorageQueue.js';

@@ -14,7 +14,7 @@ import type { AIProviderStrategy } from '../providers/index.js';
 import type { SettingsReader } from '../../../utils/storage/SettingsRepository.js';
 import type { Settings } from '../../../utils/storage/types.js';
 import { createProviderStrategy } from '../providerCatalog.js';
-import type { SessionStorePort } from '../../sessionStore.js';
+import type { SessionStorePort } from '../../scheduling/sessionStore.js';
 import type { FailureMetadata } from '../../../utils/failureTaxonomy.js';
 
 vi.mock('../../../utils/auditLog.js', () => ({ recordAuditLog: vi.fn() }));

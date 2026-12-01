@@ -10,24 +10,24 @@
  * SESSION_KEYS.RECORDING_CACHE entry so the microtask saveQueue stays atomic.
  */
 
-import { LogType, ErrorCode } from '../utils/logger/types.js';
-import { addLog } from '../utils/logger/core.js';
-import { logWarn } from '../utils/logger/api.js';
-import { errorMessage } from '../utils/errorUtils.js';
-import { getSavedUrlsWithTimestamps } from '../utils/storage/savedUrlRepository.js';
-import { settingsRepository, type SettingsReader } from '../utils/storage/SettingsRepository.js';
-import { Settings } from '../utils/storage/types.js';
-import { API_KEY_FIELDS } from '../utils/storage/settingsMigration.js';
-import type { PrivacyInfo } from '../utils/privacyChecker.js';
-import { SessionStore, SESSION_KEYS } from './sessionStore.js';
-import { redactSettingsApiKeys } from '../utils/storage/storagePort.js';
-import { SettingsCache, SETTINGS_CACHE_TTL } from './cache/SettingsCache.js';
-import { UrlCache, URL_CACHE_TTL } from './cache/UrlCache.js';
-import { PrivacyCache, PRIVACY_CACHE_TTL } from './cache/PrivacyCache.js';
+import { LogType, ErrorCode } from '../../utils/logger/types.js';
+import { addLog } from '../../utils/logger/core.js';
+import { logWarn } from '../../utils/logger/api.js';
+import { errorMessage } from '../../utils/errorUtils.js';
+import { getSavedUrlsWithTimestamps } from '../../utils/storage/savedUrlRepository.js';
+import { settingsRepository, type SettingsReader } from '../../utils/storage/SettingsRepository.js';
+import { Settings } from '../../utils/storage/types.js';
+import { API_KEY_FIELDS } from '../../utils/storage/settingsMigration.js';
+import type { PrivacyInfo } from '../../utils/privacyChecker.js';
+import { SessionStore, SESSION_KEYS } from '../scheduling/sessionStore.js';
+import { redactSettingsApiKeys } from '../../utils/storage/storagePort.js';
+import { SettingsCache, SETTINGS_CACHE_TTL } from '../cache/SettingsCache.js';
+import { UrlCache, URL_CACHE_TTL } from '../cache/UrlCache.js';
+import { PrivacyCache, PRIVACY_CACHE_TTL } from '../cache/PrivacyCache.js';
 
 export { SETTINGS_CACHE_TTL, URL_CACHE_TTL, PRIVACY_CACHE_TTL };
 // Re-export redact for backward compat (tests import from here)
-export { redactSettingsApiKeys } from '../utils/storage/storagePort.js';
+export { redactSettingsApiKeys } from '../../utils/storage/storagePort.js';
 
 type PersistedCacheState = {
   settingsCache: Settings | null;

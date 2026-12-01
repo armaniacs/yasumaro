@@ -20,7 +20,7 @@
 | `offscreen` | required | `src/background/` (wa-sqlite worker host) | Yes |
 | `unlimitedStorage` | required | OPFS + chrome.storage.local backup | Yes |
 | `webRequest` | required | `src/background/headerDetector.ts` (privacy header detection) | Yes |
-| `alarms` | required | `src/background/sessionAlarmsManager.ts` (session timeout) | Yes |
+| `alarms` | required | `src/background/scheduling/sessionAlarmsManager.ts` (session timeout) | Yes |
 | `activeTab` | required | Popup "Record Now" + manual content fetch | Yes |
 | `favicon` | required | Popup current page + dashboard/history favicon display | Yes |
 | `contextMenus` | required | `src/background/service-worker.ts` (manual record trigger) | Yes |

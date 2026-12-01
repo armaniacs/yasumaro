@@ -5,7 +5,7 @@
 
 import { TabCache } from '../tabCache.js';
 import type { TabData } from '../tabCache.js';
-import type { SessionStorePort } from '../sessionStore.js';
+import type { SessionStorePort } from '../scheduling/sessionStore.js';
 
 // getAll() is declared as Iterator<TabData> (no Symbol.iterator in its type);
 // at runtime it is a Map values iterator, so wrap it as an Iterable for Array.from.

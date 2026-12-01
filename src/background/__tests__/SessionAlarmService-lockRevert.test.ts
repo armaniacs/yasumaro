@@ -7,7 +7,7 @@
  * the flag to false so the next timeout cycle re-locks and re-notifies.
  */
 import { describe, test, expect, beforeEach, vi } from 'vitest';
-import { SessionAlarmService } from '../SessionAlarmService.js';
+import { SessionAlarmService } from '../scheduling/SessionAlarmService.js';
 import type { Clock, StoragePort, StorageArea, AlarmPort } from '../../utils/ports.js';
 
 vi.mock('../../utils/logger/api.js', async (importOriginal) => {

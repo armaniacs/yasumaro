@@ -6,9 +6,9 @@
  * alarm) instead of being dropped (PBI-13 legacy dual-write path).
  */
 
-import { LogType } from '../utils/logger/types.js';
-import { addLog } from '../utils/logger/core.js';
-import { errorMessage } from '../utils/errorUtils.js';
+import { LogType } from '../../utils/logger/types.js';
+import { addLog } from '../../utils/logger/core.js';
+import { errorMessage } from '../../utils/errorUtils.js';
 import { PersistentRetryQueue, ChromeStorageAdapter } from './persistentRetryQueue.js';
 import type { QueueStorageAdapter } from './queueStorageAdapter.js';
 import {
@@ -17,7 +17,7 @@ import {
   coalesceMetadataPatch,
   isMetadataPatchWrite,
 } from './pendingPatchPolicy.js';
-import type { SavedUrlEntryMetadataPatch } from '../utils/storage/savedUrlRepository.js';
+import type { SavedUrlEntryMetadataPatch } from '../../utils/storage/savedUrlRepository.js';
 
 export const PENDING_CHROME_STORAGE_KEY = 'pending_chrome_storage_writes';
 

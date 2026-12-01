@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { StepExecutor, type StepDelayFn } from '../stepExecutor.js';
 import { ErrorStrategy } from '../types.js';
 import type { PipelineStep, RecordingContext, StepDeps } from '../types.js';
-import type { OfflineNetworkQueue } from '../../offlineNetworkQueue.js';
+import type { OfflineNetworkQueue } from '../../queue/offlineNetworkQueue.js';
 import { createFailure, tagFailure, type FailureKindValue } from '../../../utils/failureTaxonomy.js';
 
 function makeContext(overrides?: Partial<RecordingContext>): RecordingContext {

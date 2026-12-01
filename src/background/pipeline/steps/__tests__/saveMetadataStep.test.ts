@@ -57,13 +57,13 @@ vi.mock('../../../../utils/storage/savedUrlRepository.js', async (importOriginal
   };
 });;
 
-vi.mock('../../../pendingChromeStorageQueue.js', () => ({
+vi.mock('../../../queue/pendingChromeStorageQueue.js', () => ({
   enqueuePendingWrite: vi.fn().mockResolvedValue(true),
 }));
 
 import { saveMetadataStep } from '../saveMetadataStep.js';
 import * as savedUrlRepository from '../../../../utils/storage/savedUrlRepository.js';
-import * as pendingQueue from '../../../pendingChromeStorageQueue.js';
+import * as pendingQueue from '../../../queue/pendingChromeStorageQueue.js';
 import { addLog } from '../../../../utils/logger/core.js';
 import { StorageKeys } from '../../../../utils/storage/types.js';
 import type { RecordingContext } from '../../types.js';

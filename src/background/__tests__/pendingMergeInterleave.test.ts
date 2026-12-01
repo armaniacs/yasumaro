@@ -12,8 +12,8 @@ import {
   createPendingWriteQueue,
   PENDING_CHROME_STORAGE_KEY,
   type PendingMetadataPatchWrite,
-} from '../pendingChromeStorageQueue.js';
-import { InMemoryAdapter } from '../persistentRetryQueue.js';
+} from '../queue/pendingChromeStorageQueue.js';
+import { InMemoryAdapter } from '../queue/persistentRetryQueue.js';
 
 function patch(url: string, overrides: Partial<PendingMetadataPatchWrite> = {}): PendingMetadataPatchWrite {
   const now = Date.now();

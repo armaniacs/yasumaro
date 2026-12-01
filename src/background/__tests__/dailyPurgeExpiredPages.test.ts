@@ -5,7 +5,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { handleDailyPurgeAlarm } from '../dailyPurgeHandler.js';
+import { handleDailyPurgeAlarm } from '../scheduling/dailyPurgeHandler.js';
 import { settingsRepository } from '../../utils/storage/SettingsRepository.js';
 
 vi.mock('../../utils/logger/types.js', async () =>

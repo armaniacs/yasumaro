@@ -14,8 +14,8 @@
  * leaves the policy with nowhere to run.
  */
 
-import { estimatePayloadSize } from './queue/payload.js';
-import type { SavedUrlEntryMetadataPatch } from '../utils/storage/savedUrlRepository.js';
+import { estimatePayloadSize } from './payload.js';
+import type { SavedUrlEntryMetadataPatch } from '../../utils/storage/savedUrlRepository.js';
 import type {
   PendingMetadataPatchWrite,
   QueuedChromeStorageWrite,

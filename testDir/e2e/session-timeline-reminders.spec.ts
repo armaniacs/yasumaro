@@ -127,7 +127,7 @@ test.describe('Session reminder through-run @extension', () => {
   const YESTERDAY_URL = 'http://localhost:8080/?e2e=yesterday';
   /** Module-owned key (SSOT: src/utils/sessionReminder/reminderStore.ts). */
   const REMINDER_STORAGE_KEY = 'session_reminder_state_v1';
-  /** Module-owned alarm name (SSOT: src/background/sessionReminderAlarms.ts). */
+  /** Module-owned alarm name (SSOT: src/background/scheduling/sessionReminderAlarms.ts). */
   const REMINDER_ALARM_NAME = 'session_reminder_daily';
   /** Module-owned notification prefix (SSOT: src/utils/sessionReminder/reminderNotify.ts). */
   const REMINDER_NOTIFICATION_PREFIX = 'session-reminder-';

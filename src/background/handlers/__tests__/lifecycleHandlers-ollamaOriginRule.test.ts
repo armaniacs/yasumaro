@@ -83,7 +83,7 @@ vi.mock('../../consentBadge.js', () => ({
   updateConsentBadge: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock('../../pendingSqliteQueue.js', () => ({
+vi.mock('../../queue/pendingSqliteQueue.js', () => ({
   flushPendingRecords: vi.fn().mockResolvedValue(undefined),
 }));
 

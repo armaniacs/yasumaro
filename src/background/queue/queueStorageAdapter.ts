@@ -4,7 +4,7 @@
  * PersistentRetryQueue. Decouples queue semantics from the persistence backend.
  */
 
-import { ChromeStoragePort, type StoragePort } from '../utils/storage/storagePort.js';
+import { ChromeStoragePort, type StoragePort } from '../../utils/storage/storagePort.js';
 
 /**
  * Storage adapter interface for queue persistence.

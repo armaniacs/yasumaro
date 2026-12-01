@@ -137,7 +137,7 @@ import { PrivacyPipeline } from '../../privacyPipeline.js';
 import { ObsidianClient } from '../../obsidianClient.js';
 import { makeOrchestrator } from '../../__tests__/helpers/makeRecordingLogic.js';
 import { createRecordingOrchestrator, RecordingOrchestrator } from '../RecordingOrchestrator.js';
-import { NoOpOfflineNetworkQueue } from '../../offlineNetworkQueue.js';
+import { NoOpOfflineNetworkQueue } from '../../queue/offlineNetworkQueue.js';
 
 const MockedObsidianClient = ObsidianClient as MockedClass<typeof ObsidianClient>;
 

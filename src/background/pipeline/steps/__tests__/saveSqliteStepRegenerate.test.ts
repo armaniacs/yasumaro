@@ -27,13 +27,13 @@ vi.mock('../../../../utils/logger/api.js', async () =>
     LogType: { INFO: 'INFO', WARN: 'WARN', ERROR: 'ERROR', DEBUG: 'DEBUG' },
   }),
 );
-vi.mock('../../../pendingSqliteQueue.js', () => ({
+vi.mock('../../../queue/pendingSqliteQueue.js', () => ({
   enqueuePendingRecord: vi.fn().mockResolvedValue(true),
 }));
 
 import { saveSqliteStep, RegenerateUpdateError } from '../saveSqliteStep.js';
 import { buildRegenerateUpdateFields, REGENERATE_UPDATE_FIELDS } from '../../mappers/regenerateUpdateFields.js';
-import { enqueuePendingRecord } from '../../../pendingSqliteQueue.js';
+import { enqueuePendingRecord } from '../../../queue/pendingSqliteQueue.js';
 import type { SqliteClient } from '../../../sqlite/offscreenGateway.js';
 import type { BrowsingLogRecord } from '../../../../utils/sqlite-types.js';
 

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { enqueuePendingWrite, flushPendingWrites, setPendingWriteQueue, createPendingWriteQueue, PENDING_CHROME_STORAGE_KEY } from '../pendingChromeStorageQueue.js';
-import type { QueuedChromeStorageWrite } from '../pendingChromeStorageQueue.js';
-import { InMemoryAdapter } from '../persistentRetryQueue.js';
+import { enqueuePendingWrite, flushPendingWrites, setPendingWriteQueue, createPendingWriteQueue, PENDING_CHROME_STORAGE_KEY } from '../queue/pendingChromeStorageQueue.js';
+import type { QueuedChromeStorageWrite } from '../queue/pendingChromeStorageQueue.js';
+import { InMemoryAdapter } from '../queue/persistentRetryQueue.js';
 
 describe('pendingChromeStorageQueue', () => {
   let adapter: InMemoryAdapter;

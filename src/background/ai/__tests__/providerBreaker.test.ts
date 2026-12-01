@@ -17,7 +17,7 @@ import {
   disabledBreaker,
 } from '../providerBreaker.js';
 import { FailureKind, type FailureMetadata } from '../../../utils/failureTaxonomy.js';
-import type { SessionStorePort } from '../../sessionStore.js';
+import type { SessionStorePort } from '../../scheduling/sessionStore.js';
 
 const failure = (kind: FailureMetadata['kind'], status?: number): FailureMetadata =>
   status === undefined ? { kind } : { kind, status };

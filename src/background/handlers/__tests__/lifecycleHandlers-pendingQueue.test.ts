@@ -71,7 +71,7 @@ vi.mock('../../consentBadge.js', () => ({
 }));
 
 const mockFlushPendingRecords = vi.fn().mockResolvedValue(undefined);
-vi.mock('../../pendingSqliteQueue.js', () => ({
+vi.mock('../../queue/pendingSqliteQueue.js', () => ({
   flushPendingRecords: (...args: unknown[]) => mockFlushPendingRecords(...args),
 }));
 
@@ -116,7 +116,7 @@ describe('restoreRecordingCacheOnWake — SW wake-up cache rehydration', () => {
 
   it('restores the recording cache from session storage', async () => {
     const spy = vi.spyOn(RecordingCache, 'loadCacheFromSession');
-    await restoreRecordingCacheOnWake(RecordingCache as unknown as import('../../recordingCache.js').RecordingCacheInstance);
+    await restoreRecordingCacheOnWake(RecordingCache as unknown as import('../../recording/recordingCache.js').RecordingCacheInstance);
 
     expect(spy).toHaveBeenCalledTimes(1);
   });

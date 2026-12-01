@@ -87,7 +87,7 @@ describe('offline retry preserves enqueued diagnostics (PBI 2026-09-12-04)', () 
   });
 
   it('passes the byte/ai stats from the job payload into the retry record', async () => {
-    const { createOfflineQueueProcessor } = await import('../offlineQueueProcessor.js');
+    const { createOfflineQueueProcessor } = await import('../queue/offlineQueueProcessor.js');
 
     const record = vi.fn().mockResolvedValue({ success: true, skipped: false });
     const retryObsidianWrite = vi.fn().mockResolvedValue(true);
@@ -189,7 +189,7 @@ describe('offline retry preserves enqueued diagnostics (PBI 2026-09-12-04)', () 
   });
 
   it('logs a failed full-pipeline retry instead of swallowing it', async () => {
-    const { createOfflineQueueProcessor } = await import('../offlineQueueProcessor.js');
+    const { createOfflineQueueProcessor } = await import('../queue/offlineQueueProcessor.js');
     const logger = await import('../../utils/logger/api.js');
     const logErrorSpy = vi.spyOn(logger, 'logError').mockResolvedValue(undefined);
 

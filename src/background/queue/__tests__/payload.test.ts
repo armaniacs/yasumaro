@@ -8,8 +8,8 @@
  */
 import { describe, it, expect } from 'vitest';
 import { estimatePayloadSize } from '../payload.js';
-import { createOfflineNetworkQueue } from '../../offlineNetworkQueue.js';
-import { InMemoryAdapter } from '../../persistentRetryQueue.js';
+import { createOfflineNetworkQueue } from '../offlineNetworkQueue.js';
+import { InMemoryAdapter } from '../persistentRetryQueue.js';
 
 describe('queue payload', () => {
   describe('estimatePayloadSize', () => {

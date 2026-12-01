@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
     createOfflineQueueProcessor as createProcessor,
     type OfflineQueueProcessorDeps,
-} from '../offlineQueueProcessor.js';
-import type { OfflineJob } from '../offlineNetworkQueue.js';
+} from '../queue/offlineQueueProcessor.js';
+import type { OfflineJob } from '../queue/offlineNetworkQueue.js';
 import { getPendingPages, PENDING_PAGES_KEY } from '../../utils/pendingStorage.js';
 import { FailureKind, createFailure, tagFailure } from '../../utils/failureTaxonomy.js';
 

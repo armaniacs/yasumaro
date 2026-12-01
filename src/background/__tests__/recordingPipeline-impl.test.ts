@@ -259,7 +259,7 @@ vi.mock('../../utils/storageUrls.js', () => ({
 }));
 
 // ─── Imports (after mocks) ──────────────────────────────────────────────────
-import { isValidFetchUrl, truncateContentSize } from '../recordingValidator.js';
+import { isValidFetchUrl, truncateContentSize } from '../recording/recordingValidator.js';
 import { makeRecordingLogic, makeOrchestrator } from './helpers/makeRecordingLogic.js';
 import { RecordingCache } from './helpers/recordingCache.js';
 import { PrivacyPipeline } from '../privacyPipeline.js';

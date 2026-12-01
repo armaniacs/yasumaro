@@ -118,7 +118,7 @@ import * as domainUtils from '../../../utils/domainUtils.js';
 import * as permissionManager from '../../../utils/permissionManager.js';
 import { PrivacyPipeline } from '../../privacyPipeline.js';
 import { makeOrchestrator } from '../../__tests__/helpers/makeRecordingLogic.js';
-import { NoOpOfflineNetworkQueue } from '../../offlineNetworkQueue.js';
+import { NoOpOfflineNetworkQueue } from '../../queue/offlineNetworkQueue.js';
 import type { RecordingData } from '../../../messaging/types.js';
 import type { RecordOptions } from '../RecordingOrchestrator.js';
 

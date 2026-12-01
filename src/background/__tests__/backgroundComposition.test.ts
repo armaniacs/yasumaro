@@ -47,14 +47,14 @@ vi.mock('../builtInAIClient.js', () => ({ BuiltInAIClient: mocks.BuiltInAIClient
 vi.mock('../ai/FallbackAIService.js', () => ({ FallbackAIService: mocks.FallbackAIService }));
 vi.mock('../ai/LocalAIService.js', () => ({ LocalAIService: mocks.LocalAIService }));
 vi.mock('../ai/RemoteAIService.js', () => ({ RemoteAIService: mocks.RemoteAIService }));
-vi.mock('../sessionStore.js', async (importOriginal) => {
+vi.mock('../scheduling/sessionStore.js', async (importOriginal) => {
   // PBI 27-03: providerBreaker.ts reads SESSION_KEYS at module load, so the
   // mock must preserve the real constants and stub only the class.
   const actual = (await importOriginal()) as Record<string, unknown>;
   return { ...actual, SessionStore: mocks.SessionStore };
 });
 vi.mock('../headerDetector.js', () => ({ HeaderDetector: mocks.HeaderDetector }));
-vi.mock('../recordingCache.js', () => ({
+vi.mock('../recording/recordingCache.js', () => ({
   RecordingCache: { getPrivacyInfoWithCache: mocks.getPrivacyInfoWithCache },
   RecordingCacheInstance: mocks.RecordingCacheInstance,
   SessionStoreRecordingCacheStore: mocks.SessionStoreRecordingCacheStore,
@@ -114,7 +114,7 @@ vi.mock('../../utils/domainUtils.js', () => ({
 vi.mock('../aiTestProgressNotifier.js', () => ({
   notifyAiTestProgress: vi.fn(),
 }));
-vi.mock('../sessionAlarmsManager.js', () => ({
+vi.mock('../scheduling/sessionAlarmsManager.js', () => ({
   updateActivity: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('../swStatePersistence.js', () => ({

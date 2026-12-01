@@ -5,12 +5,12 @@
  * chrome.storage.local so they survive Service Worker restarts.
  */
 
-import { LogType } from '../utils/logger/types.js';
-import { addLog } from '../utils/logger/core.js';
-import { generateId } from '../utils/generateId.js';
+import { LogType } from '../../utils/logger/types.js';
+import { addLog } from '../../utils/logger/core.js';
+import { generateId } from '../../utils/generateId.js';
 import { PersistentRetryQueue, ChromeStorageAdapter, RetryableItem } from './persistentRetryQueue.js';
 import type { QueueStorageAdapter } from './queueStorageAdapter.js';
-import type { OfflineJobKind } from './pipeline/types.js';
+import type { OfflineJobKind } from '../pipeline/types.js';
 
 export interface OfflineJob extends RetryableItem {
   id: string;

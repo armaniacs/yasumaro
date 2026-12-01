@@ -13,7 +13,7 @@ import {
   isRateLimitedVisit,
   resetVisitRateLimiter,
   type RecordingAdmissionDeps,
-} from '../recordingAdmission.js';
+} from '../recording/recordingAdmission.js';
 
 const EXTENSION_SENDER = {
   id: 'test-extension-id',

@@ -15,7 +15,7 @@ import type { RecordOptions } from '../pipeline/RecordingOrchestrator.js';
 import { buildRecordRequest, pickRecordDiagnostics } from '../recordRequestBuilder.js';
 import { validateUrl } from '../../utils/ssrfGuard.js';
 import type { RegenerateCleanseMode } from '../../utils/aiSummaryCleaner/cleanseModeLadder.js';
-import type { RecordingAdmit } from '../recordingAdmission.js';
+import type { RecordingAdmit } from '../recording/recordingAdmission.js';
 
 import type {
   ValidVisitMessage,

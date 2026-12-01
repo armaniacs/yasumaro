@@ -42,7 +42,7 @@ vi.mock('../../utils/logger/api.js', async () =>
   }),
 );
 
-vi.mock('../sessionStore.js', () => ({
+vi.mock('../scheduling/sessionStore.js', () => ({
   SessionStore: {
     migrateFromLocalStorage: mockMigrateFromLocalStorage,
   },
