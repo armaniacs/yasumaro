@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { SessionStore, SESSION_KEYS, SESSION_STORE_FLUSH_DELAY_MS, SESSION_MAX_FLUSH_BYTES, SessionStoreReadError, type SessionStorePort } from '../sessionStore.js';
+import { SessionStore, SESSION_KEYS, SESSION_STORE_FLUSH_DELAY_MS, SESSION_MAX_FLUSH_BYTES, SessionStoreReadError, type SessionStorePort } from '../scheduling/sessionStore.js';
 import { LogType } from '../../utils/logger/types.js';
 import { useTimerClock, drainMacrotask } from '../../../testDir/waitPolicy.js';
 import { InMemoryStoragePort } from '../../utils/storage/storagePort.js';

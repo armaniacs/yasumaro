@@ -12,7 +12,7 @@
 import { settingsRepository } from '../utils/storage/SettingsRepository.js';
 import { StorageKeys } from '../utils/storage/types.js';
 import { flushBufferedExports } from './localMarkdownExportCore.js';
-import { shouldCreateStandingAlarm } from './standingAlarmGuard.js';
+import { shouldCreateStandingAlarm } from './scheduling/standingAlarmGuard.js';
 import { formatLocalDateString } from '../utils/localDate.js';
 
 export const IDLE_FALLBACK_ALARM = 'yasumaro-local-md-flush';

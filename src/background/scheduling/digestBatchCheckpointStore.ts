@@ -35,9 +35,9 @@
  */
 
 import type { DigestBatchCheckpoint, DigestCheckpointStore } from './digestBatchJob.js';
-import { StorageKeys } from '../utils/storage/types.js';
-import { settingsRepository, type SettingsReader, type SettingsRepository } from '../utils/storage/SettingsRepository.js';
-import { CHROME_STORAGE_PORT, type StorageArea } from '../utils/ports.js';
+import { StorageKeys } from '../../utils/storage/types.js';
+import { settingsRepository, type SettingsReader, type SettingsRepository } from '../../utils/storage/SettingsRepository.js';
+import { CHROME_STORAGE_PORT, type StorageArea } from '../../utils/ports.js';
 
 /** Module-owned namespaced checkpoint key (not StorageKeys: no shared-file edits). */
 export const DIGEST_BATCH_CHECKPOINT_KEY = 'yasumaro_digest_batch_checkpoint_v1';

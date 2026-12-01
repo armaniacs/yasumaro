@@ -158,7 +158,7 @@ vi.mock('../../utils/storageUrls.ts', () => ({
 // tests can assert on the settings-fetch + step-execute delegation contract
 // (production's record() resolves settings then runs the pipeline kernel).
 vi.mock('../pipeline/RecordingOrchestrator.ts', async () => {
-  const { RecordingCache: RealRecordingCache } = (await import('../recordingCache.ts')) as unknown as {
+  const { RecordingCache: RealRecordingCache } = (await import('../recording/recordingCache.js')) as unknown as {
     RecordingCache: { getSettingsWithCache: () => Promise<unknown> };
   };
   const RecordingOrchestrator = vi.fn().mockImplementation(function(this: any) {
@@ -175,7 +175,7 @@ vi.mock('../pipeline/RecordingOrchestrator.ts', async () => {
 });
 
 // ─── Imports (after mocks) ──────────────────────────────────────────────────
-import { truncateContentSize } from '../recordingValidator.ts';
+import { truncateContentSize } from '../recording/recordingValidator.js';
 import { RecordingCache } from './helpers/recordingCache.js';
 import { makeRecordingLogic } from './helpers/makeRecordingLogic.ts';
 import * as storageSavedUrls from '../../utils/storage/savedUrlRepository.js';

@@ -5,12 +5,12 @@
  * 自動ロック判定を単体テスト可能にする。
  */
 
-import { ErrorCode } from '../utils/logger/types.js';
-import { logInfo, logWarn, logError } from '../utils/logger/api.js';
-import { errorMessage } from '../utils/errorUtils.js';
-import { StorageKeys } from '../utils/storage/types.js';
-import { CURRENT_PROTOCOL_VERSION } from '../messaging/protocol.js';
-import { isPlainRecord } from '../utils/objectUtils.js';
+import { ErrorCode } from '../../utils/logger/types.js';
+import { logInfo, logWarn, logError } from '../../utils/logger/api.js';
+import { errorMessage } from '../../utils/errorUtils.js';
+import { StorageKeys } from '../../utils/storage/types.js';
+import { CURRENT_PROTOCOL_VERSION } from '../../messaging/protocol.js';
+import { isPlainRecord } from '../../utils/objectUtils.js';
 import {
   SYSTEM_CLOCK,
   CHROME_STORAGE_PORT,
@@ -18,7 +18,7 @@ import {
   type Clock,
   type StoragePort,
   type AlarmPort,
-} from '../utils/ports.js';
+} from '../../utils/ports.js';
 
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000; // 30分
 const SESSION_CHECK_INTERVAL_MINUTES = 5; // セッションチェック間隔（バッテリー効率化）

@@ -22,7 +22,7 @@ holistic-code-review (plans/2026-11-28-0145-holistic-review-1128a.md、未レビ
 |---|---|---|---:|---:|---|
 | ~~01~~ | [2026-11-28-01-refactor-byte-stats-fields-unification.md](../dev-docs/archived/pbi/2026-11-28-01-refactor-byte-stats-fields-unification.md) | 🔧非機能追加 | 5.0 | 2 | ✅ 完了（2026-12-01 アーカイブ済み）。Quick Win。ByteStatsFields を messaging 中立層に統一 (cleansedReason ユニオン化)。実装コミット 58c4b3227 |
 | ~~02~~ | [2026-11-28-02-refactor-content-kernel-disposers.md](../dev-docs/archived/pbi/2026-11-28-02-refactor-content-kernel-disposers.md) | 🔧非機能追加 | 4.0 | 3 | ✅ 完了（2026-12-01 アーカイブ済み）。contentKernel teardown 対称化 + SpaNavigationMonitor 切り出し (テーマ 5+2 統合) |
-| ⬜ 03 | [2026-11-28-03-refactor-background-cluster-reorg.md](2026-11-28-03-refactor-background-cluster-reorg.md) | 🔧非機能追加 | 2.0 | 5 | background/ フラット 67 ファイルのクラスタ再編 (recording/scheduling/queue)。独立 PR 推奨 |
+| ~~03~~ | [2026-11-28-03-refactor-background-cluster-reorg.md](../dev-docs/archived/pbi/2026-11-28-03-refactor-background-cluster-reorg.md) | 🔧非機能追加 | 2.0 | 5 | ✅ 完了（2026-12-01 アーカイブ済み）。background/ フラット 67 → 41 ファイル (recording/scheduling/queue クラスタ化、実装コミット 9378be0)。シム Sunset 裁定: シム廃止 (台帳参照) |
 | ~~04~~ | [2026-11-28-04-refactor-encryption-session-split.md](../dev-docs/archived/pbi/2026-11-28-04-refactor-encryption-session-split.md) | 🔧非機能追加 | 2.4 | 8 | ✅ 完了（2026-12-01 アーカイブ済み、実装 ef7c57a）。encryptionSession 1,128 行を核+3 責務へ分割 (facade 化・golden pin 先行) |
 
 ### 2026-12-01 CLI Beta 整備ラウンド cli-beta (5件) ― ✅ 5件完了・アーカイブ済み 🔧非機能追加 🧪テスト

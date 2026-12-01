@@ -81,8 +81,8 @@ const RAW_OWNED_KEYS = {
     PRIVACY_CONSENT_DENIED_COUNT: 'storage/privacyConsent.ts — denial counter read/written straight from top-level storage',
     PRIVACY_CONSENT_LAST_DENIAL_TIME: 'storage/privacyConsent.ts — last-denial timestamp read/written straight from top-level storage',
     // RecordingTriggerManager reads these keys directly from top-level storage.
-    RECORDING_TRIGGERS: 'background/recordingTriggerManager.ts — readTopLevelOrBlob reads it straight from top-level storage',
-    SNAPSHOT_INTERVAL_MINUTES: 'background/recordingTriggerManager.ts — readTopLevelOrBlob reads it straight from top-level storage',
+    RECORDING_TRIGGERS: 'background/recording/recordingTriggerManager.ts — readTopLevelOrBlob reads it straight from top-level storage',
+    SNAPSHOT_INTERVAL_MINUTES: 'background/recording/recordingTriggerManager.ts — readTopLevelOrBlob reads it straight from top-level storage',
     // Trust database owned by TrustDbKernel with its own optimistic lock.
     TRUST_DB: 'trustDb/TrustDbKernel.ts — persists with its own withOptimisticLock on the raw key',
     // AI usage counters: checkRateLimit and recordUsage read/write them directly.
@@ -120,7 +120,7 @@ const RAW_OWNED_KEYS = {
     ALLOWED_URLS_HASH: 'background/allowedUrlsSync.ts — change-detection key written straight from top-level storage',
     HISTORY_SORT_PREFERENCE: 'dashboard/panels/asyncData/sqliteHistoryModel.ts — panel sort preference read/written straight from top-level storage',
     CLEANSING_FEEDBACK_QUEUE: 'utils/aiSummaryCleaner/feedbackQueue.ts — queue read straight from top-level storage; the lock persists at the same key',
-    RECORDING_PAUSED_UNTIL: 'background/recordingPause.ts — pause deadline read/written/removed straight from top-level storage',
+    RECORDING_PAUSED_UNTIL: 'background/recording/recordingPause.ts — pause deadline read/written/removed straight from top-level storage',
     // Domain policy: content/domainPolicyPort.ts reads these through StoragePort, blob first with a top-level fallback.
     DOMAIN_SUBDOMAIN_MATCHING: 'content/domainPolicyPort.ts — port read, blob first then top-level fallback (blobTierRead.ts)',
     DOMAIN_BLACKLIST: 'content/domainPolicyPort.ts — port read, blob first then top-level fallback (blobTierRead.ts)',
@@ -233,12 +233,12 @@ const KEY_PARAMETERIZED_HELPERS = [
         tracedMembers: [] as string[],
     },
     {
-        file: 'src/background/queueStorageAdapter.ts',
+        file: 'src/background/queue/queueStorageAdapter.ts',
         reason: 'QueueStorageAdapter load/save take a key parameter — the PersistentRetryQueue storage keys offline_network_queue and pending_chrome_storage_writes (module-owned, not StorageKeys values)',
         tracedMembers: [],
     },
     {
-        file: 'src/background/sessionStore.ts',
+        file: 'src/background/scheduling/sessionStore.ts',
         reason: 'session/local migration for sw:* session keys (not StorageKeys values)',
         tracedMembers: [],
     },
@@ -258,7 +258,7 @@ const KEY_PARAMETERIZED_HELPERS = [
         tracedMembers: [],
     },
     {
-        file: 'src/background/dailyPurgeHandler.ts',
+        file: 'src/background/scheduling/dailyPurgeHandler.ts',
         reason: 'removes expired local_md_export_* keys (module-owned, not StorageKeys values)',
         tracedMembers: [],
     },
@@ -282,7 +282,7 @@ const KEY_PARAMETERIZED_HELPERS = [
         tracedMembers: [],
     },
     {
-        file: 'src/background/recordingTriggerManager.ts',
+        file: 'src/background/recording/recordingTriggerManager.ts',
         reason: 'readTopLevelOrBlob takes a key parameter — the auto-save trigger settings',
         tracedMembers: [StorageKeys.RECORDING_TRIGGERS, StorageKeys.SNAPSHOT_INTERVAL_MINUTES],
     },

@@ -65,7 +65,7 @@ describe('HeaderDetector', () => {
 
   beforeEach(async () => {
     await RecordingCache.invalidatePrivacyCache();
-    detector = new HeaderDetector(RecordingCache as unknown as import('../recordingCache.js').RecordingCacheInstance);
+    detector = new HeaderDetector(RecordingCache as unknown as import('../recording/recordingCache.js').RecordingCacheInstance);
   });
 
   describe('cachePrivacyInfo', () => {

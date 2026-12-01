@@ -13,12 +13,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { compositionManifest } from '../compositionManifest.js';
 import { ServiceContainer } from '../serviceContainer.js';
-import { InMemoryAdapter } from '../persistentRetryQueue.js';
+import { InMemoryAdapter } from '../queue/persistentRetryQueue.js';
 import {
   createPendingWriteQueue,
   enqueuePendingWrite,
   flushPendingWrites,
-} from '../pendingChromeStorageQueue.js';
+} from '../queue/pendingChromeStorageQueue.js';
 import type { SqliteClient } from '../sqlite/offscreenGateway.js';
 
 async function freshGatewayModule() {

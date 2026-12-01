@@ -81,9 +81,9 @@ import {
   SETTINGS_CACHE_TTL,
   URL_CACHE_TTL,
   PRIVACY_CACHE_TTL,
-} from '../recordingCache.js';
-import type { RecordingCacheStore } from '../recordingCache.js';
-import { SESSION_KEYS } from '../sessionStore.js';
+} from '../recording/recordingCache.js';
+import type { RecordingCacheStore } from '../recording/recordingCache.js';
+import { SESSION_KEYS } from '../scheduling/sessionStore.js';
 
 /** In-memory stand-in for chrome.storage.session. */
 let sessionData: Record<string, unknown> = {};

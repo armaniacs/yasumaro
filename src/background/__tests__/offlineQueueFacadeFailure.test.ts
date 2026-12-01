@@ -32,7 +32,7 @@ import {
   OfflineNetworkQueue,
   type OfflineJob,
   type QueuePort,
-} from '../offlineNetworkQueue.js';
+} from '../queue/offlineNetworkQueue.js';
 import { StepExecutor } from '../pipeline/stepExecutor.js';
 import { ErrorStrategy, type PipelineStep, type RecordingContext, type StepDeps } from '../pipeline/types.js';
 

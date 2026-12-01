@@ -59,7 +59,7 @@ vi.mock('../../utils/logger/api.js', async () =>
   }),
 );
 
-import { handleDailyPurgeAlarm, AUDIT_LOG_RETENTION_DAYS } from '../dailyPurgeHandler.js';
+import { handleDailyPurgeAlarm, AUDIT_LOG_RETENTION_DAYS } from '../scheduling/dailyPurgeHandler.js';
 import { logInfo } from '../../utils/logger/api.js';
 
 type AuditPurgeFn = (retentionDays?: number) => Promise<CallResult<{ purged: number }>>;

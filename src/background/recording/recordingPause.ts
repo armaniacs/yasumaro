@@ -1,7 +1,7 @@
-// src/background/recordingPause.ts
-import { StorageKeys } from '../utils/storage/types.js';
-import { ChromeStoragePort, type StoragePort } from '../utils/storage/storagePort.js';
-import { setBadge } from './badgePolicy.js';
+// src/background/recording/recordingPause.ts
+import { StorageKeys } from '../../utils/storage/types.js';
+import { ChromeStoragePort, type StoragePort } from '../../utils/storage/storagePort.js';
+import { setBadge } from '../badgePolicy.js';
 
 /** One-shot alarm armed per pause. install is a no-op (local-md immediate pattern). */
 export const PAUSE_ALARM_NAME = 'yasumaro-recording-resume';

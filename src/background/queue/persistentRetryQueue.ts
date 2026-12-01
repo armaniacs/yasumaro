@@ -8,11 +8,11 @@
  * offlineNetworkQueue.
  */
 
-import { LogType } from '../utils/logger/types.js';
-import { addLog } from '../utils/logger/core.js';
-import { errorMessage } from '../utils/errorUtils.js';
+import { LogType } from '../../utils/logger/types.js';
+import { addLog } from '../../utils/logger/core.js';
+import { errorMessage } from '../../utils/errorUtils.js';
 import { QueueStorageAdapter } from './queueStorageAdapter.js';
-import { estimatePayloadSize } from './queue/payload.js';
+import { estimatePayloadSize } from './payload.js';
 export { ChromeStorageAdapter, InMemoryAdapter } from './queueStorageAdapter.js';
 
 /**

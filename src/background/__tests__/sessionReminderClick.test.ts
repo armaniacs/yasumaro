@@ -10,7 +10,7 @@ import {
   buildReminderTodoLine,
   createSessionReminderClickHandlers,
   parseReminderRecordId,
-} from '../sessionReminderClick.js';
+} from '../scheduling/sessionReminderClick.js';
 import {
   dismissReminder,
   discardReminder,

@@ -12,21 +12,21 @@
  */
 
 import { handleDailyPurgeAlarm } from './dailyPurgeHandler.js';
-import { flushPendingRecords } from './pendingSqliteQueue.js';
-import { flushPendingWrites, type QueuedChromeStorageWrite } from './pendingChromeStorageQueue.js';
-import type { SqliteClient } from './sqlite/offscreenGateway.js';
-import type { OfflineNetworkQueue } from './offlineNetworkQueue.js';
-import type { RecordingOrchestrator } from './pipeline/RecordingOrchestrator.js';
-import { createOfflineQueueProcessor } from './offlineQueueProcessor.js';
-import { errorMessage } from '../utils/errorUtils.js';
+import { flushPendingRecords } from '../queue/pendingSqliteQueue.js';
+import { flushPendingWrites, type QueuedChromeStorageWrite } from '../queue/pendingChromeStorageQueue.js';
+import type { SqliteClient } from '../sqlite/offscreenGateway.js';
+import type { OfflineNetworkQueue } from '../queue/offlineNetworkQueue.js';
+import type { RecordingOrchestrator } from '../pipeline/RecordingOrchestrator.js';
+import { createOfflineQueueProcessor } from '../queue/offlineQueueProcessor.js';
+import { errorMessage } from '../../utils/errorUtils.js';
 import { shouldCreateStandingAlarm } from './standingAlarmGuard.js';
-import { LogType } from '../utils/logger/types.js';
-import { addLog } from '../utils/logger/core.js';
-import type { ReviewSummaryGenerator } from './reviewSummaryGenerator.js';
+import { LogType } from '../../utils/logger/types.js';
+import { addLog } from '../../utils/logger/core.js';
+import type { ReviewSummaryGenerator } from '../reviewSummaryGenerator.js';
 import type { SessionAlarmService } from './SessionAlarmService.js';
-import { type SettingsReader, type SettingsRepository } from '../utils/storage/SettingsRepository.js';
-import { StorageKeys } from '../utils/storage/types.js';
-import type { StorageArea } from '../utils/ports.js';
+import { type SettingsReader, type SettingsRepository } from '../../utils/storage/SettingsRepository.js';
+import { StorageKeys } from '../../utils/storage/types.js';
+import type { StorageArea } from '../../utils/ports.js';
 import { runReviewDigestBatch } from './digestBatchAlarm.js';
 // PBI 2026-10-22-04: the hourly reminder send path (O2 alarm row).
 import { SESSION_REMINDER_ALARM_NAME, type SessionReminderAlarms } from './sessionReminderAlarms.js';
@@ -108,12 +108,12 @@ async function installDailyPurge(): Promise<void> {
 
 /** Shared body for yasumaro-local-md-flush and yasumaro-local-md-immediate. */
 async function runLocalMdFlush(): Promise<void> {
-  const { flushBufferedExports } = await import('./localMarkdownExportCore.js');
+  const { flushBufferedExports } = await import('../localMarkdownExportCore.js');
   await flushBufferedExports();
 }
 
 async function runLocalMdDailyFlush(): Promise<void> {
-  const { flushYesterdaysExport } = await import('./localMarkdownIdleFlusher.js');
+  const { flushYesterdaysExport } = await import('../localMarkdownIdleFlusher.js');
   await flushYesterdaysExport();
 }
 
@@ -124,7 +124,7 @@ async function runLocalMdDailyFlush(): Promise<void> {
  * it clears both standing alarms before re-arming for the current timing.
  */
 async function installLocalMdScheduler(): Promise<void> {
-  const { initExportScheduler } = await import('./localMarkdownIdleFlusher.js');
+  const { initExportScheduler } = await import('../localMarkdownIdleFlusher.js');
   await initExportScheduler();
 }
 
@@ -138,7 +138,7 @@ async function installLocalMdImmediate(): Promise<void> {
 }
 
 async function runRecordingResume(): Promise<void> {
-  const { clearPause } = await import('./recordingPause.js');
+  const { clearPause } = await import('../recording/recordingPause.js');
   await clearPause();
 }
 
@@ -149,7 +149,7 @@ async function runRecordingResume(): Promise<void> {
  * gate predicate or the badge countdown armed by schedulePause.
  */
 async function runPauseTick(): Promise<void> {
-  const { refreshPauseTick } = await import('./recordingPause.js');
+  const { refreshPauseTick } = await import('../recording/recordingPause.js');
   await refreshPauseTick();
 }
 

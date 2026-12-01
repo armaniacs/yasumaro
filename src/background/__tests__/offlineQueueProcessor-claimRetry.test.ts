@@ -7,9 +7,9 @@
  * a spurious terminal handover.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { createOfflineQueueProcessor } from '../offlineQueueProcessor.js';
-import { createOfflineNetworkQueue, type OfflineJob } from '../offlineNetworkQueue.js';
-import { InMemoryAdapter } from '../persistentRetryQueue.js';
+import { createOfflineQueueProcessor } from '../queue/offlineQueueProcessor.js';
+import { createOfflineNetworkQueue, type OfflineJob } from '../queue/offlineNetworkQueue.js';
+import { InMemoryAdapter } from '../queue/persistentRetryQueue.js';
 import { claimRecoveryOwner, releaseRecoveryOwner } from '../../utils/recoveryClaimStore.js';
 import type { RecordingData } from '../../messaging/types.js';
 

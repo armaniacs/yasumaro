@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { createBackgroundServices, ServiceInitError } from '../createBackgroundServices.js';
 import { compositionManifest } from '../compositionManifest.js';
 import { ServiceContainer } from '../serviceContainer.js';
-import { flushPendingWrites } from '../pendingChromeStorageQueue.js';
+import { flushPendingWrites } from '../queue/pendingChromeStorageQueue.js';
 
 const FAILING_KEY = 'obsidian' as const;
 

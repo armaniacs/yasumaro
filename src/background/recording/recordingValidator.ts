@@ -5,8 +5,8 @@
  * Pure functions with no state — safe to import from any context.
  */
 
-import { isPrivateIpAddress } from '../utils/fetch.js';
-import { normalizeHostname } from '../utils/ssrfGuard.js';
+import { isPrivateIpAddress } from '../../utils/fetch.js';
+import { normalizeHostname } from '../../utils/ssrfGuard.js';
 
 /**
  * Maximum content size for recording (64KB).
@@ -14,7 +14,7 @@ import { normalizeHostname } from '../utils/ssrfGuard.js';
  * Performance: prevents large pages from hanging the pipeline.
  * Cost: limits data volume sent to AI APIs.
  */
-import { MAX_RECORD_SIZE } from '../utils/limits.js';
+import { MAX_RECORD_SIZE } from '../../utils/limits.js';
 
 /**
  * Outcome of a single-owner truncation pass.

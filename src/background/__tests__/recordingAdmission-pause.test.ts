@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { RecordingAdmission } from '../recordingAdmission.js';
+import { RecordingAdmission } from '../recording/recordingAdmission.js';
 
 describe('admission while paused', () => {
   it('rejects valid-visit with recording_paused but admits manual', async () => {

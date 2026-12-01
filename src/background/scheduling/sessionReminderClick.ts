@@ -24,26 +24,26 @@
  * picker and stays a later slice (Chrome allows 2 buttons per notification).
  */
 
-import { REMINDER_NOTIFICATION_PREFIX } from '../utils/sessionReminder/reminderNotify.js';
+import { REMINDER_NOTIFICATION_PREFIX } from '../../utils/sessionReminder/reminderNotify.js';
 import {
   dismissReminder,
   discardReminder,
   loadReminderState,
   saveReminderState,
   type SessionReminderState,
-} from '../utils/sessionReminder/reminderStore.js';
-import type { StoragePort } from '../utils/ports.js';
-import { CHROME_STORAGE_PORT, SYSTEM_CLOCK, type Clock } from '../utils/ports.js';
-import { isSecureUrl } from '../utils/urlUtils.js';
+} from '../../utils/sessionReminder/reminderStore.js';
+import type { StoragePort } from '../../utils/ports.js';
+import { CHROME_STORAGE_PORT, SYSTEM_CLOCK, type Clock } from '../../utils/ports.js';
+import { isSecureUrl } from '../../utils/urlUtils.js';
 import {
   sanitizeForMarkdownLinkText,
   sanitizeUrlForMarkdownTarget,
-} from '../utils/markdownSanitizer.js';
-import { normalizeSingleLine } from '../utils/markdownFormatter.js';
-import { formatLocalDateString } from '../utils/localDate.js';
-import { errorMessage } from '../utils/errorUtils.js';
-import { logError, logInfo, logWarn } from '../utils/logger/api.js';
-import { ErrorCode } from '../utils/logger/types.js';
+} from '../../utils/markdownSanitizer.js';
+import { normalizeSingleLine } from '../../utils/markdownFormatter.js';
+import { formatLocalDateString } from '../../utils/localDate.js';
+import { errorMessage } from '../../utils/errorUtils.js';
+import { logError, logInfo, logWarn } from '../../utils/logger/api.js';
+import { ErrorCode } from '../../utils/logger/types.js';
 
 /** The one record view the click path reads (id, privacy verdict, url). */
 export interface ReminderRecordView {

@@ -227,7 +227,7 @@ vi.mock('../../utils/errorUtils.js', () => ({
 
 // ── import target ─────────────────────────────────────────────────────────────
 
-import { handleDailyPurgeAlarm } from '../dailyPurgeHandler.js';
+import { handleDailyPurgeAlarm } from '../scheduling/dailyPurgeHandler.js';
 import { logInfo } from '../../utils/logger/api.js';
 
 // ── tests ─────────────────────────────────────────────────────────────────────

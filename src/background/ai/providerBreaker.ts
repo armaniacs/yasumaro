@@ -16,7 +16,7 @@
  * - Keys never contain secrets: `${provider}::${model}` only.
  */
 
-import { SESSION_KEYS, type SessionStorePort } from '../sessionStore.js';
+import { SESSION_KEYS, type SessionStorePort } from '../scheduling/sessionStore.js';
 import { FailureKind, type FailureKindValue, type FailureMetadata } from '../../utils/failureTaxonomy.js';
 
 /** Consecutive breaker failures that open the default cooldown (policy §4). */

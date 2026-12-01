@@ -15,7 +15,7 @@ import {
   subscribeSessionLockRequest,
 } from '../sessionLockReceiver.js';
 import type { SessionLockReceiverDeps } from '../sessionLockReceiver.js';
-import { SessionAlarmService } from '../../../background/SessionAlarmService.js';
+import { SessionAlarmService } from '../../../background/scheduling/SessionAlarmService.js';
 import type { Clock, StoragePort, StorageArea, AlarmPort } from '../../ports.js';
 import { StorageKeys } from '../types.js';
 

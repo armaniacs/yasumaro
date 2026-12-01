@@ -10,7 +10,7 @@
  * BDD: 質問に引用付きで答える / 根拠がないときは作らず分からないと言う.
  */
 
-import type { RecordingAdmit } from '../recordingAdmission.js';
+import type { RecordingAdmit } from '../recording/recordingAdmission.js';
 import type { AISummaryOptions, AISummaryResult } from '../ai/AIService.js';
 import type { BrowsingLogRecord } from '../../utils/sqlite-types.js';
 import type { AiDomainPolicy } from '../../utils/storage/types.js';

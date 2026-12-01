@@ -9,7 +9,7 @@ import {
   SessionReminderAlarms,
   SESSION_REMINDER_ALARM_NAME,
   SESSION_REMINDER_CHECK_INTERVAL_MINUTES,
-} from '../sessionReminderAlarms.js';
+} from '../scheduling/sessionReminderAlarms.js';
 import {
   dismissReminder,
   saveReminderState,

@@ -1,4 +1,4 @@
-import { SessionStore } from './sessionStore.js';
+import { SessionStore } from './scheduling/sessionStore.js';
 import { createTabEventHandlers } from './handlers/tabEventHandlers.js';
 import { createLifecycleHandlers, restoreRecordingCacheOnWake } from './handlers/lifecycleHandlers.js';
 import { registerManualRecordContextMenu as _registerManualRecordContextMenu, createContextClickHandler } from './handlers/contextMenuHandlers.js';
@@ -7,7 +7,7 @@ import { ErrorCode } from '../utils/logger/types.js';
 import { errorMessage } from '../utils/errorUtils.js';
 import { logError, logWarn } from '../utils/logger/api.js';
 import { createNotificationHandlers } from './handlers/notificationHandlers.js';
-import { createSessionReminderClickHandlers } from './sessionReminderClick.js';
+import { createSessionReminderClickHandlers } from './scheduling/sessionReminderClick.js';
 import { createCacheInitializedFlag } from './swStatePersistence.js';
 import {
   createBackgroundServices,
@@ -21,7 +21,7 @@ import { ServiceContainer } from './serviceContainer.js';
 import { BADGE_COLORS } from '../constants/appConstants.js';
 import { createMessageHandler as _createMessageHandler } from './messageHandler.js';
 import { hasPrivacyConsent } from '../utils/storage/privacyConsent.js';
-export { retryPendingChromeStorageWrite } from './retryPendingWrites.js';
+export { retryPendingChromeStorageWrite } from './queue/retryPendingWrites.js';
 import { settingsRepository } from '../utils/storage/SettingsRepository.js';
 import { syncOllamaOriginRule } from './net/ollamaOriginRule.js';
 import { createOllamaSettingsObserver } from './net/ollamaSettingsObserver.js';

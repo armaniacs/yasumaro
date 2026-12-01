@@ -14,7 +14,7 @@ import {
   SETTINGS_CACHE_TTL,
   URL_CACHE_TTL,
   PRIVACY_CACHE_TTL,
-} from '../../recordingCache.js';
+} from '../../recording/recordingCache.js';
 
 const sharedStore = new InMemoryRecordingCacheStore();
 const sharedCache = new RecordingCacheInstance(sharedStore);

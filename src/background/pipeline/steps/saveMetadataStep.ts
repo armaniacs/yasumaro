@@ -11,7 +11,7 @@
 import { LogType } from '../../../utils/logger/types.js';
 import { addLog } from '../../../utils/logger/core.js';
 import { errorMessage } from '../../../utils/errorUtils.js';
-import { enqueuePendingWrite } from '../../pendingChromeStorageQueue.js';
+import { enqueuePendingWrite } from '../../queue/pendingChromeStorageQueue.js';
 import { StorageKeys } from '../../../utils/storage/types.js';
 import { saveSavedUrlEntryMetadata } from '../../../utils/storage/savedUrlRepository.js';
 import type { RecordingContext, PipelineStepFunction } from '../types.js';

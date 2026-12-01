@@ -6,7 +6,7 @@
  * for every ID site. No Math.random-based fallback.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { OfflineJobFactory } from '../offlineNetworkQueue.js';
+import { OfflineJobFactory } from '../queue/offlineNetworkQueue.js';
 
 const HEX32_RE = /^[0-9a-f]{32}$/;
 

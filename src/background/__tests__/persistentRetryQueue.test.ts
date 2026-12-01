@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { PersistentRetryQueue, chunkArray, type RetryableItem } from '../persistentRetryQueue.js';
-import type { QueueStorageAdapter } from '../queueStorageAdapter.js';
+import { PersistentRetryQueue, chunkArray, type RetryableItem } from '../queue/persistentRetryQueue.js';
+import type { QueueStorageAdapter } from '../queue/queueStorageAdapter.js';
 import { addLog } from '../../utils/logger/core.js';
 import { LogType } from '../../utils/logger/types.js';
 

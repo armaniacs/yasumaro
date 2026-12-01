@@ -38,7 +38,7 @@ vi.mock('../../../../utils/logger/api.js', async () =>
 
 import { truncateContentStep } from '../truncateContentStep.js';
 import { MAX_RECORD_SIZE } from '../../../../utils/limits.js';
-import { truncateForRecording } from '../../../recordingValidator.js';
+import { truncateForRecording } from '../../../recording/recordingValidator.js';
 import type { RecordingContext } from '../../types.js';
 
 function makeContext(overrides: Partial<RecordingContext> = {}): RecordingContext {

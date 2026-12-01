@@ -28,7 +28,7 @@ vi.mock('../../utils/logger/api.js', async () =>
   }),
 );
 
-import { enqueuePendingRecord, flushPendingRecords, chunkArray, PENDING_SQLITE_RECORDS_KEY } from '../pendingSqliteQueue.js';
+import { enqueuePendingRecord, flushPendingRecords, chunkArray, PENDING_SQLITE_RECORDS_KEY } from '../queue/pendingSqliteQueue.js';
 
 function makeRecord(url: string): BrowsingLogRecord {
   return { url, title: 'Test', created_at: Date.now() };

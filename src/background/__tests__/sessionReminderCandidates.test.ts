@@ -12,7 +12,7 @@ import {
   REMINDER_CANDIDATES_MAX,
   REMINDER_UNREAD_SCROLL_RATIO,
   REMINDER_QUERY_ROWS,
-} from '../sessionReminderCandidates.js';
+} from '../scheduling/sessionReminderCandidates.js';
 // Parity pin: tests may cross the layer boundary the production import ban
 // guards (background → dashboard imports are prohibited, dev-docs/LAYERS.md).
 import {

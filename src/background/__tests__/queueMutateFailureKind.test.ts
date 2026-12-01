@@ -26,8 +26,8 @@ vi.mock('../../utils/logger/api.js', async () =>
 );
 
 import { addLog } from '../../utils/logger/core.js';
-import { PersistentRetryQueue } from '../persistentRetryQueue.js';
-import type { QueueStorageAdapter } from '../queueStorageAdapter.js';
+import { PersistentRetryQueue } from '../queue/persistentRetryQueue.js';
+import type { QueueStorageAdapter } from '../queue/queueStorageAdapter.js';
 
 function messagesOf(type: string): string[] {
   return (addLog as ReturnType<typeof vi.fn>).mock.calls

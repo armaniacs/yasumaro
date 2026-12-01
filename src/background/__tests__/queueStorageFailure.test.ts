@@ -28,13 +28,13 @@ vi.mock('../../utils/logger/api.js', async () =>
 );
 
 import { addLog } from '../../utils/logger/core.js';
-import { PersistentRetryQueue } from '../persistentRetryQueue.js';
-import type { QueueStorageAdapter } from '../queueStorageAdapter.js';
+import { PersistentRetryQueue } from '../queue/persistentRetryQueue.js';
+import type { QueueStorageAdapter } from '../queue/queueStorageAdapter.js';
 import {
   enqueuePendingWrite,
   createPendingWriteQueue,
   setPendingWriteQueue,
-} from '../pendingChromeStorageQueue.js';
+} from '../queue/pendingChromeStorageQueue.js';
 
 const LABEL = 'testQueue';
 

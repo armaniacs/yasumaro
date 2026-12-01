@@ -44,7 +44,7 @@ import {
   createResumeRecordingHandler,
   createGetPauseStateHandler,
 } from './pauseHandlers.js';
-import { schedulePause, clearPause, createChromePauseStorage } from '../recordingPause.js';
+import { schedulePause, clearPause, createChromePauseStorage } from '../recording/recordingPause.js';
 import {
   createFetchUrlHandler,
   createContentCleansingExecutedHandler,
@@ -82,7 +82,7 @@ import type { Settings } from '../../utils/storage/types.js';
 import type { PrivacyInfo } from '../../utils/privacyChecker.js';
 import type { RecordingRunner } from './recordingHandlers.js';
 import type { MessageValidator } from '../../messaging/validators.js';
-import type { RecordingAdmission, RecordingAdmit } from '../recordingAdmission.js';
+import type { RecordingAdmission, RecordingAdmit } from '../recording/recordingAdmission.js';
 import type { RegenerateCleanseMode } from '../../utils/aiSummaryCleaner/cleanseModeLadder.js';
 import type { ContentResponse } from '../../messaging/types.js';
 

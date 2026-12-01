@@ -15,7 +15,7 @@ import type {
     ResumeRecordingMessage,
     GetPauseStateMessage,
 } from '../messageTypes.js';
-import { INVALID_PAUSE_MINUTES, validatePauseMinutes, type PausePresetMinutes } from '../recordingPause.js';
+import { INVALID_PAUSE_MINUTES, validatePauseMinutes, type PausePresetMinutes } from '../recording/recordingPause.js';
 
 export interface PauseRecordingHandlerDeps {
     schedulePause: (minutes: PausePresetMinutes) => Promise<number>;

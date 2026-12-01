@@ -1,5 +1,5 @@
 import { checkPrivacy, PrivacyInfo } from '../utils/privacyChecker.js';
-import type { RecordingCacheInstance } from './recordingCache.js';
+import type { RecordingCacheInstance } from './recording/recordingCache.js';
 import { ErrorCode } from '../utils/logger/types.js';
 import { logInfo, logDebug, logWarn, logError } from '../utils/logger/api.js';
 import { hashUrl } from '../utils/urlHash.js';

@@ -163,7 +163,7 @@ export default [
                 'OPFS fallback recovery owns its fallback-mode/data keys; storage-engine repair, not settings.',
             },
             {
-              file: 'src/background/recordingTriggerManager.ts',
+              file: 'src/background/recording/recordingTriggerManager.ts',
               reason:
                 'Migration-compat read of pre-blob top-level trigger keys with blob-snapshot fallback; legacy read path.',
             },
@@ -173,7 +173,7 @@ export default [
                 'Derived allowlist cache synced from the settings blob on every settings write plus startup seed (fail-closed reader); write-through cache, not a settings source.',
             },
             {
-              file: 'src/background/dailyPurgeHandler.ts',
+              file: 'src/background/scheduling/dailyPurgeHandler.ts',
               reason:
                 'Export bookkeeping sweep: enumerates the whole store and removes expired export keys; maintenance, not settings.',
             },

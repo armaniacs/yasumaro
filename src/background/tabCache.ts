@@ -1,4 +1,4 @@
-import { SessionStore, SESSION_KEYS, SessionStoreReadError, type SessionStorePort } from './sessionStore.js';
+import { SessionStore, SESSION_KEYS, SessionStoreReadError, type SessionStorePort } from './scheduling/sessionStore.js';
 import { pickDefined } from '../utils/objectUtils.js';
 import { logWarn } from '../utils/logger/api.js';
 import { errorMessage } from '../utils/errorUtils.js';
