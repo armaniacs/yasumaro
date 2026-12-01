@@ -51,11 +51,13 @@ function makeSeedRows(): Array<Record<string, unknown>> {
 }
 
 test.describe('similarity cluster @extension', () => {
-  // Pin the locale so the chrome.i18n cluster-heading assertion is
-  // deterministic: the heading is i18n keyed (R-06 残), so an unpinned
-  // browser locale would render the ja wording and fail the English
-  // assertion. chrome.i18n.getMessage() resolves against the browser UI
-  // locale, which the fixture forwards as --lang + Playwright locale.
+  // Pin the page locale (the fixture forwards it as --lang + Playwright
+  // locale) so locale-dependent page behavior is deterministic on CI.
+  // Scope note: chrome.i18n does NOT follow --lang everywhere. Linux CI
+  // reflects it, but macOS Chrome for Testing resolves chrome.i18n against
+  // the OS UI locale, so the i18n-keyed heading assertion below must stay
+  // ja/en tolerant instead of asserting English only. See TESTING_GUIDE
+  // "E2E environment differences".
   test.use({ locale: 'en-US' });
 
   test('bundles same-news records across media into one cluster with freshness and media', async ({ context, extensionId }) => {

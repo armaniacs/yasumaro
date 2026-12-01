@@ -56,6 +56,26 @@ Automated tests have limitations due to Chrome Extension architecture. Manual ve
    5. Negative cases: switch the protocol field to `http` and repeat → no certificate link; point Host at an unreachable port so the test times out → timeout sentence, still no certificate link.
    6. Same run in Chromium → the link appears but the Firefox-specific note does not.
 
+## E2E environment differences
+
+Rules for assertions and navigation that depend on the machine running the
+spec. Keep specs passing both on Linux CI and on macOS local runs.
+
+- **chrome.i18n wording**: Linux CI reflects `--lang` into
+  `chrome.i18n.getMessage()`, but macOS Chrome for Testing resolves
+  chrome.i18n against the OS UI locale and ignores `--lang`. An i18n-keyed
+  wording assertion must therefore accept both locales (e.g.
+  `/2 articles|2 件の記事/`, as in `testDir/e2e/similarity-cluster.spec.ts`)
+  or be documented as Linux-CI-only in the spec.
+- **Dashboard settings subgroups**: the settings panels stay collapsed until
+  the Initial Setup button is pressed. Navigate through real user clicks
+  (e.g. `button[data-panel="panel-general"]`, then
+  `button[data-panel="panel-privacy"]`) instead of assuming a panel is
+  directly visible.
+- **No real-time waits**: E2E follows the same rule as unit tests (poll a
+  readiness condition with an upper bound; keep polling intervals at 10
+  seconds or less). See [TEST_RULE.md](TEST_RULE.md).
+
 ## Rust CLI schema fixtures
 
 The CLI under `cli/` reads exported `.db` files, so its end-to-end tests (`cli/tests/e2e.rs`) build their databases from SQL fixtures generated from the extension schema:
