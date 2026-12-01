@@ -147,24 +147,43 @@ async function liveServiceWorker(context: BrowserContext) {
   return sw!;
 }
 
+/** The active-tab grant stand-in (what Chrome attaches to a real invocation). */
+type ActiveTabGrant = { id: number; url: string; title?: string };
+
 /**
  * Invoke one `__owSwE2e` handler in the service worker and await its
  * completion (the handler promise settles after the record attempt, so a
  * follow-up count read is honest). Throws a naming error when the hook is
  * missing, i.e. the dist was built without OW_E2E_PROBE=1.
+ *
+ * An optional grant is applied in the SAME evaluate, on purpose: the grant
+ * lives on the service worker global, which MV3 wipes on any restart, so a
+ * separate grant evaluate would race the invocation (a restart in between
+ * silently degrades to the no-URL skip and a poll timeout).
  */
-async function invokeHook(context: BrowserContext, name: string, ...args: unknown[]): Promise<unknown> {
+async function invokeHook(
+  context: BrowserContext,
+  name: string,
+  args: unknown[],
+  grant?: ActiveTabGrant,
+): Promise<unknown> {
   const sw = await liveServiceWorker(context);
   return sw.evaluate(
-    ([hookName, hookArgs]) => {
+    ([hookName, hookArgs, hookGrant]) => {
       const hook = (globalThis as { __owSwE2e?: Record<string, (...a: unknown[]) => Promise<unknown>> })
         .__owSwE2e;
       if (!hook || typeof hook[hookName] !== 'function') {
         throw new Error(`__owSwE2e.${hookName} missing - rebuild with OW_E2E_PROBE=1`);
       }
+      if (hookGrant) {
+        if (typeof hook.applyActiveTabGrant !== 'function') {
+          throw new Error('__owSwE2e.applyActiveTabGrant missing - rebuild with OW_E2E_PROBE=1');
+        }
+        hook.applyActiveTabGrant(hookGrant);
+      }
       return hook[hookName](...hookArgs);
     },
-    [name, args] as [string, unknown[]],
+    [name, args, grant ?? null] as [string, unknown[], ActiveTabGrant | null],
   );
 }
 
@@ -267,32 +286,13 @@ async function activeTabIdFromSw(context: BrowserContext): Promise<number> {
 }
 
 /**
- * Stand in for the activeTab grant Chrome attaches to a real omnibox /
- * shortcut / context-menu invocation. The deployed queryActiveTab seam
- * (probe builds only) merges this into the real chrome.tabs.query result
- * when the tab id matches, so the id stays the real active tab's id.
- */
-async function applyActiveTabGrant(
-  context: BrowserContext,
-  grant: { id: number; url: string; title?: string },
-): Promise<void> {
-  const sw = await liveServiceWorker(context);
-  await sw.evaluate((g) => {
-    const hook = (globalThis as { __owSwE2e?: Record<string, (...a: unknown[]) => Promise<unknown>> })
-      .__owSwE2e;
-    if (!hook || typeof hook.applyActiveTabGrant !== 'function') {
-      throw new Error('__owSwE2e.applyActiveTabGrant missing - rebuild with OW_E2E_PROBE=1');
-    }
-    hook.applyActiveTabGrant(g);
-  }, grant);
-}
-
-/**
  * Shared setup for the active-tab manual routes: consent + AI mock on,
  * content script injected and initialized (probe init is a condition wait,
- * not a sleep), options page open for the DASHBOARD_SQLITE client, test page
- * navigated LAST so it is the tab chrome.tabs.query reports as active, and
- * the active tab grant applied for that real id.
+ * not a sleep), options page open for the DASHBOARD_SQLITE client, and test
+ * page navigated LAST so it is the tab chrome.tabs.query reports as active.
+ * Returns the grant stand-in (built around the real active tab id) for the
+ * test to hand to invokeHook, so the grant application and the handler
+ * invocation happen in one service-worker evaluate.
  *
  * The page is never scrolled: the visit report needs stay + 50% scroll, so
  * skipping the scroll keeps the automatic VALID_VISIT out of the picture and
@@ -301,7 +301,13 @@ async function applyActiveTabGrant(
 async function setupManualRoute(
   context: BrowserContext,
   extensionId: string,
-): Promise<{ page: Page; optionsPage: Page; client: DashboardSqliteClient; before: number }> {
+): Promise<{
+  page: Page;
+  optionsPage: Page;
+  client: DashboardSqliteClient;
+  before: number;
+  grant: ActiveTabGrant;
+}> {
   await seedPrivacyConsent(context);
   await seedAiMockSettings(context);
   await enableE2EProbe(context);
@@ -319,20 +325,20 @@ async function setupManualRoute(
   await page.bringToFront().catch(() => undefined);
 
   const activeTabId = await activeTabIdFromSw(context);
-  await applyActiveTabGrant(context, {
+  const grant: ActiveTabGrant = {
     id: activeTabId,
     url: MANUAL_PAGE_URL,
     title: (await page.title()) || MANUAL_PAGE_URL,
-  });
+  };
 
-  return { page, optionsPage, client, before };
+  return { page, optionsPage, client, before, grant };
 }
 
 test.describe('Manual entry routes through the deployed SW wiring @extension', () => {
   test('omnibox input-entered records the active tab', async ({ context, extensionId }) => {
-    const { page, optionsPage, client, before } = await setupManualRoute(context, extensionId);
+    const { page, optionsPage, client, before, grant } = await setupManualRoute(context, extensionId);
 
-    await invokeHook(context, 'omniboxInput', 'y');
+    await invokeHook(context, 'omniboxInput', ['y'], grant);
 
     await expect
       .poll(() => recordCount(client), { timeout: 20_000, intervals: [500] })
@@ -342,9 +348,9 @@ test.describe('Manual entry routes through the deployed SW wiring @extension', (
   });
 
   test('keyboard command records the active tab', async ({ context, extensionId }) => {
-    const { page, optionsPage, client, before } = await setupManualRoute(context, extensionId);
+    const { page, optionsPage, client, before, grant } = await setupManualRoute(context, extensionId);
 
-    await invokeHook(context, 'keyboardCommand', RECORD_COMMAND);
+    await invokeHook(context, 'keyboardCommand', [RECORD_COMMAND], grant);
 
     await expect
       .poll(() => recordCount(client), { timeout: 20_000, intervals: [500] })
@@ -354,9 +360,11 @@ test.describe('Manual entry routes through the deployed SW wiring @extension', (
   });
 
   test('unknown keyboard command is ignored', async ({ context, extensionId }) => {
-    const { page, optionsPage, client, before } = await setupManualRoute(context, extensionId);
+    const { page, optionsPage, client, before, grant } = await setupManualRoute(context, extensionId);
 
-    await invokeHook(context, 'keyboardCommand', 'some-other-command');
+    // A real invocation would carry the grant; the unknown command is
+    // dropped before the grant seam is ever read.
+    await invokeHook(context, 'keyboardCommand', ['some-other-command'], grant);
 
     // The handler resolves without recording; the settled read needs no window.
     expect(await recordCount(client)).toBe(before);
@@ -365,17 +373,22 @@ test.describe('Manual entry routes through the deployed SW wiring @extension', (
   });
 
   test('context menu click records the target tab', async ({ context, extensionId }) => {
-    const { page, optionsPage, client, before } = await setupManualRoute(context, extensionId);
+    const { page, optionsPage, client, before, grant } = await setupManualRoute(context, extensionId);
 
-    // Chrome hands the click handler the tab object of the clicked page with
-    // the activeTab grant applied; the harness composes the same shape for
-    // the real active tab id.
-    const activeTabId = await activeTabIdFromSw(context);
+    // Chrome hands the click handler the tab object of the clicked page (the
+    // activeTab grant is what makes url/title visible on it); the harness
+    // composes that shape around the setup grant's real active tab id.
     await invokeHook(
       context,
       'contextClick',
-      { menuItemId: MANUAL_RECORD_MENU_ID },
-      { id: activeTabId, url: MANUAL_PAGE_URL, title: await page.title() },
+      [
+        { menuItemId: MANUAL_RECORD_MENU_ID },
+        {
+          id: grant.id,
+          url: grant.url,
+          ...(grant.title !== undefined ? { title: grant.title } : {}),
+        },
+      ],
     );
 
     await expect
@@ -386,14 +399,15 @@ test.describe('Manual entry routes through the deployed SW wiring @extension', (
   });
 
   test('insecure active tab URL is skipped', async ({ context, extensionId }) => {
-    const { page, optionsPage, client, before } = await setupManualRoute(context, extensionId);
+    const { page, optionsPage, client, before, grant } = await setupManualRoute(context, extensionId);
 
     // The grant stands in for what Chrome would supply; about:blank is not
     // http(s), so the deployed secure-URL gate must skip without recording.
-    const activeTabId = await activeTabIdFromSw(context);
-    await applyActiveTabGrant(context, { id: activeTabId, url: 'about:blank' });
-
-    await invokeHook(context, 'keyboardCommand', RECORD_COMMAND);
+    // Applied in the same evaluate as the invocation (see invokeHook).
+    await invokeHook(context, 'keyboardCommand', [RECORD_COMMAND], {
+      id: grant.id,
+      url: 'about:blank',
+    });
 
     expect(await recordCount(client)).toBe(before);
     await page.close();
@@ -426,6 +440,10 @@ test.describe('Manual entry routes through the deployed SW wiring @extension', (
     await expect
       .poll(
         async () => {
+          // Re-apply the capture patch inside the poll: the patch and the
+          // captured ids both live on the SW global, which an MV3 restart
+          // wipes, so a restart since setup must not blind the capture.
+          await capturePrivacyConfirmIds(context);
           const ids = await readPrivacyConfirmIds(context);
           confirmId = ids[ids.length - 1] ?? '';
           return confirmId;
@@ -438,14 +456,14 @@ test.describe('Manual entry routes through the deployed SW wiring @extension', (
     // `privacy_consent_required` rejection, and the pending page must
     // survive so re-consenting lets the user retry (PBI 2026-10-18-04).
     await withdrawConsent(context);
-    await invokeHook(context, 'notificationButtonClicked', confirmId, 0);
+    await invokeHook(context, 'notificationButtonClicked', [confirmId, 0]);
     expect(await recordCount(client)).toBe(before);
     expect((await readPendingUrls(context)).some((u) => u.includes(PRIVATE_PAGE_PATH))).toBe(true);
 
     // Re-consent: the SAME notification id now records the surviving pending
     // page (notification-confirm rides force=true) and consumes the pending.
     await seedPrivacyConsent(context);
-    await invokeHook(context, 'notificationButtonClicked', confirmId, 0);
+    await invokeHook(context, 'notificationButtonClicked', [confirmId, 0]);
     await expect
       .poll(() => recordCount(client), { timeout: 20_000, intervals: [500] })
       .toBeGreaterThan(before);
@@ -453,7 +471,7 @@ test.describe('Manual entry routes through the deployed SW wiring @extension', (
     expect((await readPendingUrls(context)).some((u) => u.includes(PRIVATE_PAGE_PATH))).toBe(false);
 
     // Duplicate Save click after the pending page was consumed: no record.
-    await invokeHook(context, 'notificationButtonClicked', confirmId, 0);
+    await invokeHook(context, 'notificationButtonClicked', [confirmId, 0]);
     expect(await recordCount(client)).toBe(afterSave);
 
     await page.close();

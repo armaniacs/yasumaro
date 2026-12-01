@@ -22,6 +22,12 @@ export const FORBIDDEN_PROBE_MARKERS = [
   'owE2eProbeEnabled',
   'owE2eTestState',
   '__OW_E2E_PROBE__',
+  // The service-worker E2E hook and its grant seam
+  // (src/background/service-worker.ts) are property names on globalThis, so
+  // minification cannot rename them away: if DCE ever fails, the names
+  // survive verbatim into the bundle and this gate catches it.
+  '__owSwE2e',
+  '__owSwE2eGrant',
 ];
 
 export const DEFAULT_BROWSER_PATHS = {
