@@ -22,11 +22,11 @@ Scenario: 緩い型は compile error になる
 ```
 
 ## 受け入れ基準
-- [ ] `src/messaging/types.ts` に `ByteStatsFields` (現 12 フィールド、cleansedReason ユニオン統一) が定義されている
-- [ ] `src/background/messageTypes.ts:26-41` の `ByteStatsPayload` が `ByteStatsFields` extend + fallback 系フィールドのみの差分宣言に置き換わっている
-- [ ] `ContentResponse.byteStats` (messaging/types.ts:54-59) が同一 `ByteStatsFields` を参照する
-- [ ] `cleansedReason` のユニオン外の値で type-check が失敗する pin (テスト) が存在する
-- [ ] `npm run validate` が通る (byteStats を消費する pipeline/recording 系テスト含む)
+- [x] `src/messaging/types.ts` に `ByteStatsFields` (現 12 フィールド、cleansedReason ユニオン統一) が定義されている
+- [x] `src/background/messageTypes.ts:26-41` の `ByteStatsPayload` が `ByteStatsFields` extend + fallback 系フィールドのみの差分宣言に置き換わっている
+- [x] `ContentResponse.byteStats` (messaging/types.ts:54-59) が同一 `ByteStatsFields` を参照する
+- [x] `cleansedReason` のユニオン外の値で type-check が失敗する pin (テスト) が存在する
+- [x] `npm run validate` が通る (byteStats を消費する pipeline/recording 系テスト含む)
 
 ## テスト戦略（t_wadaスタイル）
 
@@ -70,9 +70,9 @@ grep -rn "ByteStatsPayload\|byteStats" src/background/pipeline src/background/ha
 - git 操作禁止。実時間待ち禁止
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする
-- [ ] テストカバレッジが基準を満たす (単体)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ロールバック手段: 2 ファイルの型定義差し替えで戻る (1 コミット)
-- [ ] ドキュメント更新の要否判定: 型統合のみで docs 更新は不要
+- [x] 全 BDD シナリオが自動テストとして実装されパスする
+- [x] テストカバレッジが基準を満たす (単体)
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ロールバック手段: 2 ファイルの型定義差し替えで戻る (1 コミット)
+- [x] ドキュメント更新の要否判定: 型統合のみで docs 更新は不要

@@ -34,13 +34,13 @@ Scenario: SPA 検出判定は純粋関数でテストできる
 ```
 
 ## 受け入れ基準
-- [ ] `src/content/spaNavigationMonitor.ts` (新規) に SpaNavigationMonitor クラスと判定純粋関数が移設されている (subscribeHistory、startPolling、pollOnce、getLastUrl)
-- [ ] contentKernel.ts は kernel 内の SPA 専用状態 4 つと 4 メソッドを削除し、constructor で SpaNavigationMonitor を生成する
-- [ ] init 成功経路の全解除関数が disposers 配列に保持され、`dispose()` が提供されている (unsubscribePause 含む)
-- [ ] 匿名リスナー 3 種 (scroll、beforeunload、visibilitychange) が named function に置き換えられている
-- [ ] contentKernel 既存テスト群が緑 (外部挙動不変)
-- [ ] SpaNavigationMonitor の純粋関数単体テスト (モックなし) が存在する
-- [ ] `npm run validate` が通る
+- [x] `src/content/spaNavigationMonitor.ts` (新規) に SpaNavigationMonitor クラスと判定純粋関数が移設されている (subscribeHistory、startPolling、pollOnce、getLastUrl)
+- [x] contentKernel.ts は kernel 内の SPA 専用状態 4 つと 4 メソッドを削除し、constructor で SpaNavigationMonitor を生成する
+- [x] init 成功経路の全解除関数が disposers 配列に保持され、`dispose()` が提供されている (unsubscribePause 含む)
+- [x] 匿名リスナー 3 種 (scroll、beforeunload、visibilitychange) が named function に置き換えられている
+- [x] contentKernel 既存テスト群が緑 (外部挙動不変)
+- [x] SpaNavigationMonitor の純粋関数単体テスト (モックなし) が存在する
+- [x] `npm run validate` が通る
 
 ## テスト戦略（t_wadaスタイル）
 
@@ -86,9 +86,9 @@ grep -n "subscribeSpaNavigation\|getLastSpaUrl" src/content/extractor.ts | head 
 - git 操作禁止。実時間待ち禁止
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする
-- [ ] テストカバレッジが基準を満たす (統合/単体)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ロールバック手段: クラス化前の実装に戻す (1 コミット)
-- [ ] ドキュメント更新の要否判定: 内部構造のため docs 更新は不要
+- [x] 全 BDD シナリオが自動テストとして実装されパスする
+- [x] テストカバレッジが基準を満たす (統合/単体)
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ロールバック手段: クラス化前の実装に戻す (1 コミット)
+- [x] ドキュメント更新の要否判定: 内部構造のため docs 更新は不要
