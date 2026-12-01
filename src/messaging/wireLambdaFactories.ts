@@ -22,8 +22,11 @@ export function noValidate(): string | null {
   return null;
 }
 
-/** Projects deps/worker data into an intentionally empty wire field set. */
-export function emptyProject(): Record<string, unknown> {
+/** Projects deps/worker data into an intentionally empty wire field set.
+ *  The ignored param mirrors the tables' wide `projectDeps: (data) => payload`
+ *  contract, so the shared lambda can sit in every driven row (a 0-arg
+ *  literal would make `projectDeps(data)` a call-signature error). */
+export function emptyProject(_data?: unknown): Record<string, unknown> {
   return {};
 }
 

@@ -77,12 +77,13 @@ beforeEach(() => {
   document.body.innerHTML = '';
   vi.clearAllMocks();
   activeStorageListeners.length = 0;
-  // Make the setup's onChanged mocks behave like a real registry.
-  vi.mocked(chrome.storage.onChanged.addListener).mockImplementation((l: StorageListener) => {
-    activeStorageListeners.push(l);
+  // Make the setup's onChanged mocks behave like a real registry. The
+  // chrome-level callback signature is a superset of StorageListener reads.
+  vi.mocked(chrome.storage.onChanged.addListener).mockImplementation((l) => {
+    activeStorageListeners.push(l as StorageListener);
   });
-  vi.mocked(chrome.storage.onChanged.removeListener).mockImplementation((l: StorageListener) => {
-    const i = activeStorageListeners.indexOf(l);
+  vi.mocked(chrome.storage.onChanged.removeListener).mockImplementation((l) => {
+    const i = activeStorageListeners.indexOf(l as StorageListener);
     if (i !== -1) activeStorageListeners.splice(i, 1);
   });
   // Keep the global chrome stub from testDir/vitest.setup.ts (i18n etc.) and

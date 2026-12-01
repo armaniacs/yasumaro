@@ -525,7 +525,7 @@ describe('checkHardLimit — settings blob limit (writer/reader fix)', () => {
 // blob, while checkRateLimit read only a top-level key nothing writes — every
 // user-configured cap silently fell back to the 10/min default.
 describe('checkRateLimit — settings blob limit (writer/reader fix)', () => {
-  const DEFAULT_MAX = DEFAULT_SETTINGS[StorageKeys.AI_RATE_LIMIT_MAX];
+  const DEFAULT_MAX = DEFAULT_SETTINGS[StorageKeys.AI_RATE_LIMIT_MAX] as number;
 
   beforeEach(() => {
     Object.keys(mockStorage).forEach((key) => delete mockStorage[key]);

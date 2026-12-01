@@ -33,7 +33,7 @@ describe('hop 1 — buildSearchParams maps query→text (PBI 2026-09-12-43)', ()
 // ── Hop 2: gateway kind:'search' → SQLITE_QUERY with text ─────────────────
 
 import { OffscreenGateway } from '../sqlite/offscreenGateway.js';
-import type { OffscreenTransport } from '../../offscreenTransport.js';
+import type { OffscreenTransport } from '../offscreenTransport.js';
 
 describe('hop 2 — gateway kind:search carries text into SQLITE_QUERY (PBI 2026-09-12-43)', () => {
   let sentPayloads: Array<Record<string, unknown>> = [];

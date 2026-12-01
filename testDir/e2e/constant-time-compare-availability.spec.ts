@@ -20,7 +20,7 @@ test.describe('constantTimeCompare runtime availability @extension', () => {
     const availability = await sw!.evaluate(() => {
       const hasCrypto = typeof crypto !== 'undefined';
       const hasSubtle = hasCrypto && 'subtle' in crypto;
-      const timingSafeEqualType = hasSubtle ? typeof crypto.subtle.timingSafeEqual : 'n/a';
+      const timingSafeEqualType = hasSubtle ? typeof (crypto.subtle as unknown as { timingSafeEqual?: unknown }).timingSafeEqual : 'n/a';
       const hasTimingSafeEqual = timingSafeEqualType === 'function';
       const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown';
 

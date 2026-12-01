@@ -69,7 +69,9 @@ const noopRecordPurge = vi.fn().mockResolvedValue({ success: true, data: { purge
 const noopClear = vi.fn().mockResolvedValue(undefined);
 
 function auditLogCalls(purgeAuditLog: AuditPurgeFn): unknown[][] {
-  return purgeAuditLog.mock.calls as unknown[][];
+  // AuditPurgeFn is a plain function type; the test double is always a vi.fn,
+  // so the mock accessor is reached through a type-level-only cast.
+  return (purgeAuditLog as unknown as { mock: { calls: unknown[][] } }).mock.calls;
 }
 
 describe('handleDailyPurgeAlarm: audit_log retention sweep', () => {

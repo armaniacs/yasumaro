@@ -85,9 +85,9 @@ describe("resolveRegenerateCleansingConfig — 'looser' (CRITICAL: ladder + floo
   it('never mutates the input config (one-shot, no persistence)', () => {
     const base = configAs('aggressive');
     const flag = aggressiveOnlyFlag();
-    const before = (base as Record<string, unknown>)[flag];
+    const before = (base as unknown as Record<string, unknown>)[flag];
     resolveRegenerateCleansingConfig(base, 'looser');
-    expect((base as Record<string, unknown>)[flag]).toBe(before);
+    expect((base as unknown as Record<string, unknown>)[flag]).toBe(before);
   });
 });
 

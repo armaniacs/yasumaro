@@ -167,7 +167,7 @@ describe('agent polling interval rule', () => {
     for (const file of files) {
       const lines = readFileSync(file, 'utf-8').split('\n');
       for (let i = 0; i < lines.length; i += 1) {
-        const line = lines[i];
+        const line = lines[i]!;
         // Comments and prose inside a source file carry the rule's own
         // "here is the bad form" example, and an executable command never lives
         // on one of these lines.

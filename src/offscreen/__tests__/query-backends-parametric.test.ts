@@ -23,6 +23,11 @@ import { handlePurgeOldRecords } from '../opfsWorker/purgeHandlers.js';
 import { FallbackStorage } from '../storageFallback.js';
 import { buildQuerySpec } from '../queryPlan.js';
 import { QUERY_CAPS } from '../../utils/limits.js';
+
+// buildQuerySpec consumes applyReadPolicy's branded AlreadyCappedQuery; this
+// spec-shape test constructs an ad-hoc query, so the fixture confers the
+// brand with a type-level-only cast (runtime shape unchanged).
+const capped = (q: { limit: number }) => q as unknown as Parameters<typeof buildQuerySpec>[0];
 import type { StorageQuery } from '../../utils/sqlite-types.js';
 
 function makeIdbStub(fts5Available = true, countResult = 0) {
@@ -193,7 +198,7 @@ describe('PBI-34 parametric: same logical search, SQL ORDER parity (idb vs opfs)
     await storage.insert({ url: 'https://b.example.com', created_at: 200 });
     await storage.insert({ url: 'https://c.example.com', created_at: 300 });
     const all = await storage.getAllRecords();
-    const picked = [all[0].id as number, all[2].id as number];
+    const picked = [all[0]!.id as number, all[2]!.id as number];
     const result = await storage.query({ ids: picked, limit: 10, offset: 0 });
     expect(result.success).toBe(true);
     if (result.success) {
@@ -276,7 +281,7 @@ describe('PBI-34 parametric: documented intentional divergences (do NOT unify si
     const remaining = await storage.getAllRecords();
     expect(remaining.map((r) => r.url)).toEqual(['https://new.example.com']);
 
-    const spec = buildQuerySpec({ limit: 10 }, { caps: QUERY_CAPS, fts5Available: true });
+    const spec = buildQuerySpec(capped({ limit: 10 }), { caps: QUERY_CAPS, fts5Available: true });
     expect(spec.limit).toBe(10);
   });
 });

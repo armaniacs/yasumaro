@@ -8,11 +8,14 @@ import { AutoTagUndoError, undoAutoTagRule, type AutoTagUndoDeps } from '../auto
 
 function deps(overrides: Partial<AutoTagUndoDeps> = {}): AutoTagUndoDeps & { updateTags: ReturnType<typeof vi.fn> } {
   const updateTags = vi.fn(async (_id: number, _tags: string) => {});
+  // Single type-level cast: the vi.fn satisfies both the deps contract and the
+  // mock accessor tests read; the intersection annotation defeats structural
+  // inference but the runtime object is unchanged.
   return {
     queryByTag: async () => [],
-    updateTags: updateTags as unknown as AutoTagUndoDeps['updateTags'] & ReturnType<typeof vi.fn>,
+    updateTags,
     ...overrides,
-  };
+  } as unknown as AutoTagUndoDeps & { updateTags: ReturnType<typeof vi.fn> };
 }
 
 const LOG = [

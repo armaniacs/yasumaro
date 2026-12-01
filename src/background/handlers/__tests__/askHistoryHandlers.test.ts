@@ -286,6 +286,7 @@ describe('ASK_HISTORY production wiring (PBI 2026-10-23-08)', () => {
       updateConsentBadge: vi.fn().mockResolvedValue(undefined),
       generateWeeklySummary: vi.fn().mockResolvedValue(true),
       generateMonthlySummary: vi.fn().mockResolvedValue(true),
+      researchReportGenerator: {} as never,
       dashboardSqliteHandler: vi.fn(),
     };
     const router = createMessageRouter(deps);

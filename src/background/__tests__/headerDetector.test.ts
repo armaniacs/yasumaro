@@ -3,6 +3,7 @@ import { waitForMock } from '../../../testDir/waitPolicy.js';
 import { HeaderDetector, sessionCacheKeysToEvict } from '../headerDetector.js';
 import { RecordingCache } from './helpers/recordingCache.js';
 import { checkPrivacy } from '../../utils/privacyChecker.js';
+import type { PrivacyInfo } from '../../utils/privacyChecker.js';
 import { hashUrl } from '../../utils/urlHash.js';
 import { ErrorCode } from '../../utils/logger/types.js';
 
@@ -340,7 +341,7 @@ describe('HeaderDetector', () => {
       const original = setSpy.getMockImplementation();
       setSpy.mockRejectedValueOnce(new Error('quota exceeded'));
 
-      const info = { isPrivate: true, reason: 'cache-control', timestamp: Date.now() };
+      const info: PrivacyInfo = { isPrivate: true, reason: 'cache-control', timestamp: Date.now() };
       await detector['cachePrivacyInfo']('https://sessfail.com', info, -1);
 
       // Diagnostic trace recorded instead of silent swallowing (PBI 2026-09-19-02)

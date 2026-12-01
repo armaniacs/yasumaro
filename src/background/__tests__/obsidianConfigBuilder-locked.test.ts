@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { StorageKeys } from '../../utils/storage/types.js';
+import type { StorageKey } from '../../utils/storage/types.js';
 import { EncryptionLockedError } from '../../utils/storage/encryptionLockedError.js';
 
 vi.mock('../../utils/storage/SettingsRepository.js', () => ({
@@ -24,7 +25,7 @@ describe('obsidianConfigBuilder — locked session', () => {
   });
 
   it('buildFromOverride rejects a stored undecrypted API key with a lock error', async () => {
-    vi.mocked(settingsRepository.get).mockImplementation(async (key: never) => {
+    vi.mocked(settingsRepository.get).mockImplementation(async (key: StorageKey) => {
       if (key === StorageKeys.OBSIDIAN_HOST) return '127.0.0.1' as never;
       if (key === StorageKeys.OBSIDIAN_API_KEY) return { iv: 'a', ciphertext: 'b' } as never;
       return undefined as never;

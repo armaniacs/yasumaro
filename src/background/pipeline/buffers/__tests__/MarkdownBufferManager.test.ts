@@ -19,7 +19,7 @@ const mockChrome = {
   },
   alarms: {
     create: vi.fn(),
-    get: vi.fn(async () => undefined),
+    get: vi.fn(async (): Promise<chrome.alarms.Alarm | undefined> => undefined),
   },
 };
 
@@ -148,7 +148,7 @@ describe('MarkdownBufferManager', () => {
     });
 
     it('does not recreate an already-armed daily alarm', async () => {
-      mockChrome.alarms.get.mockResolvedValue({ name: 'yasumaro-local-md-daily-flush' });
+      mockChrome.alarms.get.mockResolvedValue({ name: 'yasumaro-local-md-daily-flush' } as chrome.alarms.Alarm);
 
       await manager.scheduleDailyFlush();
 
@@ -158,7 +158,7 @@ describe('MarkdownBufferManager', () => {
     it('arms only once across repeated recordings', async () => {
       mockChrome.alarms.get.mockResolvedValueOnce(undefined);
       await manager.scheduleDailyFlush();
-      mockChrome.alarms.get.mockResolvedValue({ name: 'yasumaro-local-md-daily-flush' });
+      mockChrome.alarms.get.mockResolvedValue({ name: 'yasumaro-local-md-daily-flush' } as chrome.alarms.Alarm);
       await manager.scheduleDailyFlush();
 
       expect(mockChrome.alarms.create).toHaveBeenCalledTimes(1);

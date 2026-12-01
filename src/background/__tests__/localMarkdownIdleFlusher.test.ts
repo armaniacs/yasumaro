@@ -13,7 +13,7 @@ const mockOnStateChangedRemoveListener = vi.hoisted(() => vi.fn());
 const mockIdle = vi.hoisted(() => ({ onStateChanged: { addListener: mockOnStateChangedAddListener, removeListener: mockOnStateChangedRemoveListener } }));
 const mockAlarmsCreate = vi.hoisted(() => vi.fn());
 const mockAlarmsClear = vi.hoisted(() => vi.fn());
-const mockAlarmsGet = vi.hoisted(() => vi.fn(async () => undefined));
+const mockAlarmsGet = vi.hoisted(() => vi.fn(async (): Promise<chrome.alarms.Alarm | undefined> => undefined));
 
 vi.mock('../../utils/storage/types.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;

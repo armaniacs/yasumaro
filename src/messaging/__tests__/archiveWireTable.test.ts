@@ -65,14 +65,14 @@ describe('messaging/archiveWireTable: shape', () => {
 
 describe('messaging/archiveWireTable: exhaustive sync', () => {
   it('covers every SQLITE_ARCHIVE_* message type exactly once', () => {
-    const tabled = new Set(ARCHIVE_WIRE_TABLE.map((e) => e.messageType));
+    const tabled = new Set<string>(ARCHIVE_WIRE_TABLE.map((e) => e.messageType));
     const archiveMessages = SQLITE_MESSAGE_TYPES.filter((t) => t.startsWith('SQLITE_ARCHIVE_'));
     expect(archiveMessages).toHaveLength(14);
     for (const t of archiveMessages) expect(tabled.has(t)).toBe(true);
   });
 
   it('covers every ARCHIVE_* worker type except DISCARD/SWEEP', () => {
-    const tabled = new Set(ARCHIVE_WIRE_TABLE.map((e) => e.workerType));
+    const tabled = new Set<string>(ARCHIVE_WIRE_TABLE.map((e) => e.workerType));
     const archiveWorkers = WORKER_MESSAGE_TYPES.filter((t) => t.startsWith('ARCHIVE_'));
     for (const t of archiveWorkers) {
       if (NON_TABLE_WORKER_TYPES.has(t)) continue;

@@ -81,7 +81,7 @@ describe('wordClusterAdapter — skipped rows', () => {
     const result = buildWordClusterRows([
       row({ title: null, summary: null }),
       row({ title: '', summary: SUMMARY_FALLBACK_LITERAL }),
-      row({ title: '   ', summary: undefined }),
+      row({ title: '   ' }),
     ]);
     expect(result.skippedRows).toBe(3);
     // Fully skipped rows are NOT summary-excluded: the panel notice claims

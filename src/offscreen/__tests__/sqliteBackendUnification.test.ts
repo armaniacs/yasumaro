@@ -175,7 +175,7 @@ describe('database file name: one declaration', () => {
       const text = readFileSync(file, 'utf-8');
       const re = /^\s*(?:export\s+)?const\s+(\w*DB_FILENAME\w*)\s*=\s*'yasumaro\.db'\s*;/gm;
       for (const m of text.matchAll(re)) {
-        found.push({ file: file.slice(root.length + 1), name: m[1] });
+        found.push({ file: file.slice(root.length + 1), name: m[1]! });
       }
     }
     return found;

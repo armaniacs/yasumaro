@@ -237,7 +237,7 @@ describe('InMemoryTransport + SqliteGateway', () => {
       const id = ins.success ? ins.data.id : 0;
       await gateway.mutate({ type: 'delete', id });
 
-      const upd = await gateway.mutate({ type: 'update', id, changes: { title: 'after' } } as Parameters<typeof gateway.mutate>[0]);
+      const upd = await gateway.mutate({ type: 'update', id, changes: { title: 'after' } } as unknown as Parameters<typeof gateway.mutate>[0]);
       expect(upd.success).toBe(true);
       // The in-memory double mutates the retained soft-deleted row; production
       // would leave nothing to update.

@@ -28,7 +28,7 @@ describe('createTestObsidianHandler', () => {
 
     it('drops empty and whitespace-only fields', async () => {
       const { deps, testConnection } = makeDeps();
-      await runHandler(deps, makeMessage({ apiKey: 'k', protocol: '  ', port: '', host: undefined }));
+      await runHandler(deps, makeMessage({ apiKey: 'k', protocol: '  ', port: '' }));
       expect(testConnection).toHaveBeenCalledWith({ apiKey: 'k' });
     });
 

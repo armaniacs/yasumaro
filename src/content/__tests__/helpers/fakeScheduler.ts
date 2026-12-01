@@ -6,7 +6,7 @@
  * Production code must not import this module; tests import it from here.
  */
 
-import type { Scheduler } from '../contentKernel.js';
+import type { Scheduler } from '../../contentKernel.js';
 
 export class FakeScheduler implements Scheduler {
     private nextId = 1;

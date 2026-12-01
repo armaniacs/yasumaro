@@ -112,14 +112,15 @@ describe('ChromeOffscreenTransport', () => {
     });
     setupChrome({ createDocument, sendMessage });
 
-    const transport = new ChromeOffscreenTransport() as ChromeOffscreenTransport & {
+    const transport = new ChromeOffscreenTransport();
+    // Drive the private ensureOffscreenDocument directly: the public path
+    // serializes on a Mutex, so the waiter branch is not otherwise reachable
+    // from two sends. The cast is type-level only; bind keeps this === transport.
+    const ensureOffscreen = (transport as unknown as {
       ensureOffscreenDocument(): Promise<void>;
-    };
-
-    // Drive ensureOffscreenDocument directly: the public path serializes on a
-    // Mutex, so the waiter branch is not otherwise reachable from two sends.
-    const creator = transport['ensureOffscreenDocument']();
-    const waiter = transport['ensureOffscreenDocument']();
+    }).ensureOffscreenDocument.bind(transport);
+    const creator = ensureOffscreen();
+    const waiter = ensureOffscreen();
 
     await vi.waitFor(() => expect(createDocument).toHaveBeenCalledTimes(1));
     rejectCreate?.(new Error('offscreen creation failed'));

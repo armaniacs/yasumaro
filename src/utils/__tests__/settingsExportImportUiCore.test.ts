@@ -56,7 +56,7 @@ describe('handleFileImport import-permission dialog', () => {
     // The label resolves through chrome.i18n (en bundle: "Import"), not the
     // destructive 'Delete' default.
     expect(chrome.i18n.getMessage).toHaveBeenCalledWith('confirmImport');
-    const options = mockShowConfirmDialog.mock.calls[0][0];
+    const options = mockShowConfirmDialog.mock.calls[0]![0];
     expect(options.message).toBeTruthy();
     expect(options.confirmLabel).toBe('Import');
   });

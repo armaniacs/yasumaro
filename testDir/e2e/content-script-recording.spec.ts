@@ -103,7 +103,7 @@ test.describe('Content Script Recording @extension', () => {
     });
 
     await test.step('Service Worker: VALID_VISIT message was received', async () => {
-      const sw = context.serviceWorkers()[0];
+      const sw = context.serviceWorkers()[0]!;
       // Service Worker が起動していることの確認（VALID_VISIT 処理自体は
       // Obsidian/AI 接続がテスト環境にないため成功しない場合がある）
       const swActive = await sw.evaluate(() => typeof chrome.runtime?.id === 'string');

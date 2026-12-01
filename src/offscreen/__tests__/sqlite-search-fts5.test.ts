@@ -12,6 +12,7 @@
  */
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
+import type { BrowsingLogEntry } from '../../utils/sqlite-types.js';
 
 // ---------------------------------------------------------------------------
 // FakeWorker — tracks received messages and responds like the real opfsWorker

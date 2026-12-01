@@ -14,7 +14,7 @@ import { describe, it, expect } from 'vitest';
 import { buildExtraWhereSql } from '../queryPlan.js';
 import { buildLikeSearchStatements, buildFtsSearchStatements } from '../sqliteQueryBuilder.js';
 import type { ExtraWhere } from '../queryPlan.js';
-import type { StorageQuery } from '../utils/sqlite-types.js';
+import type { StorageQuery } from '../../utils/sqlite-types.js';
 
 const CREATE_TABLE =
   `CREATE TABLE browsing_logs (
@@ -69,7 +69,7 @@ describe('real-engine LIKE search (PBI 2026-09-12-38)', () => {
 
     const rows = db.prepare(stmts.rowsSql).all(...toVitestParams(stmts.rowsParams)) as Array<{ url: string }>;
     expect(rows).toHaveLength(1);
-    expect(rows[0].url).toBe('https://a.com/rune-stone');
+    expect(rows[0]!.url).toBe('https://a.com/rune-stone');
   });
 
   it('short-text search with a domain filter EXECUTES (regression: b.domain against no alias)', () => {
@@ -86,7 +86,7 @@ describe('real-engine LIKE search (PBI 2026-09-12-38)', () => {
 
     const rows = db.prepare(stmts.rowsSql).all(...toVitestParams(stmts.rowsParams)) as Array<{ url: string }>;
     expect(rows).toHaveLength(1);
-    expect(rows[0].url).toBe('https://a.com/rune-stone');
+    expect(rows[0]!.url).toBe('https://a.com/rune-stone');
   });
 
   it('short-text search with ids filter EXECUTES (regression: b.id IN against no alias)', () => {

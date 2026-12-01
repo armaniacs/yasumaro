@@ -71,7 +71,7 @@ function makeDeps(overrides: Partial<MigrationDeps> = {}): { deps: MigrationDeps
   // override countNewDbRecords directly.
   let newDbRows = 0;
   const baseInsertBatch = (overrides.insertBatch ??
-    vi.fn().mockResolvedValue({ count: 0 })) as ReturnType<typeof vi.fn>;
+    vi.fn().mockResolvedValue({ count: 0 })) as unknown as MigrationDeps['insertBatch'] & ReturnType<typeof vi.fn>;
   const insertBatch: MigrationDeps['insertBatch'] = async (records) => {
     const result = await baseInsertBatch(records);
     newDbRows += result.count;

@@ -320,9 +320,12 @@ export class NoopBackend implements StorageBackend {
   async update() { return this.err(); }
   async delete() { return this.err(); }
   async toggleStar() { return this.err(); }
-  async purgeOldRecords() { return this.err(); }
-  async purgeContent() { return this.err(); }
-  async purgeAuditLog() { return this.err(); }
+  // The purge methods mirror the StorageBackend signatures' optional params
+  // (ignored: the backend is uninitialized by construction), so callers may
+  // forward the plan output the interface documents.
+  async purgeOldRecords(_retentionDays?: number | undefined, _maxRecords?: number | undefined) { return this.err(); }
+  async purgeContent(_retentionDays?: number, _maxRecords?: number, _includeStarred?: boolean) { return this.err(); }
+  async purgeAuditLog(_retentionDays?: number | undefined) { return this.err(); }
   async getFtsIndexSize() { return this.err(); }
   async backupDb() { return this.err(); }
   async healthCheck() { return this.err(); }

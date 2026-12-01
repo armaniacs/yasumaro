@@ -274,7 +274,7 @@ describe('buildTagFilterCondition (PBI 2026-09-11 tag SQL migration)', () => {
     const longTag = 'a'.repeat(300);
     const result = buildTagFilterCondition(longTag, { fts5Available: true });
     // sliced to FTS_QUERY_MAX_LENGTH (200), then phrase-quoted
-    expect(result!.params[0]!.length).toBeLessThanOrEqual(200 + 2);
+    expect((result!.params[0] as string).length).toBeLessThanOrEqual(200 + 2);
   });
 
   it('handles CJK tag names', () => {

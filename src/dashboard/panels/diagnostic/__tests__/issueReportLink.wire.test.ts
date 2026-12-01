@@ -204,7 +204,10 @@ describe('createIssueReportModalController — multiple entry points sharing one
   it('attachTrigger(null) is a no-op and does not throw', () => {
     const dom = buildDom();
     const controller = createIssueReportModalController(
-      { previewModal: dom.previewModal, previewContent: dom.cancelBtn, cancelBtn: dom.cancelBtn, closeBtn: dom.closeBtn, openBtn: dom.openBtn },
+      // previewContent is unused on the attachTrigger(null) no-op path; the
+      // minimal DOM fixture has no textarea, so the cancel button stands in
+      // (cast is type-level only).
+      { previewModal: dom.previewModal, previewContent: dom.cancelBtn as unknown as HTMLTextAreaElement, cancelBtn: dom.cancelBtn, closeBtn: dom.closeBtn, openBtn: dom.openBtn },
       vi.fn().mockResolvedValue(makeSnapshot()),
     );
     expect(() => controller.attachTrigger(null)).not.toThrow();

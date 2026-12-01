@@ -76,6 +76,6 @@ describe('Tranco consent rule ownership', () => {
     ].join('\n');
 
     expect(findViolations(source)).toHaveLength(3);
-    expect(findViolations(OWNED_BY_RULE_MODULE[0].source)).toEqual([]);
+    expect(findViolations(OWNED_BY_RULE_MODULE[0]!.source)).toEqual([]);
   });
 });

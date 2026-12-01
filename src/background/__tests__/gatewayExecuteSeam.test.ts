@@ -119,7 +119,7 @@ describe('gateway execute seam (PBI 2026-10-01-04)', () => {
     const gateway = new OffscreenGateway(transport);
 
     await expect(
-      gateway.execute({ type: 'bogus_op' } as Parameters<OffscreenGateway['execute']>[0]),
+      gateway.execute({ type: 'bogus_op' } as unknown as Parameters<OffscreenGateway['execute']>[0]),
     ).rejects.toThrow('Unhandled maintain op');
     expect(calls).toHaveLength(0);
   });

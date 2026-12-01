@@ -85,7 +85,7 @@ describe('buildResearchReportScopeFromCollection — collection-to-conditions re
     expect(scope.tag).toBe('tools');
     expect(typeof scope.since).toBe('number');
     expect(typeof scope.until).toBe('number');
-    expect(scope.since).toBeLessThanOrEqual(scope.until);
+    expect(scope.since).toBeLessThanOrEqual(scope.until!);
   });
 
   it('keeps an empty stored query as the empty scope (whole-history, capped downstream)', () => {

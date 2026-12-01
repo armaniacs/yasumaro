@@ -70,7 +70,7 @@ describe('throttle (PBI 2026-09-11-07)', () => {
     const listeners: EventListener[] = [];
     const originalAdd = window.addEventListener;
     vi.spyOn(window, 'addEventListener').mockImplementation((type, listener, opts) => {
-      if (type === 'beforeunload') listeners.push(listener as EventListener);
+      if ((type as string) === 'beforeunload') listeners.push(listener as EventListener);
       return originalAdd.call(window, type, listener as EventListener, opts);
     });
     freshThrottle(vi.fn());

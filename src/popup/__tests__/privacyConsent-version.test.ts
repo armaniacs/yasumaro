@@ -314,21 +314,21 @@ describe('PBI-23: Privacy Consent Version Migration', () => {
 
             await acceptConsent({ contentStorageEnabled: false });
             await vi.waitFor(() => {
-                expect(sendMessage.mock.calls.some((call) => (call[0] as Record<string, unknown>)?.type === 'CONSENT_STATE_CHANGED')).toBe(true);
+                expect(sendMessage.mock.calls.some((call) => (call[0] as unknown as Record<string, unknown>)?.type === 'CONSENT_STATE_CHANGED')).toBe(true);
             }, { timeout: 1000 });
             const acceptEnvelope = sendMessage.mock.calls
-                .map((call) => call[0] as Record<string, unknown>)
+                .map((call) => call[0] as unknown as Record<string, unknown>)
                 .find((arg) => arg?.type === 'CONSENT_STATE_CHANGED');
 
             document.addEventListener(CONSENT_STATE_CHANGED_EVENT, () => {});
             await declineConsent();
             await vi.waitFor(() => {
-                expect(sendMessage.mock.calls.filter((call) => (call[0] as Record<string, unknown>)?.type === 'CONSENT_STATE_CHANGED').length).toBeGreaterThanOrEqual(2);
+                expect(sendMessage.mock.calls.filter((call) => (call[0] as unknown as Record<string, unknown>)?.type === 'CONSENT_STATE_CHANGED').length).toBeGreaterThanOrEqual(2);
             }, { timeout: 1000 });
             document.removeEventListener(CONSENT_STATE_CHANGED_EVENT, () => {});
 
             const declineEnvelope = sendMessage.mock.calls
-                .map((call) => call[0] as Record<string, unknown>)
+                .map((call) => call[0] as unknown as Record<string, unknown>)
                 .filter((arg) => arg?.type === 'CONSENT_STATE_CHANGED')
                 .at(-1);
             expect(acceptEnvelope).toBeDefined();

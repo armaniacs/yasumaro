@@ -7,7 +7,7 @@
 import { defineConfig } from 'vitest/config';
 import os from 'os';
 import path from 'path';
-import { partitionTestFiles } from './testPartition';
+import { partitionTestFiles } from './testPartition.js';
 
 const projectRoot = path.resolve(__dirname, '..');
 
@@ -70,7 +70,6 @@ export default defineConfig({
     ],
     // PBI 2026-09-06-05 spike F-2: real sqlite-wasm (memory storage) needs the
     // .wasm asset served as a file, not via Vite's URL transform.
-    assetsInclude: ['**/*.wasm'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'json-summary', 'html'],
@@ -98,7 +97,9 @@ export default defineConfig({
         'src/dashboard/BrowsingLogRepository.ts',
         'src/dashboard/markdownTemplateManager.ts',
       ],
-      all: true,
+      // Vitest 4+/5 removed coverage.all from the types: uncovered files are now
+  // always included, which is exactly what the old explicit `all: true` asked
+  // for, so the key is dropped rather than retyped.
       thresholds: {
         lines: 80,
         branches: 80,
@@ -129,6 +130,10 @@ export default defineConfig({
     // parallelism without editing this file.
     maxWorkers: resolveMaxWorkers(),
   },
+  // PBI 2026-09-06-05 spike F-2: real sqlite-wasm (memory storage) needs the
+  // .wasm asset served as a file, not via Vite's URL transform. Vite-level
+  // option, so it sits at the config root rather than inside `test`.
+  assetsInclude: ['**/*.wasm'],
   resolve: {
     alias: {
       'src/': path.resolve(projectRoot, 'src/'),

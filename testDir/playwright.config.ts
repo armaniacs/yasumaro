@@ -26,7 +26,9 @@ export default defineConfig({
    * with retries=0, so a flaky first run must be fixed at the cause. */
   retries: 0,
   /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
+  // playwright treats an absent workers key the same as undefined (defaults);
+  // the conditional spread only satisfies exactOptionalPropertyTypes.
+  ...(process.env.CI ? { workers: 1 } : {}),
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: [['html'], ['list']],
   /* Global test timeout */

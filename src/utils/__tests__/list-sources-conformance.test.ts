@@ -49,7 +49,7 @@ describe('filter-list sources conformance (PBI 2026-09-11-05)', () => {
 
   it('every provider CSP host set is inside the whitelist gate (gate ⊇ CSP)', () => {
     const cspHosts = new Set([
-      ...CSPValidator.getDefaultAllowedDomains?.() ?? [],
+      ...CSPValidator.getAllowedDomains(),
     ]);
     // DEFAULT domains: verify via the public validator on well-formed URLs.
     for (const host of [

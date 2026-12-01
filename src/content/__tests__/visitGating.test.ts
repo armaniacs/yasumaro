@@ -103,12 +103,16 @@ describe('VisitGating — single gate lifetime', () => {
         const VisitGateModule = await import('../visitGate.js');
         let constructCount = 0;
         const OrigGate = VisitGateModule.VisitGate;
-        const spy = vi
-            .spyOn(VisitGateModule, 'VisitGate' as unknown as never)
-            .mockImplementation(function (this: unknown, ...args: unknown[]) {
+        // The module-namespace spy needs the never-key idiom; the casts are
+        // type-level only (the runtime spy/restore mechanics are unchanged).
+        const spy = (vi.spyOn(VisitGateModule, 'VisitGate' as never) as unknown as {
+            mockImplementation: (impl: (...args: unknown[]) => unknown) => unknown;
+            mockRestore: () => void;
+        });
+        spy.mockImplementation(function (this: unknown, ...args: unknown[]) {
                 constructCount++;
                 return new (OrigGate as unknown as new (...a: unknown[]) => unknown)(...(args as []));
-            }) as unknown as { mockRestore: () => void };
+        });
         try {
             gating.initialize();
             expect(constructCount).toBe(1);

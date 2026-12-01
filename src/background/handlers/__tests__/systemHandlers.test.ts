@@ -26,12 +26,12 @@ vi.mock('../../../utils/fetch.js', async (importOriginal) => {
 });
 
 vi.mock('../../../utils/logger/types.js', async (importOriginal) => {
-  const actual = await importOriginal();
+  const actual = await importOriginal<typeof import('../../../utils/logger/types.js')>();
   return { ...actual };
 });
 
 vi.mock('../../../utils/logger/api.js', async (importOriginal) => {
-  const actual = await importOriginal();
+  const actual = await importOriginal<typeof import('../../../utils/logger/api.js')>();
   return {
     ...actual,
     logDebug: vi.fn().mockResolvedValue(undefined),

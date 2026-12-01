@@ -48,6 +48,7 @@ import type { ManualRecordHandlerDeps, SaveRecordHandlerDeps } from '../recordin
 import type { ManualRecordMessage, SaveRecordMessage } from '../../messageTypes.js';
 import { createMessageRouter } from '../MessageRouter.js';
 import type { MessageRouterDeps } from '../MessageRouter.js';
+import type { RecordAdmissionKind } from '../../recording/recordingAdmission.js';
 
 /** Sender representing an extension page (popup/dashboard), which is allowed. */
 const EXTENSION_SENDER = { id: 'test-extension-id' } as chrome.runtime.MessageSender;
@@ -102,21 +103,26 @@ function makeRouterDeps(
     tabCache: { add: () => undefined, update: () => undefined },
     obsidian: { testConnection: async () => ({ success: true }) } as unknown as MessageRouterDeps['obsidian'],
     aiService: { testConnection: async () => ({ success: true }) } as unknown as MessageRouterDeps['aiService'],
+    // The real RecordingAdmission keeps deps private, so a literal cannot
+    // satisfy the class shape; the cast is the file's mock-adapter idiom
+    // (same as obsidian/aiService above).
     recordingAdmission: {
-      admit: async (kind, sender) => {
+      admit: async (kind: RecordAdmissionKind, sender: chrome.runtime.MessageSender) => {
         // Route through the per-test handler deps so the router test observes
         // the manual handler's own admit mock.
         if (kind === 'manual') return manualDeps.admit(kind, sender);
         if (kind === 'save') return saveDeps.admit(kind, sender);
         return { settings: {} };
       },
-    },
+    } as unknown as MessageRouterDeps['recordingAdmission'],
     fetchManualContent: async () => 'content',
     fetchRegenerated: async () => ({ content: '' }),
     setUrlContent: async () => undefined,
     buildAllowedUrls: () => new Set(),
     getSettings: async () => ({}),
     isDomainAllowed: async () => true,
+    askEvidenceSearch: undefined as never,
+    researchReportGenerator: {} as never,
     clearSettingsCache: () => undefined,
     notifyAiTestProgress: () => undefined,
     getPrivacyCache: () => null,

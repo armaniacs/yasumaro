@@ -163,7 +163,7 @@ describe('extractAndCommit: deep call equals the pair (field-equivalence)', () =
     it('visitReporter delegates to extractAndCommit (no pair knowledge)', async () => {
         document.body.innerHTML = DOM;
         const kernel = makeKernel();
-        const sender = { sendMessageWithRetry: vi.fn(async () => ({ success: true })) };
+        const sender = { sendMessageWithRetry: vi.fn(async (_message: unknown) => ({ success: true })) };
         const reporter = new VisitReporter({
             pageState: kernel.pageState,
             extractAndCommit: (c) => kernel.extractAndCommit(c),

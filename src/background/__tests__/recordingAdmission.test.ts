@@ -83,7 +83,7 @@ describe('RecordingAdmission — admitted path returns settings', () => {
 
     await admission.admit('manual', EXTENSION_SENDER);
 
-    const [senderLike] = deps.rateLimiter.check.mock.calls[0] as [unknown];
+    const [senderLike] = vi.mocked(deps.rateLimiter.check).mock.calls[0]! as unknown as [unknown];
     expect(senderLike).toEqual({ url: 'chrome-extension://test-extension-id/popup.html', tab: { id: 3 } });
   });
 });

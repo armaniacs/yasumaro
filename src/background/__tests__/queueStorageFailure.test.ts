@@ -180,7 +180,9 @@ describe('pendingChromeStorageQueue failure propagation (PBI 2026-09-17-15)', ()
         type: 'metadataPatch',
         key: 'savedUrlsWithTimestamps',
         url: 'https://example.com',
-        patch: { title: 't' },
+        // Patch content is irrelevant here: persistence fails before any
+        // merge, so a valid-field patch pins the same contract.
+        patch: { maskedCount: 1 },
         refreshTimestamp: false,
         timestamp: Date.now(),
         mergeTags: true,

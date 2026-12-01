@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { planQuery, planSearch, applyReadPolicy, applySearchPolicy, selectReadCap } from '../queryPlanner.js';
+import { planQuery, planSearch, applyReadPolicy, applySearchPolicy } from '../queryPlanner.js';
 import { DEFAULT_QUERY_LIMIT } from '../queryPlan.js';
 import { MAX_QUERY_LIMIT } from '../../utils/limits.js';
 import { FTS_QUERY_MAX_LENGTH } from '../schema.js';

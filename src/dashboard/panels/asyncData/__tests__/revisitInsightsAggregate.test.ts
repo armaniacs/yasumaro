@@ -9,6 +9,7 @@ import {
   aggregateRevisitInsights,
   formatLoopVisitsMarkdown,
   REVISIT_CONFIG,
+  type RevisitConfig,
   type RevisitInput,
 } from '../../../revisitInsightsAggregate.js';
 
@@ -294,8 +295,11 @@ describe('aggregateRevisitInsights', () => {
     expect(aggregateRevisitInsights(rows, NOW).loops.some((l) => l.key === 'x.dev')).toBe(false);
     const relaxed = aggregateRevisitInsights(rows, NOW, {
       ...REVISIT_CONFIG,
+      // Relaxed threshold: the fixture loop needs leniency the production
+      // literal (3) would deny; RevisitConfig pins production values, so the
+      // override needs a type-level-only cast.
       loopMinRecentDays: 1,
-    });
+    } as unknown as RevisitConfig);
     expect(relaxed.loops.some((l) => l.key === 'x.dev')).toBe(true);
   });
 });

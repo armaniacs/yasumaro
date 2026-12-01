@@ -39,7 +39,8 @@ describe('InPageOffscreenTransport', () => {
    * and rejected every SQLite call on Firefox as an external extension.
    */
   it('dispatches a sender the offscreen gate authorizes', async () => {
-    const seen: Array<{ id?: string; url?: string }> = [];
+    // id/url are recorded as-is; optional chaining in the assertions reads them.
+    const seen: Array<{ id: string | undefined; url: string | undefined }> = [];
     const handler = vi.fn((_message: unknown, sender: chrome.runtime.MessageSender, sendResponse: (r: unknown) => void) => {
       seen.push({ id: sender.id, url: sender.url });
       const auth = authorizeSqliteSender(sender, chrome.runtime.id);

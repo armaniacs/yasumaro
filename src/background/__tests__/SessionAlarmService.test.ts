@@ -71,6 +71,11 @@ class FakeAlarmPort implements AlarmPort {
     this.created.push({ name, alarmInfo });
   }
 
+  async get(_name: string): Promise<chrome.alarms.Alarm | undefined> {
+    // Fakes never pre-register alarms, so get-then-create guards see "absent".
+    return undefined;
+  }
+
   async clear(name: string): Promise<void> {
     this.cleared.push(name);
   }

@@ -162,7 +162,7 @@ describe('saveToObsidianStep — skipObsidianAppend (regenerate, CRITICAL)', () 
     const obsidian = { appendToDailyNote: vi.fn() };
     const deps = makeDeps({ obsidian: obsidian as never });
     const context = makeContext({
-      data: { title: 'Test Page', url: 'https://example.com', skipObsidianAppend: true },
+      data: { title: 'Test Page', url: 'https://example.com', content: 'body', skipObsidianAppend: true },
       markdown: '## Test Page\n\nSome content',
     });
     const out = await saveToObsidianStep(context, deps);

@@ -196,6 +196,12 @@ export class InMemoryTransport implements OffscreenTransport {
       case 'SQLITE_ARCHIVE_STATUS':
         return { success: false, error: 'Archive is not supported by InMemoryTransport' };
 
+      // Retention sweep is a real-SW behavior; the in-memory double keeps no
+      // purgable audit rows, so it reports a successful no-op purge
+      // (OffscreenPurgeResponse: { purged } only).
+      case 'SQLITE_AUDIT_LOG_PURGE':
+        return { success: true, purged: 0 };
+
       default: {
         const exhaustive: never = type;
         return { success: false, error: `InMemoryTransport: unhandled message '${String(exhaustive)}'` };

@@ -93,7 +93,9 @@ describe('WASM vs TS dedup parity', () => {
     });
 
     test.each(CORPUS)('corpus %# matches TS output exactly', (c) => {
-        const { text, threshold, minLength } = c;
+        // Destructure defaults mirror the wasm line's `??` fallbacks so both
+        // sides always compare the same effective thresholds.
+        const { text, threshold = 0.7, minLength = 10 } = c;
         const ts = deduplicateContent(text, { threshold, minLength });
         const wasm = dedupWithWasm(text, threshold ?? 0.7, minLength ?? 10);
         expect(wasm).toBe(ts);

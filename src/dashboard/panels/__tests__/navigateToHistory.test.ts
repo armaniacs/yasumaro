@@ -22,7 +22,7 @@ describe('navigateToHistoryWithTag', () => {
 
   beforeEach(() => {
     eventSpy = vi.fn();
-    document.addEventListener('navigate-to-tag', eventSpy);
+    document.addEventListener('navigate-to-tag', eventSpy as EventListener);
   });
 
   // The listener is added per test; jsdom tears down the document per file,

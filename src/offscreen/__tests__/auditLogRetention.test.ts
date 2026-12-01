@@ -54,7 +54,7 @@ function makeOpfsStub(changesResult = 0) {
 const auditDelete = (calls: { sql: string; params: unknown[] }[]) =>
   calls.find((c) => /FROM audit_log WHERE/i.test(c.sql));
 const sqlOf = (calls: { sql: string }[]) => calls.map((c) => c.sql);
-const paramsOf = (calls: { sql: string }[], re: RegExp) =>
+const paramsOf = (calls: { sql: string; params: unknown[] }[], re: RegExp) =>
   calls.find((c) => re.test(c.sql))?.params;
 
 describe('audit_log retention sweep: the same DELETE on both backends', () => {
@@ -121,7 +121,10 @@ describe('audit_log retention sweep: the same DELETE on both backends', () => {
     expect(sqlOf(idb.calls).filter((sql) => /audit_log/i.test(sql))).toEqual([]);
 
     const opfs = makeOpfsStub();
-    await expect(handleAuditLogPurge({ engine: opfs.engine as never }, { retentionDays })).resolves.toEqual({ purged: 0 });
+    // retentionDays may be undefined in the "no window" cases; the key-omission
+    // spread is behaviorally identical to the explicit-undefined literal under
+    // exactOptionalPropertyTypes.
+    await expect(handleAuditLogPurge({ engine: opfs.engine as never }, { ...(retentionDays !== undefined ? { retentionDays } : {}) })).resolves.toEqual({ purged: 0 });
     expect(sqlOf(opfs.calls).filter((sql) => /audit_log/i.test(sql))).toEqual([]);
   });
 });

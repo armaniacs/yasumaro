@@ -153,8 +153,8 @@ describe('DST-correct day ranges', () => {
     // leak into this day's view.
     const days = everyLocalDayOf2026();
     for (let i = 0; i + 1 < days.length; i++) {
-      const next = localDayRangeFromDateString(days[i + 1].date);
-      expect(days[i].until).toBeLessThan(next.since);
+      const next = localDayRangeFromDateString(days[i + 1]!.date);
+      expect(days[i]!.until).toBeLessThan(next.since);
     }
   });
 

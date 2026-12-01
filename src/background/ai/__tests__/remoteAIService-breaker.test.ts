@@ -442,8 +442,8 @@ describe('generateSummary with the breaker gate', () => {
 
     expect(result.success).toBe(false);
     expect(spy.calls).toEqual([]);
-    const state = (await store.get<Record<string, unknown>>('sw:aiProviderBreaker')) ?? {};
-    expect(state['cold::default']?.failures).toBe(3);
+    const state = ((await store.get<Record<string, unknown>>('sw:aiProviderBreaker')) ?? {}) as Record<string, unknown>;
+    expect((state['cold::default'] as { failures?: number } | undefined)?.failures).toBe(3);
   });
 
   it('keeps the cooldown suppression when the gate is on', async () => {

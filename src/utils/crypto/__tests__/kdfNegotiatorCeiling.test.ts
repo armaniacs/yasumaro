@@ -62,7 +62,7 @@ describe('kdfNegotiator', () => {
         PASSWORD, saltB64, ciphertext, iv, CRYPTO_PARAMS.LEGACY_PBKDF2_ITERATIONS + 1
       );
 
-      expect(deriveKeySpy.mock.calls[0][2]).toBe(CRYPTO_PARAMS.LEGACY_PBKDF2_ITERATIONS + 1);
+      expect(deriveKeySpy.mock.calls[0]![2]).toBe(CRYPTO_PARAMS.LEGACY_PBKDF2_ITERATIONS + 1);
     });
 
     it('keeps the ceiling above the current SSOT iteration count', () => {

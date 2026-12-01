@@ -66,8 +66,10 @@ describe('LocalAIService', () => {
         [StorageKeys.CUSTOM_PROMPTS]: [
           { name: 'concise', prompt: 'Summarize this: {{content}}', provider: 'built-in-ai', isActive: true },
         ],
-      } as Settings;
-      const repo = { getAll: vi.fn().mockResolvedValue(settings) };
+      } as unknown as Settings;
+      // getMany is part of SettingsReader but unused on this path (getAll
+      // provides the snapshot); the stub only completes the contract.
+      const repo = { getAll: vi.fn().mockResolvedValue(settings), getMany: vi.fn() };
       const service = new LocalAIService({ localAiClient: client, repo });
 
       await service.generateSummary('page body text');

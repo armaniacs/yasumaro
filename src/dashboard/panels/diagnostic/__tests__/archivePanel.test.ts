@@ -683,6 +683,7 @@ describe('archivePanel mount (PBI 2026-09-06-02)', () => {
       container: section,
       sessionSection: null,
       sessionQueryInput: null,
+      sessionQueryBtn: null,
       sessionListEl: null,
       sessionSaveBtn: null,
       sessionCloseBtn: null,

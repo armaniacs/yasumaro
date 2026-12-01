@@ -5,6 +5,7 @@ import type { RecordDiagnosticsSource } from '../recordRequestBuilder.js';
 import type { ContentResponse } from '../../messaging/types.js';
 import type { ManualRecordMessage } from '../messageTypes.js';
 import type { AiSummaryCleansedReason } from '../../utils/commonTypes.js';
+import type { CleansedReason } from '../../utils/urlEntry.js';
 import type { RecordingContext } from '../pipeline/types.js';
 
 describe('buildRecordRequest (PBI 2026-09-12-04)', () => {
@@ -54,15 +55,15 @@ describe('buildRecordRequest (PBI 2026-09-12-04)', () => {
       skipAi: true, previewOnly: true,
       pageBytes: 1, candidateBytes: 2, originalBytes: 3, cleansedBytes: 4,
       aiSummaryOriginalBytes: 5, aiSummaryCleansedBytes: 6,
-      aiSummaryCleansedElements: 7, aiSummaryCleansedReason: 'hard',
-      aiSummaryCleansedReasons: ['hard'], maskedCount: 8,
+      aiSummaryCleansedElements: 7, aiSummaryCleansedReason: 'ads',
+      aiSummaryCleansedReasons: ['ads'], maskedCount: 8,
     });
     expect(request).toMatchObject({
       skipAi: true, previewOnly: true,
       pageBytes: 1, candidateBytes: 2, originalBytes: 3, cleansedBytes: 4,
       aiSummaryOriginalBytes: 5, aiSummaryCleansedBytes: 6,
-      aiSummaryCleansedElements: 7, aiSummaryCleansedReason: 'hard',
-      aiSummaryCleansedReasons: ['hard'], maskedCount: 8,
+      aiSummaryCleansedElements: 7, aiSummaryCleansedReason: 'ads',
+      aiSummaryCleansedReasons: ['ads'], maskedCount: 8,
     });
   });
 
@@ -232,7 +233,7 @@ describe('pickRecordDiagnostics (PBI 2026-09-23-12)', () => {
     aiSummaryCleansedElements: number;
     aiSummaryCleansedReason: AiSummaryCleansedReason;
     aiSummaryCleansedReasons: string[];
-    cleansedReason: string;
+    cleansedReason: CleansedReason;
     fallbackTriggered: boolean;
     fallbackReason: string;
   } = {
@@ -243,8 +244,8 @@ describe('pickRecordDiagnostics (PBI 2026-09-23-12)', () => {
     aiSummaryOriginalBytes: 400,
     aiSummaryCleansedBytes: 300,
     aiSummaryCleansedElements: 2,
-    aiSummaryCleansedReason: 'keyword',
-    aiSummaryCleansedReasons: ['keyword'],
+    aiSummaryCleansedReason: 'ads',
+    aiSummaryCleansedReasons: ['ads'],
     cleansedReason: 'keyword',
     fallbackTriggered: true,
     fallbackReason: 'content_overcut',
@@ -325,8 +326,8 @@ describe('pickRecordDiagnostics (PBI 2026-09-23-12)', () => {
         aiSummaryOriginalBytes: 400,
         aiSummaryCleansedBytes: 300,
         aiSummaryCleansedElements: 2,
-        aiSummaryCleansedReason: 'keyword',
-        aiSummaryCleansedReasons: ['keyword'],
+        aiSummaryCleansedReason: 'ads',
+        aiSummaryCleansedReasons: ['ads'],
       },
       fallbackTriggered: true,
       fallbackReason: 'content_overcut',

@@ -57,7 +57,9 @@ class FakeAlarmPort implements AlarmPort {
 
   async create(name: string, alarmInfo: chrome.alarms.AlarmCreateInfo): Promise<void> {
     this.created.push({ name, alarmInfo });
-    this.registered.set(name, { name, periodInMinutes: alarmInfo.periodInMinutes });
+    // scheduledTime/persistAcrossSessions are unread by these tests; the cast
+    // only satisfies the full chrome.alarms.Alarm shape.
+    this.registered.set(name, { name, periodInMinutes: alarmInfo.periodInMinutes } as chrome.alarms.Alarm);
   }
 
   async clear(name: string): Promise<void> {

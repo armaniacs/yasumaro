@@ -103,7 +103,7 @@ test.describe('Service Worker orchestration @interaction @extension', () => {
 
     // The registry rejects unknown types (no response or a lastError), but the
     // service worker must remain alive and responsive afterwards.
-    const sw = context.serviceWorkers()[0];
+    const sw = context.serviceWorkers()[0]!;
     expect(await sw.evaluate(() => typeof chrome.runtime?.id)).toBe('string');
     expect(response).toBeTruthy();
   });

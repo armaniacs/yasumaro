@@ -38,24 +38,29 @@ describe('clampLimit', () => {
   });
 });
 
+// buildQuerySpec consumes applyReadPolicy's branded AlreadyCappedQuery; these
+// clamp tests construct ad-hoc queries, so the fixture confers the brand with
+// a type-level-only cast (runtime shape unchanged).
+const capped = (q: { limit: number }) => q as unknown as Parameters<typeof buildQuerySpec>[0];
+
 describe('buildQuerySpec limit clamp', () => {
   it('clamps negative limit to the plain default (DEFAULT_QUERY_LIMIT)', () => {
-    const spec = buildQuerySpec({ limit: -1 });
+    const spec = buildQuerySpec(capped({ limit: -1 }));
     expect(spec.limit).toBeGreaterThanOrEqual(1);
     expect(spec.limit).toBeLessThanOrEqual(QUERY_CAPS.plain);
     expect(spec.limit).toBe(DEFAULT_QUERY_LIMIT);
   });
 
   it('clamps 0.5 to default', () => {
-    expect(buildQuerySpec({ limit: 0.5 }).limit).toBe(DEFAULT_QUERY_LIMIT);
+    expect(buildQuerySpec(capped({ limit: 0.5 })).limit).toBe(DEFAULT_QUERY_LIMIT);
   });
 
   it('caps 1e9 at the plain cap', () => {
-    expect(buildQuerySpec({ limit: 1e9 }).limit).toBe(QUERY_CAPS.plain);
+    expect(buildQuerySpec(capped({ limit: 1e9 })).limit).toBe(QUERY_CAPS.plain);
   });
 
   it('passes 50 through', () => {
-    expect(buildQuerySpec({ limit: 50 }).limit).toBe(50);
+    expect(buildQuerySpec(capped({ limit: 50 })).limit).toBe(50);
   });
 
   // PBI 2026-10-16-06: pin — invalid limit must fall back to

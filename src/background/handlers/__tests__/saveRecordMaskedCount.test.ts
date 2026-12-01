@@ -42,7 +42,7 @@ describe('SAVE_RECORD caller maskedCount is discarded', () => {
     );
 
     expect(record).toHaveBeenCalledTimes(1);
-    const data = record.mock.calls[0][0] as RecordingData;
+    const data = record.mock.calls[0]![0] as RecordingData;
     expect(data.maskedCount).toBeUndefined();
   });
 

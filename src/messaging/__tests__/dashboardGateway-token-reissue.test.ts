@@ -153,7 +153,7 @@ describe('DashboardGateway — confirm token re-issue on mismatch', () => {
   });
 
   it('does not request a token at all for exempt read-only ops', async () => {
-    const sendMessageMock = vi.fn(async () => ({ success: true, rows: [], total: 0 }));
+    const sendMessageMock = vi.fn(async (_msg: SentMessage) => ({ success: true, rows: [], total: 0 }));
     (globalThis as any).chrome.runtime.sendMessage = sendMessageMock;
 
     const gateway = new DashboardGateway();
@@ -164,6 +164,6 @@ describe('DashboardGateway — confirm token re-issue on mismatch', () => {
     );
 
     expect(sendMessageMock).toHaveBeenCalledTimes(1);
-    expect((sendMessageMock.mock.calls[0]?.[0] as SentMessage).payload.subtype).toBe('query');
+    expect((sendMessageMock.mock.calls[0]![0] as SentMessage).payload.subtype).toBe('query');
   });
 });

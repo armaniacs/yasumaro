@@ -2,12 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 
 vi.mock('../logger/types.js', async (importOriginal) => {
-  const actual = await importOriginal();
+  const actual = await importOriginal<typeof import('../logger/types.js')>();
   return { ...actual };
 });
 
 vi.mock('../logger/api.js', async (importOriginal) => {
-  const actual = await importOriginal();
+  const actual = await importOriginal<typeof import('../logger/api.js')>();
   return {
     ...actual,
     logDebug: vi.fn().mockResolvedValue(undefined),

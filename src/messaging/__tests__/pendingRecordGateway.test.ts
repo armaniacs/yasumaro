@@ -72,7 +72,7 @@ describe('pendingRecordGateway', () => {
 
     await recordPendingPage({ title: 'T', url: 'https://example.com' });
 
-    const sent = sendMessage.mock.calls[0][0] as { type: string };
+    const sent = sendMessage.mock.calls[0]![0] as { type: string };
     expect(sent.type).toBe('MANUAL_RECORD');
     expect(sent.type).not.toBe('record');
   });
