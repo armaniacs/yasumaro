@@ -107,8 +107,8 @@ describe('domainAnalysisPanel — PanelLifecycle', () => {
     expect(urlRows).toHaveLength(5);
     // All five URLs have count 1, so ties break by name ascending.
     expect(urlRows[0]!.textContent).toContain('https://a.com/1');
-    expect(container.querySelector('#domainAnalysisEmptyState')!.hidden).toBe(true);
-    expect(container.querySelector('#domainAnalysisUnknownNotice')!.hidden).toBe(true);
+    expect(container.querySelector<HTMLElement>('#domainAnalysisEmptyState')!.hidden).toBe(true);
+    expect(container.querySelector<HTMLElement>('#domainAnalysisUnknownNotice')!.hidden).toBe(true);
   });
 
   it('shows the empty state when 0 rows are returned', async () => {
@@ -116,7 +116,7 @@ describe('domainAnalysisPanel — PanelLifecycle', () => {
     const { panel, container } = mountPanel();
     await panel.load?.();
 
-    expect(container.querySelector('#domainAnalysisEmptyState')!.hidden).toBe(false);
+    expect(container.querySelector<HTMLElement>('#domainAnalysisEmptyState')!.hidden).toBe(false);
     expect(container.querySelectorAll('#domainAnalysisDomainBody tr')).toHaveLength(0);
     expect(container.querySelectorAll('#domainAnalysisUrlBody tr')).toHaveLength(0);
   });
@@ -129,7 +129,7 @@ describe('domainAnalysisPanel — PanelLifecycle', () => {
     expect(mockQueryLogs).not.toHaveBeenCalled();
     // Unified failure policy: a persistent failure shows the distinct error
     // wording, never the "no records" empty message.
-    const empty = container.querySelector('#domainAnalysisEmptyState')!;
+    const empty = container.querySelector<HTMLElement>('#domainAnalysisEmptyState')!;
     expect(empty.hidden).toBe(false);
     expect(empty.getAttribute('data-i18n')).toBe('domainAnalysisError');
     expect(empty.textContent).toBe('Failed to load the domain analysis. Try again.');
@@ -139,7 +139,7 @@ describe('domainAnalysisPanel — PanelLifecycle', () => {
     mockQueryLogs.mockResolvedValue({ data: { rows: [], total: 0 } });
     await panel.load?.();
 
-    const recovered = container.querySelector('#domainAnalysisEmptyState')!;
+    const recovered = container.querySelector<HTMLElement>('#domainAnalysisEmptyState')!;
     expect(recovered.getAttribute('data-i18n')).toBe('domainAnalysis_empty');
     expect(recovered.textContent).toBe('No browsing records match the selected period and tag.');
     expect(recovered.hidden).toBe(false);
@@ -216,7 +216,7 @@ describe('domainAnalysisPanel — PanelLifecycle', () => {
     const domainBody = container.querySelector('#domainAnalysisDomainBody')!;
     expect(domainBody.textContent).toContain('a.com10000');
     expect(domainBody.textContent).not.toContain('10001');
-    expect(container.querySelector('#domainAnalysisRowCap')!.hidden).toBe(true);
+    expect(container.querySelector<HTMLElement>('#domainAnalysisRowCap')!.hidden).toBe(true);
   });
 
   it('shows the cap notice and stops after 5 full pages', async () => {
@@ -237,7 +237,7 @@ describe('domainAnalysisPanel — PanelLifecycle', () => {
     const cursors = mockQueryLogs.mock.calls.map((c) => (c[0] as { until: number }).until);
     expect(cursors[1]).toBe(base - 10000 + 1);
     expect(cursors[4]).toBe(base - 40000 + 1);
-    const cap = container.querySelector('#domainAnalysisRowCap')!;
+    const cap = container.querySelector<HTMLElement>('#domainAnalysisRowCap')!;
     expect(cap.hidden).toBe(false);
     expect(cap.textContent).toContain('50000');
   });
@@ -257,7 +257,7 @@ describe('domainAnalysisPanel — PanelLifecycle', () => {
     // The unknown bucket (2 records) outranks a.com (1 record).
     expect(domainRows[0]!.textContent).toContain('(unknown)');
     expect(domainRows[1]!.textContent).toContain('a.com');
-    const notice = container.querySelector('#domainAnalysisUnknownNotice')!;
+    const notice = container.querySelector<HTMLElement>('#domainAnalysisUnknownNotice')!;
     expect(notice.hidden).toBe(false);
     expect(notice.textContent).toContain('2');
   });
@@ -273,8 +273,8 @@ describe('domainAnalysisPanel — PanelLifecycle', () => {
 
     expect(container.querySelectorAll('#domainAnalysisDomainBody tr')).toHaveLength(20);
     expect(container.querySelectorAll('#domainAnalysisUrlBody tr')).toHaveLength(20);
-    const domainNotice = container.querySelector('#domainAnalysisDomainTruncated')!;
-    const urlNotice = container.querySelector('#domainAnalysisUrlTruncated')!;
+    const domainNotice = container.querySelector<HTMLElement>('#domainAnalysisDomainTruncated')!;
+    const urlNotice = container.querySelector<HTMLElement>('#domainAnalysisUrlTruncated')!;
     expect(domainNotice.hidden).toBe(false);
     expect(domainNotice.textContent).toContain('25');
     expect(urlNotice.hidden).toBe(false);

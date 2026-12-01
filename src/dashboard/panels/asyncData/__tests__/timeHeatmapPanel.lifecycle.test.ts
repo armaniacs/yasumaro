@@ -91,8 +91,8 @@ describe('timeHeatmapPanel — PanelLifecycle', () => {
     const numeric = container.querySelector('#timeHeatmapTableWrap table.time-heatmap-numeric');
     expect(numeric).not.toBeNull();
     expect(numeric!.textContent).toContain('1');
-    expect(container.querySelector('#timeHeatmapEmptyState')!.hidden).toBe(true);
-    expect(container.querySelector('#timeHeatmapLimitNotice')!.hidden).toBe(true);
+    expect(container.querySelector<HTMLElement>('#timeHeatmapEmptyState')!.hidden).toBe(true);
+    expect(container.querySelector<HTMLElement>('#timeHeatmapLimitNotice')!.hidden).toBe(true);
   });
 
   it('shows the empty state when 0 rows are returned', async () => {
@@ -100,9 +100,9 @@ describe('timeHeatmapPanel — PanelLifecycle', () => {
     const { panel, container } = mountPanel();
     await panel.load?.();
 
-    expect(container.querySelector('#timeHeatmapEmptyState')!.hidden).toBe(false);
+    expect(container.querySelector<HTMLElement>('#timeHeatmapEmptyState')!.hidden).toBe(false);
     expect(container.querySelector('#timeHeatmapGrid table')).toBeNull();
-    expect(container.querySelector('#timeHeatmapLimitNotice')!.hidden).toBe(true);
+    expect(container.querySelector<HTMLElement>('#timeHeatmapLimitNotice')!.hidden).toBe(true);
   });
 
   it('shows the limit notice only when total exceeds the fetched rows', async () => {
@@ -112,14 +112,14 @@ describe('timeHeatmapPanel — PanelLifecycle', () => {
     mockQueryLogs.mockResolvedValueOnce({ data: { rows, total: MAX_TIME_HEATMAP_ROWS } });
     const first = mountPanel();
     await first.panel.load?.();
-    expect(first.container.querySelector('#timeHeatmapLimitNotice')!.hidden).toBe(true);
+    expect(first.container.querySelector<HTMLElement>('#timeHeatmapLimitNotice')!.hidden).toBe(true);
 
     // Total beyond the fetched rows proves truncation.
     mockQueryLogs.mockResolvedValue({ data: { rows, total: 15000 } });
     const second = mountPanel();
     await second.panel.load?.();
-    expect(second.container.querySelector('#timeHeatmapLimitNotice')!.hidden).toBe(false);
-    expect(second.container.querySelector('#timeHeatmapEmptyState')!.hidden).toBe(true);
+    expect(second.container.querySelector<HTMLElement>('#timeHeatmapLimitNotice')!.hidden).toBe(false);
+    expect(second.container.querySelector<HTMLElement>('#timeHeatmapEmptyState')!.hidden).toBe(true);
   });
 
   it('shows a distinct error message when the query keeps failing, and resets on recovery', async () => {
@@ -127,7 +127,7 @@ describe('timeHeatmapPanel — PanelLifecycle', () => {
     const { panel, container } = mountPanel();
     await panel.load?.();
 
-    const emptyState = container.querySelector('#timeHeatmapEmptyState')!;
+    const emptyState = container.querySelector<HTMLElement>('#timeHeatmapEmptyState')!;
     expect(emptyState.hidden).toBe(false);
     expect(emptyState.getAttribute('data-i18n')).toBe('dashboardTimeHeatmapError');
     expect(emptyState.textContent).toContain('Failed to load');
@@ -137,7 +137,7 @@ describe('timeHeatmapPanel — PanelLifecycle', () => {
     mockQueryLogs.mockResolvedValue({ data: { rows: [], total: 0 } });
     await panel.load?.();
 
-    const recovered = container.querySelector('#timeHeatmapEmptyState')!;
+    const recovered = container.querySelector<HTMLElement>('#timeHeatmapEmptyState')!;
     expect(recovered.getAttribute('data-i18n')).toBe('dashboardTimeHeatmapEmpty');
     expect(recovered.textContent).toBe('No browsing records in the selected period.');
     expect(recovered.hidden).toBe(false);

@@ -114,14 +114,14 @@ describe('revisitInsightsPanel — PanelLifecycle', () => {
 
   it('does not throw when load runs before mount', async () => {
     const panel = createRevisitInsightsPanel();
-    await expect(panel.load()).resolves.toBeUndefined();
+    await expect(panel.load!()).resolves.toBeUndefined();
   });
 
   it('renders loops, ranking, dormant and capsule sections', async () => {
     mockQueryLogs.mockResolvedValue({ data: { rows: sampleRows(), total: 8 } });
     const { panel } = mountPanel();
 
-    await panel.load();
+    await panel.load!();
     await flush();
 
     const loops = document.querySelector('#revisitInsightsLoopsBody')!;
@@ -143,14 +143,14 @@ describe('revisitInsightsPanel — PanelLifecycle', () => {
     mockQueryLogs.mockResolvedValue({ data: { rows: [], total: 0 } });
     const { panel } = mountPanel();
 
-    await panel.load();
+    await panel.load!();
     await flush();
 
     const empty = document.querySelector('#revisitInsightsEmptyState') as HTMLElement;
     expect(empty.hidden).toBe(false);
 
     mockQueryLogs.mockResolvedValue({ data: { rows: sampleRows(), total: 8 } });
-    await panel.load();
+    await panel.load!();
     await flush();
 
     expect(empty.hidden).toBe(true);
@@ -160,7 +160,7 @@ describe('revisitInsightsPanel — PanelLifecycle', () => {
     mockGetSqliteStatus.mockResolvedValue({ initialized: false });
     const { panel } = mountPanel();
 
-    await panel.load();
+    await panel.load!();
     await flush();
 
     const empty = document.querySelector('#revisitInsightsEmptyState') as HTMLElement;
@@ -171,7 +171,7 @@ describe('revisitInsightsPanel — PanelLifecycle', () => {
 
     mockGetSqliteStatus.mockResolvedValue({ initialized: true });
     mockQueryLogs.mockResolvedValue({ data: { rows: sampleRows(), total: 8 } });
-    await panel.load();
+    await panel.load!();
     await flush();
 
     expect(document.querySelector('#revisitInsightsLoopsBody')!.children.length).toBeGreaterThan(0);
@@ -183,7 +183,7 @@ describe('revisitInsightsPanel — PanelLifecycle', () => {
 
     // Load under real timers (the fetch seam awaits a backoff timer), then
     // switch to fake timers so the 2s feedback reset is instant.
-    await panel.load();
+    await panel.load!();
     await flush();
 
     useTimerClock();
@@ -211,7 +211,7 @@ describe('revisitInsightsPanel — PanelLifecycle', () => {
     mockCopyTextToClipboard.mockRejectedValue(new Error('denied'));
     const { panel } = mountPanel();
 
-    await panel.load();
+    await panel.load!();
     await flush();
 
     useTimerClock();
@@ -229,7 +229,7 @@ describe('revisitInsightsPanel — PanelLifecycle', () => {
     mockQueryLogs.mockResolvedValue({ data: { rows: sampleRows(), total: 8 } });
     const { panel } = mountPanel();
 
-    await panel.load();
+    await panel.load!();
     await flush();
 
     // Find the row whose target cell is a.dev, then its history button.
@@ -250,12 +250,12 @@ describe('revisitInsightsPanel — PanelLifecycle', () => {
     mockQueryLogs.mockResolvedValue({ data: { rows: sampleRows(), total: 8 } });
     const { panel } = mountPanel();
 
-    await panel.load();
+    await panel.load!();
     await flush();
 
     expect(() => {
-      panel.destroy();
-      panel.destroy();
+      panel.destroy!();
+      panel.destroy!();
     }).not.toThrow();
   });
 });

@@ -186,6 +186,11 @@ const baseSettings = {
   whitelistExtractionEnabled: true,
   fallbackRatio: 0.2,
   fallbackMinBytes: 300,
+  // Guard fields added to AiSummaryCleansingSettings; mirrors the impl defaults
+  // in aiSummaryCleansingSettingsV2.ts (fallbackMinChars 100 / both guards true).
+  fallbackMinChars: 100,
+  candidateGuardEnabled: true,
+  cleanseGuardEnabled: true,
 };
 
 function createCleansingDom(): void {

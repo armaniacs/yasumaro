@@ -113,7 +113,7 @@ describe('tagFrequencyTimelinePanel — PanelLifecycle', () => {
     const span = (args.until as number) - (args.since as number);
     expect(span).toBeGreaterThanOrEqual(30 * DAY_MS - 60_000);
     expect(span).toBeLessThanOrEqual(30 * DAY_MS + 60_000);
-    expect(container.querySelector('#tagTimelineEmptyState')!.hidden).toBe(true);
+    expect(container.querySelector<HTMLElement>('#tagTimelineEmptyState')!.hidden).toBe(true);
     // Weekly default: two Sunday-start buckets; the chart rendered with points.
     expect(tableRows(container)).toHaveLength(2);
     expect(container.querySelectorAll('#tagTimelineChartWrap circle.tag-timeline-point').length)
@@ -215,7 +215,7 @@ describe('tagFrequencyTimelinePanel — PanelLifecycle', () => {
     const { panel, container } = mountPanel();
     await panel.load?.();
 
-    expect(container.querySelector('#tagTimelineEmptyState')!.hidden).toBe(false);
+    expect(container.querySelector<HTMLElement>('#tagTimelineEmptyState')!.hidden).toBe(false);
     expect(container.querySelectorAll('#tagTimelineTableWrap table')).toHaveLength(0);
     expect(container.querySelectorAll('#tagTimelineChartWrap svg')).toHaveLength(0);
   });
@@ -226,7 +226,7 @@ describe('tagFrequencyTimelinePanel — PanelLifecycle', () => {
     await panel.load?.();
 
     expect(mockQueryLogs).not.toHaveBeenCalled();
-    const empty = container.querySelector('#tagTimelineEmptyState')!;
+    const empty = container.querySelector<HTMLElement>('#tagTimelineEmptyState')!;
     expect(empty.hidden).toBe(false);
     expect(empty.getAttribute('data-i18n')).toBe('dashboardTagTimelineError');
   });
@@ -238,7 +238,7 @@ describe('tagFrequencyTimelinePanel — PanelLifecycle', () => {
 
     // Unified failure policy: a persistent failure shows the distinct error
     // wording, never the "no tagged records" empty message.
-    const empty = container.querySelector('#tagTimelineEmptyState')!;
+    const empty = container.querySelector<HTMLElement>('#tagTimelineEmptyState')!;
     expect(empty.hidden).toBe(false);
     expect(empty.getAttribute('data-i18n')).toBe('dashboardTagTimelineError');
 
@@ -246,7 +246,7 @@ describe('tagFrequencyTimelinePanel — PanelLifecycle', () => {
     mockQueryLogs.mockResolvedValue({ data: { rows: [], total: 0 } });
     await panel.load?.();
 
-    const recovered = container.querySelector('#tagTimelineEmptyState')!;
+    const recovered = container.querySelector<HTMLElement>('#tagTimelineEmptyState')!;
     expect(recovered.getAttribute('data-i18n')).toBe('dashboardTagTimelineEmpty');
     expect(recovered.textContent).toBe('No tagged records in this period.');
     expect(recovered.hidden).toBe(false);
@@ -264,16 +264,16 @@ describe('tagFrequencyTimelinePanel — PanelLifecycle', () => {
     mockQueryLogs.mockResolvedValueOnce({ data: { rows, total: 10000 } });
     const first = mountPanel();
     await first.panel.load?.();
-    expect(first.container.querySelector('#tagTimelineCapNotice')!.hidden).toBe(true);
+    expect(first.container.querySelector<HTMLElement>('#tagTimelineCapNotice')!.hidden).toBe(true);
 
     // Total beyond the fetched rows proves truncation.
     mockQueryLogs.mockResolvedValue({ data: { rows, total: 15000 } });
     const second = mountPanel();
     await second.panel.load?.();
-    const cap = second.container.querySelector('#tagTimelineCapNotice')!;
+    const cap = second.container.querySelector<HTMLElement>('#tagTimelineCapNotice')!;
     expect(cap.hidden).toBe(false);
     expect(cap.textContent).toContain('10000');
-    expect(second.container.querySelector('#tagTimelineEmptyState')!.hidden).toBe(true);
+    expect(second.container.querySelector<HTMLElement>('#tagTimelineEmptyState')!.hidden).toBe(true);
   });
 
   it('keeps the cap notice across granularity/top-N re-aggregation of capped rows', async () => {
@@ -286,12 +286,12 @@ describe('tagFrequencyTimelinePanel — PanelLifecycle', () => {
     mockQueryLogs.mockResolvedValue({ data: { rows, total: 12000 } });
     const { panel, container } = mountPanel();
     await panel.load?.();
-    expect(container.querySelector('#tagTimelineCapNotice')!.hidden).toBe(false);
+    expect(container.querySelector<HTMLElement>('#tagTimelineCapNotice')!.hidden).toBe(false);
 
     // Re-aggregating the cached capped prefix must not hide the disclosure.
     (container.querySelector('#tagTimelineMonthBtn') as HTMLButtonElement).click();
     await flush();
-    expect(container.querySelector('#tagTimelineCapNotice')!.hidden).toBe(false);
+    expect(container.querySelector<HTMLElement>('#tagTimelineCapNotice')!.hidden).toBe(false);
   });
 
   it('focusable chart points carry bucket, tag, and count in their label', async () => {

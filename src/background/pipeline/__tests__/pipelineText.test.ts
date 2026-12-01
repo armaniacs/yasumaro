@@ -25,19 +25,17 @@ import {
   selectExtractionInput,
   selectDisplayText,
   PIPELINE_TEXT_EMPTY_FALLBACK,
+  type PipelineTextSource,
 } from '../pipelineText.js';
 import { extractSentencesStep } from '../steps/extractSentencesStep.js';
 import { formatMarkdownStep } from '../steps/formatMarkdownStep.js';
 import type { RecordingContext } from '../types.js';
 
-function source(overrides = {}) {
-  return {
-    extractedSentences: undefined,
-    sanitizedSummary: undefined,
-    privacyResult: undefined,
-    truncatedContent: undefined,
-    ...overrides,
-  };
+// Selectors treat absent and undefined identically (falsy / `?.` reads), so
+// the helper omits keys instead of writing explicit undefined values, which
+// exactOptionalPropertyTypes rejects on optional props.
+function source(overrides: PipelineTextSource = {}): PipelineTextSource {
+  return { ...overrides };
 }
 
 function fullContext(overrides: Partial<RecordingContext>): RecordingContext {
@@ -152,28 +150,25 @@ describe('step parity via the stage-split selectors', () => {
     await extractSentencesStep(ctx);
     const formatted = await formatMarkdownStep(ctx);
 
-    expect((extractSentencesHybrid as Mock).mock.calls[0][0]).toBe('PARITY-SUMMARY-TEXT');
+    expect((extractSentencesHybrid as Mock).mock.calls[0]![0]).toBe('PARITY-SUMMARY-TEXT');
     expect(formatted.markdownEntryData?.summary).toBe('PARITY-SUMMARY-TEXT');
   });
 
   it('both steps select truncatedContent when upper sources are missing', async () => {
     const ctx = fullContext({
-      sanitizedSummary: undefined,
-      privacyResult: undefined,
       truncatedContent: 'PARITY-TRUNCATED',
     });
 
     await extractSentencesStep(ctx);
     const formatted = await formatMarkdownStep(ctx);
 
-    expect((extractSentencesHybrid as Mock).mock.calls[0][0]).toBe('PARITY-TRUNCATED');
+    expect((extractSentencesHybrid as Mock).mock.calls[0]![0]).toBe('PARITY-TRUNCATED');
     expect(formatted.markdownEntryData?.summary).toBe('PARITY-TRUNCATED');
   });
 
   it('all empty: extraction skipped, format shows the byte-equal fallback', async () => {
     const ctx = fullContext({
       sanitizedSummary: '',
-      privacyResult: undefined,
       truncatedContent: '',
     });
 

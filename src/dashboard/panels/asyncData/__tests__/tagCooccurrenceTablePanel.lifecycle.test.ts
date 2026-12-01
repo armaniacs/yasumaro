@@ -125,7 +125,7 @@ describe('tagCooccurrenceTablePanel — PanelLifecycle', () => {
     expect(rows[0]!.children[1]!.textContent).toBe('3');
     expect(rows[0]!.children[2]!.textContent).toBe('5');
     expect(rows[0]!.children[3]!.textContent).toBe('4');
-    expect(container.querySelector('#coocTableEmptyState')!.hidden).toBe(true);
+    expect(container.querySelector<HTMLElement>('#coocTableEmptyState')!.hidden).toBe(true);
   });
 
   it('populates the tag select from the fetched nodes with an All-tags option', async () => {
@@ -216,7 +216,7 @@ describe('tagCooccurrenceTablePanel — PanelLifecycle', () => {
     const { panel, container } = mountPanel();
     await panel.load?.();
 
-    const empty = container.querySelector('#coocTableEmptyState')!;
+    const empty = container.querySelector<HTMLElement>('#coocTableEmptyState')!;
     expect(empty.hidden).toBe(false);
     expect(empty.textContent).toBe('No records in the selected period. Try a wider range.');
     expect(empty.getAttribute('data-i18n')).toBe('cooccurrenceTableNoRecords');
@@ -232,7 +232,7 @@ describe('tagCooccurrenceTablePanel — PanelLifecycle', () => {
     const { panel, container } = mountPanel();
     await panel.load?.();
 
-    const empty = container.querySelector('#coocTableEmptyState')!;
+    const empty = container.querySelector<HTMLElement>('#coocTableEmptyState')!;
     expect(empty.hidden).toBe(false);
     expect(empty.getAttribute('data-i18n')).toBe('cooccurrenceTableEmpty');
     expect(empty.textContent).toBe('No co-occurring tag pairs — every record has a single tag.');
@@ -248,7 +248,7 @@ describe('tagCooccurrenceTablePanel — PanelLifecycle', () => {
     select.value = 'solo';
     select.dispatchEvent(new Event('change', { bubbles: true }));
 
-    const empty = container.querySelector('#coocTableEmptyState')!;
+    const empty = container.querySelector<HTMLElement>('#coocTableEmptyState')!;
     expect(empty.hidden).toBe(false);
     expect(empty.getAttribute('data-i18n')).toBe('cooccurrenceTableEmptyForTag');
     expect(empty.textContent).toBe('No other tag co-occurs with the selected tag.');
@@ -264,7 +264,7 @@ describe('tagCooccurrenceTablePanel — PanelLifecycle', () => {
     await panel.load?.();
 
     expect(tableRows(container)).toHaveLength(20);
-    const notice = container.querySelector('#coocTableTop20Truncated')!;
+    const notice = container.querySelector<HTMLElement>('#coocTableTop20Truncated')!;
     expect(notice.hidden).toBe(false);
     expect(notice.textContent).toContain('21');
     // All weights tie at 1, so rows follow pair-label ascending order.
@@ -276,8 +276,8 @@ describe('tagCooccurrenceTablePanel — PanelLifecycle', () => {
     const { panel, container } = mountPanel();
     await panel.load?.();
 
-    expect(container.querySelector('#coocTableTop20Truncated')!.hidden).toBe(true);
-    expect(container.querySelector('#coocTableTagsTruncated')!.hidden).toBe(true);
+    expect(container.querySelector<HTMLElement>('#coocTableTop20Truncated')!.hidden).toBe(true);
+    expect(container.querySelector<HTMLElement>('#coocTableTagsTruncated')!.hidden).toBe(true);
   });
 
   it('shows the pre-narrowing notice when the tag universe exceeds the cap', async () => {
@@ -292,7 +292,7 @@ describe('tagCooccurrenceTablePanel — PanelLifecycle', () => {
     const { panel, container } = mountPanel();
     await panel.load?.();
 
-    const notice = container.querySelector('#coocTableTagsTruncated')!;
+    const notice = container.querySelector<HTMLElement>('#coocTableTagsTruncated')!;
     expect(notice.hidden).toBe(false);
     expect(notice.textContent).toContain('50');
     // Narrowing keeps the top-50 tags: #common plus 49 of the singletons.
@@ -307,7 +307,7 @@ describe('tagCooccurrenceTablePanel — PanelLifecycle', () => {
 
     // Unified failure policy: a persistent failure shows the distinct error
     // wording, never the "no records" empty message.
-    const empty = container.querySelector('#coocTableEmptyState')!;
+    const empty = container.querySelector<HTMLElement>('#coocTableEmptyState')!;
     expect(empty.hidden).toBe(false);
     expect(empty.getAttribute('data-i18n')).toBe('cooccurrenceTableError');
     expect(empty.textContent).toBe('Failed to load the tag co-occurrence pairs. Try again.');
@@ -317,7 +317,7 @@ describe('tagCooccurrenceTablePanel — PanelLifecycle', () => {
     mockQueryLogs.mockResolvedValue({ data: { rows: [], total: 0 } });
     await panel.load?.();
 
-    const recovered = container.querySelector('#coocTableEmptyState')!;
+    const recovered = container.querySelector<HTMLElement>('#coocTableEmptyState')!;
     expect(recovered.getAttribute('data-i18n')).toBe('cooccurrenceTableNoRecords');
     expect(recovered.textContent).toBe('No records in the selected period. Try a wider range.');
     expect(recovered.hidden).toBe(false);
@@ -329,7 +329,7 @@ describe('tagCooccurrenceTablePanel — PanelLifecycle', () => {
     await panel.load?.();
 
     expect(mockQueryLogs).not.toHaveBeenCalled();
-    const empty = container.querySelector('#coocTableEmptyState')!;
+    const empty = container.querySelector<HTMLElement>('#coocTableEmptyState')!;
     expect(empty.hidden).toBe(false);
     expect(empty.getAttribute('data-i18n')).toBe('cooccurrenceTableError');
   });
