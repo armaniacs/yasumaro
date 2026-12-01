@@ -45,17 +45,17 @@ function parseJobs(): Map<string, Job> {
   expect(jobsAt).toBeGreaterThan(-1);
 
   for (let i = jobsAt + 1; i < lines.length; i += 1) {
-    const m = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(lines[i]);
+    const m = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(lines[i]!);
     if (!m) continue;
-    const name = m[1];
+    const name = m[1]!;
     const job: Job = { name };
     // The block runs until the next 2-space key (the next job) or dedent to 0.
     for (let j = i + 1; j < lines.length; j += 1) {
-      if (/^ {2}\S/.test(lines[j]) || /^\S/.test(lines[j])) break;
-      const needs = /^ {4}needs:\s*(.+)$/.exec(lines[j]);
-      if (needs) job.needs = needs[1].trim();
-      const cond = /^ {4}if:\s*(.+)$/.exec(lines[j]);
-      if (cond) job.condition = cond[1].trim().replace(/^\$\{\{\s*|\s*\}\}$/g, '');
+      if (/^ {2}\S/.test(lines[j]!) || /^\S/.test(lines[j]!)) break;
+      const needs = /^ {4}needs:\s*(.+)$/.exec(lines[j]!);
+      if (needs) job.needs = needs[1]!.trim();
+      const cond = /^ {4}if:\s*(.+)$/.exec(lines[j]!);
+      if (cond) job.condition = cond[1]!.trim().replace(/^\$\{\{\s*|\s*\}\}$/g, '');
     }
     jobs.set(name, job);
     i += 0;
@@ -75,30 +75,30 @@ function parseFilters(stepId: string): { quantifier: 'some' | 'every'; filters: 
   // The literal block is everything indented deeper than the `filters:` key
   // itself. Deriving the depth beats hard-coding it, so re-indenting the YAML
   // cannot silently turn every pattern into a non-match.
-  const baseIndent = /^(\s*)/.exec(lines[filtersAt])?.[1].length ?? 0;
-  const body = /^\s*(.*)$/.exec(lines[filtersAt])?.[1] ?? '';
+  const baseIndent = /^(\s*)/.exec(lines[filtersAt]!)?.[1]!.length ?? 0;
+  const body = /^\s*(.*)$/.exec(lines[filtersAt]!)?.[1] ?? '';
   const deeper = new RegExp(`^ {${baseIndent + 1},}\\S`);
 
   const filters: Filters = {};
   let current: string | undefined;
   for (let i = filtersAt + 1; i < lines.length; i += 1) {
-    const line = lines[i];
+    const line = lines[i]!;
     if (line.trim() !== '' && !deeper.test(line)) break;
     const text = line.trim();
     const name = /^([A-Za-z0-9_-]+):$/.exec(text);
     if (name) {
-      current = name[1];
+      current = name[1]!;
       filters[current] = [];
       continue;
     }
     const item = /^-\s*'?([^']+)'?$/.exec(text);
-    if (item && current) filters[current].push(item[1]);
+    if (item && current) filters[current]!.push(item[1]!);
   }
 
   // Quantifier is read from the step block so the test fails if it is dropped.
   let declared: 'some' | 'every' = 'some';
   for (let i = at; i < filtersAt; i += 1) {
-    const m = /predicate-quantifier:\s*(\w+)/.exec(lines[i]);
+    const m = /predicate-quantifier:\s*(\w+)/.exec(lines[i]!);
     if (m) declared = m[1] as 'some' | 'every';
   }
   expect(body).toBe('filters: |');
@@ -142,7 +142,7 @@ function toRegExp(pattern: string): RegExp {
       i += 1;
       continue;
     }
-    out += pattern[i].replace(/[.+^${}()|[\]\\]/g, '\\$&');
+    out += pattern[i]!.replace(/[.+^${}()|[\]\\]/g, '\\$&');
     i += 1;
   }
   return new RegExp(`^${out}$`);

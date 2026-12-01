@@ -50,18 +50,33 @@ beforeEach(() => {
   mockedGetFeedbackQueue.mockResolvedValue([sampleEntry()] as never);
 });
 
-async function renderReasonCells(removedByReason: Record<string, unknown>): Promise<HTMLTableCellElement[]> {
+// The render under test always yields at least the one row the caller
+// destructures, so the helpers return a non-empty tuple type: the
+// destructured cells are then non-undefined without per-use assertions
+// (the cast is type-level only; an empty result still fails the test at
+// the first cell access, exactly as before).
+async function renderReasonCells(
+  removedByReason: Record<string, unknown>,
+): Promise<[HTMLTableCellElement, ...HTMLTableCellElement[]]> {
   mockedGetFeedbackQueue.mockResolvedValue([sampleEntry({ removedByReason })] as never);
   const container = document.createElement('div');
   await renderCleansingFeedback(container);
-  return [...container.querySelectorAll('tbody tr td:nth-child(3)')] as HTMLTableCellElement[];
+  return [...container.querySelectorAll('tbody tr td:nth-child(3)')] as [
+    HTMLTableCellElement,
+    ...HTMLTableCellElement[],
+  ];
 }
 
-async function renderRows(entries: Array<Record<string, unknown>>): Promise<HTMLTableCellElement[]> {
+async function renderRows(
+  entries: Array<Record<string, unknown>>,
+): Promise<[HTMLTableCellElement, ...HTMLTableCellElement[]]> {
   mockedGetFeedbackQueue.mockResolvedValue(entries as never);
   const container = document.createElement('div');
   await renderCleansingFeedback(container);
-  return [...container.querySelectorAll('tbody tr td:nth-child(3)')] as HTMLTableCellElement[];
+  return [...container.querySelectorAll('tbody tr td:nth-child(3)')] as [
+    HTMLTableCellElement,
+    ...HTMLTableCellElement[],
+  ];
 }
 
 /** The `key:count` text of a Reason cell, without the appended AI group. */
@@ -200,7 +215,9 @@ describe('renderCleansingFeedback persisted aiSummary field', () => {
   });
 
   it('renders legacy and persisted entries side by side without affecting the old ones', async () => {
-    const [legacy, persisted, plain] = await renderRows([
+    // noUncheckedIndexedAccess leaves rest-tuple positions (index >= 1)
+    // possibly-undefined, so pin the exact 3-cell shape this test renders.
+    const [legacy, persisted, plain] = (await renderRows([
       sampleEntry({ id: 'fb-legacy', removedByReason: { keyword: 1, aiSummaryCleansedElements: 1, aiSummaryCleansedReason: 'ads' } }),
       sampleEntry({
         id: 'fb-persisted',
@@ -208,7 +225,7 @@ describe('renderCleansingFeedback persisted aiSummary field', () => {
         aiSummary: { reason: 'ads', elements: 7, originalBytes: 2048, cleansedBytes: 1024 },
       }),
       sampleEntry({ id: 'fb-plain', removedByReason: { keyword: 1 } }),
-    ]);
+    ])) as [HTMLTableCellElement, HTMLTableCellElement, HTMLTableCellElement];
 
     expect(legacy.querySelector('.cleansing-feedback-ai-summary')).not.toBeNull();
     expect(countText(legacy)).toBe('keyword:1');

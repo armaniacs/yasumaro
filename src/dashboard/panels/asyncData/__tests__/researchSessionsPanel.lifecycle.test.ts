@@ -117,14 +117,14 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
 
   it('does not throw when load runs before mount', async () => {
     const panel = createResearchSessionsPanel();
-    await expect(panel.load()).resolves.toBeUndefined();
+    await expect(panel.load!()).resolves.toBeUndefined();
   });
 
   it('requests the default 7-day window with the page limit', async () => {
     const before = Date.now();
     const { panel } = mountPanel();
 
-    await panel.load();
+    await panel.load!();
     await flush();
 
     expect(mockQueryLogs).toHaveBeenCalledTimes(1);
@@ -140,7 +140,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
   it('renders one collapsible session and a summary', async () => {
     const { panel } = mountPanel();
 
-    await panel.load();
+    await panel.load!();
     await flush();
 
     const details = document.querySelectorAll('#researchSessionsList details');
@@ -156,7 +156,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
   it('re-groups without refetching when the gap changes', async () => {
     const { panel } = mountPanel();
 
-    await panel.load();
+    await panel.load!();
     await flush();
     expect(document.querySelectorAll('#researchSessionsList details')).toHaveLength(1);
 
@@ -176,7 +176,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
   it('refetches when the period preset changes', async () => {
     const { panel } = mountPanel();
 
-    await panel.load();
+    await panel.load!();
     await flush();
     expect(mockQueryLogs).toHaveBeenCalledTimes(1);
 
@@ -192,7 +192,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
     mockQueryLogs.mockResolvedValue({ data: { rows: [], total: 0 } });
     const { panel } = mountPanel();
 
-    await panel.load();
+    await panel.load!();
     await flush();
 
     const empty = document.querySelector('#researchSessionsEmptyState') as HTMLElement;
@@ -204,7 +204,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
     mockGetSqliteStatus.mockResolvedValue({ initialized: false });
     const { panel } = mountPanel();
 
-    await panel.load();
+    await panel.load!();
     await flush();
 
     const empty = document.querySelector('#researchSessionsEmptyState') as HTMLElement;
@@ -250,7 +250,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
       mockQueryLogs.mockResolvedValue({ data: { rows: trailSession(), total: 3 } });
       const { panel } = mountPanel();
 
-      await panel.load();
+      await panel.load!();
       await flush();
 
       // One <ul> per level: search page -> a.dev -> b.dev.
@@ -272,7 +272,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
       mockQueryLogs.mockResolvedValue({ data: { rows: trailSession(), total: 3 } });
       const { panel } = mountPanel();
 
-      await panel.load();
+      await panel.load!();
       await flush();
 
       expect(document.querySelectorAll('.research-sessions-query-root')).toHaveLength(1);
@@ -285,7 +285,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
       mockQueryLogs.mockResolvedValue({ data: { rows: sampleRows(), total: 4 } });
       const { panel } = mountPanel();
 
-      await panel.load();
+      await panel.load!();
       await flush();
 
       expect(document.querySelectorAll('.research-sessions-tree')).toHaveLength(0);
@@ -296,7 +296,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
       mockGetNavTrailConsent.mockResolvedValue({ enabled: false, consentedAt: null });
       const { panel } = mountPanel();
 
-      await panel.load();
+      await panel.load!();
       await flush();
 
       const table = document.querySelector('#researchSessionsSearchToGoalTable') as HTMLElement;
@@ -310,7 +310,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
       mockQueryLogs.mockResolvedValue({ data: { rows: twoIdenticalSearchSessions(), total: 6 } });
       const { panel } = mountPanel();
 
-      await panel.load();
+      await panel.load!();
       await flush();
 
       const table = document.querySelector('#researchSessionsSearchToGoalTable') as HTMLElement;
@@ -329,7 +329,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
       mockQueryLogs.mockResolvedValue({ data: { rows: untagged, total: 6 } });
       const { panel } = mountPanel();
 
-      await panel.load();
+      await panel.load!();
       await flush();
 
       const head = document.querySelector('#researchSessionsSearchToGoalBody th');
@@ -340,7 +340,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
       mockGetNavTrailConsent.mockResolvedValue({ enabled: true, consentedAt: 1 });
       const { panel } = mountPanel();
 
-      await panel.load();
+      await panel.load!();
       await flush();
 
       const cells = document.querySelectorAll('#researchSessionsSearchToGoalBody td');
@@ -352,7 +352,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
       mockGetNavTrailConsent.mockRejectedValue(new Error('storage down'));
       const { panel } = mountPanel();
 
-      await panel.load();
+      await panel.load!();
       await flush();
 
       expect(document.querySelectorAll('#researchSessionsList details').length).toBeGreaterThan(0);
@@ -364,12 +364,12 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
   it('is safe to destroy twice', async () => {
     const { panel } = mountPanel();
 
-    await panel.load();
+    await panel.load!();
     await flush();
 
     expect(() => {
-      panel.destroy();
-      panel.destroy();
+      panel.destroy!();
+      panel.destroy!();
     }).not.toThrow();
   });
 
@@ -659,7 +659,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
       });
       const { panel } = mountPanel();
 
-      await panel.load();
+      await panel.load!();
       await flush();
 
       const list = document.querySelector('#researchSessionsList')!;
@@ -680,7 +680,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
       });
       const { panel } = mountPanel();
 
-      await panel.load();
+      await panel.load!();
       await flush();
 
       const list = document.querySelector('#researchSessionsList')!;
@@ -694,7 +694,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
       mockQueryLogs.mockResolvedValue({ data: { rows: trailRows({}), total: 2 } });
       const { panel } = mountPanel();
 
-      await panel.load();
+      await panel.load!();
       await flush();
 
       const list = document.querySelector('#researchSessionsList')!;
@@ -708,7 +708,7 @@ describe('researchSessionsPanel — PanelLifecycle', () => {
       });
       const { panel } = mountPanel();
 
-      await panel.load();
+      await panel.load!();
       await flush();
 
       const list = document.querySelector('#researchSessionsList')!;
