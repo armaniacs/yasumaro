@@ -45,7 +45,7 @@ vi.mock('../sqliteEngineContext/opfsWorkerProxy.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../sqliteEngineContext/opfsWorkerProxy.js')>();
   return {
     ...actual,
-    initOpfsWorker: async (state: NonNullable<typeof hostState>) => {
+    initOpfsWorker: async (state: NonNullable<typeof hostState> & OpfsProxyState) => {
       hostState = state;
       return actual.initOpfsWorker(state);
     },
@@ -80,6 +80,7 @@ vi.mock('../FallbackStorageAdapter.js', () => ({
 
 import { SqliteEngineHost } from '../sqliteEngineHost.js';
 import { setOpfsWorkerFactory } from '../sqliteEngineContext/opfsWorkerProxy.js';
+import type { OpfsProxyState } from '../sqliteEngineContext/opfsWorkerProxy.js';
 import {
   OpfsWorkerBackend,
   OPFS_WORKER_UNAVAILABLE_ERROR,
@@ -156,7 +157,9 @@ async function hostOnOpfs() {
   setOpfsWorkerFactory(() => worker as unknown as Worker);
   const host = new SqliteEngineHost();
   await expect(host.init()).resolves.toBe(true);
-  const backend = await host.getBackend();
+  // instanceof above proves the resolved backend is the OPFS adapter; the
+  // cast is type-level only and keeps every failUntilDegraded call honest.
+  const backend = (await host.getBackend()) as OpfsWorkerBackend;
   expect(backend).toBeInstanceOf(OpfsWorkerBackend);
   return { host, worker, backend };
 }

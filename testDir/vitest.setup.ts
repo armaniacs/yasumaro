@@ -107,7 +107,7 @@ if (typeof global.TextEncoder === 'undefined') {
 if (typeof global.TextDecoder === 'undefined') {
   global.TextDecoder = class TextDecoder {
     decode(buffer: ArrayBuffer | Uint8Array): string {
-      return Buffer.from(buffer).toString('utf-8');
+      return Buffer.from(buffer as ArrayBuffer).toString('utf-8');
     }
   } as any;
 }
@@ -183,8 +183,8 @@ const chromeStorageMock = {
 
 // Chrome Runtime Mock
 const chromeRuntimeMock = {
-  getURL: vi.fn<string, [string]>((path) => `chrome-extension://test-extension-id/${path}`),
-  sendMessage: vi.fn<void | Promise<any>, any[]>((_message, callback) => {
+  getURL: vi.fn<(path: string) => string>((path) => `chrome-extension://test-extension-id/${path}`),
+  sendMessage: vi.fn<(message: unknown, callback?: (response?: unknown) => void) => void>((_message, callback) => {
     const lastError = (global as any).chrome.runtime?.lastError;
     if (callback && typeof callback === 'function') {
       if (lastError) {
@@ -300,9 +300,9 @@ const chromeRuntimeMock = {
     closeDocument: vi.fn(() => Promise.resolve()),
   },
   permissions: {
-    contains: vi.fn<Promise<boolean>, any[]>(() => Promise.resolve(true)),
-    request: vi.fn<Promise<boolean>, any[]>(() => Promise.resolve(true)),
-    remove: vi.fn<Promise<boolean>, any[]>(() => Promise.resolve(true)),
+    contains: vi.fn<(...args: any[]) => Promise<boolean>>(() => Promise.resolve(true)),
+    request: vi.fn<(...args: any[]) => Promise<boolean>>(() => Promise.resolve(true)),
+    remove: vi.fn<(...args: any[]) => Promise<boolean>>(() => Promise.resolve(true)),
   },
   alarms: {
     create: vi.fn((name: string, alarmInfo: any, callback?: () => void) => {
@@ -436,9 +436,9 @@ const _mockCanvasRenderingContext2D = {
 
 // Only mock canvas in jsdom environment (HTMLCanvasElement is undefined in node)
 if (typeof HTMLCanvasElement !== 'undefined') {
-  HTMLCanvasElement.prototype.getContext = function(_contextId: string): CanvasRenderingContext2D | null {
+  HTMLCanvasElement.prototype.getContext = function (_contextId: string): CanvasRenderingContext2D | null {
     return _mockCanvasRenderingContext2D;
-  };
+  } as typeof HTMLCanvasElement.prototype.getContext;
 }
 
 // ============================================================================

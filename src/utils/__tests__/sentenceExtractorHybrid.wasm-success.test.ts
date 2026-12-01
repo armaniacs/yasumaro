@@ -78,7 +78,7 @@ describe('extractSentencesHybrid (WASM available)', () => {
         await initTextrankWasm();
     });
 
-    const parityCases: Array<[string, ExtractOptions]> = [
+    const parityCases: Array<[string, [string, ExtractOptions]]> = [
         ['long English text, default options', [LONG_TEXT, {}]],
         ['long English text, topK 3', [LONG_TEXT, { topK: 3, minLength: 10, similarityThreshold: 0.1 }]],
         ['long Japanese text', [JAPANESE_TEXT, {}]],
