@@ -16,6 +16,8 @@ import {
 import { isValidEnvelopeShape } from '../messaging/envelopeShape.js';
 import type { ExtensionMessage } from '../background/messageTypes.js';
 import { NO_PAYLOAD_TYPES } from '../background/messageTypes.js';
+import type { RegenerateCleanseMode } from '../utils/aiSummaryCleaner/cleanseModeLadder.js';
+import { expectTypeOf } from 'vitest';
 
 describe('Messaging Types Uniformity Tests', () => {
   test('CHECK_DOMAIN has never payload — bare envelope passes guard, any payload is rejected', () => {
@@ -31,12 +33,18 @@ describe('Messaging Types Uniformity Tests', () => {
     expect(isServiceWorkerRequest({ type: 'CHECK_DOMAIN', payload: {} })).toBe(false);
   });
 
-  test('GET_CONTENT has never payload — bare envelope passes guard, any payload is rejected', () => {
+  test('GET_CONTENT payload is a tabs-path-only optional cleanseMode — SW boundary still rejects any payload', () => {
     type Payload = PayloadForType<'GET_CONTENT'>;
-    // Compile-time check: Payload must be never.
-    const assertNever: never = 1 as Payload;
-    expect(assertNever).toBe(1);
-    // Runtime contract: registered as no-payload, bare envelope validates, any payload rejected.
+    // Type-level contract: the tabs.sendMessage path (regenerateContentFetcher,
+    // PBI 2026-09-22-04) may carry a one-shot cleanse override, so
+    // PayloadForType resolves to exactly this narrowed object. The former
+    // never-pin predated that optional payload (PBI 2026-12-02-02).
+    expectTypeOf<Payload>().toEqualTypeOf<{ cleanseMode?: RegenerateCleanseMode }>();
+    // Runtime contract (SW boundary): GET_CONTENT is delivered to the content
+    // script via chrome.tabs.sendMessage and never handled by the SW registry,
+    // so NO_PAYLOAD_TYPES still contains it and the guard rejects any payload
+    // there. Tabs path (typed, above) and SW boundary (runtime, below) are
+    // intentionally different layers — do not merge them.
     expect(NO_PAYLOAD_TYPES).toContain('GET_CONTENT');
     expect(isServiceWorkerRequest({ type: 'GET_CONTENT' })).toBe(true);
     expect(isServiceWorkerRequest({ type: 'GET_CONTENT', payload: undefined })).toBe(true);
