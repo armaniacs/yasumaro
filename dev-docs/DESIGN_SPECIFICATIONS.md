@@ -304,6 +304,8 @@ Uses placeholder substitution with `buildDailyNotePath()`:
 - `YYYY-MM-DD`: Full date string
 - **Default Path**: `{YYYY}-{MM}-{DD}.md`
 - **Default Folder**: `092.Daily`
+- **Filename Template**: The optional `obsidian_daily_filename` setting overrides the note file name (`YYYY-MM-DD-Yasumaro` → `2026-06-29-Yasumaro.md`). Empty keeps the default `{YYYY}-{MM}-{DD}.md`; the `.md` suffix is appended by `resolveDailyNoteFilename()` (the only owner of extension logic) and never doubled. The field is single-segment: `/` and `\` are rejected at save time (`dailyFilename` form row) and at recording time, delegating to the same predicate (`getUnsafeFilenameReason`)
+- **Validation**: The configured path is checked at save time (settings form row `dailyPath`, `dailyPathError`) and at recording time (`sanitizePathComponent`), both delegating to the same predicate (`getUnsafePathReason`). Dot segments (`.` / `..`, including percent-decoded forms such as `%2e%2e/%2f`), protocol schemes, and absolute paths are rejected. Imports are value-checked too: a payload carrying an unsafe daily-path/filename value is rejected (plaintext and encrypted export share the check), and the encrypted settings restore drops unsafe daily-path keys instead of importing them
 
 ### 9.3 Request Behavior
 - **Timeout**: 15 seconds (`FETCH_TIMEOUT_MS`)

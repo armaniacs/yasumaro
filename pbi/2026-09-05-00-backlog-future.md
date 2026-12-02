@@ -80,7 +80,7 @@
 | popup 3 重 GET_CONTENT coalescing（popup lifetime 計測が前提）+ i18n 英語フォールバック撲滅（`(getMessage(key) \|\| 'English')` の全数洗い出し） | 5.3 | popup lifetime 計測後 / 次回 popup UI 改修時 |
 | content scheduler 統合（throttle rAF / IdleScheduler / DeadlineTimer の 3 系統）+ ContentKernel.dispose + cleansing PoC wire-or-delete（content bundle 計測が前提） | 5.3 | 次回 content perf 改修時 |
 | 小型バグ群（全件 2026-09-11 round 5 で現存確認・file path 一部移動済）: throttle beforeunload listener 漏れ（src/content/throttle.ts:32-39）・DeadlineTimer 非null assert（deadlineTimer.ts:70,97）・**previewPresenter promise leak（:219-228 ― popup modal で永久ハング、最も本物に近い）**・CSP/allowlist 3 テーブル drift（urlWhitelist ⊂ cspValidator ⊆ manifest）・cleanse flag 毎回 storage 読み（cleansingOffscreenDelegate.ts:13-25）・focusTrap map 無境界（focusTrap.ts:48-55） | ― | 個別に顕在化したとき（previewPresenter hang は popup modal 不具合報告時に最優先） |
-| dailyNotePath %2e%2e | ― | **sink 追跡完了（round 5）**: URL path 経由だが attacker は自分自身の OBSIDIAN_DAILY_PATH 設定のみ → 脆弱性昇格せず。hardening（%2e-aware reject in sanitizePathComponent）として随時可 |
+| dailyNotePath %2e%2e | ― | **解消済み（2026-12-03）**: hardening（%2e-aware reject）を [2026-12-03-01-fix-daily-path-input-validation.md](2026-12-03-01-fix-daily-path-input-validation.md) で実装。sanitizePathComponent が percent デコード後フォームにも同一検査を適用し `%2e%2e/%2f` 系を拒否、保存時バリデーション（fieldDescriptor の dailyPath 行）と同一 SSOT。素通し pin テスト 2 箇所は仕様変更として更新済み。背景（round 5 sink 追跡）: URL path 経由だが attacker は自分自身の OBSIDIAN_DAILY_PATH 設定のみ → 脆弱性昇格せず |
 | ADR 2026-08-27-limit-policy / panel-lifecycle-wave1 の status note 追加 | ― | PBI 08 で limit-policy は対応済み。wave1 は次回 panel lifecycle 改修時 |
 
 （round 4 台帳の InMemoryTransport default-limit 乖離は round 4 で解消済み、query cap 統合のトリガーは round 5 で発火し PBI 08 として完了）

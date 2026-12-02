@@ -14,6 +14,15 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
+### 2026-12-03 Daily Note パスの堅牢化とファイル名テンプレート (issue #226) issue226 (2件) ― 🔶 部分実装 ✨機能追加 🔧非機能追加
+
+GitHub issue #226 (Obsidian デイリーノートのファイル名カスタマイズ、2026-11-28) の評価対話 (2026-12-03) から起票した 2 件。フォルダ欄は YYYY/MM/DD プレースホルダー対応済みで、非対応の正体は ENDPOINTS.dailyNote の buildDailyNotePath('') ハードコード (obsidianClient.ts:93)。対話で確定した方針: 設定は 2 欄分離 (Obsidian 本家 Daily Notes と同構造) で既存欄のセマンティクスは凍結、記法は既存トークン (YYYY/MM/DD) の再利用のみ、拡張子なしなら .md を自動付与、そして「危険な文字列はそもそも設定できない」(保存時バリデーション + サニタイザのデコード後再検査)。01 (バリデーション+堅牢化) が 02 (ファイル名テンプレート+プレビュー+プリセット) の前提で、台帳の dailyNotePath %2e%2e 項目 (2026-09-05-00-backlog-future.md:83) は 01 で解消する。
+
+| NN | PBI | 種別 | RICE | SP | 備考 |
+|---|---|---|---:|---:|---|
+| 🔶 01 | [2026-12-03-01-fix-daily-path-input-validation.md](2026-12-03-01-fix-daily-path-input-validation.md) | 🔧非機能追加 | 1.8 | 3 | 実装済み (validate 緑。E2E は PBI 許容のとおり統合テストで代替)。obsidian_daily_path の blur/保存時バリデーション + sanitizePathComponent のデコード後再検査 (%2e 台帳項目は解消済みへ更新)。%2e 素通し pin テスト 2 箇所を仕様変更として更新済み。import 値検査 (unsafe_daily_note_path) も追加。リファクタリング残 (コードレビュー済み・指摘対応済み) |
+| 🔶 02 | [2026-12-03-02-feat-daily-note-filename-template.md](2026-12-03-02-feat-daily-note-filename-template.md) | ✨機能追加 | 1.8 | 5 | 実装済み (validate 緑)。obsidian_daily_filename 新設 (5 箇所配線+エクスポート additive 許可)、resolveDailyNoteFilename (SSOT、.md 付与は 1 箇所のみ)、ENDPOINTS.dailyNote の .md ハードコード撤去、2 欄 UI+ライブプレビュー+プリセット、診断表示。既存 URL 不変 (無変更で通過した既存断言 + utils pin)。E2E は統合テストで代替。リファクタリング残 (コードレビュー済み・指摘対応済み) |
+
 ### 2026-12-02 AI モデルの復旧導線 (issue #221) issue221 (1件) ― 🔶 部分実装 🔧非機能追加
 
 GitHub issue #221 (Gemini の既定モデルが古い) の調査 (2026-12-02) から起票した 1 件。既定は v6.3.2 から gemini-3.1-flash-lite で、報告の 1.5 は旧保存値。空欄保存ガード (settingsPipeline) のため UI から保存済みモデルを未設定 (既定追従) に戻す手段がなく、Gemini API の not found エラーだけでは復旧できないのが実害。動的モデル取得 (ListModels) は選択ポリシーが定数と同じく腐るため不採用とし、「推奨モデルに戻す」ボタンと接続テストの復旧案内で閉じる。併せて未設定フォールバックの SSOT 整合を行う (openai / openai2 のカタログ既定 gpt-3.5-turbo は実効既定 URL の Groq で不通)。既定値の世代更新 (Gemini 4 Hydrogen は現行既定比 5〜6 倍) は四半期レビュー (2027-01) の管轄で変えない。PBI は [2026-12-02-04-fix-ai-model-reset-guidance.md](2026-12-02-04-fix-ai-model-reset-guidance.md) を参照。

@@ -71,6 +71,8 @@ Obsidian 標準の Daily Notes プラグインを使用している場合は、�
 | 年フォルダ（`2026/...`） | `YYYY` |
 | 固定フォルダ（`092.Daily/...`） | `092.Daily` |
 
+ファイル名も vault の命名規則に合わせたい場合は、詳細設定の「Daily Note Filename」フィールド（`obsidian_daily_filename`）を使います（例: `YYYY-MM-DD-Yasumaro` なら `2026-06-29-Yasumaro.md`）。空欄なら従来どおり `YYYY-MM-DD.md` で、拡張子 `.md` は自動付与されます。この欄はファイル名 1 段のみで、スラッシュを含む値は保存できません。
+
 ---
 
 ### 6. Yasumaro ダッシュボードへの入力と接続テスト
@@ -83,6 +85,7 @@ Chrome の Yasumaro 拡張機能アイコンを右クリックして「オプシ
 | Protocol | `https`（デフォルト。`http` も可） |
 | Port | `27124`（デフォルト。`http` の場合は `27123`） |
 | Daily Note Path | 手順5で確認したフォルダ名（例: `DailyNotes`） |
+| Daily Note Filename | 空欄のままで通常は問題ありません。ファイル名を変えたい場合のみ入力（例: `YYYY-MM-DD-Yasumaro`） |
 | Obsidian Host | `127.0.0.1`（デフォルト。通常は変更不要。WSL2 等で別ホストを指定する場合に入力） |
 
 > **注意**: 平文 HTTP はループバックホスト（`localhost` / `127.0.0.1` / `::1`）に対してのみ許可されます。ループバック以外のホストに HTTP で接続しようとすると設定が拒否されるため、その場合は HTTPS を使用してください。
@@ -201,6 +204,8 @@ Match the path to your Daily Note plugin settings. If using Obsidian's built-in 
 
 If your daily notes are organized into monthly or yearly subfolders, you can use the `YYYY` / `MM` / `DD` placeholders. They are automatically replaced with the current year, month, and day when a record is saved, so you don't need to update the path every month.
 
+To match your vault's own naming scheme for the file itself, use the **Daily Note Filename** field (`obsidian_daily_filename`) in the advanced settings (e.g., `YYYY-MM-DD-Yasumaro` produces `2026-06-29-Yasumaro.md`). Leave it empty to keep the default `YYYY-MM-DD.md`; the `.md` extension is added automatically. This field takes a single filename only ― values containing a path separator cannot be saved.
+
 ---
 
 ### 5. Configure Yasumaro Dashboard and Test Connection
@@ -215,6 +220,7 @@ If your daily notes are organized into monthly or yearly subfolders, you can use
    | **Protocol** | `https` (default; `http` also available) |
    | **Port** | `27124` (default; `27123` for `http`) |
    | **Daily Note Path** | The path confirmed in step 4 (e.g., `DailyNotes`) |
+   | **Daily Note Filename** | Usually leave empty. Set only to change the file name (e.g., `YYYY-MM-DD-Yasumaro`) |
    | **Obsidian Host** | `127.0.0.1` (default; normally unchanged ― set a different host for setups like WSL2) |
 
    > **Note**: Plaintext HTTP is allowed only for loopback hosts (`localhost` / `127.0.0.1` / `::1`). Configuring HTTP against a non-loopback host is rejected ― use HTTPS in that case.
