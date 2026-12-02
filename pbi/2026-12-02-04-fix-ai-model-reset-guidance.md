@@ -120,7 +120,7 @@ grep -n "testConnection" src/background/ai/providers/GeminiProvider.ts
 - [ ] ロールバック手段: ボタンと案内の撤去で現行に戻る (1 コミット)
 
 ## 引き継ぎ
-状態: 実装完了、PR #231 でレビュー待ち (2026-12-02、ブランチ fix/issue-221-model-reset-guidance)。issue #221 には調査結果と復旧導線の案内を返信済み (issuecomment-7344215399)。マージ後に issue を閉じること。
+状態: 完了。PR #231 マージ済み (2026-12-02、merge commit a827a1e6、通常マージ)。issue #221 は調査返信 (issuecomment-7344215399) ののちクローズ済み。ブランチ (ローカル / リモート) 削除済み。残タスク: リリース後の実 API 手動確認 (リセット → 保存 → 接続テスト成功、Chrome load)。
 - issue #221 への返信方針: 既定は v6.3.2 から gemini-3.1-flash-lite / 報告の 1.5 は旧保存値 / 動的取得は選択ポリシーが腐るため不採用 / 本 PBI で復旧導線を提供
 - 関連: 四半期レビュー PBI (pbi/2026-11-07-backlog-ai-model-review.md、次回 2027-01)。同レビューの Gemini 比較候補: Gemini 4 Hydrogen ($1.50/$7.50、free tier あり、Gemini 4 最安だが現行既定比 5〜6 倍)。チェックリスト 1 にカタログ `defaultModel` の点検追加を提案する
 - models.dev ダイアログの gemini 拡張は、同梱アセットに google が未収録のため、アセット更新手順とセットで別途検討

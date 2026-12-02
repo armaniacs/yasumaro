@@ -14,13 +14,13 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
-### 2026-12-02 AI モデルの復旧導線 (issue #221) issue221 (1件) ― ⬜ 未着手 🔧非機能追加
+### 2026-12-02 AI モデルの復旧導線 (issue #221) issue221 (1件) ― 🔶 部分実装 🔧非機能追加
 
 GitHub issue #221 (Gemini の既定モデルが古い) の調査 (2026-12-02) から起票した 1 件。既定は v6.3.2 から gemini-3.1-flash-lite で、報告の 1.5 は旧保存値。空欄保存ガード (settingsPipeline) のため UI から保存済みモデルを未設定 (既定追従) に戻す手段がなく、Gemini API の not found エラーだけでは復旧できないのが実害。動的モデル取得 (ListModels) は選択ポリシーが定数と同じく腐るため不採用とし、「推奨モデルに戻す」ボタンと接続テストの復旧案内で閉じる。併せて未設定フォールバックの SSOT 整合を行う (openai / openai2 のカタログ既定 gpt-3.5-turbo は実効既定 URL の Groq で不通)。既定値の世代更新 (Gemini 4 Hydrogen は現行既定比 5〜6 倍) は四半期レビュー (2027-01) の管轄で変えない。PBI は [2026-12-02-04-fix-ai-model-reset-guidance.md](2026-12-02-04-fix-ai-model-reset-guidance.md) を参照。
 
 | NN | PBI | 種別 | RICE | SP | 備考 |
 |---|---|---|---:|---:|---|
-| ⬜ 04 | [2026-12-02-04-fix-ai-model-reset-guidance.md](2026-12-02-04-fix-ai-model-reset-guidance.md) | 🔧非機能追加 | 1.6 | 3 | 未着手。モデル欄に「推奨モデルに戻す」(キー削除で既定追従) と接続テストのモデル不在エラー復旧案内。空欄保存ガードは維持 |
+| 🔶 04 | [2026-12-02-04-fix-ai-model-reset-guidance.md](2026-12-02-04-fix-ai-model-reset-guidance.md) | 🔧非機能追加 | 1.6 | 3 | 実装済み (PR #231 マージ、issue #221 クローズ済み)。モデル欄の「推奨モデルに戻す」と接続テストのモデル不在エラー復旧案内。SSOT 整合 (openai/openai2 を defaults.ts 値へ) と保存ガード調整込み。残: リリース後の実 API 手動確認 |
 
 ### 2026-12-02 Issue #214 残差 (.db エクスポートの 64MiB 上限) issue214 (1件) ― ⬜ 未着手 🔧非機能追加
 
