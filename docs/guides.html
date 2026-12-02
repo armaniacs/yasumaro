@@ -1,258 +1,1098 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Yasumaro — ドキュメントガイド / Documentation Guides</title>
-  <meta name="description" content="Yasumaro（AI閲覧履歴録Chrome拡張機能）のユーザーガイド総覧。セットアップ、AI要約、クレンジング、ストレージ、プライバシー、トラブルシューティング。" />
-  <link rel="icon" href="https://github.com/armaniacs/yasumaro/raw/main/public/icons/icon128.png" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>Yasumaro Guides · ドキュメント・技術記事総覧</title>
+  <meta name="description" content="Yasumaro のセットアップ、AI要約、クレンジング、SQLiteストレージ、プライバシー、技術解説記事をこのサイト内で閲覧できるドキュメントハブ。">
+  <link rel="icon" href="images/icon128.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+JP:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/site.css">
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root {
-      --purple: #7c3aed;
-      --purple-light: #a78bfa;
-      --obsidian: #1e1e2e;
-      --obsidian-mid: #2a2a3e;
-      --obsidian-light: #313244;
-      --text: #e2e8f0;
-      --text-muted: #94a3b8;
-      --green: #34d399;
-      --radius: 12px;
+    .docs-workspace {
+      inline-size: min(1360px, 100% - 2.5rem);
+      margin-inline: auto;
+      padding-block: 1.75rem 4.5rem;
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 2.5rem;
+      align-items: start;
+      flex: 1;
     }
-    html { scroll-behavior: smooth; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-      background: var(--obsidian);
-      color: var(--text);
-      line-height: 1.7;
+
+    .docs-workspace.has-toc {
+      grid-template-columns: 260px minmax(0, 1fr) 220px;
     }
-    a { color: var(--purple-light); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    nav {
-      position: sticky; top: 0; z-index: 100;
-      background: rgba(30, 30, 46, 0.92); backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--obsidian-light);
-      padding: 0 2rem; display: flex; align-items: center; justify-content: space-between;
-      height: 60px; gap: 1rem;
+
+    /* Left Sidebar */
+    .docs-sidebar {
+      position: sticky;
+      inset-block-start: 5rem;
+      max-block-size: calc(100dvh - 6rem);
+      overflow-y: auto;
+      padding-inline-end: 0.75rem;
+      border-inline-end: 1px solid var(--border-hairline);
+      display: grid;
+      gap: 1.25rem;
     }
-    .nav-logo { font-weight: 700; font-size: 1.1rem; color: var(--text); flex-shrink: 0; }
-    .nav-links { display: flex; gap: 1.2rem; flex-wrap: wrap; }
-    .nav-links a { font-size: 0.92rem; color: var(--text-muted); }
-    .nav-links a:hover { color: var(--purple-light); text-decoration: none; }
-    .container { max-width: 960px; margin: 0 auto; padding: 3rem 1.5rem; }
-    .page-header { text-align: center; margin-bottom: 3rem; }
-    .page-header h1 { font-size: 2rem; margin-bottom: 0.5rem; }
-    .page-header h1 span { color: var(--purple-light); }
-    .page-header p { color: var(--text-muted); }
-    .cat { margin-bottom: 3rem; }
-    .cat-title {
-      font-size: 1.2rem; font-weight: 700; margin-bottom: 1rem;
-      border-left: 4px solid var(--purple); padding-left: 0.75rem;
+
+    .docs-search-input {
+      inline-size: 100%;
+      background-color: var(--bg-sheet);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-sm);
+      padding: 0.5rem 0.75rem;
+      font-size: var(--text-sm);
+      color: var(--text-primary);
+      transition: border-color var(--dur-fast) var(--ease-out);
     }
-    .cat-title small { color: var(--text-muted); font-weight: 400; margin-left: 0.5rem; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
-    .card {
-      background: var(--obsidian-mid); border: 1px solid var(--obsidian-light);
-      border-radius: var(--radius); padding: 1.1rem 1.25rem;
-      display: flex; flex-direction: column; gap: 0.35rem;
-      transition: border-color 0.15s ease, transform 0.15s ease;
+
+    .docs-search-input:focus {
+      border-color: var(--accent-primary);
+      outline: none;
     }
-    .card:hover { border-color: var(--purple); text-decoration: none; transform: translateY(-2px); }
-    .card .t { font-weight: 700; color: var(--text); }
-    .card .t small { color: var(--text-muted); font-weight: 400; display: block; font-size: 0.82rem; }
-    .card .d { color: var(--text-muted); font-size: 0.88rem; }
-    .card .tag {
-      align-self: flex-start; font-size: 0.72rem; color: var(--green);
-      border: 1px solid var(--green); border-radius: 999px; padding: 0.05rem 0.55rem; margin-top: 0.25rem;
+
+    .sidebar-group {
+      display: grid;
+      gap: 0.25rem;
     }
-    footer {
-      border-top: 1px solid var(--obsidian-light);
-      color: var(--text-muted); font-size: 0.85rem;
-      text-align: center; padding: 1.5rem;
+
+    .sidebar-group-title {
+      font-size: var(--text-sm);
+      font-weight: 700;
+      color: var(--text-primary);
+      padding: 0.25rem 0.5rem;
     }
-    @media (max-width: 640px) {
-      nav { padding: 0 1rem; }
-      .nav-links { gap: 0.8rem; }
+
+    .sidebar-list {
+      list-style: none;
+      display: grid;
+      gap: 2px;
+    }
+
+    .sidebar-link {
+      display: block;
+      padding: 0.36rem 0.6rem;
+      border-radius: var(--radius-sm);
+      font-size: var(--text-sm);
+      line-height: 1.45;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    }
+
+    .sidebar-link:hover {
+      background-color: var(--bg-subtle);
+      color: var(--text-primary);
+      text-decoration: none;
+    }
+
+    .sidebar-link[aria-current="page"] {
+      background-color: var(--accent-tint);
+      color: var(--text-primary);
+      font-weight: 700;
+      box-shadow: inset 3px 0 0 var(--accent-primary);
+    }
+
+    /* Mobile Sidebar Drawer Trigger */
+    .mobile-docs-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding-block-end: 1rem;
+      margin-block-end: 1.25rem;
+      border-block-end: 1px solid var(--border-hairline);
+    }
+
+    /* Center Content Area */
+    .docs-main {
+      min-inline-size: 0;
+    }
+
+    .catalog-header {
+      padding-block-end: 1.5rem;
+      border-block-end: 1px solid var(--border-hairline);
+      display: grid;
+      gap: 0.65rem;
+    }
+
+    .catalog-header h1 {
+      font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+
+    .catalog-header p {
+      color: var(--text-muted);
+      max-inline-size: 64ch;
+    }
+
+    .catalog-filter-row {
+      margin-block-start: 0.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .catalog-section {
+      padding-block: 2rem 0.5rem;
+    }
+
+    .catalog-section h2 {
+      font-size: var(--text-heading);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-block-end: 0.35rem;
+    }
+
+    .catalog-section-desc {
+      color: var(--text-muted);
+      font-size: var(--text-sm);
+      margin-block-end: 1rem;
+    }
+
+    .catalog-rows {
+      border-block-start: 1px solid var(--border-hairline);
+      list-style: none;
+    }
+
+    .catalog-row {
+      border-block-end: 1px solid var(--border-hairline);
+    }
+
+    .catalog-row-link {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr) auto;
+      gap: 1.25rem;
+      align-items: baseline;
+      padding: 0.95rem 0.5rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      transition: background-color var(--dur-fast) var(--ease-out);
+    }
+
+    .catalog-row-link:hover {
+      background-color: var(--bg-subtle);
+      text-decoration: none;
+    }
+
+    .catalog-row-title {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .catalog-row-desc {
+      color: var(--text-muted);
+      font-size: var(--text-body);
+    }
+
+    .catalog-row-action {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--accent-link);
+      white-space: nowrap;
+    }
+
+    /* Document Reader Toolbar & Sheet */
+    .reader-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding-block-end: 1rem;
+      margin-block-end: 1.75rem;
+      border-block-end: 1px solid var(--border-hairline);
+      font-size: var(--text-sm);
+    }
+
+    .reader-breadcrumb {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      color: var(--text-muted);
+    }
+
+    .reader-breadcrumb a {
+      color: var(--accent-link);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .reader-breadcrumb a:hover {
+      text-decoration: underline;
+    }
+
+    .reader-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .reader-source-link {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+
+    .reader-source-link:hover {
+      color: var(--accent-link);
+      text-decoration: underline;
+    }
+
+    .reader-sheet {
+      background-color: var(--bg-sheet);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-lg);
+      padding: clamp(1.35rem, 3vw, 2.75rem);
+    }
+
+    .reader-pager {
+      margin-block-start: 2rem;
+      padding-block-start: 1.5rem;
+      border-block-start: 1px solid var(--border-hairline);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .pager-link {
+      display: grid;
+      gap: 0.2rem;
+      padding: 0.9rem 1.1rem;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      background-color: var(--bg-sheet);
+      text-decoration: none;
+      transition: border-color var(--dur-fast) var(--ease-out), background-color var(--dur-fast) var(--ease-out);
+    }
+
+    .pager-link:hover {
+      border-color: var(--accent-primary);
+      background-color: var(--bg-subtle);
+      text-decoration: none;
+    }
+
+    .pager-link.next {
+      text-align: end;
+    }
+
+    .pager-dir {
+      font-size: var(--text-sm);
+      color: var(--text-muted);
+    }
+
+    .pager-title {
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Right TOC Rail */
+    .docs-toc {
+      position: sticky;
+      inset-block-start: 5rem;
+      max-block-size: calc(100dvh - 6rem);
+      overflow-y: auto;
+      padding-inline-start: 1rem;
+      border-inline-start: 1px solid var(--border-hairline);
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .docs-toc-title {
+      font-size: var(--text-sm);
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .docs-toc-list {
+      list-style: none;
+      display: grid;
+      gap: 0.25rem;
+    }
+
+    .docs-toc-list a {
+      display: block;
+      font-size: var(--text-sm);
+      line-height: 1.45;
+      color: var(--text-muted);
+      text-decoration: none;
+      padding-block: 0.15rem;
+      transition: color var(--dur-fast) var(--ease-out);
+    }
+
+    .docs-toc-list a[data-level="3"] {
+      padding-inline-start: 0.75rem;
+    }
+
+    .docs-toc-list a:hover,
+    .docs-toc-list a.is-active {
+      color: var(--accent-link);
+    }
+
+    .docs-toc-list a.is-active {
+      font-weight: 700;
+    }
+
+    @media (max-width: 1120px) {
+      .docs-workspace.has-toc {
+        grid-template-columns: 250px minmax(0, 1fr);
+      }
+      .docs-toc {
+        display: none;
+      }
+    }
+
+    @media (max-width: 860px) {
+      .docs-workspace,
+      .docs-workspace.has-toc {
+        inline-size: calc(100% - 2rem);
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+      }
+
+      .mobile-docs-bar {
+        display: flex;
+      }
+
+      .docs-sidebar {
+        display: none;
+        position: static;
+        max-block-size: none;
+        padding: 1rem;
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-md);
+        background-color: var(--bg-sheet);
+        margin-block-end: 1rem;
+      }
+
+      .docs-sidebar.is-open {
+        display: grid;
+      }
+
+      .catalog-row-link {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.3rem;
+      }
+
+      .reader-pager {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
 <body>
-<nav>
-  <span class="nav-logo">Yasumaro</span>
-  <div class="nav-links">
-    <a href="index.html">ホーム</a>
-    <a href="#start">はじめに</a>
-    <a href="#ai">AI・クレンジング</a>
-    <a href="#data">データ・ストレージ</a>
-    <a href="#privacy">プライバシー</a>
-    <a href="#dev">開発者向け</a>
-    <a href="privacy.html">プライバシー</a>
-  </div>
-  <a href="https://github.com/armaniacs/yasumaro" target="_blank" rel="noopener noreferrer">GitHub</a>
-</nav>
+  <a class="skip-link" href="#main-content">Skip to content</a>
 
-<div class="container">
-  <header class="page-header">
-    <h1>Yasumaro <span>ドキュメントガイド</span></h1>
-    <p>ユーザーガイド総覧 / All user guides in one place。各リンクは GitHub 上の整形されたドキュメントを開きます。</p>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="site-logo" href="index.html">
+        <svg class="site-logo-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="15" fill="#7c3aed"/>
+          <path d="M16 8.5a7.5 7.5 0 1 1-6.6 11.05" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M7.2 18.8l2.2-3.9 2.9 3.4z" fill="#ffffff"/>
+          <path d="M16 11.5v5l3.3 2.3" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Yasumaro</span>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <button class="menu-button" type="button" popovertarget="site-menu" popovertargetaction="toggle" aria-controls="site-menu">
+          <span data-ui="menu">メニュー</span>
+        </button>
+        <ul id="site-menu" class="site-menu" popover="auto">
+          <li><a href="index.html" data-ui="navHome">ホーム</a></li>
+          <li><a href="index.html#features" data-ui="navFeatures">機能</a></li>
+          <li><a href="index.html#install" data-ui="navInstall">インストール</a></li>
+          <li><a href="guides.html" aria-current="page" data-ui="navGuides">ガイド・記事</a></li>
+          <li><a href="pii-sandbox.html">PII Sandbox</a></li>
+          <li><a href="privacy.html" data-ui="navPrivacy">プライバシー</a></li>
+        </ul>
+      </nav>
+
+      <div class="header-utilities">
+        <div class="segmented" role="group" aria-label="Language">
+          <button type="button" id="lang-ja" aria-pressed="true">JA</button>
+          <button type="button" id="lang-en" aria-pressed="false">EN</button>
+        </div>
+        <a class="btn-primary" style="padding:0.42rem 0.9rem;font-size:var(--text-sm)" href="https://github.com/armaniacs/yasumaro" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </div>
   </header>
 
-  <section class="cat" id="start">
-    <h2 class="cat-title">はじめに <small>Getting Started</small></h2>
-    <div class="grid">
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/SETUP_GUIDE.md">
-        <span class="t">完全セットアップガイド <small>Complete Setup Guide</small></span>
-        <span class="d">インストールから AI プロバイダー設定、Obsidian 連携までの一通りの手順。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/OBSIDIAN_SETUP_GUIDE.md">
-        <span class="t">Obsidian 連携ガイド <small>Obsidian Integration Guide</small></span>
-        <span class="d">Local REST API プラグインの導入と接続テスト、トラブルシューティング。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/BUILT_IN_AI_SETUP_GUIDE.md">
-        <span class="t">Built-in AI 設定ガイド <small>Built-in AI Setup Guide</small></span>
-        <span class="d">Chrome 組み込み AI（Gemini Nano）を API キーなしで使う手順。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/FAQ.md">
-        <span class="t">よくある質問 <small>FAQ</small></span>
-        <span class="d">インストール、記録動作、プライバシー、トラブルシューティングの Q&amp;A。</span>
-      </a>
+  <div class="docs-workspace" id="docs-workspace">
+    <div class="mobile-docs-bar">
+      <button type="button" class="menu-button" id="mobile-sidebar-toggle" aria-expanded="false" aria-controls="docs-sidebar">
+        <span data-ui="browseDocs">ガイド一覧を開く</span>
+      </button>
+      <a href="guides.html" id="mobile-all-link" style="font-size:var(--text-sm);font-weight:600" data-ui="allGuides">総覧へ戻る</a>
     </div>
-  </section>
 
-  <section class="cat" id="ai">
-    <h2 class="cat-title">AI・クレンジング <small>AI &amp; Cleansing</small></h2>
-    <div class="grid">
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/AI_SUMMARY_GUIDE.md">
-        <span class="t">AI 自動要約ガイド <small>AI Summarization Guide</small></span>
-        <span class="d">要約の仕組み、モード、プロバイダーごとの挙動。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/USER-GUIDE-AI-PROMPT.md">
-        <span class="t">AI プロンプトカスタマイズ <small>AI Prompt Customization Guide</small></span>
-        <span class="d">要約プロンプトの書き方とカスタム指示の設定。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/CLEANSING_ORDER.md">
-        <span class="t">クレンジングの順番 <small>Cleansing Order</small></span>
-        <span class="d">Hard Strip → Keyword Strip → AI Summary Cleansing の処理順序と既定キーワード。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/CLEANSING_CUSTOMIZATION_GUIDE.md">
-        <span class="t">クレンジングのカスタマイズ <small>Cleansing Customization Guide</small></span>
-        <span class="d">誤削除の報告（Cleansing Feedback）とドメイン別上書き（Per-Site Overrides）。</span>
-        <span class="tag">NEW</span>
-      </a>
+    <aside class="docs-sidebar" id="docs-sidebar" aria-label="Documentation navigation">
+      <search>
+        <label for="docs-search" class="sr-only">Search documentation</label>
+        <input type="search" id="docs-search" class="docs-search-input" placeholder="ガイド・記事を検索...">
+      </search>
+      <div id="sidebar-groups"></div>
+    </aside>
+
+    <main class="docs-main" id="main-content">
+      <!-- Catalog View (when no ?doc= selected) -->
+      <div id="catalog-view">
+        <div class="catalog-header">
+          <h1 data-ui="catalogTitle">ドキュメント・技術記事ライブラリー</h1>
+          <p data-ui="catalogDesc">セットアップ手順、AI要約・クレンジング仕様、SQLiteストレージ構成、プライバシー設計、リリース技術解説まで、すべてのドキュメントをこのサイト内でそのまま閲覧できます。</p>
+          <div class="catalog-filter-row">
+            <div class="segmented" role="tablist" aria-label="Category filter" id="category-tabs"></div>
+          </div>
+        </div>
+        <div id="catalog-sections"></div>
+      </div>
+
+      <!-- Reader View (when ?doc= selected) -->
+      <div id="reader-view" hidden>
+        <div class="reader-toolbar">
+          <div class="reader-breadcrumb">
+            <a href="guides.html" id="back-to-catalog" data-ui="allGuides">ガイド総覧</a>
+            <span>/</span>
+            <span id="reader-cat-name"></span>
+          </div>
+          <div class="reader-controls">
+            <div class="segmented" id="doc-lang-bar" role="group" aria-label="Document language" hidden>
+              <button type="button" data-doc-view="ja" aria-pressed="true">日本語</button>
+              <button type="button" data-doc-view="en" aria-pressed="false">English</button>
+              <button type="button" data-doc-view="both" aria-pressed="false" data-ui="viewBoth">全文</button>
+            </div>
+            <a class="reader-source-link" id="github-raw-link" href="https://github.com/armaniacs/yasumaro" target="_blank" rel="noopener noreferrer" data-ui="viewOnGithub">GitHub で元ファイルを見る ↗</a>
+          </div>
+        </div>
+
+        <article class="reader-sheet">
+          <div id="reader-body" class="md-prose"></div>
+        </article>
+
+        <nav class="reader-pager" id="reader-pager" aria-label="Document pagination"></nav>
+      </div>
+    </main>
+
+    <aside class="docs-toc" id="docs-toc" aria-label="On this page" hidden>
+      <div class="docs-toc-title" data-ui="onThisPage">目次</div>
+      <ul class="docs-toc-list" id="docs-toc-list"></ul>
+    </aside>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <div class="footer-brand">
+          <strong>Yasumaro <span data-version-text style="font-weight:500;color:var(--text-muted)">v6.9.82</span></strong>
+          <p data-ui="footerDesc">読んだページをAI要約とともにローカルSQLite・Markdown・Obsidianへ静かに記録するブラウザ拡張機能。</p>
+        </div>
+        <div class="footer-columns">
+          <div class="footer-col">
+            <span class="footer-col-title" data-ui="footerDocs">ドキュメント</span>
+            <a href="guides.html?doc=SETUP_GUIDE.md" data-doc-link="SETUP_GUIDE.md" data-ui="footSetup">セットアップガイド</a>
+            <a href="guides.html?doc=OBSIDIAN_SETUP_GUIDE.md" data-doc-link="OBSIDIAN_SETUP_GUIDE.md" data-ui="footObsidian">Obsidian連携</a>
+            <a href="guides.html?doc=FAQ.md" data-doc-link="FAQ.md">FAQ</a>
+            <a href="guides.html?doc=CHANGELOG.md" data-doc-link="CHANGELOG.md">Changelog</a>
+          </div>
+          <div class="footer-col">
+            <span class="footer-col-title" data-ui="footerTools">ツール・規約</span>
+            <a href="pii-sandbox.html">PII Sandbox</a>
+            <a href="privacy.html" data-ui="navPrivacy">プライバシー</a>
+            <a href="guides.html?doc=CONTRIBUTING.md" data-doc-link="CONTRIBUTING.md">Contributing</a>
+            <a href="https://github.com/armaniacs/yasumaro" target="_blank" rel="noopener noreferrer">GitHub</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>MIT License · Yasumaro</span>
+        <a href="https://zenn.dev/topics/obsidianweave" target="_blank" rel="noopener noreferrer">Zenn #obsidianweave</a>
+      </div>
     </div>
-  </section>
+  </footer>
 
-  <section class="cat" id="data">
-    <h2 class="cat-title">データ・ストレージ <small>Data &amp; Storage</small></h2>
-    <div class="grid">
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/STORAGE_MODES.md">
-        <span class="t">ストレージアーキテクチャ <small>Storage Architecture</small></span>
-        <span class="d">OPFS SQLite → IndexedDB VFS → FallbackStorage の3層フォールバック。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/LOG_EXPORT_IMPORT_GUIDE.md">
-        <span class="t">ログのエクスポート・インポート <small>Log Export &amp; Import Guide</small></span>
-        <span class="d">JSON / CSV / .db エクスポート、HMAC 署名付きインポート、暗号化バックアップ。</span>
-        <span class="tag">NEW</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/ENCRYPTED_BACKUP_USER_GUIDE.md">
-        <span class="t">暗号化バックアップ完全ガイド <small>Encrypted Backup User Guide</small></span>
-        <span class="d">設定→作成→復元→Edge→Chrome移行。合言葉ひとつで履歴と設定を持ち運ぶ手順と困ったときの対処。</span>
-        <span class="tag">NEW</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/MARKDOWN_DOWNLOAD.md">
-        <span class="t">ローカル Markdown 書き出し <small>Local Markdown Export</small></span>
-        <span class="d">Obsidian 不要の日次 Markdown 書き出し。4つのタイミングモード。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/GITHUB_GIST_SYNC_GUIDE.md">
-        <span class="t">GitHub Gist 連携 <small>Gist Sync Guide</small></span>
-        <span class="d">秘密 Gist への自動同期と Obsidian Sync との使い分け。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/MCP_BRIDGE_RECIPE.md">
-        <span class="t">MCP ブリッジレシピ <small>MCP Bridge Recipe</small></span>
-        <span class="d">既存の webhook エクスポートを経由して、MCP クライアントから記録へ問い合わせる。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/TAG_CLUSTER_GUIDE.md">
-        <span class="t">タグの関連グラフ <small>Tag Cluster Guide</small></span>
-        <span class="d">タグの共出現関係をグラフ表示して知識をつなぐ。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/DATA_ANALYTICS_GUIDE.md">
-        <span class="t">データ分析パネル <small>Data Analytics Guide</small></span>
-        <span class="d">ヒートマップ・ドメイン分析・タグ推移・共起ペア表・再訪とタイムカプセル・リサーチ・セッションをローカル集計。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/MIGRATION_GUIDE.md">
-        <span class="t">旧データベースからの移行 <small>Legacy Database Migration Guide</small></span>
-        <span class="d">旧形式ストレージから SQLite へのデータ移行。</span>
-      </a>
-    </div>
-  </section>
+  <script type="module">
+    import { initSiteHeader, getSavedLang, saveLang, loadSiteVersion } from './assets/site-shell.js';
+    import {
+      ALLOWED_DOC_PATHS,
+      fetchDocContent,
+      githubBlobUrl,
+      splitBilingualMarkdown,
+      compileMarkdown,
+      safeMountHTML,
+      wireMarkdownInteractions,
+      renderJsonCanvas,
+      escapeHtml,
+    } from './assets/markdown-viewer.js';
 
-  <section class="cat" id="privacy">
-    <h2 class="cat-title">プライバシー・記録 <small>Privacy &amp; Recording</small></h2>
-    <div class="grid">
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/PRIVACY.md">
-        <span class="t">プライバシーポリシー <small>Privacy Policy</small></span>
-        <span class="d">データの扱い、暗号化、同意の仕組み（拡張機能ストア審査対象版）。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/PII_FEATURE_GUIDE.md">
-        <span class="t">PII 機能ガイド <small>PII Feature Guide</small></span>
-        <span class="d">個人情報の自動マスキングと Masked Cloud モード。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/TRUST_DOMAIN_GUIDE.md">
-        <span class="t">ドメイン信頼度判定 <small>Domain Trust Evaluation Guide</small></span>
-        <span class="d">Tranco・手動リスト・JP ドメイン判定による3段階の信頼評価。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/RECORDING_CONDITIONS.md">
-        <span class="t">記録条件（スマート検出） <small>Smart Detection</small></span>
-        <span class="d">滞在時間・スクロール深度による自動記録の発火条件。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/AUDIT_LOG_GUIDE.md">
-        <span class="t">監査ログガイド <small>Audit Log Guide</small></span>
-        <span class="d">拡張機能内部の動作ログの見方とトラブル調査。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/TOOLBAR_BADGE_GUIDE.md">
-        <span class="t">ツールバーバッジ <small>Toolbar Badge Guide</small></span>
-        <span class="d">オートセーブ状態・ドメインフィルター除外などバッジ表示の意味。</span>
-      </a>
-    </div>
-  </section>
+    const UI_STRINGS = {
+      ja: {
+        menu: 'メニュー',
+        navHome: 'ホーム',
+        navFeatures: '機能',
+        navInstall: 'インストール',
+        navGuides: 'ガイド・記事',
+        navPrivacy: 'プライバシー',
+        browseDocs: 'ガイド一覧を開く',
+        allGuides: 'ガイド総覧',
+        catalogTitle: 'ドキュメント・技術記事ライブラリー',
+        catalogDesc: 'セットアップ手順、AI要約・クレンジング仕様、SQLiteストレージ構成、プライバシー設計、リリース技術解説まで、すべてのドキュメントをこのサイト内でそのまま閲覧できます。',
+        searchPlaceholder: 'ガイド・記事を検索...',
+        filterAll: 'すべて',
+        openDoc: '読む →',
+        viewBoth: '全文',
+        viewOnGithub: 'GitHub で元ファイルを見る ↗',
+        onThisPage: '目次',
+        loading: 'ドキュメントを読み込んでいます...',
+        prevDoc: '前のドキュメント',
+        nextDoc: '次のドキュメント',
+        footerDesc: '読んだページをAI要約とともにローカルSQLite・Markdown・Obsidianへ静かに記録するブラウザ拡張機能。',
+        footerDocs: 'ドキュメント',
+        footerTools: 'ツール・規約',
+        footSetup: 'セットアップガイド',
+        footObsidian: 'Obsidian連携',
+      },
+      en: {
+        menu: 'Menu',
+        navHome: 'Home',
+        navFeatures: 'Features',
+        navInstall: 'Install',
+        navGuides: 'Guides & Articles',
+        navPrivacy: 'Privacy',
+        browseDocs: 'Browse guides',
+        allGuides: 'All guides',
+        catalogTitle: 'Documentation & Technical Library',
+        catalogDesc: 'Read setup guides, AI summarization & cleansing references, local SQLite storage docs, privacy policies, and engineering deep-dives directly inside this site.',
+        searchPlaceholder: 'Filter guides and articles...',
+        filterAll: 'All',
+        openDoc: 'Read →',
+        viewBoth: 'Full file',
+        viewOnGithub: 'View raw on GitHub ↗',
+        onThisPage: 'On this page',
+        loading: 'Loading document...',
+        prevDoc: 'Previous guide',
+        nextDoc: 'Next guide',
+        footerDesc: 'A browser extension that distills pages you truly read into local SQLite, Markdown, and Obsidian.',
+        footerDocs: 'Documentation',
+        footerTools: 'Tools & Legal',
+        footSetup: 'Setup guide',
+        footObsidian: 'Obsidian setup',
+      },
+    };
 
-  <section class="cat" id="dev">
-    <h2 class="cat-title">開発者向け <small>For Developers</small></h2>
-    <div class="grid">
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/CSP_GUIDE.md">
-        <span class="t">CSP 設定ガイド <small>CSP Guide</small></span>
-        <span class="d">AI プロバイダー追加時の Content Security Policy 設定。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/LOG_SENSITIVITY_POLICY.md">
-        <span class="t">ログ機微度ポリシー <small>Log Sensitivity Policy</small></span>
-        <span class="d">ログレベルごとの機微情報の扱い。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/CI_SECURITY_CHECKLIST.md">
-        <span class="t">CI/CD セキュリティチェックリスト <small>CI Security Checklist</small></span>
-        <span class="d">GitHub Actions ワークフローのセキュリティレビュー項目。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/RELEASE_VERIFICATION.md">
-        <span class="t">リリース成果物の検証 <small>Release Artifact Verification</small></span>
-        <span class="d">GitHub Releases の zip に対する SHA256SUMS と build provenance attestation の検証手順。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/TRANSLATION_SYNC.md">
-        <span class="t">翻訳同期 <small>Translation Sync</small></span>
-        <span class="d">日英ロケールメッセージの同期手順。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/ACCESSIBILITY.md">
-        <span class="t">アクセシビリティガイド <small>Accessibility Guide</small></span>
-        <span class="d">WCAG 2.1 AA の達成基準と、UI 実装・レビューでの確認項目。</span>
-      </a>
-      <a class="card" href="https://github.com/armaniacs/yasumaro/blob/main/docs/i18n-guide.md">
-        <span class="t">多言語化ガイド <small>Internationalization Guide</small></span>
-        <span class="d">翻訳キー、画面文言、言語切り替えの実装と検証手順。</span>
-      </a>
-    </div>
-  </section>
-</div>
+    const CATALOG = [
+      {
+        id: 'start',
+        ja: 'はじめに',
+        en: 'Getting started',
+        descJa: '導入からAIプロバイダー設定、Obsidian接続、よくある疑問の解決まで。',
+        descEn: 'First-time installation, AI configuration, Obsidian setup, and common answers.',
+        items: [
+          { doc: 'SETUP_GUIDE.md', ja: '完全セットアップガイド', en: 'Complete Setup Guide', descJa: 'インストールからAI設定・保存先選択までの一通りの手順。', descEn: 'End-to-end walkthrough from browser install to AI and storage setup.' },
+          { doc: 'OBSIDIAN_SETUP_GUIDE.md', ja: 'Obsidian 連携ガイド', en: 'Obsidian Integration Guide', descJa: 'Local REST API プラグインの導入、自己署名証明書、Daily Note Path の設定。', descEn: 'Screen-by-screen setup for Local REST API, certificates, and daily note paths.' },
+          { doc: 'BUILT_IN_AI_SETUP_GUIDE.md', ja: 'Built-in AI 設定ガイド', en: 'Built-in AI Setup Guide', descJa: 'Chrome Gemini Nano / Edge Phi-mini をAPIキー不要・端末内で使う手順。', descEn: 'Run Chrome Gemini Nano or Edge Phi-mini offline with zero API keys.' },
+          { doc: 'FAQ.md', ja: 'よくある質問（全件版）', en: 'Complete FAQ', descJa: '記録条件、Obsidian連携、AIフォールバック、ストレージ、トラブル対処の全問答。', descEn: 'Full question-and-answer reference covering recording, AI, storage, and troubleshooting.' },
+        ],
+      },
+      {
+        id: 'ai',
+        ja: 'AI要約・クレンジング',
+        en: 'AI & HTML cleansing',
+        descJa: '要約プロバイダーの動作、プロンプト設計、広告・ナビ除去パイプラインとキャンバス図解。',
+        descEn: 'Summarization behavior, custom prompt templates, noise-stripping pipeline, and interactive canvas.',
+        items: [
+          { doc: 'AI_SUMMARY_GUIDE.md', ja: 'AI 自動要約ガイド', en: 'AI Summarization Guide', descJa: '対応プロバイダー、1〜3位フォールバック優先度、プロバイダー別の挙動。', descEn: 'Supported AI providers, 3-tier automatic failover, and provider specifics.' },
+          { doc: 'USER-GUIDE-AI-PROMPT.md', ja: 'AI プロンプトカスタマイズ', en: 'AI Prompt Customization', descJa: '5種類の組み込みプリセットとプロバイダー別カスタム指示の書き方。', descEn: 'Five built-in prompt presets and custom per-provider prompt authoring.' },
+          { doc: 'CLEANSING_ORDER.md', ja: 'クレンジングの処理順序', en: 'Cleansing Pipeline Order', descJa: 'Hard Strip → Keyword Strip → AI Summary Cleansing の順序と本文保護。', descEn: 'Execution order across Hard Strip, Keyword Strip, and body-protection rules.' },
+          { doc: 'CLEANSING_CUSTOMIZATION_GUIDE.md', ja: 'クレンジングのカスタマイズ', en: 'Cleansing Customization Guide', descJa: '4プリセットの選び方、誤削除フィードバック、サイト単位の上書き設定。', descEn: 'Preset selection, mis-deletion reporting, and per-domain overrides.' },
+          { doc: 'ai-summary-cleansing-settings.canvas', ja: 'クレンジング設定マップ（Canvas）', en: 'Cleansing Settings Map (Canvas)', descJa: 'Core・拡張・高度・本文保護の全設定項目を俯瞰できるインタラクティブ図解。', descEn: 'Interactive spatial canvas mapping Core, Extended, Advanced, and Body Protection toggles.' },
+        ],
+      },
+      {
+        id: 'data',
+        ja: 'データ・ストレージ・同期',
+        en: 'Storage, analytics & sync',
+        descJa: 'OPFS SQLite + FTS5 全文検索、ローカル分析パネル、暗号化バックアップ、外部連携。',
+        descEn: 'OPFS SQLite + FTS5 search, local analytics panels, AES-GCM backups, and sync recipes.',
+        items: [
+          { doc: 'STORAGE_MODES.md', ja: 'ストレージアーキテクチャ', en: 'Storage Modes & Architecture', descJa: 'OPFS SQLite・IndexedDB VFS・chrome.storage.local の3層フォールバックと自動移行。', descEn: 'Three-tier storage architecture with automatic OPFS migration.' },
+          { doc: 'MARKDOWN_DOWNLOAD.md', ja: 'ローカル Markdown 書き出し', en: 'Local Markdown Export', descJa: 'Obsidian不要の日次Markdownファイル自動保存と4つの書き出しタイミング。', descEn: 'Save daily Markdown files without Obsidian across four export schedules.' },
+          { doc: 'DATA_ANALYTICS_GUIDE.md', ja: 'データ分析パネルガイド', en: 'Data Analytics Panels', descJa: '時間帯ヒートマップ、ドメイン分析、タグ推移、再訪タイムカプセル、リサーチセッション。', descEn: 'On-device SQLite heatmaps, domain rankings, tag timelines, and research sessions.' },
+          { doc: 'TAG_CLUSTER_GUIDE.md', ja: 'タグの関連グラフ', en: 'Tag Cluster Graph', descJa: '記録ページのタグ共起関係をインタラクティブなネットワークで可視化。', descEn: 'Explore tag co-occurrence graphs and click nodes to filter history.' },
+          { doc: 'ENCRYPTED_BACKUP_USER_GUIDE.md', ja: '暗号化バックアップ完全ガイド', en: 'Encrypted Backup Guide', descJa: '合言葉ひとつで履歴DBと設定をAES-GCM暗号化し、Edge・Chrome・Firefox間で移行。', descEn: 'Passphrase-encrypted history + settings backup and cross-browser migration.' },
+          { doc: 'LOG_EXPORT_IMPORT_GUIDE.md', ja: 'ログのエクスポート・インポート', en: 'Log Export & Import', descJa: 'JSON / CSV / SQLite .db 出力と HMAC 署名検証つきインポート。', descEn: 'Export to JSON, CSV, or SQLite .db and verify HMAC-signed imports.' },
+          { doc: 'GITHUB_GIST_SYNC_GUIDE.md', ja: 'GitHub Gist 連携ガイド', en: 'GitHub Gist Sync Guide', descJa: 'プライベート Gist へのクラウド同期設定と Obsidian との並行運用。', descEn: 'Sync daily records to secret GitHub Gists alongside Obsidian.' },
+          { doc: 'MCP_BRIDGE_RECIPE.md', ja: 'MCP ブリッジレシピ', en: 'MCP Bridge Recipe', descJa: 'Webhook エクスポート経由で Claude Desktop 等の MCP クライアントから履歴を検索。', descEn: 'Query your local browsing records from MCP clients via loopback webhook.' },
+          { doc: 'MIGRATION_GUIDE.md', ja: '旧データベースからの移行', en: 'Legacy Database Migration', descJa: '旧ストレージ形式から現行 SQLite への移行手順。', descEn: 'Migrate records from legacy storage formats into SQLite.' },
+        ],
+      },
+      {
+        id: 'privacy',
+        ja: 'プライバシー・記録制御',
+        en: 'Privacy & recording controls',
+        descJa: 'PII自動マスク、プライベートページ保護、uBlockフィルター、監査ログ。',
+        descEn: 'PII masking, private-page detection, uBlock domain filtering, and audit logs.',
+        items: [
+          { doc: 'PRIVACY.md', ja: 'プライバシーポリシー', en: 'Privacy Policy', descJa: 'ローカル処理原則、暗号化方式、同意フロー、GDPR物理削除の仕様。', descEn: 'Local-first data handling, key encryption, consent lifecycle, and GDPR deletion.' },
+          { doc: 'PII_FEATURE_GUIDE.md', ja: 'PII マスキング機能ガイド', en: 'PII Masking Guide', descJa: 'メールアドレス・電話番号・マイナンバー等の検出仕様と4つのプライバシーモード。', descEn: 'Automatic PII redaction rules and Masked Cloud mode behavior.' },
+          { doc: 'RECORDING_CONDITIONS.md', ja: '記録条件（スマート検出）', en: 'Smart Detection Conditions', descJa: '滞在時間とスクロール深度による自動記録発火ロジックの仕組み。', descEn: 'How dwell time and scroll depth identify pages you genuinely read.' },
+          { doc: 'USER-GUIDE-UBLOCK-IMPORT.md', ja: 'uBlock フィルターインポート', en: 'uBlock Filter Import Guide', descJa: 'EasyList 等の uBlock Origin 形式リストをそのまま取り込むドメイン制御。', descEn: 'Import uBlock Origin filter lists via text, drag-and-drop, or URL.' },
+          { doc: 'TRUST_DOMAIN_GUIDE.md', ja: 'ドメイン信頼度判定', en: 'Domain Trust Evaluation', descJa: 'Tranco ランキング・JP属性・手動リストによる3段階の信頼度評価。', descEn: 'Three-level domain trust scoring using Tranco ranks and JP domain rules.' },
+          { doc: 'AUDIT_LOG_GUIDE.md', ja: '監査ログガイド', en: 'Audit Log Guide', descJa: 'いつ・どのAIプロバイダーへ要約リクエストが送られたかを追跡する7日間ログ。', descEn: 'Inspect 7-day traceability logs of AI requests and domain policy verdicts.' },
+          { doc: 'TOOLBAR_BADGE_GUIDE.md', ja: 'ツールバーバッジ表示', en: 'Toolbar Badge Guide', descJa: '青「◎」やオレンジ「!」など拡張機能アイコン上のステータス通知の意味。', descEn: 'Meaning of toolbar icon status badges for auto-save and privacy alerts.' },
+        ],
+      },
+      {
+        id: 'articles',
+        ja: '技術解説・リリース記事',
+        en: 'Engineering articles & release notes',
+        descJa: 'GitHub 内の docs/blog-* に収録されている設計深掘り記事とバージョン別ガイド。',
+        descEn: 'Deep-dive architectural essays and release guides stored in the repository.',
+        items: [
+          { doc: 'blog-built-in-ai.md', ja: 'ブラウザ内蔵AI（Gemini Nano / Phi-mini）対応解説', en: 'Built-in Browser AI Deep Dive', descJa: 'APIキー不要で動く端末内要約のアーキテクチャと導入背景。', descEn: 'How zero-key on-device summarization works with Chrome and Edge built-in models.' },
+          { doc: 'blog-6_9/data-analytics-panels.md', ja: 'v6.9 ローカルSQLiteデータ分析パネル解説', en: 'v6.9 Local Data Analytics Panels', descJa: '外部送信ゼロで閲覧傾向・再訪・セッションを可視化する仕組み。', descEn: 'Visualizing reading habits, revisits, and sessions locally on SQLite.' },
+          { doc: 'blog-6_9/firefox-support-and-bundle-diet.md', ja: 'v6.9 Firefox対応とバンドル軽量化の裏側', en: 'v6.9 Firefox Support & Bundle Diet', descJa: 'マルチブラウザ展開と拡張機能パッケージのスリム化記録。', descEn: 'Cross-browser AMO signing and extension bundle size optimization.' },
+          { doc: 'blog-6_9/legacy-db-compat-sunset-notice.md', ja: 'v6.9 旧DB互換レイヤー終了のお知らせ', en: 'v6.9 Legacy DB Compatibility Notice', descJa: '旧ストレージ互換コード整理の背景と移行手順の案内。', descEn: 'Timeline and migration steps for retiring legacy database compatibility.' },
+          { doc: 'blog-6_5/offscreen-opfs-sqlite-coexistence-deep-dive.md', ja: 'MV3 Offscreen × OPFS SQLite × FTS5 共存設計', en: 'MV3 Offscreen + OPFS SQLite + FTS5', descJa: 'Service Worker 制約下で永続SQLiteと日本語全文検索を両立した技術詳細。', descEn: 'Running persistent OPFS SQLite with trigram FTS5 inside Manifest V3.' },
+          { doc: 'blog-6_5/ai-summary-cleansing-deep-dive.md', ja: 'AI要約前HTMLクレンジングの設計深掘り', en: 'HTML Cleansing Architecture Deep Dive', descJa: 'トークン削減と本文保護を両立する多段クレンジングアルゴリズム。', descEn: 'Multi-stage DOM noise removal with readability-based body protection.' },
+          { doc: 'blog-6_5/privacy-protection-deep-dive.md', ja: '多層プライバシー保護アーキテクチャ解説', en: 'Multi-Layer Privacy Architecture', descJa: 'PIIマスク、ヘッダー解析、暗号化保存を組み合わせた防御設計。', descEn: 'Defense-in-depth combining PII masking, header inspection, and envelope encryption.' },
+          { doc: 'blog-6_5/architecture-knowledge-graph-deep-dive.md', ja: 'アーキテクチャと知識グラフ可視化の裏側', en: 'Architecture & Knowledge Graph', descJa: 'モジュール構造とタグ共起グラフの実装アプローチ。', descEn: 'Module boundaries and interactive tag relationship visualization.' },
+          { doc: 'blog-6_6/01_first-time-users.md', ja: 'はじめて使う人向けガイド（v6.6）', en: 'Guide for First-Time Users (v6.6)', descJa: '最初の5分で価値を体感するためのミニマル導入ストーリー。', descEn: 'Quickest path to experiencing Yasumaro in five minutes.' },
+          { doc: 'blog-6_6/02_security_conscious.md', ja: 'セキュリティ重視ユーザー向けガイド（v6.6）', en: 'Guide for Security-Conscious Users', descJa: '業務環境や機密ページ混在時におすすめの保護設定。', descEn: 'Recommended privacy and allowlist settings for sensitive workflows.' },
+          { doc: 'blog-6_6/03_ai_enthusiasts.md', ja: 'AI・ローカルLLM活用ガイド（v6.6）', en: 'Guide for AI & Local LLM Users', descJa: 'Ollama・Groq・カスタムプロンプトを使い倒す実践レシピ。', descEn: ' Combining local Ollama models, fast cloud APIs, and custom prompts.' },
+          { doc: 'blog-6_6/04_developers.md', ja: '開発者・コントリビューター向け案内（v6.6）', en: 'Guide for Developers (v6.6)', descJa: '拡張機能の内部構造とカスタマイズ・拡張のポイント。', descEn: 'Codebase tour and extension points for contributors.' },
+        ],
+      },
+      {
+        id: 'dev',
+        ja: '開発者・品質・セキュリティ',
+        en: 'Developer & security specs',
+        descJa: 'CSP設定、アクセシビリティ、多言語化、リリース検証、パフォーマンス基準。',
+        descEn: 'CSP rules, WCAG AA accessibility, i18n workflow, provenance verification, and benchmarks.',
+        items: [
+          { doc: 'RELEASE_VERIFICATION.md', ja: 'リリース成果物の検証手順', en: 'Release Artifact Verification', descJa: 'SHA256SUMS と GitHub build provenance attestation による改ざん検証。', descEn: 'Verify release ZIP integrity with SHA256SUMS and build provenance.' },
+          { doc: 'CSP_GUIDE.md', ja: 'CSP 設定ガイド', en: 'Content Security Policy Guide', descJa: 'AIプロバイダー追加時の Manifest V3 CSP 設計と検証。', descEn: 'Configuring Manifest V3 CSP rules when adding AI endpoints.' },
+          { doc: 'ACCESSIBILITY.md', ja: 'アクセシビリティガイド（WCAG 2.1 AA）', en: 'Accessibility Guide (WCAG 2.1 AA)', descJa: 'フォーカス管理、コントラスト比、キーボード操作の実装基準。', descEn: 'Focus traps, contrast targets, and keyboard navigation requirements.' },
+          { doc: 'i18n-guide.md', ja: '多言語化（i18n）ガイド', en: 'Internationalization Guide', descJa: '日英メッセージキー管理とUI翻訳同期の仕組み。', descEn: 'Managing bilingual locale keys and translation parity.' },
+          { doc: 'TRANSLATION_SYNC.md', ja: '翻訳同期手順', en: 'Translation Sync Workflow', descJa: '拡張機能ロケールとドキュメントの同期スクリプト運用。', descEn: 'Keeping locale dictionaries and site translations aligned.' },
+          { doc: 'CI_SECURITY_CHECKLIST.md', ja: 'CI/CD セキュリティチェックリスト', en: 'CI/CD Security Checklist', descJa: 'GitHub Actions の SHA ピン留め・最小権限監査項目。', descEn: 'Action pinning and least-privilege rules for GitHub workflows.' },
+          { doc: 'LOG_SENSITIVITY_POLICY.md', ja: 'ログ機微度ポリシー', en: 'Log Sensitivity Policy', descJa: 'ログレベルごとに記録してよい情報・禁止情報の境界定義。', descEn: 'Redaction boundaries across diagnostic log levels.' },
+          { doc: 'EXTERNAL_API_RELIABILITY_GUIDELINE.md', ja: '外部API信頼性ガイドライン', en: 'External API Reliability Guideline', descJa: 'タイムアウト・リトライ・レート制限への耐障害設計。', descEn: 'Timeout, backoff, and error-handling contracts for external APIs.' },
+          { doc: 'PERFORMANCE_TEST.md', ja: 'パフォーマンステスト基準', en: 'Performance Testing Guide', descJa: 'マイクロベンチマークとメモリ・レイテンシ計測ハーネス。', descEn: 'Benchmarking harness and latency targets.' },
+          { doc: 'DEPENDINGS.md', ja: '依存パッケージ台帳', en: 'Dependency Ledger', descJa: 'ランタイム・開発依存関係とセキュリティ監査状況の記録。', descEn: 'Tracked runtime/dev dependencies and security audit status.' },
+        ],
+      },
+      {
+        id: 'project',
+        ja: 'プロジェクト概要・更新履歴',
+        en: 'Project & changelog',
+        descJa: 'リポジトリの README 全文、全バージョンの CHANGELOG、コントリビューション案内。',
+        descEn: 'Full repository README, complete version changelog, and contribution guide.',
+        items: [
+          { doc: 'README.md', ja: 'README（プロジェクト全体像）', en: 'Repository README', descJa: '開発の経緯、MV3アーキテクチャ図、全機能一覧、Obsidian追記アルゴリズム。', descEn: 'Project story, MV3 flowchart, full feature list, and conditional-write mechanics.' },
+          { doc: 'CHANGELOG.md', ja: 'CHANGELOG（更新履歴）', en: 'Changelog', descJa: '日々のリリースごとの新機能・改善・セキュリティ修正の全記録。', descEn: 'Complete chronological release history of features and fixes.' },
+          { doc: 'CONTRIBUTING.md', ja: 'CONTRIBUTING（開発参加ガイド）', en: 'Contributing Guide', descJa: '開発環境構築、テスト規約、新しいAIプロバイダー追加手順、リリースフロー。', descEn: 'Local setup, validation gates, adding AI providers, and PR workflow.' },
+        ],
+      },
+    ];
 
-<footer>
-  Yasumaro — AI Browsing Logger · <a href="https://github.com/armaniacs/yasumaro">GitHub</a> · <a href="privacy.html">Privacy</a> · <a href="index.html">Home</a>
-</footer>
+    const FLAT_ITEMS = CATALOG.flatMap((cat) =>
+      cat.items.map((item) => ({ ...item, catId: cat.id, catJa: cat.ja, catEn: cat.en }))
+    );
+
+    let currentLang = getSavedLang();
+    let activeCategory = 'all';
+    let searchQuery = '';
+    let currentDoc = null;
+    let rawDocCache = '';
+    let docViewMode = currentLang; // 'ja' | 'en' | 'both'
+    let tocObserver = null;
+
+    const headerCtrl = initSiteHeader();
+    loadSiteVersion();
+    wireMarkdownInteractions(document.getElementById('reader-body'), currentLang);
+
+    function ui(key) {
+      return UI_STRINGS[currentLang][key] || UI_STRINGS.ja[key] || key;
+    }
+
+    function applyStaticTranslations() {
+      document.documentElement.lang = currentLang;
+      document.querySelectorAll('[data-ui]').forEach((el) => {
+        el.textContent = ui(el.dataset.ui);
+      });
+      document.getElementById('docs-search').placeholder = ui('searchPlaceholder');
+      document.getElementById('lang-ja').setAttribute('aria-pressed', String(currentLang === 'ja'));
+      document.getElementById('lang-en').setAttribute('aria-pressed', String(currentLang === 'en'));
+      headerCtrl.remeasure();
+    }
+
+    function matchesSearch(item) {
+      if (!searchQuery) return true;
+      const q = searchQuery.toLowerCase();
+      return (
+        item.ja.toLowerCase().includes(q) ||
+        item.en.toLowerCase().includes(q) ||
+        item.descJa.toLowerCase().includes(q) ||
+        item.descEn.toLowerCase().includes(q) ||
+        item.doc.toLowerCase().includes(q)
+      );
+    }
+
+    function renderSidebar() {
+      const wrap = document.getElementById('sidebar-groups');
+      const html = CATALOG.map((cat) => {
+        const visible = cat.items.filter(matchesSearch);
+        if (visible.length === 0) return '';
+        const catLabel = currentLang === 'en' ? cat.en : cat.ja;
+        const links = visible
+          .map((it) => {
+            const title = currentLang === 'en' ? it.en : it.ja;
+            const currentAttr = currentDoc === it.doc ? ' aria-current="page"' : '';
+            return `<li><a class="sidebar-link" href="guides.html?doc=${encodeURIComponent(it.doc)}" data-doc-link="${escapeHtml(it.doc)}"${currentAttr}>${escapeHtml(title)}</a></li>`;
+          })
+          .join('');
+        return `<div class="sidebar-group">
+          <div class="sidebar-group-title">${escapeHtml(catLabel)}</div>
+          <ul class="sidebar-list">${links}</ul>
+        </div>`;
+      }).join('');
+      wrap.innerHTML = html;
+    }
+
+    function renderCategoryTabs() {
+      const tabsEl = document.getElementById('category-tabs');
+      const allBtn = `<button type="button" role="tab" aria-selected="${activeCategory === 'all'}" data-cat="all">${escapeHtml(ui('filterAll'))}</button>`;
+      const catBtns = CATALOG.map((cat) => {
+        const label = currentLang === 'en' ? cat.en : cat.ja;
+        return `<button type="button" role="tab" aria-selected="${activeCategory === cat.id}" data-cat="${cat.id}">${escapeHtml(label)}</button>`;
+      }).join('');
+      tabsEl.innerHTML = allBtn + catBtns;
+    }
+
+    function renderCatalog() {
+      const container = document.getElementById('catalog-sections');
+      const html = CATALOG.filter((cat) => activeCategory === 'all' || cat.id === activeCategory)
+        .map((cat) => {
+          const visible = cat.items.filter(matchesSearch);
+          if (visible.length === 0) return '';
+          const catTitle = currentLang === 'en' ? cat.en : cat.ja;
+          const catDesc = currentLang === 'en' ? cat.descEn : cat.descJa;
+          const rows = visible
+            .map((it) => {
+              const title = currentLang === 'en' ? it.en : it.ja;
+              const desc = currentLang === 'en' ? it.descEn : it.descJa;
+              return `<li class="catalog-row">
+                <a class="catalog-row-link" href="guides.html?doc=${encodeURIComponent(it.doc)}" data-doc-link="${escapeHtml(it.doc)}">
+                  <span class="catalog-row-title">${escapeHtml(title)}</span>
+                  <span class="catalog-row-desc">${escapeHtml(desc)}</span>
+                  <span class="catalog-row-action">${escapeHtml(ui('openDoc'))}</span>
+                </a>
+              </li>`;
+            })
+            .join('');
+          return `<section class="catalog-section">
+            <h2>${escapeHtml(catTitle)}</h2>
+            <p class="catalog-section-desc">${escapeHtml(catDesc)}</p>
+            <ul class="catalog-rows">${rows}</ul>
+          </section>`;
+        })
+        .join('');
+      container.innerHTML = html;
+    }
+
+    function renderToc(tocItems) {
+      const workspace = document.getElementById('docs-workspace');
+      const tocAside = document.getElementById('docs-toc');
+      const tocList = document.getElementById('docs-toc-list');
+
+      if (tocObserver) {
+        tocObserver.disconnect();
+        tocObserver = null;
+      }
+
+      if (!tocItems || tocItems.length < 2) {
+        tocAside.hidden = true;
+        workspace.classList.remove('has-toc');
+        tocList.innerHTML = '';
+        return;
+      }
+
+      tocAside.hidden = false;
+      workspace.classList.add('has-toc');
+      tocList.innerHTML = tocItems
+        .map(
+          (t) =>
+            `<li><a href="#${escapeHtml(t.id)}" data-toc-id="${escapeHtml(t.id)}" data-level="${t.level}">${escapeHtml(t.title)}</a></li>`
+        )
+        .join('');
+
+      if (typeof IntersectionObserver !== 'undefined') {
+        tocObserver = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                const id = entry.target.id;
+                tocList.querySelectorAll('a').forEach((a) => {
+                  a.classList.toggle('is-active', a.dataset.tocId === id);
+                });
+                break;
+              }
+            }
+          },
+          { rootMargin: '-80px 0px -70% 0px' }
+        );
+        tocItems.forEach((t) => {
+          const headingEl = document.getElementById(t.id);
+          if (headingEl) tocObserver.observe(headingEl);
+        });
+      }
+    }
+
+    function renderPager(docPath) {
+      const pager = document.getElementById('reader-pager');
+      const idx = FLAT_ITEMS.findIndex((it) => it.doc === docPath);
+      if (idx === -1) {
+        pager.innerHTML = '';
+        return;
+      }
+      const prev = idx > 0 ? FLAT_ITEMS[idx - 1] : null;
+      const next = idx < FLAT_ITEMS.length - 1 ? FLAT_ITEMS[idx + 1] : null;
+
+      const prevHtml = prev
+        ? `<a class="pager-link prev" href="guides.html?doc=${encodeURIComponent(prev.doc)}" data-doc-link="${escapeHtml(prev.doc)}">
+            <span class="pager-dir">← ${escapeHtml(ui('prevDoc'))}</span>
+            <span class="pager-title">${escapeHtml(currentLang === 'en' ? prev.en : prev.ja)}</span>
+          </a>`
+        : '<div></div>';
+
+      const nextHtml = next
+        ? `<a class="pager-link next" href="guides.html?doc=${encodeURIComponent(next.doc)}" data-doc-link="${escapeHtml(next.doc)}">
+            <span class="pager-dir">${escapeHtml(ui('nextDoc'))} →</span>
+            <span class="pager-title">${escapeHtml(currentLang === 'en' ? next.en : next.ja)}</span>
+          </a>`
+        : '<div></div>';
+
+      pager.innerHTML = prevHtml + nextHtml;
+    }
+
+    function mountCurrentDocContent(targetHash = '') {
+      const bodyEl = document.getElementById('reader-body');
+      const langBar = document.getElementById('doc-lang-bar');
+
+      if (currentDoc.endsWith('.canvas')) {
+        langBar.hidden = true;
+        renderJsonCanvas(bodyEl, rawDocCache, currentLang);
+        renderToc([]);
+        return;
+      }
+
+      let effectiveMode = docViewMode;
+      // If a deep-link hash targets #english or #日本語 or a heading only present in the other language, adapt automatically
+      if (targetHash) {
+        const decodedHash = decodeURIComponent(targetHash.replace(/^#/, '')).toLowerCase();
+        if (decodedHash === 'english') effectiveMode = 'en';
+        else if (decodedHash === '日本語') effectiveMode = 'ja';
+      }
+
+      let split = splitBilingualMarkdown(rawDocCache, effectiveMode);
+      let compiled = compileMarkdown(split.text, { docPath: currentDoc, docsPageHref: 'guides.html', lang: currentLang });
+
+      // If hash exists in full document but wasn't in the filtered language half, switch to the matching half or 'both'
+      if (targetHash && split.isBilingual && effectiveMode !== 'both') {
+        const wantedId = decodeURIComponent(targetHash.replace(/^#/, '')).toLowerCase();
+        const foundInCurrent = compiled.html.includes(`id="${escapeHtml(wantedId)}"`);
+        if (!foundInCurrent) {
+          const otherMode = effectiveMode === 'ja' ? 'en' : 'ja';
+          const otherSplit = splitBilingualMarkdown(rawDocCache, otherMode);
+          const otherCompiled = compileMarkdown(otherSplit.text, { docPath: currentDoc, docsPageHref: 'guides.html', lang: currentLang });
+          if (otherCompiled.html.includes(`id="${escapeHtml(wantedId)}"`)) {
+            effectiveMode = otherMode;
+            docViewMode = otherMode;
+            split = otherSplit;
+            compiled = otherCompiled;
+          } else {
+            effectiveMode = 'both';
+            docViewMode = 'both';
+            split = splitBilingualMarkdown(rawDocCache, 'both');
+            compiled = compileMarkdown(split.text, { docPath: currentDoc, docsPageHref: 'guides.html', lang: currentLang });
+          }
+        }
+      }
+
+      langBar.hidden = !split.isBilingual;
+      langBar.querySelectorAll('[data-doc-view]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.docView === effectiveMode));
+      });
+
+      safeMountHTML(bodyEl, compiled.html);
+      renderToc(compiled.toc);
+
+      if (targetHash) {
+        const wantedId = decodeURIComponent(targetHash.replace(/^#/, ''));
+        const targetEl = document.getElementById(wantedId) || document.getElementById(wantedId.toLowerCase());
+        if (targetEl) {
+          requestAnimationFrame(() => targetEl.scrollIntoView());
+        }
+      }
+    }
+
+    async function openDocument(docPath, hash = '', pushHistory = false) {
+      const catalogView = document.getElementById('catalog-view');
+      const readerView = document.getElementById('reader-view');
+      const workspace = document.getElementById('docs-workspace');
+      const tocAside = document.getElementById('docs-toc');
+
+      document.getElementById('docs-sidebar').classList.remove('is-open');
+      document.getElementById('mobile-sidebar-toggle').setAttribute('aria-expanded', 'false');
+
+      if (!docPath || !ALLOWED_DOC_PATHS.has(docPath)) {
+        currentDoc = null;
+        catalogView.hidden = false;
+        readerView.hidden = true;
+        tocAside.hidden = true;
+        workspace.classList.remove('has-toc');
+        document.title = currentLang === 'en' ? 'Yasumaro Guides · Documentation Library' : 'Yasumaro Guides · ドキュメント・技術記事総覧';
+        if (pushHistory) {
+          history.pushState({}, '', 'guides.html');
+        }
+        renderSidebar();
+        renderCatalog();
+        window.scrollTo({ top: 0 });
+        return;
+      }
+
+      currentDoc = docPath;
+      docViewMode = currentLang;
+      catalogView.hidden = true;
+      readerView.hidden = false;
+      renderSidebar();
+      renderPager(docPath);
+
+      const meta = FLAT_ITEMS.find((it) => it.doc === docPath);
+      const catLabel = meta ? (currentLang === 'en' ? meta.catEn : meta.catJa) : 'Document';
+      const docTitle = meta ? (currentLang === 'en' ? meta.en : meta.ja) : docPath;
+      document.getElementById('reader-cat-name').textContent = catLabel;
+      document.getElementById('github-raw-link').href = githubBlobUrl(docPath);
+      document.title = `${docTitle} · Yasumaro Guides`;
+
+      if (pushHistory) {
+        const nextUrl = `guides.html?doc=${encodeURIComponent(docPath)}${hash || ''}`;
+        history.pushState({ doc: docPath }, '', nextUrl);
+      }
+
+      const bodyEl = document.getElementById('reader-body');
+      bodyEl.textContent = ui('loading');
+
+      try {
+        rawDocCache = await fetchDocContent(docPath);
+        mountCurrentDocContent(hash);
+        if (!hash) {
+          window.scrollTo({ top: 0 });
+        }
+      } catch (_) {
+        const fallbackUrl = githubBlobUrl(docPath);
+        safeMountHTML(
+          bodyEl,
+          `<p>Failed to load <code>${escapeHtml(docPath)}</code>. <a href="${escapeHtml(fallbackUrl)}" target="_blank" rel="noopener noreferrer">Open on GitHub ↗</a></p>`
+        );
+        renderToc([]);
+      }
+    }
+
+    function syncFromLocation() {
+      const params = new URLSearchParams(window.location.search);
+      const docParam = params.get('doc');
+      openDocument(docParam, window.location.hash, false);
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      docViewMode = lang;
+      saveLang(lang);
+      applyStaticTranslations();
+      renderCategoryTabs();
+      renderSidebar();
+      if (currentDoc && rawDocCache) {
+        const meta = FLAT_ITEMS.find((it) => it.doc === currentDoc);
+        if (meta) {
+          document.getElementById('reader-cat-name').textContent = currentLang === 'en' ? meta.catEn : meta.catJa;
+          document.title = `${currentLang === 'en' ? meta.en : meta.ja} · Yasumaro Guides`;
+        }
+        renderPager(currentDoc);
+        mountCurrentDocContent('');
+      } else {
+        renderCatalog();
+      }
+    }
+
+    // Event Listeners
+    document.getElementById('lang-ja').addEventListener('click', () => setLanguage('ja'));
+    document.getElementById('lang-en').addEventListener('click', () => setLanguage('en'));
+
+    document.getElementById('docs-search').addEventListener('input', (e) => {
+      searchQuery = e.target.value.trim();
+      renderSidebar();
+      if (!currentDoc) renderCatalog();
+    });
+
+    document.getElementById('category-tabs').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-cat]');
+      if (!btn) return;
+      activeCategory = btn.dataset.cat;
+      renderCategoryTabs();
+      renderCatalog();
+    });
+
+    document.getElementById('doc-lang-bar').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-doc-view]');
+      if (!btn) return;
+      docViewMode = btn.dataset.docView;
+      mountCurrentDocContent('');
+    });
+
+    document.getElementById('mobile-sidebar-toggle').addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      const sidebar = document.getElementById('docs-sidebar');
+      const open = sidebar.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(open));
+    });
+
+    document.getElementById('back-to-catalog').addEventListener('click', (e) => {
+      e.preventDefault();
+      openDocument(null, '', true);
+    });
+
+    document.getElementById('mobile-all-link').addEventListener('click', (e) => {
+      e.preventDefault();
+      openDocument(null, '', true);
+    });
+
+    document.addEventListener('click', (e) => {
+      const docLink = e.target.closest('[data-doc-link]');
+      if (!docLink) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      const targetDoc = docLink.dataset.docLink;
+      const targetHash = docLink.dataset.docHash || '';
+      openDocument(targetDoc, targetHash, true);
+    });
+
+    window.addEventListener('popstate', syncFromLocation);
+
+    // Boot
+    applyStaticTranslations();
+    renderCategoryTabs();
+    syncFromLocation();
+  </script>
 </body>
 </html>
