@@ -438,6 +438,22 @@ describe('renderModelResetGuidance (PBI 2026-12-02-04)', () => {
     expect(target.children).toHaveLength(0);
   });
 
+  it('shows no guidance when the tested model is already the recommended one', () => {
+    // テスト済みモデルが推奨モデルと同値なら、リセットは同値への書き戻しで
+    // 復旧にならない (既定値自体が退役した将来ケース)。
+    const target = document.createElement('div');
+    renderModelResetGuidance(target, [
+      {
+        provider: 'gemini',
+        model: 'gemini-3.1-flash-lite',
+        success: false,
+        message: 'models/gemini-3.1-flash-lite is not found for API version v1beta',
+        elapsedMs: 5,
+      },
+    ]);
+    expect(target.children).toHaveLength(0);
+  });
+
   it('shows text-only guidance for a provider without a recommended model', () => {
     const target = document.createElement('div');
     renderModelResetGuidance(target, [

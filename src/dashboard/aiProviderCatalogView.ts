@@ -179,6 +179,8 @@ function buildGenericBlock(
       resetBtn.setAttribute('data-i18n', 'resetModelToRecommended');
       const hint = document.createElement('p');
       hint.className = 'help-text hidden';
+      // 動的に現れる状態説明: スクリーンリーダーにも届ける (WCAG 4.1.3)。
+      hint.setAttribute('role', 'status');
       hint.setAttribute('data-i18n', 'modelResetHint');
       resetBtn.addEventListener('click', () => {
         requestModelReset(entry.modelKey);

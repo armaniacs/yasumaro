@@ -256,6 +256,21 @@ describe('saveDashboardSettings', () => {
       expect(el.hasAttribute(MODEL_RESET_MARKER)).toBe(false);
     });
 
+    it('respects a value typed after the reset click instead of writing null', async () => {
+      // Review fix (PR #231): the marker expresses "unset this model", but a
+      // manual re-entry after the click is a newer intent. The typed value
+      // must win on save instead of being clobbered to null.
+      setupInputs('https');
+      makeMarkedModelInput('gemini_model');
+      mockGetSettings.mockResolvedValue({ gemini_model: 'gemini-1.5-flash' });
+      mockExtract.mockReturnValue({ gemini_model: 'llama3' });
+
+      await saveDashboardSettings();
+
+      const saved = mockSaveSettings.mock.calls[0]?.[0] as Record<string, unknown>;
+      expect(saved.gemini_model).toBe('llama3');
+    });
+
     it('keeps the markers when the save fails, so the next Save retries the intent', async () => {
       setupInputs('https');
       const el = makeMarkedModelInput('gemini_model');

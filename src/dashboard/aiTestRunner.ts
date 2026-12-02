@@ -127,6 +127,9 @@ function renderResult(
 /**
  * モデル不在系の失敗 (モデル ID が名指しされた not found 系エラー) に対し、
  * 「モデル名が廃止されている可能性」と「推奨モデルに戻す」の案内行を出す。
+ * テストで使われたモデルが推奨モデルと同値のときは出さない: リセットが同値へ
+ * の書き戻しになり復旧にならない (将来の「既定値そのものの退役」で案内が
+ * 行き止まりになるのを避ける。レビュー指摘 PR #231)。
  * ボタンはモデル欄を未設定化する (意図マーカー + 値クリア) だけでストレージに
  * 書かず、次の保存 (保存ボタン、または TEST_AI 前の prepare 保存) で適用される。
  * 推奨モデルのないプロバイダ (openai-compatible など) は案内テキストのみ。
@@ -138,9 +141,11 @@ export function renderModelResetGuidance(target: HTMLElement, providers: readonl
     // 整形済み message と併せて判定に回す。
     const errorText = `${p.message}\n${p.debug?.error ?? ''}`;
     if (!isModelNotFoundError(errorText, p.model)) continue;
+    if (p.model === resolveRecommendedModel(p.provider)) continue;
 
     const row = document.createElement('div');
     row.className = 'diag-indent';
+    row.setAttribute('role', 'status');
 
     const note = document.createElement('span');
     note.textContent = getMessageOr(

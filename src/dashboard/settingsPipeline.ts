@@ -255,7 +255,14 @@ export async function saveDashboardSettings(options: SaveSettingsOptions = {}): 
   // produced, and an empty extracted value must not clobber it back to ''.
   const resetModelKeys = new Set(collectModelResetKeys(formContainer));
   for (const key of resetModelKeys) {
-    (newSettings as Record<string, unknown>)[key] = null;
+    // Only an empty (or absent) extraction carries the reset intent: if the
+    // user re-typed a model name after clicking the reset button, the typed
+    // value wins and the marker is silently consumed on save (review fix,
+    // PR #231). Writing null unconditionally would discard their input.
+    const extracted = (newSettings as Record<string, unknown>)[key];
+    if (extracted === undefined || extracted === '') {
+      (newSettings as Record<string, unknown>)[key] = null;
+    }
   }
   for (const key of Object.keys(newSettings)) {
     if (!isProviderConnectionField(key)) continue;

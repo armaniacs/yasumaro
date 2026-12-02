@@ -114,7 +114,7 @@ grep -n "testConnection" src/background/ai/providers/GeminiProvider.ts
 ## Definition of Done
 - [ ] 全 BDD シナリオが自動テストとして実装されパスする
 - [ ] npm run validate が緑
-- [ ] コードレビュー完了
+- [x] コードレビュー完了 → セルフレビュー実施 (2026-12-02)。Major 1 件 (マーカー後手入力の握りつぶし) と Suggestion 2 件 (同値時の案内 skip、role="status") を修正。残り 2 件はフォローアップ (実装メモ参照)
 - [ ] リファクタリング完了 (グリーン後)
 - [x] ドキュメント更新の要否判定: FAQ / SETUP_GUIDE のモデル欄説明に「空欄は推奨モデルに追従」を追記するか判定 → 判定結果: FAQ Q18 / Q40 と SETUP_GUIDE の Gemini 節に追記。「空欄で既定に戻る」では実挙動と異なる (保存ガードが旧値を保護する) ため、「推奨モデルに戻す」の操作として記載
 - [ ] ロールバック手段: ボタンと案内の撤去で現行に戻る (1 コミット)
@@ -131,4 +131,11 @@ grep -n "testConnection" src/background/ai/providers/GeminiProvider.ts
 - **整合の実装**: カタログ openai / openai2 の defaultModel を defaults.ts 値へ変更 (openai/gpt-oss-20b、llama3)。`resolveRecommendedModel` を providerCatalog に追加し、providerCatalog.test.ts が pin。openaiModelPlaceholder (ja/en) も openai/gpt-oss-20b に整合
 - **案内の実装**: aiTestRunner の renderResult がプロバイダ行の後に modelNotFoundGuidance を出す (単一プロバイダのサマリ経路もカバー)。判定は utils/modelNotFoundError.ts (純関数)。ボタンは modelReset.ts の意図マーカーを付けるだけでストレージに書かず、次の保存 (保存ボタン、TEST_AI の prepare 保存) で適用
 - golden スナップショット (aiProviderCatalogView.golden.test.ts.snap) はボタン追加の意図的変更として更新
-- `npm run validate` 緑 (19,542 テスト / 1,394 ファイル、文字種検査含む)
+- `npm run validate` 緑 (19,544 テスト / 1,394 ファイル、文字種検査含む)
+
+## レビュー修正 (2026-12-02、PR #231 セルフレビュー)
+- **マーカー後の手入力を尊重**: リセット クリック後に手でモデル名を入れて保存すると、旧実装は抽出値を無条件に null で上書きし入力が黙って消えた。マーカー + 空欄 (または抽出なし) のときだけ null 化し、非空抽出は通常の保存値として扱う。pin テスト追加
+- **同値なら案内しない**: テスト済みモデルが推奨モデルと同値のときは復旧案内を出さない (リセットが同値への書き戻しになり、既定値自体の退役の将来ケースで行き止まりの案内になるため)
+- **動的状態の読み上げ**: 案内行とヒントに role="status" (WCAG 4.1.3)。golden スナップショット再更新
+- 未適用 (フォローアップ): 保存成功後のヒント折り畳み、Settings 型の model キー `string | null` 化 (キャスト書き込みと型の乖離解消)
+- validate 出力の「test type errors grew: 3 > pinned 2」は type-test-baseline.test.ts が評価する期待値メッセージの echo (実ゲートは「0 (pinned 0)」でパス)。grep で実ゲート行と混同しないこと
