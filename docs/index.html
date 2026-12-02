@@ -3,1187 +3,1106 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Yasumaro — ブラウザ閲覧履歴をAI要約付きでObsidian・SQLite・Markdownへ</title>
+  <title>Yasumaro | ブラウザ閲覧履歴をAI要約付きでObsidian・SQLite・Markdownへ</title>
   <meta name="description" content="ブラウザで読んだページをAIが自動要約し、Obsidian / SQLite / Markdown へ保存するブラウザ拡張機能。Groq・Gemini・OpenAI・Anthropic・ローカルLLM対応。" />
   <link rel="icon" href="https://github.com/armaniacs/yasumaro/raw/main/public/icons/icon128.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --purple: #7c3aed;
-      --purple-light: #a78bfa;
-      --purple-dark: #5b21b6;
-      --obsidian: #1e1e2e;
-      --obsidian-mid: #2a2a3e;
-      --obsidian-light: #313244;
-      --text: #e2e8f0;
-      --text-muted: #94a3b8;
-      --green: #34d399;
-      --radius: 12px;
+      /* ink & paper & seal */
+      --ink: #0d1620;
+      --ink-2: #121e2a;
+      --ink-line: rgba(234, 229, 218, 0.14);
+      --paper: #f6f3ec;
+      --paper-2: #efeadf;
+      --paper-line: rgba(13, 22, 32, 0.16);
+      --text-ink: #1a232e;
+      --text-paper: #f3efe6;
+      --muted-ink: #57626d;
+      --muted-paper: #a7b4bf;
+      --seal: #bc3b21;        /* vermillion, text-safe on paper */
+      --seal-bright: #f2663f; /* vermillion, on ink */
+      /* type scale: 3 sizes below the hero */
+      --fs-h: clamp(1.65rem, 3vw, 2.3rem);
+      --fs-body: 1.0625rem;
+      --fs-sm: 0.875rem;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; scroll-padding-top: 84px; }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-      background: var(--obsidian);
-      color: var(--text);
-      line-height: 1.7;
+      font-family: "Space Grotesk", "Zen Kaku Gothic New", system-ui, -apple-system, sans-serif;
+      font-size: var(--fs-body);
+      line-height: 1.75;
+      background: var(--paper);
+      color: var(--text-ink);
+      -webkit-font-smoothing: antialiased;
     }
 
-    a { color: var(--purple-light); text-decoration: none; }
-    a:hover { text-decoration: underline; }
+    a { color: inherit; text-decoration: none; }
+    a:hover { text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--seal); outline-offset: 3px; }
 
-    /* ── Nav ── */
-    nav {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: rgba(30, 30, 46, 0.92);
-      backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--obsidian-light);
-      padding: 0 2rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      height: 60px;
-      gap: 1rem;
-    }
-    .nav-logo {
-      font-weight: 700;
-      font-size: 1.1rem;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      flex-shrink: 0;
-    }
-    .nav-logo .badge {
-      font-size: 0.7rem;
-      background: var(--purple);
-      color: #fff;
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-weight: 600;
-    }
-    .nav-center { display: flex; gap: 1.5rem; font-size: 0.9rem; }
-    .nav-center a { color: var(--text-muted); }
-    .nav-center a:hover { color: var(--text); text-decoration: none; }
-    .nav-right { display: flex; align-items: center; gap: 0.75rem; flex-shrink: 0; }
-    .nav-cta {
-      background: var(--purple);
-      color: #fff !important;
-      padding: 0.4rem 1rem;
-      border-radius: 6px;
-      font-weight: 600;
-      transition: background 0.2s;
-    }
-    .nav-cta:hover { background: var(--purple-dark); text-decoration: none !important; }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 0 24px; }
 
-    /* Language toggle */
-    .lang-toggle {
-      display: flex;
-      background: var(--obsidian-light);
-      border-radius: 6px;
-      overflow: hidden;
-      border: 1px solid rgba(255,255,255,0.08);
+    .skip {
+      position: absolute; left: -9999px; top: 0; z-index: 100;
+      background: var(--paper); color: var(--text-ink); padding: 10px 16px;
     }
+    .skip:focus { left: 12px; top: 12px; }
+
+    /* ── Header ─────────────────────────────── */
+    .site-head {
+      position: fixed; inset: 0 0 auto 0; z-index: 50;
+      transition: background 200ms var(--ease), border-color 200ms var(--ease);
+      border-bottom: 1px solid transparent;
+    }
+    .site-head.scrolled {
+      background: rgba(13, 22, 32, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom-color: var(--ink-line);
+    }
+    .head-inner {
+      max-width: 1240px; margin: 0 auto; padding: 0 24px;
+      height: 64px; display: flex; align-items: center; gap: 28px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; color: var(--text-paper); }
+    .brand-seal { width: 22px; height: 22px; flex: none; }
+    .brand-name {
+      font-family: "Space Grotesk", sans-serif;
+      font-weight: 700; font-size: 1.15rem; letter-spacing: -0.01em; line-height: 1;
+    }
+    .brand-ver {
+      font-size: var(--fs-sm); font-weight: 500; color: var(--muted-paper);
+      font-variant-numeric: tabular-nums; line-height: 1;
+    }
+    .head-nav { display: flex; gap: 22px; margin-inline: auto; }
+    .head-nav a {
+      font-size: var(--fs-sm); color: var(--muted-paper); line-height: 1;
+      transition: color 160ms var(--ease);
+    }
+    .head-nav a:hover { color: var(--text-paper); }
+    .head-tools { display: flex; align-items: center; gap: 14px; }
+    .lang { display: flex; border: 1px solid var(--ink-line); }
     .lang-btn {
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      font-size: 0.78rem;
-      font-weight: 600;
-      padding: 0.3rem 0.6rem;
-      cursor: pointer;
-      transition: background 0.15s, color 0.15s;
-      letter-spacing: 0.03em;
+      appearance: none; border: 0; background: transparent; cursor: pointer;
+      font-family: "Space Grotesk", sans-serif; font-size: var(--fs-sm); font-weight: 600;
+      color: var(--muted-paper); padding: 6px 10px; line-height: 1;
+      transition: color 160ms var(--ease), background 160ms var(--ease);
     }
-    .lang-btn.active {
-      background: var(--purple);
-      color: #fff;
+    .lang-btn.active { background: var(--text-paper); color: var(--ink); }
+    .head-gh {
+      font-size: var(--fs-sm); font-weight: 600; color: var(--text-paper); line-height: 1;
+      border: 1px solid var(--ink-line); padding: 8px 14px;
+      transition: border-color 160ms var(--ease), background 160ms var(--ease);
     }
-    .lang-btn:hover:not(.active) { background: rgba(255,255,255,0.07); color: var(--text); }
+    .head-gh:hover { border-color: var(--text-paper); }
 
-    /* ── Hero ── */
+    /* ── Hero ───────────────────────────────── */
     .hero {
-      text-align: center;
-      padding: 6rem 1.5rem 5rem;
-      background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(124,58,237,0.25) 0%, transparent 70%);
+      background: var(--ink); color: var(--text-paper);
+      min-height: 100svh; display: flex; flex-direction: column;
     }
-    .hero-eyebrow {
-      display: inline-block;
-      font-size: 0.8rem;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--purple-light);
-      margin-bottom: 1.2rem;
-      background: rgba(124,58,237,0.15);
-      padding: 4px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(124,58,237,0.3);
+    .hero-copy {
+      width: 100%; text-align: center;
+      padding-top: clamp(110px, 15vh, 170px); padding-bottom: 28px;
     }
-    .hero h1 {
-      font-size: clamp(2rem, 5vw, 3.5rem);
-      font-weight: 800;
-      line-height: 1.25;
-      margin-bottom: 1.2rem;
-      letter-spacing: -0.02em;
+    .hero-title {
+      font-weight: 900; letter-spacing: -0.02em;
+      font-size: clamp(2.4rem, 5.4vw, 4.4rem);
+      line-height: 1.14; max-width: 22ch; margin: 0 auto 22px;
+      text-wrap: balance;
     }
-    .hero h1 span { color: var(--purple-light); }
-    .hero .hero-tagline {
-      font-size: clamp(1.05rem, 2vw, 1.25rem);
-      font-weight: 700;
-      color: var(--text);
-      max-width: 640px;
-      margin: -0.4rem auto 1.2rem;
+    .hero-tagline { font-weight: 600; margin-bottom: 10px; }
+    .hero-desc {
+      color: var(--muted-paper); max-width: 640px; margin: 0 auto 30px;
     }
-    .hero p {
-      font-size: clamp(1rem, 2vw, 1.2rem);
-      color: var(--text-muted);
-      max-width: 580px;
-      margin: 0 auto 2.5rem;
+    .btn-seal {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--seal-bright); color: var(--ink);
+      font-weight: 700; font-size: var(--fs-body); line-height: 1;
+      padding: 15px 24px; border-radius: 4px;
+      transition: transform 160ms var(--ease), filter 160ms var(--ease);
     }
-    .hero-actions { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; }
-    .btn-primary {
-      background: var(--purple);
-      color: #fff;
-      padding: 0.75rem 1.8rem;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 1rem;
-      transition: background 0.2s, transform 0.1s;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .btn-primary:hover { background: var(--purple-dark); text-decoration: none; transform: translateY(-1px); }
-    .btn-secondary {
-      background: var(--obsidian-light);
-      color: var(--text);
-      padding: 0.75rem 1.8rem;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 1rem;
-      border: 1px solid rgba(255,255,255,0.1);
-      transition: background 0.2s;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .btn-secondary:hover { background: rgba(255,255,255,0.08); text-decoration: none; }
-    .hero-actions-secondary { display: flex; justify-content: center; margin-top: 0.9rem; }
-    .hero-link { color: var(--text-muted); font-size: 0.9rem; font-weight: 600; }
-    .hero-link:hover { color: var(--purple-light); }
+    .btn-seal:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    .btn-seal svg { flex: none; }
 
-    /* ── Demo visual ── */
-    .demo-wrap {
-      max-width: 760px;
-      margin: 3rem auto 0;
-      padding: 0 1.5rem;
+    /* ── Hero stage: fluid lines -> ledger rows ── */
+    .stage {
+      margin-top: auto; overflow: hidden;
+      display: grid; grid-template-columns: 1fr 2px 1.25fr;
+      gap: 0 clamp(20px, 4vw, 56px);
+      align-items: stretch;
+      max-width: 1240px; width: 100%; margin-inline: auto;
+      height: clamp(260px, 36vh, 340px);
     }
-    .demo-card {
-      background: var(--obsidian-mid);
-      border: 1px solid var(--obsidian-light);
-      border-radius: var(--radius);
-      overflow: hidden;
-      box-shadow: 0 24px 80px rgba(0,0,0,0.5);
-    }
-    .demo-bar {
-      background: var(--obsidian-light);
-      padding: 0.6rem 1rem;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-    .demo-dot { width: 12px; height: 12px; border-radius: 50%; }
-    .demo-dot.r { background: #ff5f57; }
-    .demo-dot.y { background: #febc2e; }
-    .demo-dot.g { background: #28c840; }
-    .demo-note {
-      padding: 1.5rem 2rem;
-      font-family: "Fira Code", "Cascadia Code", Menlo, monospace;
-      font-size: 0.85rem;
-      line-height: 1.8;
-      color: #cdd6f4;
-    }
-    .demo-note .hl-heading { color: #cba6f7; font-weight: 700; }
-    .demo-note .hl-link { color: #89b4fa; }
-    .demo-note .hl-tag { color: #a6e3a1; }
-    .demo-note .hl-muted { color: #585b70; }
+    .stage-waves, .stage-waves svg { width: 100%; height: 100%; display: block; }
+    .wave { fill: none; stroke-linecap: round; }
+    .w1 { stroke: rgba(243, 239, 230, 0.34); stroke-width: 1.5; stroke-dasharray: 5 9; animation: drift 5s linear infinite; }
+    .w2 { stroke: rgba(243, 239, 230, 0.18); stroke-width: 1.5; stroke-dasharray: 5 11; animation: drift 6.5s linear infinite reverse; }
+    .w3 { stroke: var(--seal-bright); stroke-width: 2; stroke-dasharray: 7 11; animation: drift 4.2s linear infinite; }
+    @keyframes drift { to { stroke-dashoffset: -320; } }
 
-    /* ── Section ── */
-    section { padding: 5rem 1.5rem; }
-    .container { max-width: 1080px; margin: 0 auto; }
-    .section-label {
-      font-size: 0.75rem;
-      font-weight: 700;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--purple-light);
-      margin-bottom: 0.6rem;
+    .stage-gate { position: relative; }
+    .stage-gate::before {
+      content: ""; position: absolute; inset: 6% 0;
+      background: linear-gradient(to bottom, transparent, var(--seal-bright) 18%, var(--seal-bright) 82%, transparent);
+      opacity: 0.9;
     }
-    .section-title {
-      font-size: clamp(1.6rem, 3vw, 2.2rem);
-      font-weight: 800;
-      margin-bottom: 0.8rem;
-      letter-spacing: -0.02em;
+    .gate-dot {
+      position: absolute; left: 50%; transform: translateX(-50%);
+      width: 7px; height: 7px; background: var(--text-paper);
+      animation: gate-travel 9s linear infinite;
     }
-    .section-sub {
-      color: var(--text-muted);
-      font-size: 1.05rem;
-      max-width: 560px;
-      margin-bottom: 3rem;
+    @keyframes gate-travel { from { top: 4%; } to { top: calc(96% - 7px); } }
+
+    .stage-rows {
+      display: flex; flex-direction: column; justify-content: center;
+      min-width: 0;
+    }
+    .stage-row {
+      display: grid; grid-template-columns: 76px 1fr; gap: 4px 18px;
+      padding: 15px 0; border-top: 1px solid var(--ink-line);
+      animation: row-cycle 9s var(--ease) infinite;
+      min-width: 0;
+    }
+    .stage-row:first-child { border-top-color: transparent; }
+    .row-time {
+      grid-row: span 3;
+      font-family: "Space Grotesk", sans-serif; font-weight: 600;
+      font-variant-numeric: tabular-nums; color: var(--seal-bright);
+      font-size: var(--fs-body); line-height: 1.5;
+    }
+    .row-title { font-weight: 700; color: var(--text-paper); font-size: var(--fs-body); line-height: 1.5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .row-tags { font-size: var(--fs-sm); color: var(--muted-paper); line-height: 1.5; }
+    .row-sum {
+      font-size: var(--fs-sm); color: var(--muted-paper); line-height: 1.5;
+      overflow: hidden; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical;
+    }
+    @keyframes row-cycle {
+      0% { opacity: 0; transform: translateY(18px); }
+      5% { opacity: 1; transform: none; }
+      78% { opacity: 1; transform: none; }
+      90%, 100% { opacity: 0; transform: translateY(-10px); }
     }
 
-    /* ── Features grid ── */
-    .features-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 1.25rem;
+    /* ── Sections ───────────────────────────── */
+    .sec { padding: clamp(72px, 11vw, 128px) 0; position: relative; }
+    .sec-paper { background: var(--paper); color: var(--text-ink); }
+    .sec-ink { background: var(--ink); color: var(--text-paper); }
+    .sec-head { max-width: 760px; margin-bottom: clamp(36px, 5vw, 64px); }
+    .sec-head h2 {
+      font-size: var(--fs-h); font-weight: 900; letter-spacing: -0.01em;
+      line-height: 1.25; margin-bottom: 14px; text-wrap: balance;
     }
-    .feature-card {
-      background: var(--obsidian-mid);
-      border: 1px solid var(--obsidian-light);
-      border-radius: var(--radius);
-      padding: 1.5rem;
-      transition: border-color 0.2s;
-    }
-    .feature-card:hover { border-color: var(--purple); }
-    .feature-icon { font-size: 1.8rem; margin-bottom: 0.75rem; }
-    .feature-card h3 { font-size: 1rem; font-weight: 700; margin-bottom: 0.4rem; }
-    .feature-card p { font-size: 0.88rem; color: var(--text-muted); }
+    .sec-sub { color: var(--muted-ink); }
+    .sec-ink .sec-sub { color: var(--muted-paper); }
 
-    /* ── Providers ── */
-    .providers-section { background: var(--obsidian-mid); }
-    .providers-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      margin-top: 2rem;
+    /* gradient bridges where the tone flips */
+    .sec::before, .site-foot::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0;
+      height: clamp(56px, 8vw, 104px);
+      pointer-events: none;
     }
-    .provider-chip {
-      background: var(--obsidian-light);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 8px;
-      padding: 0.5rem 1.1rem;
-      font-size: 0.9rem;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
+    #features::before, #how::before, #faq::before {
+      background: linear-gradient(
+        to bottom,
+        var(--ink) 0%,
+        color-mix(in srgb, var(--ink) 80%, transparent) 28%,
+        color-mix(in srgb, var(--ink) 34%, transparent) 66%,
+        transparent 100%
+      );
     }
-    .provider-chip .dot {
-      width: 7px; height: 7px;
-      border-radius: 50%;
-      background: var(--green);
-      flex-shrink: 0;
+    #providers::before, #demo::before, .site-foot::before {
+      background: linear-gradient(
+        to bottom,
+        var(--paper) 0%,
+        color-mix(in srgb, var(--paper) 80%, transparent) 28%,
+        color-mix(in srgb, var(--paper) 34%, transparent) 66%,
+        transparent 100%
+      );
     }
 
-    /* ── How it works ── */
-    .steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 1.5rem; }
-    .step { display: flex; flex-direction: column; gap: 0.75rem; }
+    /* reveal on scroll (progressive enhancement) */
+    @supports (animation-timeline: view()) {
+      @media (prefers-reduced-motion: no-preference) {
+        .reveal {
+          animation: reveal-in both;
+          animation-timeline: view();
+          animation-range: entry 4% entry 42%;
+        }
+      }
+    }
+    @keyframes reveal-in {
+      from { opacity: 0; transform: translateY(26px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    /* ── Features: ledger ───────────────────── */
+    .ledger { border-bottom: 1px solid var(--paper-line); }
+    .ledger-row {
+      display: grid; grid-template-columns: 240px 1fr; gap: 6px 40px;
+      padding: 22px 0; border-top: 1px solid var(--paper-line);
+    }
+    .ledger-row h3 {
+      font-size: var(--fs-body); font-weight: 700; line-height: 1.6;
+    }
+    .ledger-body p { color: var(--muted-ink); }
+    .ledger-body a {
+      display: inline-block; margin-top: 8px;
+      font-size: var(--fs-sm); font-weight: 600; color: var(--seal); line-height: 1.5;
+      transition: color 160ms var(--ease);
+    }
+    .ledger-body a:hover { color: var(--ink); }
+
+    /* ── Providers ──────────────────────────── */
+    .providers {
+      display: grid; grid-template-columns: repeat(2, 1fr); column-gap: 56px;
+      border-bottom: 1px solid var(--ink-line);
+    }
+    .provider {
+      display: flex; align-items: center; gap: 14px;
+      padding: 15px 0; border-top: 1px solid var(--ink-line);
+      font-weight: 500;
+    }
+    .provider .mark { width: 8px; height: 8px; background: var(--seal-bright); flex: none; }
+
+    /* ── How: steps ─────────────────────────── */
+    .steps { max-width: 780px; border-bottom: 1px solid var(--paper-line); }
+    .step {
+      display: grid; grid-template-columns: 92px 1fr; gap: 8px 28px;
+      padding: 30px 0; border-top: 1px solid var(--paper-line);
+    }
     .step-num {
-      width: 36px; height: 36px;
-      border-radius: 8px;
-      background: var(--purple);
-      color: #fff;
-      font-weight: 800;
-      font-size: 0.9rem;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
+      font-family: "Space Grotesk", sans-serif; font-weight: 700;
+      font-size: var(--fs-h); line-height: 1.1;
+      font-variant-numeric: tabular-nums; color: var(--seal);
     }
-    .step h3 { font-size: 1rem; font-weight: 700; }
-    .step p { font-size: 0.88rem; color: var(--text-muted); }
-
-    /* ── Blog ── */
-    .blog-section { background: var(--obsidian-mid); }
-    .blog-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.6rem;
-      background: var(--obsidian-light);
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 10px;
-      padding: 1rem 1.4rem;
-      font-size: 0.95rem;
-      font-weight: 600;
-      color: var(--text);
-      transition: border-color 0.2s, background 0.2s;
-      margin-top: 1.5rem;
-    }
-    .blog-link:hover { border-color: var(--purple-light); background: rgba(124,58,237,0.1); text-decoration: none; }
-    .zenn-badge {
-      background: #3ea8ff;
-      color: #fff;
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 4px;
-      letter-spacing: 0.04em;
+    .step h3 { font-size: var(--fs-body); font-weight: 700; margin-bottom: 6px; }
+    .step p { color: var(--muted-ink); }
+    .step p a { color: var(--seal); font-weight: 600; }
+    .step p a:hover { color: var(--ink); }
+    .step code {
+      font-family: "Space Grotesk", "Zen Kaku Gothic New", monospace;
+      font-size: 0.9375em; background: var(--paper-2); padding: 1px 6px; border-radius: 3px;
     }
 
-    /* ── Demo video ── */
-    .demo-video-section { background: var(--obsidian-mid); }
+    /* ── Demo video ─────────────────────────── */
     .video-wrap {
-      position: relative;
-      padding-bottom: 56.25%; /* 16:9 */
-      height: 0;
-      border-radius: var(--radius);
-      overflow: hidden;
-      box-shadow: 0 24px 80px rgba(0,0,0,0.5);
-      border: 1px solid var(--obsidian-light);
+      max-width: 920px; aspect-ratio: 16 / 9;
+      border: 1px solid var(--ink-line); background: var(--ink-2);
     }
-    .video-wrap iframe {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      border: 0;
+    .video-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+
+    /* ── Install ────────────────────────────── */
+    .install-actions {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 14px 26px;
+      margin-bottom: 26px;
+    }
+    .link-arrow {
+      font-weight: 600; color: var(--text-paper); font-size: var(--fs-body); line-height: 1.5;
+      border-bottom: 1px solid var(--ink-line); padding-bottom: 2px;
+      transition: color 160ms var(--ease), border-color 160ms var(--ease);
+    }
+    .link-arrow:hover { color: var(--seal-bright); border-color: var(--seal-bright); }
+    .install-note {
+      max-width: 720px; color: var(--muted-paper); font-size: var(--fs-sm);
     }
 
-    /* ── Install ── */
-    .install-section {
-      background: linear-gradient(135deg, rgba(124,58,237,0.15) 0%, rgba(79,70,229,0.08) 100%);
-      border-top: 1px solid rgba(124,58,237,0.2);
-      border-bottom: 1px solid rgba(124,58,237,0.2);
-    }
-    .install-steps { counter-reset: step-counter; display: flex; flex-direction: column; gap: 1rem; margin-top: 2rem; }
-    .install-step { display: flex; gap: 1rem; align-items: flex-start; }
-    .install-step-num {
-      counter-increment: step-counter;
-      min-width: 28px; height: 28px;
-      background: var(--purple);
-      border-radius: 50%;
-      color: #fff;
-      font-size: 0.8rem;
-      font-weight: 700;
-      display: flex; align-items: center; justify-content: center;
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-    .install-step-num::before { content: counter(step-counter); }
-    .install-step-body h4 { font-size: 0.95rem; font-weight: 700; margin-bottom: 0.15rem; }
-    .install-step-body p { font-size: 0.87rem; color: var(--text-muted); }
-    code {
-      background: rgba(255,255,255,0.08);
-      padding: 1px 6px;
-      border-radius: 4px;
-      font-family: "Fira Code", Menlo, monospace;
-      font-size: 0.88em;
-    }
-
-    /* ── FAQ ── */
-    .faq-section { background: var(--obsidian-mid); }
-    .faq-list { display: flex; flex-direction: column; gap: 1.5rem; margin-top: 2rem; }
-    .faq-category-title {
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--purple-light);
-      margin-bottom: 0.6rem;
-      padding-left: 0.2rem;
-    }
-    .faq-category-items { border: 1px solid var(--obsidian-light); border-radius: var(--radius); overflow: hidden; }
-    .faq-item { border-bottom: 1px solid var(--obsidian-light); }
-    .faq-item:last-child { border-bottom: none; }
+    /* ── FAQ ────────────────────────────────── */
+    .faq-cat { margin-bottom: 34px; }
+    .faq-cat h3 { font-size: var(--fs-body); font-weight: 700; margin-bottom: 6px; }
+    .faq-item { border-top: 1px solid var(--paper-line); }
+    .faq-item:last-child { border-bottom: 1px solid var(--paper-line); }
     .faq-q {
-      width: 100%;
-      background: none;
-      border: none;
-      color: var(--text);
-      font-size: 0.95rem;
-      font-weight: 600;
-      text-align: left;
-      padding: 1.1rem 1.4rem;
-      cursor: pointer;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      transition: background 0.15s;
+      appearance: none; background: transparent; border: 0; cursor: pointer;
+      width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 20px;
+      text-align: left; padding: 16px 2px;
+      font-family: inherit; font-size: var(--fs-body); font-weight: 500; color: var(--text-ink);
+      transition: color 160ms var(--ease);
     }
-    .faq-q:hover { background: rgba(255,255,255,0.04); }
-    .faq-q .chevron { font-size: 0.8rem; color: var(--text-muted); transition: transform 0.2s; flex-shrink: 0; }
+    .faq-q:hover { color: var(--seal); }
+    .faq-q .chevron {
+      flex: none; font-size: 11px; color: var(--muted-ink);
+      transition: transform 200ms var(--ease);
+    }
     .faq-q[aria-expanded="true"] .chevron { transform: rotate(180deg); }
-    .faq-a { display: none; padding: 0 1.4rem 1.1rem; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7; }
-    .faq-a a { color: var(--purple-light); }
-    .faq-q[aria-expanded="true"] + .faq-a { display: block; }
-    .faq-more { margin-top: 1.5rem; font-size: 0.9rem; color: var(--text-muted); }
-    .faq-more a { color: var(--purple-light); font-weight: 600; }
-
-    /* ── Footer ── */
-    footer {
-      padding: 2.5rem 1.5rem;
-      border-top: 1px solid var(--obsidian-light);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 1rem;
-      font-size: 0.85rem;
-      color: var(--text-muted);
+    .faq-a {
+      display: grid; grid-template-rows: 0fr;
+      transition: grid-template-rows 200ms var(--ease);
     }
-    .footer-links { display: flex; gap: 1.2rem; flex-wrap: wrap; }
+    .faq-q[aria-expanded="true"] + .faq-a { grid-template-rows: 1fr; }
+    .faq-a > div { overflow: hidden; min-height: 0; }
+    .faq-a p { color: var(--muted-ink); padding: 0 2px 18px; max-width: 760px; }
+    .faq-a a { color: var(--seal); font-weight: 600; }
+    .faq-a a:hover { color: var(--ink); }
+    .faq-a code {
+      font-family: "Space Grotesk", "Zen Kaku Gothic New", monospace;
+      font-size: 0.9375em; background: var(--paper-2); padding: 1px 6px; border-radius: 3px;
+    }
+    .faq-more { margin-top: 8px; }
+    .faq-more a { font-weight: 600; color: var(--seal); }
+    .faq-more a:hover { color: var(--ink); }
 
-    @media (max-width: 640px) {
-      nav { padding: 0 1rem; }
-      .nav-center { display: none; }
-      section { padding: 3.5rem 1rem; }
+    /* ── Footer ─────────────────────────────── */
+    .site-foot {
+      background: var(--ink); color: var(--text-paper);
+      padding: clamp(64px, 9vw, 104px) 0 40px;
+      position: relative;
+    }
+    .foot-tag {
+      font-size: var(--fs-h); font-weight: 900; letter-spacing: -0.01em;
+      line-height: 1.3; max-width: 22ch; margin-bottom: 40px; text-wrap: balance;
+    }
+    .foot-row {
+      display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px 32px;
+      padding-top: 22px; border-top: 1px solid var(--ink-line);
+    }
+    .foot-brand { font-family: "Space Grotesk", sans-serif; font-weight: 700; }
+    .foot-links { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-inline: auto; }
+    .foot-links a, .foot-copy a {
+      font-size: var(--fs-sm); color: var(--muted-paper);
+      transition: color 160ms var(--ease);
+    }
+    .foot-links a:hover, .foot-copy a:hover { color: var(--text-paper); }
+    .foot-copy { margin-top: 26px; font-size: var(--fs-sm); color: var(--muted-paper); }
+    .foot-copy a { font-variant-numeric: tabular-nums; }
+
+    /* ── Responsive ─────────────────────────── */
+    @media (max-width: 1000px) {
+      .head-nav { display: none; }
+      .head-inner { justify-content: space-between; }
+    }
+    @media (max-width: 760px) {
+      .hero-copy { padding-top: 110px; }
+      .stage {
+        grid-template-columns: 2px 1fr; height: auto;
+        padding-bottom: 40px;
+      }
+      .stage-waves { display: none; }
+      .stage-rows { padding-top: 18px; }
+      .stage-row { grid-template-columns: 64px 1fr; }
+      .row-title { white-space: normal; }
+      .row-sum { -webkit-line-clamp: 2; }
+      .ledger-row, .step { grid-template-columns: 1fr; gap: 8px; }
+      .step-num { font-size: 1.35rem; }
+      .providers { grid-template-columns: 1fr; }
+      .brand-ver { display: none; }
+    }
+
+    /* ── Reduced motion ─────────────────────── */
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .w1, .w2, .w3, .gate-dot, .stage-row { animation: none; }
+      .gate-dot { display: none; }
+      .stage-row { opacity: 1; transform: none; }
+      .btn-seal, .faq-a, .faq-q .chevron { transition: none; }
     }
   </style>
 </head>
 <body>
+  <a class="skip" href="#main">本文へスキップ</a>
 
-<!-- Nav -->
-<nav>
-  <span class="nav-logo">
-    Yasumaro
-    <span class="badge" id="version-badge">v6.9.30</span>
-  </span>
-  <div class="nav-center">
-    <a href="#features" data-i18n="nav.features">機能</a>
-    <a href="#providers" data-i18n="nav.providers">対応AI</a>
-    <a href="#how" data-i18n="nav.how">使い方</a>
-
-    <a href="#install" data-i18n="nav.install">インストール</a>
-    <a href="#faq" data-i18n="nav.faq">FAQ</a>
-    <a href="guides.html">ガイド</a>
-    <a href="pii-sandbox.html">PII Sandbox</a>
-  </div>
-  <div class="nav-right">
-    <div class="lang-toggle" role="group" aria-label="Language">
-      <button class="lang-btn active" id="btn-ja">JA</button>
-      <button class="lang-btn" id="btn-en">EN</button>
-    </div>
-    <a class="nav-cta" href="https://github.com/armaniacs/yasumaro">GitHub</a>
-  </div>
-</nav>
-
-<!-- Hero -->
-<section class="hero">
-  <span class="hero-eyebrow" data-i18n="hero.eyebrow">ブラウザ拡張機能 — 無料 / オープンソース</span>
-  <h1 data-i18n-html="hero.h1">読んだページを<br /><span>AI要約</span>付きで<br />Obsidian / SQLite / Markdown へ</h1>
-  <p class="hero-tagline" data-i18n="hero.tagline">流動的なブラウジング体験を、構造化された不変の記録に変換する。</p>
-  <p data-i18n="hero.desc">技術ドキュメントや論文、長文記事をよく読むエンジニアやリサーチャーのためのツールです。ブラウザで閲覧したウェブページを自動的に検出し、AIが要約して Obsidian・SQLite・Markdown など好みの保存先に記録します。知識の蓄積を、手間なく続けられます。</p>
-  <div class="hero-actions">
-    <a class="btn-primary" href="https://chromewebstore.google.com/detail/yasumaro-ai-browsing-logg/cpeammcnmfpmlkidciiobmnjnhfkmjlc" target="_blank" rel="noopener noreferrer">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L20 8l-9 9z"/></svg>
-      <span data-i18n="hero.cta.cws">Chrome Web Storeで入手</span>
-    </a>
-    <a class="btn-primary" href="https://microsoftedge.microsoft.com/addons/detail/yasumaro-ai-browsing-lo/cajkdicmjjpmmohmiodmilmgkaeeonep" target="_blank" rel="noopener noreferrer">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M21.86 17.86q.14 0 .25.12.14.1.14.25 0 .16-.14.25-1.53 1.68-3.79 2.65-2.24.95-4.68.95-2.55 0-4.72-1.2-2.15-1.19-3.5-3.24Q4 15.55 4 13c0-1.36.35-2.61 1.05-3.75.7-1.14 1.65-2.06 2.86-2.75-.55.7-.98 1.47-1.28 2.32-.3.85-.45 1.72-.45 2.6 0 1.94.65 3.6 1.96 4.98 1.32 1.38 2.94 2.16 4.87 2.34.63.06 1.2.06 1.7 0 .5-.06 1.1-.2 1.8-.4.7-.22 1.28-.5 1.75-.85.47-.35.94-.8 1.4-1.34.08-.1.2-.15.35-.15zM11.5 2c1.65 0 3.15.4 4.5 1.2 1.35.8 2.4 1.9 3.15 3.3-.3-.15-.65-.27-1.05-.35-.4-.08-.8-.12-1.2-.12-1.4 0-2.7.42-3.9 1.25-1.2.83-2.05 1.9-2.55 3.2-.3.75-.45 1.55-.45 2.4 0 1.05.25 2.05.75 3 .5.95 1.2 1.7 2.1 2.25-1.5-.35-2.85-1.05-4.05-2.1-1.2-1.05-2.05-2.3-2.55-3.75Q6 12.65 6 11c0-1.5.35-2.85 1.05-4.05C7.75 5.75 8.7 4.75 9.9 4.05 11.1 3.35 11.5 2 11.5 2z"/></svg>
-      <span data-i18n="hero.cta.edge">Edge Add-onsで入手</span>
-    </a>
-    <a class="btn-primary" style="background:#FF7139" href="https://addons.mozilla.org/en-US/firefox/addon/yasumaro-ai-browsing-logger/" target="_blank" rel="noopener noreferrer">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L20 8l-9 9z"/></svg>
-      <span data-i18n="hero.cta.firefox">Firefox Add-onsで入手</span>
-    </a>
-    <a class="btn-primary" href="https://github.com/armaniacs/yasumaro/releases/latest" target="_blank" rel="noopener noreferrer">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-      <span data-i18n="hero.cta.releases">GitHub Releases で入手</span>
-    </a>
-    <a class="btn-secondary" href="https://github.com/armaniacs/yasumaro">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-      <span data-i18n="hero.cta.primary">GitHubで見る</span>
-    </a>
-  </div>
-  <div class="hero-actions-secondary">
-    <a class="hero-link" href="#how">
-      <span data-i18n="hero.cta.secondary">使い方を見る →</span>
-    </a>
-  </div>
-
-  <!-- Demo note -->
-  <div class="demo-wrap">
-    <div class="demo-card">
-      <div class="demo-bar">
-        <div class="demo-dot r"></div>
-        <div class="demo-dot y"></div>
-        <div class="demo-dot g"></div>
-        <span style="color:#585b70; font-size:0.8rem; margin-left:0.5rem;">2026-05-10.md — Obsidian / Markdown</span>
+  <!-- Header -->
+  <header class="site-head" id="site-head">
+    <div class="head-inner">
+      <a class="brand" href="#top">
+        <svg class="brand-seal" viewBox="0 0 24 24" aria-hidden="true">
+          <rect width="24" height="24" rx="4" fill="#f2663f" />
+          <text x="12" y="17.5" text-anchor="middle" font-size="14" font-weight="700" fill="#0d1620" font-family="'Zen Kaku Gothic New', sans-serif">記</text>
+        </svg>
+        <span class="brand-name">Yasumaro</span>
+        <span class="brand-ver" id="version-badge">v6.9.82</span>
+      </a>
+      <nav class="head-nav" aria-label="ページ内リンク">
+        <a href="#features" data-i18n="nav.features">機能</a>
+        <a href="#providers" data-i18n="nav.providers">対応AI</a>
+        <a href="#how" data-i18n="nav.how">使い方</a>
+        <a href="#install" data-i18n="nav.install">インストール</a>
+        <a href="#faq" data-i18n="nav.faq">FAQ</a>
+        <a href="guides.html" data-i18n="nav.guides">ガイド</a>
+        <a href="pii-sandbox.html">PII Sandbox</a>
+      </nav>
+      <div class="head-tools">
+        <div class="lang" role="group" aria-label="Language">
+          <button class="lang-btn active" id="btn-ja" type="button" aria-pressed="true">JA</button>
+          <button class="lang-btn" id="btn-en" type="button" aria-pressed="false">EN</button>
+        </div>
+        <a class="head-gh" href="https://github.com/armaniacs/yasumaro" target="_blank" rel="noopener noreferrer">GitHub</a>
       </div>
-      <div class="demo-note" id="demo-note"></div>
     </div>
-  </div>
-</section>
+  </header>
 
-<!-- Features -->
-<section id="features">
-  <div class="container">
-    <div class="section-label">Features</div>
-    <h2 class="section-title" data-i18n="features.title">読んだページを、忘れないための機能を揃えました</h2>
-    <p class="section-sub" data-i18n="features.sub">自動保存からプライバシー保護まで、日常的な知識管理を強力にサポートします。</p>
-    <div class="features-grid" id="features-grid"></div>
-  </div>
-</section>
-
-<!-- Providers -->
-<section id="providers" class="providers-section">
-  <div class="container">
-    <div class="section-label">AI Providers</div>
-    <h2 class="section-title" data-i18n="providers.title">多彩なAIプロバイダーに対応</h2>
-    <p class="section-sub" data-i18n="providers.sub">OpenAI互換APIをサポートするため、クラウド・ローカル問わず幅広いLLMを利用できます。Models.dev のカタログから 70 以上の OpenAI 互換プロバイダーを選択することもできます。</p>
-    <div class="providers-grid" id="providers-grid"></div>
-  </div>
-</section>
-
-<!-- How it works -->
-<section id="how">
-  <div class="container">
-    <div class="section-label">How it works</div>
-    <h2 class="section-title" data-i18n="how.title">シンプルな4ステップ</h2>
-    <p class="section-sub" data-i18n="how.sub">セットアップが完了したら、あとは普通にブラウジングするだけです。</p>
-<div class="steps" id="steps-grid"></div>
-   </div>
- </section>
-
-<!-- Demo video -->
-<section id="demo" class="demo-video-section">
-  <div class="container">
-    <div class="section-label">Demo</div>
-    <h2 class="section-title" data-i18n="demo.title">手動記録・検索・Markdown出力</h2>
-    <p class="section-sub" data-i18n="demo.sub">手動でページを記録し、キーワードで検索し、Markdown形式でクリップボードにコピーするまでの流れをデモしています。</p>
-    <div class="video-wrap">
-      <iframe src="https://www.youtube.com/embed/PSfUhKmKE5Y" title="Yasumaro Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
-    </div>
-  </div>
-</section>
-
-
-<!-- Install -->
-<section id="install" class="install-section">
-  <div class="container">
-    <div class="section-label">Installation</div>
-    <h2 class="section-title" data-i18n="install.title">インストール方法</h2>
-    <p class="section-sub" data-i18n="install.sub">Chrome Web Store・Edge Add-ons・Firefox Add-ons から直接インストールするか、GitHub Releases の zip を読み込むか、ソースからビルドして使用できます。</p>
-    <div class="install-steps" id="install-steps"></div>
-<div style="margin-top:2.5rem; display:flex; gap:1rem; flex-wrap:wrap;">
-       <a class="btn-primary" href="https://github.com/armaniacs/yasumaro/releases/latest" target="_blank" rel="noopener">
-         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L20 8l-9 9z"/></svg>
-         <span data-i18n="install.cta.primary">GitHub Releases からダウンロード</span>
-       </a>
-       <a class="btn-primary" href="https://chromewebstore.google.com/detail/yasumaro-ai-browsing-logg/cpeammcnmfpmlkidciiobmnjnhfkmjlc" target="_blank" rel="noopener">
-         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L20 8l-9 9z"/></svg>
-         <span data-i18n="install.cta.cws">Chrome Web Store からインストール</span>
-       </a>
-       <a class="btn-primary" href="https://microsoftedge.microsoft.com/addons/detail/yasumaro-ai-browsing-lo/cajkdicmjjpmmohmiodmilmgkaeeonep" target="_blank" rel="noopener">
-         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L20 8l-9 9z"/></svg>
-         <span data-i18n="install.cta.edge">Edge Add-ons からインストール</span>
-       </a>
-       <a class="btn-primary" style="background:#FF7139" href="https://addons.mozilla.org/en-US/firefox/addon/yasumaro-ai-browsing-logger/" target="_blank" rel="noopener">
-         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L20 8l-9 9z"/></svg>
-         <span data-i18n="install.cta.firefox">Firefox Add-ons からインストール</span>
-       </a>
-       <a class="btn-secondary" href="https://github.com/armaniacs/yasumaro/blob/main/docs/SETUP_GUIDE.md">
-          <span data-i18n="install.cta.secondary">詳細セットアップガイド →</span>
-        </a>
-        <a class="btn-secondary" href="https://github.com/armaniacs/yasumaro/blob/main/docs/OBSIDIAN_SETUP_GUIDE.md">
-          📖 <span data-i18n="install.cta.obsidian">Obsidian連携ガイド →</span>
-        </a>
+  <main id="main">
+    <!-- Hero -->
+    <section class="hero" id="top">
+      <div class="wrap hero-copy">
+        <h1 class="hero-title" data-i18n="hero.h1">読んだページを、消えない記録に。</h1>
+        <p class="hero-tagline" data-i18n="hero.tagline">流動的なブラウジング体験を、構造化された不変の記録に変換する。</p>
+        <p class="hero-desc" data-i18n="hero.desc">Yasumaroは、実際に読んだページだけを自動で検出し、AI要約を添えてObsidian・SQLite・Markdownへ記録する、無料のオープンソース拡張機能です。</p>
+        <div class="hero-cta">
+          <a class="btn-seal" href="https://chromewebstore.google.com/detail/yasumaro-ai-browsing-logg/cpeammcnmfpmlkidciiobmnjnhfkmjlc" target="_blank" rel="noopener noreferrer">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L20 8l-9 9z"/></svg>
+            <span data-i18n="hero.cta.cws">Chrome Web Storeで入手</span>
+          </a>
+        </div>
       </div>
-  </div>
-</section>
-
-<!-- FAQ -->
-<section id="faq" class="faq-section">
-  <div class="container">
-    <div class="section-header">
-      <h2 data-i18n="faq.title">よくある質問</h2>
-      <p data-i18n="faq.sub">よく寄せられる質問に答えます。</p>
-    </div>
-    <div id="faq-list" class="faq-list"></div>
-    <p class="faq-more"><a id="faq-link" href="https://github.com/armaniacs/yasumaro/blob/main/docs/FAQ.md" data-i18n="faq.more">全ての質問を見る →</a></p>
-  </div>
-</section>
-
-<!-- Footer -->
-<footer>
-  <span data-i18n="footer.copy">© 2026 Yasumaro — MIT License</span>
-  <div class="footer-links">
-    <a href="https://github.com/armaniacs/yasumaro">GitHub</a>
-    <a href="https://github.com/armaniacs/yasumaro/blob/main/CHANGELOG.md">Changelog</a>
-    <a href="privacy.html" data-i18n="footer.privacy">プライバシー</a>
-    <a href="https://zenn.dev/topics/obsidianweave">Zenn</a>
-    <a href="https://github.com/armaniacs/yasumaro/blob/main/CONTRIBUTING.md">Contributing</a>
-    <a href="https://www.buymeacoffee.com/yasumaro" target="_blank" rel="noopener noreferrer">☕ Buy Me A Coffee</a>
-  </div>
-</footer>
-
-<script>
-const TRANSLATIONS = {
-  "ja": {
-    "nav.features": "機能",
-    "nav.providers": "対応AI",
-    "nav.how": "使い方",
-    "nav.install": "インストール",
-    "hero.eyebrow": "ブラウザ拡張機能 — 無料 / オープンソース",
-    "hero.h1": "読んだページを<br /><span>AI要約</span>付きで<br />Obsidian / SQLite / Markdown へ",
-    "hero.tagline": "流動的なブラウジング体験を、構造化された不変の記録に変換する。",
-    "hero.desc": "技術ドキュメントや論文、長文記事をよく読むエンジニアやリサーチャーのためのツールです。ブラウザで閲覧したウェブページを自動的に検出し、AIが要約して Obsidian・SQLite・Markdown など好みの保存先に記録します。知識の蓄積を、手間なく続けられます。",
-    "hero.cta.cws": "Chrome Web Storeで入手",
-    "hero.cta.edge": "Edge Add-onsで入手",
-    "hero.cta.firefox": "Firefox Add-onsで入手",
-    "hero.cta.releases": "GitHub Releases で入手",
-    "hero.cta.primary": "GitHubで見る",
-    "hero.cta.secondary": "使い方を見る →",
-    "features.title": "読んだページを、忘れないための機能を揃えました",
-    "features.sub": "自動保存からプライバシー保護まで、日常的な知識管理を強力にサポートします。",
-    "providers.title": "多彩なAIプロバイダーに対応",
-    "providers.sub": "OpenAI互換APIをサポートするため、クラウド・ローカル問わず幅広いLLMを利用できます。Models.dev のカタログから 70 以上の OpenAI 互換プロバイダーを選択することもできます。",
-    "how.title": "シンプルな4ステップ",
-    "how.sub": "セットアップが完了したら、あとは普通にブラウジングするだけです。",
-    "demo.title": "手動記録・検索・Markdown出力",
-    "demo.sub": "手動でページを記録し、キーワードで検索し、Markdown形式でクリップボードにコピーするまでの流れをデモしています。",
-    "blog.title": "日本語で発信しています",
-    "blog.sub": "Yasumaro の使い方・新機能・開発の裏側などを Zenn の <strong>#obsidianweave</strong> トピックで継続的に発信しています。",
-    "install.title": "インストール方法",
-    "install.sub": "Chrome Web Store・Edge Add-ons・Firefox Add-ons から直接インストールするか、GitHub Releases の zip を読み込むか、ソースからビルドして使用できます。",
-    "install.cta.primary": "GitHub Releases からダウンロード",
-    "install.cta.cws": "Chrome Web Store からインストール",
-    "install.cta.edge": "Edge Add-ons からインストール",
-    "install.cta.firefox": "Firefox Add-ons からインストール",
-    "install.cta.secondary": "詳細セットアップガイド →",
-    "install.cta.obsidian": "Obsidian連携ガイド →",
-    "footer.copy": "© 2026 Yasumaro — MIT License",
-    "footer.privacy": "プライバシー",
-    "nav.faq": "FAQ",
-    "nav.cws": "Chrome Web Store",
-    "faq.title": "よくある質問",
-    "faq.sub": "利用前の疑問から設定トラブルまで、よく寄せられる質問をまとめています。",
-    "faq.more": "すべての質問を見る →",
-    "meta.title": "Yasumaro — ブラウザ閲覧履歴をAI要約付きでObsidian / SQLite / Markdown へ",
-    "meta.desc": "ブラウザで読んだページをAIが自動要約し、Obsidian / SQLite / Markdown など好みの保存先に記録するブラウザ拡張機能。Groq・Gemini・OpenAI・Anthropic・ローカルLLM対応。"
-  },
-  "en": {
-    "nav.features": "Features",
-    "nav.providers": "AI Providers",
-    "nav.how": "How it works",
-    "nav.install": "Install",
-    "hero.eyebrow": "Browser Extension — Free & Open Source",
-    "hero.h1": "Save every page you read<br />to Obsidian / SQLite / Markdown<br />with <span>AI summaries</span>",
-    "hero.tagline": "Turn fluid browsing into structured, immutable records.",
-    "hero.desc": "Built for engineers and researchers who read technical documentation, papers, and long-form articles. Automatically detects pages you actually read in your browser, generates AI summaries, and saves them to Obsidian, SQLite, Markdown, or your storage of choice — building your knowledge base effortlessly.",
-    "hero.cta.cws": "Get it on Chrome Web Store",
-    "hero.cta.edge": "Get it on Edge Add-ons",
-    "hero.cta.firefox": "Get it on Firefox Add-ons",
-    "hero.cta.releases": "Get it from GitHub Releases",
-    "hero.cta.primary": "View on GitHub",
-    "hero.cta.secondary": "See how it works →",
-    "features.title": "Built so nothing you read gets forgotten",
-    "features.sub": "From automatic saving to privacy protection, Yasumaro powers your daily knowledge management.",
-    "providers.title": "Works with your favorite AI",
-    "providers.sub": "Full OpenAI-compatible API support means you can use cloud or local LLMs of your choice. You can also select from 70+ OpenAI-compatible providers via the Models.dev catalog.",
-    "how.title": "Four simple steps",
-    "how.sub": "Once set up, just browse the web as you normally would.",
-    "demo.title": "Manual recording, search & Markdown export",
-    "demo.sub": "This demo shows how to manually record a page, search by keyword, and copy the result as Markdown.",
-    "blog.title": "Articles on Zenn (Japanese)",
-    "blog.sub": "Tips, new features, and behind-the-scenes development of Yasumaro are shared on Zenn under the <strong>#obsidianweave</strong> topic.",
-    "install.title": "Installation",
-    "install.sub": "Install directly from Chrome Web Store, Edge Add-ons, or Firefox Add-ons, load the GitHub Releases zip, or build from source.",
-    "install.cta.primary": "Download from GitHub Releases",
-    "install.cta.cws": "Install from Chrome Web Store",
-    "install.cta.edge": "Install from Edge Add-ons",
-    "install.cta.firefox": "Install from Firefox Add-ons",
-    "install.cta.secondary": "Detailed setup guide →",
-    "install.cta.obsidian": "Obsidian Setup Guide →",
-    "footer.copy": "© 2026 Yasumaro — MIT License",
-    "footer.privacy": "Privacy",
-    "nav.faq": "FAQ",
-    "nav.cws": "Chrome Web Store",
-    "faq.title": "Frequently Asked Questions",
-    "faq.sub": "Answers to common questions, from first setup to troubleshooting.",
-    "faq.more": "See all FAQs →",
-    "meta.title": "Yasumaro — Save browsing history to Obsidian / SQLite / Markdown with AI summaries",
-    "meta.desc": "A browser extension that auto-summarizes web pages with AI and saves them to Obsidian, SQLite, Markdown, or your storage of choice. Supports Groq, Gemini, OpenAI, Anthropic, and local LLMs."
-  }
-};
-
-const FEATURES = {
-  ja: [
-    { icon: "🤖", title: "AIによる自動要約", desc: "ページを読むだけでAIが内容を要約。Groq・Gemini・OpenAI・Anthropic・ローカルLLM（Ollama、LM Studio）に対応。", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/AI_SUMMARY_GUIDE.md", linkText: "AI自動要約ガイドを見る →" },
-    { icon: "🎯", title: "スマート検出", desc: "滞在時間とスクロール深度で「実際に読んだページ」のみを保存。ウィンドウ切り替えは時間カウント外。", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/RECORDING_CONDITIONS.md", linkText: "スマート検出の仕組みを見る →" },
-    { icon: "📂", title: "マルチ出力に対応", desc: "Obsidian のデイリーノートに「🌐 ブラウザ閲覧履歴」セクションを自動管理し、既存ノートには追記のみで上書きしません。SQLite データベースへの保存も標準で並行実行されます。", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/STORAGE_MODES.md", linkText: "ストレージモードの違いを見る →" },
-    { icon: "📝", title: "Obsidian不要のMarkdown書き出し", desc: "Obsidianを導入していなくても、ブラウザのダウンロードフォルダに日次のMarkdownファイルを自動保存できます。書き出しタイミングは手動のみ・即時・アイドル時・日付が変わったときの4種類から選択可能。", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/MARKDOWN_DOWNLOAD.md", linkText: "ローカルMarkdown書き出しガイドを見る →" },
-    { icon: "🔒", title: "プライバシー保護", desc: "4段階のPIIマスクモード。銀行・メールなどのプライベートページは自動検出し確認ダイアログを表示。", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/PII_FEATURE_GUIDE.md", linkText: "PIIマスク機能の詳細を見る →" },
-    { icon: "🌐", title: "ドメインフィルター", desc: "ホワイトリスト / ブラックリストでドメインを制御。uBlock Origin形式のフィルターリストも直接インポート可能。", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/USER-GUIDE-UBLOCK-IMPORT.md", linkText: "uBlockインポートガイドを見る →" },
-    { icon: "✏️", title: "AIプロンプトカスタマイズ", desc: "要約プロンプトを自由に編集・保存。5種類の組み込みプリセット（タグ付き / 箇条書き / 英語 / 技術的観点など）を搭載。", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/USER-GUIDE-AI-PROMPT.md", linkText: "プロンプトカスタマイズガイドを見る →" },
-    { icon: "🖱️", title: "手動記録", desc: "「今すぐ記録」ボタンで任意のページを即座に記録。ブラックリストドメインも「それでも記録」で上書き可能。", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/SETUP_GUIDE.md#手動記録機能", linkText: "手動記録機能の詳細を見る →" },
-    { icon: "🔔", title: "ツールバーバッジ通知", desc: "自動保存完了で青い「◎」、プライバシーヘッダー検出でオレンジの「!」をアイコンに表示。ポップアップ不要で状態確認。", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/TOOLBAR_BADGE_GUIDE.md", linkText: "ツールバーバッジガイドを見る →" },
-    { icon: "🔐", title: "設定の暗号化エクスポート", desc: "マスターパスワードでAES-GCM暗号化してバックアップ。APIキーを含む設定を安全に移行できます。", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/PRIVACY.md", linkText: "プライバシーポリシーを見る →" },
-    { icon: "🕸️", title: "タグの関連グラフ表示", desc: "記録したページに付いたタグ同士の関連性をグラフで可視化。ノードをクリックすると該当タグで履歴を絞り込み、マウスホイールでのズームやドラッグでのパンにも対応。", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/TAG_CLUSTER_GUIDE.md", linkText: "Tag Clusterガイドを見る →" },
-    { icon: "📋", title: "監査ログで操作を追跡", desc: "AI要約の生成・保存操作を記録し、いつ何が送信されたかを後から確認できます。", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/AUDIT_LOG_GUIDE.md", linkText: "監査ログガイドを見る →" },
-    { icon: "☁️", title: "GitHub Gistとの同期", desc: "Obsidianの代わりに、または併用してGitHub Gistにクラウド同期できます。GitHub PAT（Personal Access Token）で認証し、Obsidian連携とは独立して並行動作します。", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/GITHUB_GIST_SYNC_GUIDE.md", linkText: "GitHub Gist連携ガイドを見る →" },
-    { icon: "🔗", title: "MCP ブリッジ", desc: "ローカルで動く小さなブリッジを経由して、MCP クライアントから記録に問い合わせられます。既存の webhook エクスポート（opt-in・既定OFF）を使用し、拡張機能側のコード追加は不要です。", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/MCP_BRIDGE_RECIPE.md", linkText: "MCP ブリッジレシピを見る →" },
-  ],
-  en: [
-    { icon: "🤖", title: "AI-Powered Summaries", desc: "Just read a page and AI summarizes it. Supports Groq, Gemini, OpenAI, Anthropic, Ollama, LM Studio, and any OpenAI-compatible endpoint.", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/AI_SUMMARY_GUIDE.md", linkText: "View AI Summarization guide →" },
-    { icon: "🎯", title: "Smart Detection", desc: "Only saves pages you actually read, measured by time spent and scroll depth. Inactive windows don't count.", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/RECORDING_CONDITIONS.md", linkText: "View how Smart Detection works →" },
-    { icon: "📂", title: "Multi-Output Storage", desc: "Automatically manages a '🌐 Browser History' section in your Obsidian daily notes and appends to existing notes without overwriting. Also saves in parallel to a local SQLite database by default.", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/STORAGE_MODES.md", linkText: "View Storage Modes guide →" },
-    { icon: "📝", title: "Local Markdown Export Without Obsidian", desc: "Even without Obsidian installed, save daily Markdown files directly to your browser's download folder. Choose from four export timings: manual only, immediate, idle/every 30 min, or on date change.", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/MARKDOWN_DOWNLOAD.md", linkText: "View Local Markdown Export guide →" },
-    { icon: "🔒", title: "Privacy Protection", desc: "Four PII masking levels. Private pages (banking, email, etc.) are auto-detected with a confirmation dialog before saving.", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/PII_FEATURE_GUIDE.md", linkText: "View PII Masking Feature Guide →" },
-    { icon: "🌐", title: "Domain Filtering", desc: "Whitelist or blacklist domains. Import existing uBlock Origin format filter lists (EasyList, etc.) directly.", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/USER-GUIDE-UBLOCK-IMPORT.md", linkText: "View uBlock Import Guide →" },
-    { icon: "✏️", title: "Custom AI Prompts", desc: "Edit and save summarization prompts freely. Five built-in presets: with tags, bullet points, English summary, technical perspective, and more.", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/USER-GUIDE-AI-PROMPT.md", linkText: "View AI Prompt Customization Guide →" },
-    { icon: "🖱️", title: "Manual Recording", desc: "Record any page instantly with the 'Record Now' button. Override blacklisted domains with 'Record Anyway'.", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/SETUP_GUIDE.md#manual-recording-feature", linkText: "View Manual Recording details →" },
-    { icon: "🔔", title: "Toolbar Badge Notifications", desc: "A blue '◎' badge appears on auto-save; an orange '!' appears when privacy headers are detected. No need to open the popup.", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/TOOLBAR_BADGE_GUIDE.md", linkText: "View Toolbar Badge guide →" },
-    { icon: "🔐", title: "Encrypted Settings Export", desc: "Back up settings with AES-GCM encryption via a master password. Safely migrate API keys and configuration across devices.", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/PRIVACY.md", linkText: "View Privacy Policy →" },
-    { icon: "🕸️", title: "Tag Relationship Graph", desc: "Visualize how tags on your recorded pages relate to each other as a graph. Click a node to filter history by that tag, with mouse-wheel zoom and drag-to-pan support.", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/TAG_CLUSTER_GUIDE.md", linkText: "View Tag Cluster guide →" },
-    { icon: "📋", title: "Audit Log for Traceability", desc: "Records every AI summary generation and save operation, so you can review what was sent and when.", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/AUDIT_LOG_GUIDE.md", linkText: "View Audit Log guide →" },
-    { icon: "☁️", title: "GitHub Gist Sync", desc: "Sync your history to GitHub Gist instead of, or alongside, Obsidian. Authenticate with a GitHub PAT (Personal Access Token); runs independently in parallel with Obsidian sync.", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/GITHUB_GIST_SYNC_GUIDE.md", linkText: "View GitHub Gist Sync guide →" },
-    { icon: "🔗", title: "MCP Bridge", desc: "Query your records from MCP clients through a small bridge that runs locally. Uses the existing webhook export (opt-in, OFF by default); no extension code changes required.", link: "https://github.com/armaniacs/yasumaro/blob/main/docs/MCP_BRIDGE_RECIPE.md", linkText: "View the MCP Bridge recipe →" },
-  ]
-};
-
-const PROVIDERS = {
-  ja: [
-    "ブラウザ組み込みAI（Chrome / Edge・APIキー不要）",
-    "Groq（無料枠あり・推奨）",
-    "Google Gemini（無料枠あり）",
-    "OpenAI",
-    "Anthropic (Claude)",
-    "Ollama（ローカル）",
-    "LM Studio（ローカル）",
-    "さくらのAIエンジン",
-    "OpenAI互換 70+（Models.dev 経由で選択）",
-    "その他 OpenAI互換API",
-  ],
-  en: [
-    "Built-in browser AI (Chrome / Edge, no API key)",
-    "Groq (free tier, recommended)",
-    "Google Gemini (free tier)",
-    "OpenAI",
-    "Anthropic (Claude)",
-    "Ollama (local)",
-    "LM Studio (local)",
-    "Sakura AI Engine",
-    "70+ OpenAI-compatible providers (via Models.dev)",
-    "Any OpenAI-compatible API",
-  ]
-};
-
-const STEPS = {
-  ja: [
-    { title: "拡張機能をインストール", desc: "Chrome Web Store・Edge Add-ons・Firefox Add-ons からインストールするか、GitHubからリポジトリをクローンし、<code>npm run build</code>でビルド。手動読み込みの場合はChromeの「パッケージ化されていない拡張機能を読み込む」で<code>dist/chromium-mv3</code>を選択します。" },
-    { title: "保存先とAIの設定", desc: "保存先（Obsidian / SQLite / Markdown のいずれか）とAIプロバイダーを選択し、APIキーを入力します。Obsidianを選ぶ場合は <a href=\"https://github.com/coddingtonbear/obsidian-local-rest-api\">Local REST API プラグイン</a> のインストールとAPIキーの設定が必要です（<a href=\"https://github.com/armaniacs/yasumaro/blob/main/docs/OBSIDIAN_SETUP_GUIDE.md\">詳しい手順はこちら</a>）。" },
-    { title: "ブラウジングするだけ", desc: "5秒以上滞在し、50%以上スクロールしたページが自動で検出・要約・保存されます。ノートに履歴が積み上がっていきます。" },
-    { title: "必要に応じて手動記録", desc: "ツールバーの「今すぐ記録」ボタンで任意のページも即座に保存できます。ドメインフィルター設定で記録するサイトを細かく制御することもできます。" },
-  ],
-  en: [
-    { title: "Install the extension", desc: "Install from Chrome Web Store, Edge Add-ons, or Firefox Add-ons — or clone the repo and run <code>npm run build</code>. For a manual load in Chrome, go to <code>chrome://extensions</code>, enable Developer mode, click 'Load unpacked', and select <code>dist/chromium-mv3</code>." },
-    { title: "Configure Storage & AI", desc: "Pick your storage (Obsidian / SQLite / Markdown) and AI provider, then enter the API keys. For Obsidian, install the <a href=\"https://github.com/coddingtonbear/obsidian-local-rest-api\">Local REST API plugin</a> and enter its API key (<a href=\"https://github.com/armaniacs/yasumaro/blob/main/docs/OBSIDIAN_SETUP_GUIDE.md\">detailed guide</a>)." },
-    { title: "Just browse the web", desc: "Any page you read for 5+ seconds with 50%+ scroll depth is automatically detected, summarized, and saved to your chosen storage." },
-    { title: "Manual recording when needed", desc: "Use the 'Record Now' button in the toolbar popup to save any page instantly. Fine-tune what gets recorded with the domain filter settings." },
-  ]
-};
-
-const INSTALL_STEPS = {
-  ja: [
-    { title: "インストール", body: "Chrome は <a href='https://chromewebstore.google.com/detail/yasumaro-ai-browsing-logg/cpeammcnmfpmlkidciiobmnjnhfkmjlc' target='_blank' style='color:var(--purple-light);'>Chrome Web Store</a> から、Edge は <a href='https://microsoftedge.microsoft.com/addons/detail/yasumaro-ai-browsing-lo/cajkdicmjjpmmohmiodmilmgkaeeonep' target='_blank' style='color:var(--purple-light);'>Edge Add-ons</a> から、Firefox は <a href='https://addons.mozilla.org/ja/firefox/addon/yasumaro-ai-browsing-logger/' target='_blank' style='color:var(--purple-light);'>Firefox Add-ons</a> からインストールできます。最新版をすぐ使いたい場合や Brave では、<a href='https://github.com/armaniacs/yasumaro/releases/latest' target='_blank' style='color:var(--purple-light);'>最新リリース</a> の <code>chrome.zip</code> を展開し、<code>chrome://extensions</code> の「デベロッパーモード」→「パッケージ化されていない拡張機能を読み込む」で選択します。" },
-    { title: "保存先とAIの設定", body: "拡張機能の設定画面で保存先（Obsidian / SQLite / Markdown）とAIプロバイダーを選択し、APIキーを入力します。Obsidianを選ぶ場合は <a href=\"https://github.com/coddingtonbear/obsidian-local-rest-api\">Local REST API プラグイン</a> のインストールも必要です（<a href=\"https://github.com/armaniacs/yasumaro/blob/main/docs/OBSIDIAN_SETUP_GUIDE.md\">詳しい手順はこちら</a>）。" },
-    { title: "ブラウジングするだけ", body: "5秒以上滞在し、50%以上スクロールしたページが自動で検出・要約・保存されます。ノートに履歴が積み上がっていきます。" },
-    { title: "必要に応じて手動記録", body: "ツールバーの「今すぐ記録」ボタンで任意のページも即座に保存できます。ドメインフィルター設定で記録するサイトを細かく制御することもできます。" },
-  ],
-  en: [
-    { title: "Install", body: "For Chrome, use the <a href='https://chromewebstore.google.com/detail/yasumaro-ai-browsing-logg/cpeammcnmfpmlkidciiobmnjnhfkmjlc' target='_blank' style='color:var(--purple-light);'>Chrome Web Store</a>; for Edge, use <a href='https://microsoftedge.microsoft.com/addons/detail/yasumaro-ai-browsing-lo/cajkdicmjjpmmohmiodmilmgkaeeonep' target='_blank' style='color:var(--purple-light);'>Edge Add-ons</a>; for Firefox, use <a href='https://addons.mozilla.org/en-US/firefox/addon/yasumaro-ai-browsing-logger/' target='_blank' style='color:var(--purple-light);'>Firefox Add-ons</a>. To use the latest build right away, or on Brave, unzip <code>chrome.zip</code> from the <a href='https://github.com/armaniacs/yasumaro/releases/latest' target='_blank' style='color:var(--purple-light);'>latest release</a> and load it via <code>chrome://extensions</code> &rarr; Developer mode &rarr; Load unpacked." },
-    { title: "Configure Storage & AI", body: "In the extension settings, pick your storage (Obsidian / SQLite / Markdown) and AI provider, then enter the API keys. For Obsidian, also install the <a href=\"https://github.com/coddingtonbear/obsidian-local-rest-api\">Local REST API plugin</a> (<a href=\"https://github.com/armaniacs/yasumaro/blob/main/docs/OBSIDIAN_SETUP_GUIDE.md\">setup guide</a>)." },
-    { title: "Just browse the web", body: "Any page you read for 5+ seconds with 50%+ scroll depth is automatically detected, summarized, and saved to your chosen storage." },
-    { title: "Manual recording when needed", body: "Use the 'Record Now' button in the toolbar popup to save any page instantly. Fine-tune what gets recorded with the domain filter settings." },
-  ]
-};
-
-const DEMO_NOTE = {
-  ja: `<div class="hl-heading"># 🌐 ブラウザ閲覧履歴</div>
-<br/>
-<div>- <span class="hl-link">[[Claude 4.0がリリースされた話]]</span> <span class="hl-tag">#AI #LLM #Anthropic</span></div>
-<div class="hl-muted">&nbsp;&nbsp;閲覧: 14:32 | 滞在: 8分</div>
-<div>&nbsp;&nbsp;Anthropicが新モデルClaude 4.0を発表。コーディング・数学・長文推論で大幅改善。</div>
-<br/>
-<div>- <span class="hl-link">[[Obsidianプラグイン開発入門]]</span> <span class="hl-tag">#Obsidian #plugin</span></div>
-<div class="hl-muted">&nbsp;&nbsp;閲覧: 15:10 | 滞在: 12分</div>
-<div>&nbsp;&nbsp;TypeScriptを使ったObsidianプラグインの基本構造と、ライフサイクルフックの説明。</div>
-<br/>
-<div class="hl-muted"><!-- auto-generated by Yasumaro v6.5.23 --></div>`,
-  en: `<div class="hl-heading"># 🌐 Browser History</div>
-<br/>
-<div>- <span class="hl-link">[[Claude 4.0 Released]]</span> <span class="hl-tag">#AI #LLM #Anthropic</span></div>
-<div class="hl-muted">&nbsp;&nbsp;Visited: 2:32 PM | Time spent: 8 min</div>
-<div>&nbsp;&nbsp;Anthropic launched Claude 4.0 with major improvements in coding, math, and long-context reasoning.</div>
-<br/>
-<div>- <span class="hl-link">[[Getting Started with Obsidian Plugins]]</span> <span class="hl-tag">#Obsidian #plugin</span></div>
-<div class="hl-muted">&nbsp;&nbsp;Visited: 3:10 PM | Time spent: 12 min</div>
-<div>&nbsp;&nbsp;Explains the basic structure of an Obsidian plugin in TypeScript and its lifecycle hooks.</div>
-<br/>
-<div class="hl-muted"><!-- auto-generated by Yasumaro v6.5.23 --></div>`,
-};
-
-let currentLang = (navigator.language || 'ja').startsWith('ja') ? 'ja' : 'en';
-
-function t(key) {
-  return TRANSLATIONS[currentLang][key] ?? TRANSLATIONS['ja'][key] ?? key;
-}
-
-function renderText() {
-  document.querySelectorAll('[data-i18n]').forEach(el => {
-    el.textContent = t(el.dataset.i18n);
-  });
-  document.querySelectorAll('[data-i18n-html]').forEach(el => {
-    el.innerHTML = t(el.dataset.i18nHtml);
-  });
-}
-
-function renderFeatures() {
-  const grid = document.getElementById('features-grid');
-  grid.innerHTML = FEATURES[currentLang].map(f => `
-    <div class="feature-card">
-      <div class="feature-icon">${f.icon}</div>
-      <h3>${f.title}</h3>
-      <p>${f.desc}</p>
-      ${f.link ? `<p style="margin-top:0.6rem"><a href="${f.link}" target="_blank" rel="noopener noreferrer" style="font-size:0.82rem;font-weight:600;color:var(--purple-light)">${f.linkText}</a></p>` : ''}
-    </div>`).join('');
-}
-
-function renderProviders() {
-  const grid = document.getElementById('providers-grid');
-  grid.innerHTML = PROVIDERS[currentLang].map(p => `
-    <div class="provider-chip"><span class="dot"></span>${p}</div>`).join('');
-}
-
-function renderSteps() {
-  const grid = document.getElementById('steps-grid');
-  grid.innerHTML = STEPS[currentLang].map((s, i) => `
-    <div class="step">
-      <div class="step-num">${i + 1}</div>
-      <h3>${s.title}</h3>
-      <p>${s.desc}</p>
-    </div>`).join('');
-}
-
-function renderInstallSteps() {
-  const el = document.getElementById('install-steps');
-  el.innerHTML = INSTALL_STEPS[currentLang].map(s => `
-    <div class="install-step">
-      <div class="install-step-num"></div>
-      <div class="install-step-body">
-        <h4>${s.title}</h4>
-        <p>${s.body}</p>
+      <div class="stage" aria-hidden="true">
+        <div class="stage-waves">
+          <svg viewBox="0 0 520 300" preserveAspectRatio="none">
+            <path class="wave w1" d="M0 150 C 55 90, 110 210, 165 150 S 275 90, 330 150 S 440 210, 520 150" />
+            <path class="wave w2" d="M0 105 C 55 165, 110 45, 165 105 S 275 165, 330 105 S 440 45, 520 105" />
+            <path class="wave w3" d="M0 195 C 55 150, 110 240, 165 195 S 275 150, 330 195 S 440 240, 520 195" />
+          </svg>
+        </div>
+        <div class="stage-gate"><span class="gate-dot"></span></div>
+        <div class="stage-rows" id="stage-rows"></div>
       </div>
-    </div>`).join('');
-}
+    </section>
 
-function renderDemo() {
-  document.getElementById('demo-note').innerHTML = DEMO_NOTE[currentLang];
-}
+    <!-- Features -->
+    <section id="features" class="sec sec-paper">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <h2 data-i18n="features.title">読んだページを、忘れないための機能</h2>
+          <p class="sec-sub" data-i18n="features.sub">自動保存からプライバシー保護まで、日常の知識管理を記録として静かに支えます。</p>
+        </header>
+        <div class="ledger" id="features-grid"></div>
+      </div>
+    </section>
 
-const FAQ_CATEGORIES_JA = ["基本・インストール", "Obsidian 連携", "AI 設定", "プライバシーとデータ", "記録の動作", "トラブルシューティング", "その他の機能"];
-const FAQ_CATEGORIES_EN = ["Basics & Installation", "Obsidian Integration", "AI Settings", "Privacy & Data", "Recording Behavior", "Troubleshooting", "Other Features"];
+    <!-- Providers -->
+    <section id="providers" class="sec sec-ink">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <h2 data-i18n="providers.title">要約のAIは、えらべます</h2>
+          <p class="sec-sub" data-i18n="providers.sub">OpenAI互換APIをサポートするため、クラウド・ローカル問わず幅広いLLMを利用できます。Models.dev のカタログから 70 以上の OpenAI 互換プロバイダーを選択することもできます。</p>
+        </header>
+        <div class="providers" id="providers-grid"></div>
+      </div>
+    </section>
 
-const FAQ_ITEMS = {
-  ja: [
-    {
-      category: "基本・インストール",
-      q: "Yasumaro という名前の由来は何ですか？",
-      a: "『古事記』の編纂者、太安万侶（おおのやすまろ）に由来します。稗田阿礼が暗誦した膨大な記憶を文字に起こし、口承の言葉を永続的な記録へと変えた人物です。この拡張機能も同じように、ブラウザで目にした一時的なページを自動で記録に変え、あとから振り返れる形で残します。"
-    },
-    {
-      category: "基本・インストール",
-      q: "Yasumaro とは何ですか？",
-      a: "閲覧したウェブページを自動検出し、AI要約を付けて Obsidian・SQLite・Markdown ファイルなどに保存するブラウザ拡張機能です。"
-    },
-    {
-      category: "基本・インストール",
-      q: "Chrome 以外のブラウザでも使えますか？",
-      a: "Yasumaro は Chrome Web Store・Edge Add-ons・Firefox Add-ons に公開されており、各ブラウザにそのままインストールできます。加えて Brave など Chromium 系ブラウザでも動作し、実際に作者自身も日常的に Microsoft Edge で使用しています。ストアを経由しない場合は、GitHub Releases の zip を読み込むか、ソースからビルドしてください。<code>npm run build:edge</code>、<code>npm run build:brave</code>、<code>npm run build:firefox</code> でブラウザ別のビルドも可能です。なお Firefox 版ではブラウザ内蔵 AI は非対応です（外部 AI プロバイダーは利用可）。"
-    },
-    {
-      category: "Obsidian 連携",
-      q: "Obsidian がなくても使えますか？",
-      a: "はい。SQLite（OPFS）やローカル Markdown ファイルへの保存も選択できます。Obsidian は必須ではありません。詳細は <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/MARKDOWN_DOWNLOAD.md'>ローカルMarkdown書き出しガイド</a> を参照してください。"
-    },
-    {
-      category: "Obsidian 連携",
-      q: "Obsidian との連携に必要なものは何ですか？",
-      a: "Obsidian 本体と、Local REST API というコミュニティプラグインが必要です。プラグインを有効化すると発行される API キーを Yasumaro ダッシュボードに登録します。詳細は <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/OBSIDIAN_SETUP_GUIDE.md'>Obsidian連携ガイド</a> を参照してください。"
-    },
-    {
-      category: "Obsidian 連携",
-      q: "Obsidian に接続できず「証明書エラー」が出ます。",
-      a: "Obsidian Local REST API プラグインの HTTPS を有効にした場合、自己署名証明書が使用されます。Chrome で <code>https://127.0.0.1:27124</code> を開いて証明書を手動で許可してください。詳細は <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/OBSIDIAN_SETUP_GUIDE.md'>Obsidianセットアップガイド</a> を参照してください。"
-    },
-    {
-      category: "Obsidian 連携",
-      q: "Obsidian が起動していないと記録されませんか？",
-      a: "Obsidian 保存モードを使う場合、Obsidian アプリが起動していて Local REST API プラグインが有効になっている必要があります。SQLite や Markdown モードでは不要です。詳細は <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/STORAGE_MODES.md'>ストレージモードガイド</a> を参照してください。"
-    },
-    {
-      category: "AI 設定",
-      q: "AI 機能は必須ですか？APIキーがないと使えませんか？",
-      a: "必須ではありません。APIキーを設定しなくても、タイトル・URL・閲覧時間などのメタデータだけを記録できます。また、最近のChrome（Gemini Nano）やEdge（Phi-mini）では<strong>ブラウザ組み込みのAI</strong>が利用でき、外部APIキーなしでAI要約が可能です。ブラウザ組み込みAIはバックグラウンドで動作するため、通常は動作を感じることはありません。ただし環境によっては初回要約に数秒〜30秒ほどかかる場合があります（M1 Mac では典型的に30秒程度）。<a href='https://github.com/armaniacs/yasumaro/blob/main/docs/BUILT_IN_AI_SETUP_GUIDE.md'>組み込みAI設定ガイド</a> を参照してください。"
-    },
-    {
-      category: "AI 設定",
-      q: "どのAIプロバイダーに対応していますか？",
-      a: "<strong>ブラウザ組み込みAI</strong>（Chrome Gemini Nano / Edge Phi-mini）、Groq・Gemini・OpenAI・Anthropic・OpenAI互換API（Ollama、LM Studio など）に対応しています。組み込みAIはAPIキー不要で利用可能です。詳細は <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/AI_SUMMARY_GUIDE.md'>AI自動要約ガイド</a> を参照してください。"
-    },
-    {
-      category: "AI 設定",
-      q: "AIプロバイダーの優先度設定（1〜3位）とは何ですか？",
-      a: "1位のプロバイダーで要約に失敗した場合、自動的に2位、3位のプロバイダーへ切り替えて再試行する機能です。ローカルLLMをメインにしつつ、失敗時のみクラウドAIにフォールバックするといった構成も可能です。詳細は <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/AI_SUMMARY_GUIDE.md'>AI自動要約ガイド</a> を参照してください。"
-    },
-    {
-      category: "プライバシーとデータ",
-      q: "データはどこに保存されますか？外部サーバーに送られますか？",
-      a: "すべてのデータはユーザーのデバイス内で処理されます。AI要約を利用する場合のみ、選択したAIプロバイダーのAPIに送信されます。詳細は <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/PRIVACY.md'>プライバシーポリシー</a> を参照してください。"
-    },
-    {
-      category: "プライバシーとデータ",
-      q: "個人情報（PII）が記録されないか心配です。",
-      a: "PII マスク機能があり、氏名・メールアドレス・電話番号などを自動的に置換できます。銀行・メールなどのプライベートページは自動検出し確認ダイアログを表示します。詳細は <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/PII_FEATURE_GUIDE.md'>PIIマスク機能ガイド</a> へ。"
-    },
-    {
-      category: "プライバシーとデータ",
-      q: "APIキーは安全に保管されますか？",
-      a: "はい。API キーは Chrome のローカルストレージに保存される前に、AES-GCM（PBKDF2 鍵導出）で自動的に暗号化されます。ユーザーが何か設定する必要はありません。さらに高いセキュリティを求める場合は、「マスターパスワード保護」を有効にすることで、暗号化キー自体をパスワードから導出させることができます。"
-    },
-    {
-      category: "記録の動作",
-      q: "特定のサイトを記録しないようにしたい。",
-      a: "ドメインフィルター機能でブラックリストを設定できます。uBlock Origin 形式のフィルターリストのインポートにも対応しています。詳細は <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/USER-GUIDE-UBLOCK-IMPORT.md'>uBlockインポートガイド</a> を参照してください。"
-    },
-    {
-      category: "記録の動作",
-      q: "手動でページを記録することはできますか？",
-      a: "はい。拡張機能のポップアップにある「今すぐ記録」ボタンから即座に記録できます。ブラックリストドメインも「それでも記録」で上書き可能です。詳細は <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/SETUP_GUIDE.md#手動記録機能'>セットアップガイドの手動記録機能</a> を参照してください。"
-    },
-    {
-      category: "記録の動作",
-      q: "同じページが何度も記録されてしまいます。",
-      a: "手動記録は意図的に重複チェックを行っていないため、同じページを何度でも記録できます。自動記録では通常、同一ページの重複は抑制されます。意図せず何度も記録されてしまう場合は、手動記録を繰り返していないか確認してみてください。"
-    },
-    {
-      category: "トラブルシューティング",
-      q: "ページを開いても自動記録が全く実行されません。",
-      a: "以下を確認してください。(1) ドメインフィルターでそのドメインがブラックリストに入っていないか。(2) 滞在時間やスクロール深度の閾値を満たしているか。(3) プライベートページ検出でスキップされていないか（History タブの「Skipped」フィルターで確認）。詳細は <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/RECORDING_CONDITIONS.md'>スマート検出ガイド</a> を参照してください。"
-    },
-    {
-      category: "トラブルシューティング",
-      q: "ダッシュボードに「簡易ストレージモードで動作中」という黄色いバナーが表示されています。",
-      a: "お使いの環境で OPFS（SQLite の保存先）が使用できないため、chrome.storage.local へのフォールバックが有効になっています。保存件数が数百件に制限されます。Chrome のバージョンアップで OPFS が使えるようになると、自動的にデータが移行されます。詳細は <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/STORAGE_MODES.md'>ストレージモードについて</a> をご覧ください。"
-    },
-    {
-      category: "その他の機能",
-      q: "履歴の全文検索はどう使いますか？",
-      a: "ダッシュボードの History タブの検索ボックスにキーワードを入力すると、URL・タイトル・AI 要約の全体を SQLite FTS5 で高速検索できます。日本語にも対応しています。"
-    },
-    {
-      category: "その他の機能",
-      q: "FTS5 とは何ですか？",
-      a: "SQLite に組み込まれている全文検索エンジンです。URLやタイトルを1文字ずつ愚直に比較していく方法（LIKE検索）とは異なり、あらかじめ単語の出現位置を索引化しておくことで、記録件数が増えても検索速度が落ちにくいという特徴があります。Yasumaro では履歴のURL・タイトル・AI要約をこのFTS5用のテーブルに登録しており、日本語を含むキーワード検索を高速に行えます。"
-    },
-    {
-      category: "その他の機能",
-      q: "スター機能は何のためにありますか？",
-      a: "よく参照するページにスターを付けておくと、後から素早く見つけられます。また、スター付きのエントリは保持ポリシーによる自動削除の対象外になります。"
-    },
-    {
-      category: "その他の機能",
-      q: "Markdown 書き出しのたびにダウンロード通知が表示されるのが気になります。",
-      a: "ブラウザの設定で非表示にできます。Chrome の場合は <code>chrome://settings/downloads</code> を開き、「ダウンロードが完了したとき、ダウンロード一覧を表示する」のトグルを OFF にしてください。ダウンロード自体は正常に行われます。詳細は <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/MARKDOWN_DOWNLOAD.md'>ローカルMarkdown書き出しガイド</a> を参照してください。"
-    },
-  ],
-  en: [
-    {
-      category: "Basics & Installation",
-      q: "Where does the name 'Yasumaro' come from?",
-      a: "It's named after Ō no Yasumaro, the compiler of the Kojiki, Japan's oldest chronicle. He transcribed the vast oral memory recited by Hieda no Are into writing, turning spoken words into a permanent record. This extension does the same thing: it turns the fleeting pages you browse into a lasting record you can look back on later."
-    },
-    {
-      category: "Basics & Installation",
-      q: "What is Yasumaro?",
-      a: "A browser extension that automatically detects web pages you actually read and saves them — with AI summaries — to Obsidian, SQLite, or local Markdown files."
-    },
-    {
-      category: "Basics & Installation",
-      q: "Does it work on browsers other than Chrome?",
-      a: "Yasumaro is published on the Chrome Web Store, Edge Add-ons, and Firefox Add-ons, so it installs directly into each browser. It also works on other Chromium-based browsers such as Brave — in fact, the author uses Microsoft Edge as their daily driver. If you are not installing from a store, load the GitHub Releases zip or build from source. <code>npm run build:edge</code>, <code>npm run build:brave</code>, or <code>npm run build:firefox</code> build for each browser. Note that Built-in AI is not supported in the Firefox build (external AI providers work)."
-    },
-    {
-      category: "Obsidian Integration",
-      q: "Can I use it without Obsidian?",
-      a: "Yes. You can choose SQLite (OPFS) or local Markdown files as your storage backend. Obsidian is not required. See the <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/MARKDOWN_DOWNLOAD.md'>Local Markdown Export guide</a> for details."
-    },
-    {
-      category: "Obsidian Integration",
-      q: "What do I need to integrate with Obsidian?",
-      a: "Obsidian itself, plus the Local REST API community plugin. Once enabled, the plugin issues an API key that you register in the Yasumaro dashboard. See the <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/OBSIDIAN_SETUP_GUIDE.md'>Obsidian Setup Guide</a> for details."
-    },
-    {
-      category: "Obsidian Integration",
-      q: "I get a certificate error when connecting to Obsidian.",
-      a: "When HTTPS is enabled in the Obsidian Local REST API plugin, a self-signed certificate is used. Open <code>https://127.0.0.1:27124</code> in Chrome and manually trust the certificate. See the <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/OBSIDIAN_SETUP_GUIDE.md'>Obsidian Setup Guide</a> for step-by-step instructions."
-    },
-    {
-      category: "Obsidian Integration",
-      q: "Does Obsidian need to be running for recording to work?",
-      a: "Only when using the Obsidian storage mode — Obsidian must be open with the Local REST API plugin active. SQLite and Markdown modes work independently. See the <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/STORAGE_MODES.md'>Storage Modes Guide</a> for details."
-    },
-    {
-      category: "AI Settings",
-      q: "Is AI required? What if I don't have an API key?",
-      a: "AI is entirely optional. Without an API key, Yasumaro still records metadata such as title, URL, and time spent. Modern browsers also include <strong>built-in AI</strong> (Chrome Gemini Nano, Edge Phi-mini) that provides summarization without any API key. Built-in AI runs in the background, so it won't interrupt your browsing, though initial summarization may take a few seconds to around 30 seconds depending on your device (e.g., ~30 seconds on M1 Mac). See the <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/BUILT_IN_AI_SETUP_GUIDE.md'>Built-in AI Setup Guide</a> for details."
-    },
-    {
-      category: "AI Settings",
-      q: "Which AI providers are supported?",
-      a: "<strong>Built-in browser AI</strong> (Chrome Gemini Nano / Edge Phi-mini), Groq, Gemini, OpenAI, Anthropic, and any OpenAI-compatible API (Ollama, LM Studio, etc.). Built-in AI requires no API key. See the <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/AI_SUMMARY_GUIDE.md'>AI Summarization Guide</a> for details."
-    },
-    {
-      category: "AI Settings",
-      q: "What is the AI provider priority setting (ranks 1–3)?",
-      a: "If the rank-1 provider fails to summarize, Yasumaro automatically falls back to the rank-2 and rank-3 providers. This lets you run a local LLM as your primary provider and fall back to a cloud AI only on failure. See the <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/AI_SUMMARY_GUIDE.md'>AI Summarization Guide</a> for details."
-    },
-    {
-      category: "Privacy & Data",
-      q: "Where is my data stored? Is anything sent to external servers?",
-      a: "All data is processed on your device. Content is sent to the AI provider's API only if you have configured one. See the <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/PRIVACY.md'>Privacy Policy</a> for details."
-    },
-    {
-      category: "Privacy & Data",
-      q: "I'm worried about personal information (PII) being recorded.",
-      a: "Yasumaro has a built-in PII masking feature that replaces names, email addresses, phone numbers, etc. Private pages such as banking and email are auto-detected and show a confirmation dialog. See the <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/PII_FEATURE_GUIDE.md'>PII Feature Guide</a>."
-    },
-    {
-      category: "Privacy & Data",
-      q: "Is my API key stored securely?",
-      a: "Yes. API keys are automatically encrypted with AES-GCM (PBKDF2 key derivation) before being stored in Chrome's local storage, with no setup required. For even stronger protection, enable 'Master Password Protection' to derive the encryption key from your own password."
-    },
-    {
-      category: "Recording Behavior",
-      q: "How do I stop certain sites from being recorded?",
-      a: "Use the domain filter to configure a blacklist. You can also import uBlock Origin-format filter lists directly. See the <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/USER-GUIDE-UBLOCK-IMPORT.md'>uBlock Import Guide</a> for details."
-    },
-    {
-      category: "Recording Behavior",
-      q: "Can I record a page manually?",
-      a: "Yes. Click the 'Record Now' button in the extension popup to record any page instantly. Blacklisted domains can be overridden with 'Record Anyway'. See the <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/SETUP_GUIDE.md#manual-recording-feature'>Manual Recording section of the Setup Guide</a> for details."
-    },
-    {
-      category: "Recording Behavior",
-      q: "The same page keeps getting recorded multiple times.",
-      a: "Manual recording has no duplicate check by design, so the same page can be recorded any number of times. Automatic recording normally suppresses duplicates of the same page. If you're seeing unexpected repeats, check whether you've been using manual recording repeatedly."
-    },
-    {
-      category: "Troubleshooting",
-      q: "Automatic recording never happens, even after opening a page.",
-      a: "Check the following: (1) whether the domain is on your blacklist, (2) whether you met the visit duration and scroll depth thresholds, (3) whether the page was skipped by private page detection (check the 'Skipped' filter in the History tab). See the <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/RECORDING_CONDITIONS.md'>Smart Detection guide</a> for details."
-    },
-    {
-      category: "Troubleshooting",
-      q: "The dashboard shows a yellow 'Running in fallback storage mode' banner.",
-      a: "OPFS (where SQLite is stored) is unavailable in your environment, so Yasumaro has fallen back to chrome.storage.local, which limits storage to a few hundred records. Once your Chrome version supports OPFS, your data will be migrated automatically. See <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/STORAGE_MODES.md'>About Storage Modes</a> for details."
-    },
-    {
-      category: "Other Features",
-      q: "How do I use full-text search on my history?",
-      a: "Type keywords into the search box on the dashboard's History tab to search across URLs, titles, and AI summaries using SQLite FTS5. Japanese text is fully supported."
-    },
-    {
-      category: "Other Features",
-      q: "What is FTS5?",
-      a: "FTS5 is the full-text search engine built into SQLite. Unlike naively comparing text character by character (a LIKE-based search), it pre-builds an index of where words appear, so search speed stays fast even as your history grows. Yasumaro registers each record's URL, title, and AI summary in an FTS5-backed table, enabling fast keyword search — including Japanese text."
-    },
-    {
-      category: "Other Features",
-      q: "What is the star feature for?",
-      a: "Star pages you reference often so you can find them quickly later. Starred entries are also exempt from automatic deletion under your retention policy."
-    },
-    {
-      category: "Other Features",
-      q: "The download notification appears every time Markdown export runs — it's annoying.",
-      a: "You can hide it in your browser settings. In Chrome, open <code>chrome://settings/downloads</code> and toggle off 'Show downloads when they're done'. Downloads still work normally. See the <a href='https://github.com/armaniacs/yasumaro/blob/main/docs/MARKDOWN_DOWNLOAD.md'>Local Markdown Export guide</a> for details."
-    },
-  ]
-};
+    <!-- How it works -->
+    <section id="how" class="sec sec-paper">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <h2 data-i18n="how.title">セットアップ後は、ブラウジングするだけ</h2>
+          <p class="sec-sub" data-i18n="how.sub">シンプルな4ステップで、記録が日常に溶け込みます。</p>
+        </header>
+        <div class="steps" id="steps-grid"></div>
+      </div>
+    </section>
 
-function renderFAQ() {
-  const items = FAQ_ITEMS[currentLang];
-  const categories = currentLang === 'ja' ? FAQ_CATEGORIES_JA : FAQ_CATEGORIES_EN;
-  let globalIndex = 0;
-  const html = categories.map(category => {
-    const categoryItems = items.filter(item => item.category === category);
-    if (categoryItems.length === 0) return '';
-    const itemsHtml = categoryItems.map(item => {
-      const i = globalIndex++;
-      return `
-    <div class="faq-item">
-      <button class="faq-q" aria-expanded="false" aria-controls="faq-a-${i}">
-        <span>${item.q}</span>
-        <span class="chevron">▼</span>
-      </button>
-      <div class="faq-a" id="faq-a-${i}">${item.a}</div>
-    </div>`;
-    }).join('');
-    return `<div class="faq-category"><h3 class="faq-category-title">${category}</h3><div class="faq-category-items">${itemsHtml}</div></div>`;
-  }).join('');
-  document.getElementById('faq-list').innerHTML = html;
-}
+    <!-- Demo video -->
+    <section id="demo" class="sec sec-ink">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <h2 data-i18n="demo.title">手動記録・検索・Markdown出力</h2>
+          <p class="sec-sub" data-i18n="demo.sub">手動でページを記録し、キーワードで検索し、Markdown形式でクリップボードにコピーするまでの流れをデモしています。</p>
+        </header>
+        <div class="video-wrap reveal">
+          <iframe src="https://www.youtube.com/embed/PSfUhKmKE5Y" title="Yasumaro Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen loading="lazy"></iframe>
+        </div>
+      </div>
+    </section>
 
-function toggleFAQ(btn) {
-  const expanded = btn.getAttribute('aria-expanded') === 'true';
-  btn.setAttribute('aria-expanded', String(!expanded));
-}
+    <!-- Install -->
+    <section id="install" class="sec sec-ink" style="padding-top:0;">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <h2 data-i18n="install.title">はじめる</h2>
+          <p class="sec-sub" data-i18n="install.sub">Chrome・Edge・Firefox のストアから直接インストールできます。最新版は GitHub Releases から。</p>
+        </header>
+        <div class="install-actions reveal">
+          <a class="btn-seal" href="https://chromewebstore.google.com/detail/yasumaro-ai-browsing-logg/cpeammcnmfpmlkidciiobmnjnhfkmjlc" target="_blank" rel="noopener noreferrer">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-5-5 1.41-1.41L11 14.17l7.59-7.59L20 8l-9 9z"/></svg>
+            <span data-i18n="install.cta.cws">Chrome Web Store に追加</span>
+          </a>
+          <a class="link-arrow" href="https://microsoftedge.microsoft.com/addons/detail/yasumaro-ai-browsing-lo/cajkdicmjjpmmohmiodmilmgkaeeonep" target="_blank" rel="noopener noreferrer"><span data-i18n="install.cta.edge">Edge Add-ons で入手</span></a>
+          <a class="link-arrow" href="https://addons.mozilla.org/ja/firefox/addon/yasumaro-ai-browsing-logger/" target="_blank" rel="noopener noreferrer"><span data-i18n="install.cta.firefox">Firefox Add-ons で入手</span></a>
+          <a class="link-arrow" href="https://github.com/armaniacs/yasumaro/releases/latest" target="_blank" rel="noopener noreferrer"><span data-i18n="install.cta.releases">GitHub Releases からダウンロード</span></a>
+        </div>
+        <div class="install-actions reveal">
+          <a class="link-arrow" href="guides.html?doc=SETUP_GUIDE.md" target="_blank" rel="noopener noreferrer"><span data-i18n="install.cta.setup">詳細セットアップガイド</span></a>
+          <a class="link-arrow" href="guides.html?doc=OBSIDIAN_SETUP_GUIDE.md" target="_blank" rel="noopener noreferrer"><span data-i18n="install.cta.obsidian">Obsidian連携ガイド</span></a>
+        </div>
+        <p class="install-note reveal" data-i18n="install.note">Obsidian も API キーも必須ではありません。まずは記録と検索だけではじめて、あとから連携を追加できます。</p>
+      </div>
+    </section>
 
-function renderAll() {
-  renderText();
-  renderFeatures();
-  renderProviders();
-  renderSteps();
-  renderInstallSteps();
-  renderDemo();
-  renderFAQ();
+    <!-- FAQ -->
+    <section id="faq" class="sec sec-paper">
+      <div class="wrap">
+        <header class="sec-head reveal">
+          <h2 data-i18n="faq.title">よくある質問</h2>
+          <p class="sec-sub" data-i18n="faq.sub">利用前の疑問から設定トラブルまで、よく寄せられる質問をまとめています。</p>
+        </header>
+        <div id="faq-list" class="faq-list"></div>
+        <p class="faq-more"><a id="faq-link" href="guides.html?doc=FAQ.md" data-i18n="faq.more">すべての質問を見る →</a></p>
+      </div>
+    </section>
+  </main>
 
-  document.documentElement.lang = currentLang;
-  document.title = t('meta.title');
-  document.querySelector('meta[name="description"]').setAttribute('content', t('meta.desc'));
+  <!-- Footer -->
+  <footer class="site-foot">
+    <div class="wrap">
+      <p class="foot-tag" data-i18n="footer.tagline">口承の言葉を、永続的な記録へ。</p>
+      <div class="foot-row">
+        <span class="foot-brand">Yasumaro</span>
+        <nav class="foot-links" aria-label="フッターリンク">
+          <a href="https://github.com/armaniacs/yasumaro">GitHub</a>
+          <a href="https://github.com/armaniacs/yasumaro/blob/main/CHANGELOG.md">Changelog</a>
+          <a href="privacy.html" data-i18n="footer.privacy">プライバシー</a>
+          <a href="https://zenn.dev/topics/obsidianweave">Zenn</a>
+          <a href="https://github.com/armaniacs/yasumaro/blob/main/CONTRIBUTING.md">Contributing</a>
+          <a href="https://www.buymeacoffee.com/yasumaro" target="_blank" rel="noopener noreferrer">Buy Me A Coffee</a>
+        </nav>
+      </div>
+      <p class="foot-copy"><span data-i18n="footer.copy">© 2026 Yasumaro / MIT License</span></p>
+    </div>
+  </footer>
 
-  document.getElementById('btn-ja').classList.toggle('active', currentLang === 'ja');
-  document.getElementById('btn-en').classList.toggle('active', currentLang === 'en');
-}
+  <script>
+    const TRANSLATIONS = {
+      "ja": {
+        "nav.features": "機能",
+        "nav.providers": "対応AI",
+        "nav.how": "使い方",
+        "nav.install": "インストール",
+        "nav.guides": "ガイド",
+        "nav.faq": "FAQ",
+        "hero.h1": "読んだページを、消えない記録に。",
+        "hero.tagline": "流動的なブラウジング体験を、構造化された不変の記録に変換する。",
+        "hero.desc": "Yasumaroは、実際に読んだページだけを自動で検出し、AI要約を添えてObsidian・SQLite・Markdownへ記録する、無料のオープンソース拡張機能です。",
+        "hero.cta.cws": "Chrome Web Storeで入手",
+        "features.title": "読んだページを、忘れないための機能",
+        "features.sub": "自動保存からプライバシー保護まで、日常の知識管理を記録として静かに支えます。",
+        "providers.title": "要約のAIは、えらべます",
+        "providers.sub": "OpenAI互換APIをサポートするため、クラウド・ローカル問わず幅広いLLMを利用できます。Models.dev のカタログから 70 以上の OpenAI 互換プロバイダーを選択することもできます。",
+        "how.title": "セットアップ後は、ブラウジングするだけ",
+        "how.sub": "シンプルな4ステップで、記録が日常に溶け込みます。",
+        "demo.title": "手動記録・検索・Markdown出力",
+        "demo.sub": "手動でページを記録し、キーワードで検索し、Markdown形式でクリップボードにコピーするまでの流れをデモしています。",
+        "install.title": "はじめる",
+        "install.sub": "Chrome・Edge・Firefox のストアから直接インストールできます。最新版は GitHub Releases から。",
+        "install.cta.cws": "Chrome Web Store に追加",
+        "install.cta.edge": "Edge Add-ons で入手",
+        "install.cta.firefox": "Firefox Add-ons で入手",
+        "install.cta.releases": "GitHub Releases からダウンロード",
+        "install.cta.setup": "詳細セットアップガイド",
+        "install.cta.obsidian": "Obsidian連携ガイド",
+        "install.note": "Obsidian も API キーも必須ではありません。まずは記録と検索だけではじめて、あとから連携を追加できます。",
+        "faq.title": "よくある質問",
+        "faq.sub": "利用前の疑問から設定トラブルまで、よく寄せられる質問をまとめています。",
+        "faq.more": "すべての質問を見る →",
+        "footer.tagline": "口承の言葉を、永続的な記録へ。",
+        "footer.copy": "© 2026 Yasumaro / MIT License",
+        "footer.privacy": "プライバシー",
+        "meta.title": "Yasumaro | ブラウザ閲覧履歴をAI要約付きでObsidian・SQLite・Markdownへ",
+        "meta.desc": "ブラウザで読んだページをAIが自動要約し、Obsidian / SQLite / Markdown など好みの保存先に記録するブラウザ拡張機能。Groq・Gemini・OpenAI・Anthropic・ローカルLLM対応。"
+      },
+      "en": {
+        "nav.features": "Features",
+        "nav.providers": "AI Providers",
+        "nav.how": "How it works",
+        "nav.install": "Install",
+        "nav.guides": "Guides",
+        "nav.faq": "FAQ",
+        "hero.h1": "Save every page you read as a record that lasts.",
+        "hero.tagline": "Turn fluid browsing into structured, immutable records.",
+        "hero.desc": "A free, open-source browser extension that detects the pages you actually read, summarizes them with AI, and files them into Obsidian, SQLite, or Markdown.",
+        "hero.cta.cws": "Get it on Chrome Web Store",
+        "features.title": "Built so nothing you read gets forgotten",
+        "features.sub": "From automatic saving to privacy protection, Yasumaro powers your daily knowledge management.",
+        "providers.title": "Bring your own AI",
+        "providers.sub": "Full OpenAI-compatible API support means you can use cloud or local LLMs of your choice. You can also select from 70+ OpenAI-compatible providers via the Models.dev catalog.",
+        "how.title": "Once set up, just browse",
+        "how.sub": "Four simple steps, and recording fades into your day.",
+        "demo.title": "Manual recording, search & Markdown export",
+        "demo.sub": "This demo shows how to manually record a page, search by keyword, and copy the result as Markdown.",
+        "install.title": "Get started",
+        "install.sub": "Install directly from the Chrome, Edge, or Firefox stores. The latest build is on GitHub Releases.",
+        "install.cta.cws": "Add to Chrome Web Store",
+        "install.cta.edge": "Get it on Edge Add-ons",
+        "install.cta.firefox": "Get it on Firefox Add-ons",
+        "install.cta.releases": "Download from GitHub Releases",
+        "install.cta.setup": "Detailed setup guide",
+        "install.cta.obsidian": "Obsidian setup guide",
+        "install.note": "Neither Obsidian nor an API key is required. Start with recording and search alone, then add integrations whenever you like.",
+        "faq.title": "Frequently Asked Questions",
+        "faq.sub": "Answers to common questions, from first setup to troubleshooting.",
+        "faq.more": "See all FAQs →",
+        "footer.tagline": "From spoken words to a permanent record.",
+        "footer.copy": "© 2026 Yasumaro / MIT License",
+        "footer.privacy": "Privacy",
+        "meta.title": "Yasumaro | Save browsing history to Obsidian, SQLite & Markdown with AI summaries",
+        "meta.desc": "A browser extension that auto-summarizes web pages with AI and saves them to Obsidian, SQLite, Markdown, or your storage of choice. Supports Groq, Gemini, OpenAI, Anthropic, and local LLMs."
+      }
+    };
 
-function setLang(lang) {
-  currentLang = lang;
-  try { localStorage.setItem('ow-lang', lang); } catch(_) {}
-  renderAll();
-}
+    const FEATURES = {
+      ja: [
+        { title: "AIによる自動要約", desc: "ページを読むだけでAIが内容を要約。Groq・Gemini・OpenAI・Anthropic・ローカルLLM（Ollama、LM Studio）に対応。", link: "guides.html?doc=AI_SUMMARY_GUIDE.md", linkText: "AI自動要約ガイド →" },
+        { title: "スマート検出", desc: "滞在時間とスクロール深度で「実際に読んだページ」のみを保存。ウィンドウ切り替えは時間カウント外。", link: "guides.html?doc=RECORDING_CONDITIONS.md", linkText: "スマート検出の仕組み →" },
+        { title: "マルチ出力に対応", desc: "Obsidian のデイリーノートに「🌐 ブラウザ閲覧履歴」セクションを自動管理し、既存ノートには追記のみで上書きしません。SQLite データベースへの保存も標準で並行実行されます。", link: "guides.html?doc=STORAGE_MODES.md", linkText: "ストレージモードの違い →" },
+        { title: "Obsidian不要のMarkdown書き出し", desc: "Obsidianを導入していなくても、ブラウザのダウンロードフォルダに日次のMarkdownファイルを自動保存できます。書き出しタイミングは手動のみ・即時・アイドル時・日付が変わったときの4種類から選択可能。", link: "guides.html?doc=MARKDOWN_DOWNLOAD.md", linkText: "ローカルMarkdown書き出しガイド →" },
+        { title: "プライバシー保護", desc: "4段階のPIIマスクモード。銀行・メールなどのプライベートページは自動検出し確認ダイアログを表示。", link: "guides.html?doc=PII_FEATURE_GUIDE.md", linkText: "PIIマスク機能の詳細 →" },
+        { title: "ドメインフィルター", desc: "ホワイトリスト / ブラックリストでドメインを制御。uBlock Origin形式のフィルターリストも直接インポート可能。", link: "guides.html?doc=USER-GUIDE-UBLOCK-IMPORT.md", linkText: "uBlockインポートガイド →" },
+        { title: "AIプロンプトカスタマイズ", desc: "要約プロンプトを自由に編集・保存。5種類の組み込みプリセット（タグ付き / 箇条書き / 英語 / 技術的観点など）を搭載。", link: "guides.html?doc=USER-GUIDE-AI-PROMPT.md", linkText: "プロンプトカスタマイズガイド →" },
+        { title: "手動記録", desc: "「今すぐ記録」ボタンで任意のページを即座に記録。ブラックリストドメインも「それでも記録」で上書き可能。", link: "guides.html?doc=SETUP_GUIDE.md#手動記録機能", linkText: "手動記録機能の詳細 →" },
+        { title: "ツールバーバッジ通知", desc: "自動保存完了で青い「◎」、プライバシーヘッダー検出でオレンジの「!」をアイコンに表示。ポップアップ不要で状態確認。", link: "guides.html?doc=TOOLBAR_BADGE_GUIDE.md", linkText: "ツールバーバッジガイド →" },
+        { title: "設定の暗号化エクスポート", desc: "マスターパスワードでAES-GCM暗号化してバックアップ。APIキーを含む設定を安全に移行できます。", link: "guides.html?doc=PRIVACY.md", linkText: "プライバシーポリシー →" },
+        { title: "タグの関連グラフ表示", desc: "記録したページに付いたタグ同士の関連性をグラフで可視化。ノードをクリックすると該当タグで履歴を絞り込み、マウスホイールでのズームやドラッグでのパンにも対応。", link: "guides.html?doc=TAG_CLUSTER_GUIDE.md", linkText: "Tag Clusterガイド →" },
+        { title: "監査ログで操作を追跡", desc: "AI要約の生成・保存操作を記録し、いつ何が送信されたかを後から確認できます。", link: "guides.html?doc=AUDIT_LOG_GUIDE.md", linkText: "監査ログガイド →" },
+        { title: "GitHub Gistとの同期", desc: "Obsidianの代わりに、または併用してGitHub Gistにクラウド同期できます。GitHub PAT（Personal Access Token）で認証し、Obsidian連携とは独立して並行動作します。", link: "guides.html?doc=GITHUB_GIST_SYNC_GUIDE.md", linkText: "GitHub Gist連携ガイド →" },
+        { title: "MCP ブリッジ", desc: "ローカルで動く小さなブリッジを経由して、MCP クライアントから記録に問い合わせられます。既存の webhook エクスポート（opt-in・既定OFF）を使用し、拡張機能側のコード追加は不要です。", link: "guides.html?doc=MCP_BRIDGE_RECIPE.md", linkText: "MCP ブリッジレシピ →" },
+      ],
+      en: [
+        { title: "AI-Powered Summaries", desc: "Just read a page and AI summarizes it. Supports Groq, Gemini, OpenAI, Anthropic, Ollama, LM Studio, and any OpenAI-compatible endpoint.", link: "guides.html?doc=AI_SUMMARY_GUIDE.md", linkText: "AI Summarization guide →" },
+        { title: "Smart Detection", desc: "Only saves pages you actually read, measured by time spent and scroll depth. Inactive windows don't count.", link: "guides.html?doc=RECORDING_CONDITIONS.md", linkText: "How Smart Detection works →" },
+        { title: "Multi-Output Storage", desc: "Automatically manages a '🌐 Browser History' section in your Obsidian daily notes and appends to existing notes without overwriting. Also saves in parallel to a local SQLite database by default.", link: "guides.html?doc=STORAGE_MODES.md", linkText: "Storage Modes guide →" },
+        { title: "Local Markdown Export Without Obsidian", desc: "Even without Obsidian installed, save daily Markdown files directly to your browser's download folder. Choose from four export timings: manual only, immediate, idle/every 30 min, or on date change.", link: "guides.html?doc=MARKDOWN_DOWNLOAD.md", linkText: "Local Markdown Export guide →" },
+        { title: "Privacy Protection", desc: "Four PII masking levels. Private pages (banking, email, etc.) are auto-detected with a confirmation dialog before saving.", link: "guides.html?doc=PII_FEATURE_GUIDE.md", linkText: "PII Masking Feature guide →" },
+        { title: "Domain Filtering", desc: "Whitelist or blacklist domains. Import existing uBlock Origin format filter lists (EasyList, etc.) directly.", link: "guides.html?doc=USER-GUIDE-UBLOCK-IMPORT.md", linkText: "uBlock Import guide →" },
+        { title: "Custom AI Prompts", desc: "Edit and save summarization prompts freely. Five built-in presets: with tags, bullet points, English summary, technical perspective, and more.", link: "guides.html?doc=USER-GUIDE-AI-PROMPT.md", linkText: "AI Prompt Customization guide →" },
+        { title: "Manual Recording", desc: "Record any page instantly with the 'Record Now' button. Override blacklisted domains with 'Record Anyway'.", link: "guides.html?doc=SETUP_GUIDE.md#manual-recording-feature", linkText: "Manual Recording details →" },
+        { title: "Toolbar Badge Notifications", desc: "A blue '◎' badge appears on auto-save; an orange '!' appears when privacy headers are detected. No need to open the popup.", link: "guides.html?doc=TOOLBAR_BADGE_GUIDE.md", linkText: "Toolbar Badge guide →" },
+        { title: "Encrypted Settings Export", desc: "Back up settings with AES-GCM encryption via a master password. Safely migrate API keys and configuration across devices.", link: "guides.html?doc=PRIVACY.md", linkText: "Privacy Policy →" },
+        { title: "Tag Relationship Graph", desc: "Visualize how tags on your recorded pages relate to each other as a graph. Click a node to filter history by that tag, with mouse-wheel zoom and drag-to-pan support.", link: "guides.html?doc=TAG_CLUSTER_GUIDE.md", linkText: "Tag Cluster guide →" },
+        { title: "Audit Log for Traceability", desc: "Records every AI summary generation and save operation, so you can review what was sent and when.", link: "guides.html?doc=AUDIT_LOG_GUIDE.md", linkText: "Audit Log guide →" },
+        { title: "GitHub Gist Sync", desc: "Sync your history to GitHub Gist instead of, or alongside, Obsidian. Authenticate with a GitHub PAT (Personal Access Token); runs independently in parallel with Obsidian sync.", link: "guides.html?doc=GITHUB_GIST_SYNC_GUIDE.md", linkText: "GitHub Gist Sync guide →" },
+        { title: "MCP Bridge", desc: "Query your records from MCP clients through a small bridge that runs locally. Uses the existing webhook export (opt-in, OFF by default); no extension code changes required.", link: "guides.html?doc=MCP_BRIDGE_RECIPE.md", linkText: "MCP Bridge recipe →" },
+      ]
+    };
 
-// Init
-try {
-  const saved = localStorage.getItem('ow-lang');
-  if (saved === 'ja' || saved === 'en') currentLang = saved;
-} catch(_) {}
+    const PROVIDERS = {
+      ja: [
+        "ブラウザ組み込みAI（Chrome / Edge・APIキー不要）",
+        "Groq（無料枠あり・推奨）",
+        "Google Gemini（無料枠あり）",
+        "OpenAI",
+        "Anthropic (Claude)",
+        "Ollama（ローカル）",
+        "LM Studio（ローカル）",
+        "さくらのAIエンジン",
+        "OpenAI互換 70+（Models.dev 経由で選択）",
+        "その他 OpenAI互換API",
+      ],
+      en: [
+        "Built-in browser AI (Chrome / Edge, no API key)",
+        "Groq (free tier, recommended)",
+        "Google Gemini (free tier)",
+        "OpenAI",
+        "Anthropic (Claude)",
+        "Ollama (local)",
+        "LM Studio (local)",
+        "Sakura AI Engine",
+        "70+ OpenAI-compatible providers (via Models.dev)",
+        "Any OpenAI-compatible API",
+      ]
+    };
 
-renderAll();
+    const STEPS = {
+      ja: [
+        { title: "拡張機能をインストール", desc: "Chrome Web Store・Edge Add-ons・Firefox Add-ons からインストールするか、GitHubからリポジトリをクローンし、<code>npm run build</code>でビルド。手動読み込みの場合はChromeの「パッケージ化されていない拡張機能を読み込む」で<code>dist/chromium-mv3</code>を選択します。" },
+        { title: "保存先とAIの設定", desc: "保存先（Obsidian / SQLite / Markdown のいずれか）とAIプロバイダーを選択し、APIキーを入力します。Obsidianを選ぶ場合は <a href=\"https://github.com/coddingtonbear/obsidian-local-rest-api\">Local REST API プラグイン</a> のインストールとAPIキーの設定が必要です（<a href=\"guides.html?doc=OBSIDIAN_SETUP_GUIDE.md\">詳しい手順はこちら</a>）。" },
+        { title: "ブラウジングするだけ", desc: "5秒以上滞在し、50%以上スクロールしたページが自動で検出・要約・保存されます。ノートに履歴が積み上がっていきます。" },
+        { title: "必要に応じて手動記録", desc: "ツールバーの「今すぐ記録」ボタンで任意のページも即座に保存できます。ドメインフィルター設定で記録するサイトを細かく制御することもできます。" },
+      ],
+      en: [
+        { title: "Install the extension", desc: "Install from Chrome Web Store, Edge Add-ons, or Firefox Add-ons, or clone the repo and run <code>npm run build</code>. For a manual load in Chrome, go to <code>chrome://extensions</code>, enable Developer mode, click 'Load unpacked', and select <code>dist/chromium-mv3</code>." },
+        { title: "Configure Storage & AI", desc: "Pick your storage (Obsidian / SQLite / Markdown) and AI provider, then enter the API keys. For Obsidian, install the <a href=\"https://github.com/coddingtonbear/obsidian-local-rest-api\">Local REST API plugin</a> and enter its API key (<a href=\"guides.html?doc=OBSIDIAN_SETUP_GUIDE.md\">detailed guide</a>)." },
+        { title: "Just browse the web", desc: "Any page you read for 5+ seconds with 50%+ scroll depth is automatically detected, summarized, and saved to your chosen storage." },
+        { title: "Manual recording when needed", desc: "Use the 'Record Now' button in the toolbar popup to save any page instantly. Fine-tune what gets recorded with the domain filter settings." },
+      ]
+    };
 
-// Attach listeners instead of inline event handlers
-document.getElementById('btn-ja').addEventListener('click', () => setLang('ja'));
-document.getElementById('btn-en').addEventListener('click', () => setLang('en'));
+    const ROWS = {
+      ja: [
+        { time: "14:32", title: "Claude 4.0がリリースされた話", tags: "AI / LLM / Anthropic", summary: "コーディング・数学・長文推論で大幅改善した新モデルの発表。" },
+        { time: "15:10", title: "Obsidianプラグイン開発入門", tags: "Obsidian / plugin", summary: "TypeScriptによるプラグインの基本構造と、ライフサイクルフックの説明。" },
+        { time: "16:05", title: "SQLite FTS5の全文検索", tags: "sqlite / 検索", summary: "語の位置を索引化し、記録が増えても検索速度が落ちにくい。" },
+      ],
+      en: [
+        { time: "2:32 PM", title: "Claude 4.0 Released", tags: "AI / LLM / Anthropic", summary: "A new model with major gains in coding, math, and long-context reasoning." },
+        { time: "3:10 PM", title: "Getting Started with Obsidian Plugins", tags: "Obsidian / plugin", summary: "The basic structure of a TypeScript Obsidian plugin and its lifecycle hooks." },
+        { time: "4:05 PM", title: "Full-Text Search with SQLite FTS5", tags: "sqlite / search", summary: "A prebuilt word-position index keeps search fast as your history grows." },
+      ]
+    };
 
-document.getElementById('faq-list').addEventListener('click', (e) => {
-  const btn = e.target.closest('.faq-q');
-  if (btn) toggleFAQ(btn);
-});
+    let currentLang = (navigator.language || 'ja').startsWith('ja') ? 'ja' : 'en';
 
-// Fetch the latest version badge dynamically; falls back to the static HTML on error
-fetch('version.json')
-  .then(r => r.json())
-  .then(data => {
-    const badge = document.getElementById('version-badge');
-    if (badge && data.version) badge.textContent = 'v' + data.version;
-  })
-  .catch(() => {});
-</script>
+    function t(key) {
+      return TRANSLATIONS[currentLang][key] ?? TRANSLATIONS['ja'][key] ?? key;
+    }
+
+    function renderText() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+    }
+
+    function renderStage() {
+      const box = document.getElementById('stage-rows');
+      box.innerHTML = ROWS[currentLang].map((r, i) => `
+        <div class="stage-row" style="animation-delay:${(i * 0.35).toFixed(2)}s">
+          <span class="row-time">${r.time}</span>
+          <span class="row-title">${r.title}</span>
+          <span class="row-tags">${r.tags}</span>
+          <span class="row-sum">${r.summary}</span>
+        </div>`).join('');
+    }
+
+    function renderFeatures() {
+      const grid = document.getElementById('features-grid');
+      grid.innerHTML = FEATURES[currentLang].map(f => `
+        <div class="ledger-row">
+          <h3>${f.title}</h3>
+          <div class="ledger-body">
+            <p>${f.desc}</p>
+            <a href="${f.link}">${f.linkText}</a>
+          </div>
+        </div>`).join('');
+    }
+
+    function renderProviders() {
+      const grid = document.getElementById('providers-grid');
+      grid.innerHTML = PROVIDERS[currentLang].map(p => `
+        <div class="provider"><span class="mark"></span>${p}</div>`).join('');
+    }
+
+    function renderSteps() {
+      const grid = document.getElementById('steps-grid');
+      grid.innerHTML = STEPS[currentLang].map((s, i) => `
+        <div class="step">
+          <div class="step-num">${String(i + 1).padStart(2, '0')}</div>
+          <div class="step-body">
+            <h3>${s.title}</h3>
+            <p>${s.desc}</p>
+          </div>
+        </div>`).join('');
+    }
+
+    const FAQ_CATEGORIES_JA = ["基本・インストール", "Obsidian 連携", "AI 設定", "プライバシーとデータ", "記録の動作", "トラブルシューティング", "その他の機能"];
+    const FAQ_CATEGORIES_EN = ["Basics & Installation", "Obsidian Integration", "AI Settings", "Privacy & Data", "Recording Behavior", "Troubleshooting", "Other Features"];
+
+    const FAQ_ITEMS = {
+      ja: [
+        {
+          category: "基本・インストール",
+          q: "Yasumaro という名前の由来は何ですか？",
+          a: "『古事記』の編纂者、太安万侶（おおのやすまろ）に由来します。稗田阿礼が暗誦した膨大な記憶を文字に起こし、口承の言葉を永続的な記録へと変えた人物です。この拡張機能も同じように、ブラウザで目にした一時的なページを自動で記録に変え、あとから振り返れる形で残します。"
+        },
+        {
+          category: "基本・インストール",
+          q: "Yasumaro とは何ですか？",
+          a: "閲覧したウェブページを自動検出し、AI要約を付けて Obsidian・SQLite・Markdown ファイルなどに保存するブラウザ拡張機能です。"
+        },
+        {
+          category: "基本・インストール",
+          q: "Chrome 以外のブラウザでも使えますか？",
+          a: "Yasumaro は Chrome Web Store・Edge Add-ons・Firefox Add-ons に公開されており、各ブラウザにそのままインストールできます。加えて Brave など Chromium 系ブラウザでも動作し、実際に作者自身も日常的に Microsoft Edge で使用しています。ストアを経由しない場合は、GitHub Releases の zip を読み込むか、ソースからビルドしてください。<code>npm run build:edge</code>、<code>npm run build:brave</code>、<code>npm run build:firefox</code> でブラウザ別のビルドも可能です。なお Firefox 版ではブラウザ内蔵 AI は非対応です（外部 AI プロバイダーは利用可）。"
+        },
+        {
+          category: "Obsidian 連携",
+          q: "Obsidian がなくても使えますか？",
+          a: "はい。SQLite（OPFS）やローカル Markdown ファイルへの保存も選択できます。Obsidian は必須ではありません。詳細は <a href='guides.html?doc=MARKDOWN_DOWNLOAD.md'>ローカルMarkdown書き出しガイド</a> を参照してください。"
+        },
+        {
+          category: "Obsidian 連携",
+          q: "Obsidian との連携に必要なものは何ですか？",
+          a: "Obsidian 本体と、Local REST API というコミュニティプラグインが必要です。プラグインを有効化すると発行される API キーを Yasumaro ダッシュボードに登録します。詳細は <a href='guides.html?doc=OBSIDIAN_SETUP_GUIDE.md'>Obsidian連携ガイド</a> を参照してください。"
+        },
+        {
+          category: "Obsidian 連携",
+          q: "Obsidian に接続できず「証明書エラー」が出ます。",
+          a: "Obsidian Local REST API プラグインの HTTPS を有効にした場合、自己署名証明書が使用されます。Chrome で <code>https://127.0.0.1:27124</code> を開いて証明書を手動で許可してください。詳細は <a href='guides.html?doc=OBSIDIAN_SETUP_GUIDE.md'>Obsidianセットアップガイド</a> を参照してください。"
+        },
+        {
+          category: "Obsidian 連携",
+          q: "Obsidian が起動していないと記録されませんか？",
+          a: "Obsidian 保存モードを使う場合、Obsidian アプリが起動していて Local REST API プラグインが有効になっている必要があります。SQLite や Markdown モードでは不要です。詳細は <a href='guides.html?doc=STORAGE_MODES.md'>ストレージモードガイド</a> を参照してください。"
+        },
+        {
+          category: "AI 設定",
+          q: "AI 機能は必須ですか？APIキーがないと使えませんか？",
+          a: "必須ではありません。APIキーを設定しなくても、タイトル・URL・閲覧時間などのメタデータだけを記録できます。また、最近のChrome（Gemini Nano）やEdge（Phi-mini）では<strong>ブラウザ組み込みのAI</strong>が利用でき、外部APIキーなしでAI要約が可能です。ブラウザ組み込みAIはバックグラウンドで動作するため、通常は動作を感じることはありません。ただし環境によっては初回要約に数秒〜30秒ほどかかる場合があります（M1 Mac では典型的に30秒程度）。<a href='guides.html?doc=BUILT_IN_AI_SETUP_GUIDE.md'>組み込みAI設定ガイド</a> を参照してください。"
+        },
+        {
+          category: "AI 設定",
+          q: "どのAIプロバイダーに対応していますか？",
+          a: "<strong>ブラウザ組み込みAI</strong>（Chrome Gemini Nano / Edge Phi-mini）、Groq・Gemini・OpenAI・Anthropic・OpenAI互換API（Ollama、LM Studio など）に対応しています。組み込みAIはAPIキー不要で利用可能です。詳細は <a href='guides.html?doc=AI_SUMMARY_GUIDE.md'>AI自動要約ガイド</a> を参照してください。"
+        },
+        {
+          category: "AI 設定",
+          q: "AIプロバイダーの優先度設定（1〜3位）とは何ですか？",
+          a: "1位のプロバイダーで要約に失敗した場合、自動的に2位、3位のプロバイダーへ切り替えて再試行する機能です。ローカルLLMをメインにしつつ、失敗時のみクラウドAIにフォールバックするといった構成も可能です。詳細は <a href='guides.html?doc=AI_SUMMARY_GUIDE.md'>AI自動要約ガイド</a> を参照してください。"
+        },
+        {
+          category: "プライバシーとデータ",
+          q: "データはどこに保存されますか？外部サーバーに送られますか？",
+          a: "すべてのデータはユーザーのデバイス内で処理されます。AI要約を利用する場合のみ、選択したAIプロバイダーのAPIに送信されます。詳細は <a href='guides.html?doc=PRIVACY.md'>プライバシーポリシー</a> を参照してください。"
+        },
+        {
+          category: "プライバシーとデータ",
+          q: "個人情報（PII）が記録されないか心配です。",
+          a: "PII マスク機能があり、氏名・メールアドレス・電話番号などを自動的に置換できます。銀行・メールなどのプライベートページは自動検出し確認ダイアログを表示します。詳細は <a href='guides.html?doc=PII_FEATURE_GUIDE.md'>PIIマスク機能ガイド</a> へ。"
+        },
+        {
+          category: "プライバシーとデータ",
+          q: "APIキーは安全に保管されますか？",
+          a: "はい。API キーは Chrome のローカルストレージに保存される前に、AES-GCM（PBKDF2 鍵導出）で自動的に暗号化されます。ユーザーが何か設定する必要はありません。さらに高いセキュリティを求める場合は、「マスターパスワード保護」を有効にすることで、暗号化キー自体をパスワードから導出させることができます。"
+        },
+        {
+          category: "記録の動作",
+          q: "特定のサイトを記録しないようにしたい。",
+          a: "ドメインフィルター機能でブラックリストを設定できます。uBlock Origin 形式のフィルターリストのインポートにも対応しています。詳細は <a href='guides.html?doc=USER-GUIDE-UBLOCK-IMPORT.md'>uBlockインポートガイド</a> を参照してください。"
+        },
+        {
+          category: "記録の動作",
+          q: "手動でページを記録することはできますか？",
+          a: "はい。拡張機能のポップアップにある「今すぐ記録」ボタンから即座に記録できます。ブラックリストドメインも「それでも記録」で上書き可能です。詳細は <a href='guides.html?doc=SETUP_GUIDE.md#手動記録機能'>セットアップガイドの手動記録機能</a> を参照してください。"
+        },
+        {
+          category: "記録の動作",
+          q: "同じページが何度も記録されてしまいます。",
+          a: "手動記録は意図的に重複チェックを行っていないため、同じページを何度でも記録できます。自動記録では通常、同一ページの重複は抑制されます。意図せず何度も記録されてしまう場合は、手動記録を繰り返していないか確認してみてください。"
+        },
+        {
+          category: "トラブルシューティング",
+          q: "ページを開いても自動記録が全く実行されません。",
+          a: "以下を確認してください。(1) ドメインフィルターでそのドメインがブラックリストに入っていないか。(2) 滞在時間やスクロール深度の閾値を満たしているか。(3) プライベートページ検出でスキップされていないか（History タブの「Skipped」フィルターで確認）。詳細は <a href='guides.html?doc=RECORDING_CONDITIONS.md'>スマート検出ガイド</a> を参照してください。"
+        },
+        {
+          category: "トラブルシューティング",
+          q: "ダッシュボードに「簡易ストレージモードで動作中」という黄色いバナーが表示されています。",
+          a: "お使いの環境で OPFS（SQLite の保存先）が使用できないため、chrome.storage.local へのフォールバックが有効になっています。保存件数が数百件に制限されます。Chrome のバージョンアップで OPFS が使えるようになると、自動的にデータが移行されます。詳細は <a href='guides.html?doc=STORAGE_MODES.md'>ストレージモードについて</a> をご覧ください。"
+        },
+        {
+          category: "その他の機能",
+          q: "履歴の全文検索はどう使いますか？",
+          a: "ダッシュボードの History タブの検索ボックスにキーワードを入力すると、URL・タイトル・AI 要約の全体を SQLite FTS5 で高速検索できます。日本語にも対応しています。"
+        },
+        {
+          category: "その他の機能",
+          q: "FTS5 とは何ですか？",
+          a: "SQLite に組み込まれている全文検索エンジンです。URLやタイトルを1文字ずつ愚直に比較していく方法（LIKE検索）とは異なり、あらかじめ単語の出現位置を索引化しておくことで、記録件数が増えても検索速度が落ちにくいという特徴があります。Yasumaro では履歴のURL・タイトル・AI要約をこのFTS5用のテーブルに登録しており、日本語を含むキーワード検索を高速に行えます。"
+        },
+        {
+          category: "その他の機能",
+          q: "スター機能は何のためにありますか？",
+          a: "よく参照するページにスターを付けておくと、後から素早く見つけられます。また、スター付きのエントリは保持ポリシーによる自動削除の対象外になります。"
+        },
+        {
+          category: "その他の機能",
+          q: "Markdown 書き出しのたびにダウンロード通知が表示されるのが気になります。",
+          a: "ブラウザの設定で非表示にできます。Chrome の場合は <code>chrome://settings/downloads</code> を開き、「ダウンロードが完了したとき、ダウンロード一覧を表示する」のトグルを OFF にしてください。ダウンロード自体は正常に行われます。詳細は <a href='guides.html?doc=MARKDOWN_DOWNLOAD.md'>ローカルMarkdown書き出しガイド</a> を参照してください。"
+        },
+      ],
+      en: [
+        {
+          category: "Basics & Installation",
+          q: "Where does the name 'Yasumaro' come from?",
+          a: "It's named after Ō no Yasumaro, the compiler of the Kojiki, Japan's oldest chronicle. He transcribed the vast oral memory recited by Hieda no Are into writing, turning spoken words into a permanent record. This extension does the same thing: it turns the fleeting pages you browse into a lasting record you can look back on later."
+        },
+        {
+          category: "Basics & Installation",
+          q: "What is Yasumaro?",
+          a: "A browser extension that automatically detects web pages you actually read and saves them, with AI summaries, to Obsidian, SQLite, or local Markdown files."
+        },
+        {
+          category: "Basics & Installation",
+          q: "Does it work on browsers other than Chrome?",
+          a: "Yasumaro is published on the Chrome Web Store, Edge Add-ons, and Firefox Add-ons, so it installs directly into each browser. It also works on other Chromium-based browsers such as Brave; in fact, the author uses Microsoft Edge as their daily driver. If you are not installing from a store, load the GitHub Releases zip or build from source. <code>npm run build:edge</code>, <code>npm run build:brave</code>, or <code>npm run build:firefox</code> build for each browser. Note that Built-in AI is not supported in the Firefox build (external AI providers work)."
+        },
+        {
+          category: "Obsidian Integration",
+          q: "Can I use it without Obsidian?",
+          a: "Yes. You can choose SQLite (OPFS) or local Markdown files as your storage backend. Obsidian is not required. See the <a href='guides.html?doc=MARKDOWN_DOWNLOAD.md'>Local Markdown Export guide</a> for details."
+        },
+        {
+          category: "Obsidian Integration",
+          q: "What do I need to integrate with Obsidian?",
+          a: "Obsidian itself, plus the Local REST API community plugin. Once enabled, the plugin issues an API key that you register in the Yasumaro dashboard. See the <a href='guides.html?doc=OBSIDIAN_SETUP_GUIDE.md'>Obsidian Setup Guide</a> for details."
+        },
+        {
+          category: "Obsidian Integration",
+          q: "I get a certificate error when connecting to Obsidian.",
+          a: "When HTTPS is enabled in the Obsidian Local REST API plugin, a self-signed certificate is used. Open <code>https://127.0.0.1:27124</code> in Chrome and manually trust the certificate. See the <a href='guides.html?doc=OBSIDIAN_SETUP_GUIDE.md'>Obsidian Setup Guide</a> for step-by-step instructions."
+        },
+        {
+          category: "Obsidian Integration",
+          q: "Does Obsidian need to be running for recording to work?",
+          a: "Only when using the Obsidian storage mode: Obsidian must be open with the Local REST API plugin active. SQLite and Markdown modes work independently. See the <a href='guides.html?doc=STORAGE_MODES.md'>Storage Modes Guide</a> for details."
+        },
+        {
+          category: "AI Settings",
+          q: "Is AI required? What if I don't have an API key?",
+          a: "AI is entirely optional. Without an API key, Yasumaro still records metadata such as title, URL, and time spent. Modern browsers also include <strong>built-in AI</strong> (Chrome Gemini Nano, Edge Phi-mini) that provides summarization without any API key. Built-in AI runs in the background, so it won't interrupt your browsing, though initial summarization may take a few seconds to around 30 seconds depending on your device (e.g., ~30 seconds on M1 Mac). See the <a href='guides.html?doc=BUILT_IN_AI_SETUP_GUIDE.md'>Built-in AI Setup Guide</a> for details."
+        },
+        {
+          category: "AI Settings",
+          q: "Which AI providers are supported?",
+          a: "<strong>Built-in browser AI</strong> (Chrome Gemini Nano / Edge Phi-mini), Groq, Gemini, OpenAI, Anthropic, and any OpenAI-compatible API (Ollama, LM Studio, etc.). Built-in AI requires no API key. See the <a href='guides.html?doc=AI_SUMMARY_GUIDE.md'>AI Summarization Guide</a> for details."
+        },
+        {
+          category: "AI Settings",
+          q: "What is the AI provider priority setting (ranks 1–3)?",
+          a: "If the rank-1 provider fails to summarize, Yasumaro automatically falls back to the rank-2 and rank-3 providers. This lets you run a local LLM as your primary provider and fall back to a cloud AI only on failure. See the <a href='guides.html?doc=AI_SUMMARY_GUIDE.md'>AI Summarization Guide</a> for details."
+        },
+        {
+          category: "Privacy & Data",
+          q: "Where is my data stored? Is anything sent to external servers?",
+          a: "All data is processed on your device. Content is sent to the AI provider's API only if you have configured one. See the <a href='guides.html?doc=PRIVACY.md'>Privacy Policy</a> for details."
+        },
+        {
+          category: "Privacy & Data",
+          q: "I'm worried about personal information (PII) being recorded.",
+          a: "Yasumaro has a built-in PII masking feature that replaces names, email addresses, phone numbers, etc. Private pages such as banking and email are auto-detected and show a confirmation dialog. See the <a href='guides.html?doc=PII_FEATURE_GUIDE.md'>PII Feature Guide</a>."
+        },
+        {
+          category: "Privacy & Data",
+          q: "Is my API key stored securely?",
+          a: "Yes. API keys are automatically encrypted with AES-GCM (PBKDF2 key derivation) before being stored in Chrome's local storage, with no setup required. For even stronger protection, enable 'Master Password Protection' to derive the encryption key from your own password."
+        },
+        {
+          category: "Recording Behavior",
+          q: "How do I stop certain sites from being recorded?",
+          a: "Use the domain filter to configure a blacklist. You can also import uBlock Origin-format filter lists directly. See the <a href='guides.html?doc=USER-GUIDE-UBLOCK-IMPORT.md'>uBlock Import Guide</a> for details."
+        },
+        {
+          category: "Recording Behavior",
+          q: "Can I record a page manually?",
+          a: "Yes. Click the 'Record Now' button in the extension popup to record any page instantly. Blacklisted domains can be overridden with 'Record Anyway'. See the <a href='guides.html?doc=SETUP_GUIDE.md#manual-recording-feature'>Manual Recording section of the Setup Guide</a> for details."
+        },
+        {
+          category: "Recording Behavior",
+          q: "The same page keeps getting recorded multiple times.",
+          a: "Manual recording has no duplicate check by design, so the same page can be recorded any number of times. Automatic recording normally suppresses duplicates of the same page. If you're seeing unexpected repeats, check whether you've been using manual recording repeatedly."
+        },
+        {
+          category: "Troubleshooting",
+          q: "Automatic recording never happens, even after opening a page.",
+          a: "Check the following: (1) whether the domain is on your blacklist, (2) whether you met the visit duration and scroll depth thresholds, (3) whether the page was skipped by private page detection (check the 'Skipped' filter in the History tab). See the <a href='guides.html?doc=RECORDING_CONDITIONS.md'>Smart Detection guide</a> for details."
+        },
+        {
+          category: "Troubleshooting",
+          q: "The dashboard shows a yellow 'Running in fallback storage mode' banner.",
+          a: "OPFS (where SQLite is stored) is unavailable in your environment, so Yasumaro has fallen back to chrome.storage.local, which limits storage to a few hundred records. Once your Chrome version supports OPFS, your data will be migrated automatically. See <a href='guides.html?doc=STORAGE_MODES.md'>About Storage Modes</a> for details."
+        },
+        {
+          category: "Other Features",
+          q: "How do I use full-text search on my history?",
+          a: "Type keywords into the search box on the dashboard's History tab to search across URLs, titles, and AI summaries using SQLite FTS5. Japanese text is fully supported."
+        },
+        {
+          category: "Other Features",
+          q: "What is FTS5?",
+          a: "FTS5 is the full-text search engine built into SQLite. Unlike naively comparing text character by character (a LIKE-based search), it pre-builds an index of where words appear, so search speed stays fast even as your history grows. Yasumaro registers each record's URL, title, and AI summary in an FTS5-backed table, enabling fast keyword search, including Japanese text."
+        },
+        {
+          category: "Other Features",
+          q: "What is the star feature for?",
+          a: "Star pages you reference often so you can find them quickly later. Starred entries are also exempt from automatic deletion under your retention policy."
+        },
+        {
+          category: "Other Features",
+          q: "The download notification appears every time Markdown export runs.",
+          a: "You can hide it in your browser settings. In Chrome, open <code>chrome://settings/downloads</code> and toggle off 'Show downloads when they're done'. Downloads still work normally. See the <a href='guides.html?doc=MARKDOWN_DOWNLOAD.md'>Local Markdown Export guide</a> for details."
+        },
+      ]
+    };
+
+    function renderFAQ() {
+      const items = FAQ_ITEMS[currentLang];
+      const categories = currentLang === 'ja' ? FAQ_CATEGORIES_JA : FAQ_CATEGORIES_EN;
+      let globalIndex = 0;
+      const html = categories.map(category => {
+        const categoryItems = items.filter(item => item.category === category);
+        if (categoryItems.length === 0) return '';
+        const itemsHtml = categoryItems.map(item => {
+          const i = globalIndex++;
+          return `
+        <div class="faq-item">
+          <button class="faq-q" type="button" aria-expanded="false" aria-controls="faq-a-${i}">
+            <span>${item.q}</span>
+            <span class="chevron" aria-hidden="true">▼</span>
+          </button>
+          <div class="faq-a" id="faq-a-${i}"><div><p>${item.a}</p></div></div>
+        </div>`;
+        }).join('');
+        return `<div class="faq-cat"><h3>${category}</h3>${itemsHtml}</div>`;
+      }).join('');
+      document.getElementById('faq-list').innerHTML = html;
+    }
+
+    function toggleFAQ(btn) {
+      const expanded = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!expanded));
+    }
+
+    function renderAll() {
+      renderText();
+      renderStage();
+      renderFeatures();
+      renderProviders();
+      renderSteps();
+      renderFAQ();
+
+      document.documentElement.lang = currentLang;
+      document.title = t('meta.title');
+      document.querySelector('meta[name="description"]').setAttribute('content', t('meta.desc'));
+
+      const jaBtn = document.getElementById('btn-ja');
+      const enBtn = document.getElementById('btn-en');
+      jaBtn.classList.toggle('active', currentLang === 'ja');
+      enBtn.classList.toggle('active', currentLang === 'en');
+      jaBtn.setAttribute('aria-pressed', String(currentLang === 'ja'));
+      enBtn.setAttribute('aria-pressed', String(currentLang === 'en'));
+    }
+
+    function setLang(lang) {
+      currentLang = lang;
+      try { localStorage.setItem('ow-lang', lang); } catch (_) {}
+      renderAll();
+    }
+
+    // Init
+    try {
+      const saved = localStorage.getItem('ow-lang');
+      if (saved === 'ja' || saved === 'en') currentLang = saved;
+    } catch (_) {}
+
+    renderAll();
+
+    document.getElementById('btn-ja').addEventListener('click', () => setLang('ja'));
+    document.getElementById('btn-en').addEventListener('click', () => setLang('en'));
+
+    document.getElementById('faq-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('.faq-q');
+      if (btn) toggleFAQ(btn);
+    });
+
+    // Header surface once scrolled
+    const head = document.getElementById('site-head');
+    const onScroll = () => head.classList.toggle('scrolled', window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    // Fetch the latest version badge dynamically; falls back to the static HTML on error
+    fetch('version.json')
+      .then(r => r.json())
+      .then(data => {
+        const badge = document.getElementById('version-badge');
+        if (badge && data.version) badge.textContent = 'v' + data.version;
+      })
+      .catch(() => {});
+  </script>
 </body>
 </html>
