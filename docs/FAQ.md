@@ -128,7 +128,7 @@ Chrome の Gemini Nano、Microsoft Edge の Phi-mini を要約に使う仕組み
 
 **Q18. Gemini を使うにはどう設定しますか？**
 
-ダッシュボードの「AI Provider」で「Google Gemini」を選択し、[Google AI Studio](https://aistudio.google.com/) で取得した API キーと、モデル名（例: `gemini-3.1-flash-lite`）を入力します。モデル名は変更されるため、最新の名称を確認してください。
+ダッシュボードの「AI Provider」で「Google Gemini」を選択し、[Google AI Studio](https://aistudio.google.com/) で取得した API キーと、モデル名（例: `gemini-3.1-flash-lite`）を入力します。モデル名は変更されるため、最新の名称を確認してください。旧バージョンで保存したモデル名が残って既定に追従しない場合は、モデル欄の「推奨モデルに戻す」をクリックしてから設定を保存してください。保存済みのモデル名が未設定になり、同梱の推奨モデルに追従します。欄を空にして保存しても、誤操作防止のため保存済みの値は変わらない仕組みです。
 
 **Q19. Ollama などのローカル LLM を使えますか？**
 
@@ -228,7 +228,7 @@ HTTP レスポンスヘッダー（`Cache-Control: private`、`Set-Cookie` な�
 
 **Q40. AI テストの結果に出る prompt / response / error / hasContent は何を意味しますか？**
 
-Yasumaro の接続テストは実際に AI へ短いプロンプトを1往復させます。`prompt` は送信した文章、`response` は返ってきた文章、`error` は失敗時のメッセージ、`hasContent` は本文が返ったかどうかです。テストが「通った」のに `hasContent` が false の場合は、AI からの応答が空だったことを意味します。よくある原因は Gemini の思考トークンが出力枠を使い切ったケースや、`maxOutputTokens` が小さすぎるケースです。`error` に 401 / 403 が出ていれば API キー、404 ならモデル名を確認してください。
+Yasumaro の接続テストは実際に AI へ短いプロンプトを1往復させます。`prompt` は送信した文章、`response` は返ってきた文章、`error` は失敗時のメッセージ、`hasContent` は本文が返ったかどうかです。テストが「通った」のに `hasContent` が false の場合は、AI からの応答が空だったことを意味します。よくある原因は Gemini の思考トークンが出力枠を使い切ったケースや、`maxOutputTokens` が小さすぎるケースです。`error` に 401 / 403 が出ていれば API キー、404 ならモデル名を確認してください。エラー文にモデル名が含まれる「モデルが見つからない」系の失敗では、結果行にモデル名の廃止の可能性を示す案内と「推奨モデルに戻す」ボタンが表示されます。
 
 **Q41. Obsidian にページが記録されているのに、AI 要約がありません。**
 

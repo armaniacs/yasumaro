@@ -46,12 +46,12 @@ Scenario: モデル不在エラーに復旧案内が出る
 ```
 
 ## 受け入れ基準
-- [ ] generic 設定ブロックのモデル欄に「推奨モデルに戻す」があり、ja/en の i18n (data-i18n) を持つ
-- [ ] 実行で保存済みモデル キーが未設定になり (キー削除)、接続テストが既定モデルで通る
-- [ ] 未設定時のフォールバック源が provider ごとに確定し pin されている。カタログ `defaultModel` と defaults.ts のズレ (openai / openai2 の `gpt-3.5-turbo`) は defaults.ts の四半期レビュー済み値へ整合する
-- [ ] 空欄保存の既存ガード (settingsPipeline) を維持する pin テストがある
-- [ ] 接続テストのモデル不在系失敗に復旧案内とアクションが付く
-- [ ] npm run validate が緑
+- [x] generic 設定ブロックのモデル欄に「推奨モデルに戻す」があり、ja/en の i18n (data-i18n) を持つ
+- [ ] 実行で保存済みモデル キーが未設定になり (キー削除)、接続テストが既定モデルで通る → 未設定化 (null 書き込み) とフォールバックは自動テストで検証済み。実 API での接続テスト成功は Chrome での手動確認で仕上げる
+- [x] 未設定時のフォールバック源が provider ごとに確定し pin されている。カタログ `defaultModel` と defaults.ts のズレ (openai / openai2 の `gpt-3.5-turbo`) は defaults.ts の四半期レビュー済み値へ整合する
+- [x] 空欄保存の既存ガード (settingsPipeline) を維持する pin テストがある
+- [x] 接続テストのモデル不在系失敗に復旧案内とアクションが付く
+- [x] npm run validate が緑
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -100,7 +100,8 @@ grep -n "testConnection" src/background/ai/providers/GeminiProvider.ts
 5. locale 追加後 `npm run check-i18n`、全体は `npm run validate`
 
 ### 落とし穴
-- **未設定化はキー削除で行う**: `??` は空文字をフォールバックしない (`GeminiProvider.ts:109-110`)。空文字を保存すると provider が空のモデル名を使い、URL パスセグメント検査 (`buildModelPathSegment`) で要約が必ず失敗する- **保存ガードを壊さない**: settingsPipeline の空欄保護は、フォーム崩れで provider 接続欄が全消去される過去の regression を防ぐためのもの。リセットは明示アクションだけがガードを通る設計にする
+- **未設定化はキー削除で行う**: `??` は空文字をフォールバックしない (`GeminiProvider.ts:109-110`)。空文字を保存すると provider が空のモデル名を使い、URL パスセグメント検査 (`buildModelPathSegment`) で要約が必ず失敗する
+- **保存ガードを壊さない**: settingsPipeline の空欄保護は、フォーム崩れで provider 接続欄が全消去される過去の regression を防ぐためのもの。リセットは明示アクションだけがガードを通る設計にする
 - **モデル不在判定の誤案内を避ける**: モデル ID がエラー文に含まれることを条件にする。汎用 404 (base URL 間違い等) まで「モデルが廃止」と案内すると利用者を誘導ミスする
 - user-facing 文言は必ず data-i18n (ja/en 同時追加)。漏れると `npm run check-i18n` が落ちる
 - gemini の接続テストは実推論で確認する方式 (メタデータ取得ではない)。案内は失敗メッセージの分類で付ける
@@ -115,11 +116,11 @@ grep -n "testConnection" src/background/ai/providers/GeminiProvider.ts
 - [ ] npm run validate が緑
 - [ ] コードレビュー完了
 - [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新の要否判定: FAQ / SETUP_GUIDE のモデル欄説明に「空欄は推奨モデルに追従」を追記するか判定
+- [x] ドキュメント更新の要否判定: FAQ / SETUP_GUIDE のモデル欄説明に「空欄は推奨モデルに追従」を追記するか判定 → 判定結果: FAQ Q18 / Q40 と SETUP_GUIDE の Gemini 節に追記。「空欄で既定に戻る」では実挙動と異なる (保存ガードが旧値を保護する) ため、「推奨モデルに戻す」の操作として記載
 - [ ] ロールバック手段: ボタンと案内の撤去で現行に戻る (1 コミット)
 
 ## 引き継ぎ
-状態: 未着手 (2026-12-02 起票。issue #221 の調査結果を反映済み)。
+状態: 実装完了、PR #231 でレビュー待ち (2026-12-02、ブランチ fix/issue-221-model-reset-guidance)。issue #221 には調査結果と復旧導線の案内を返信済み (issuecomment-7344215399)。マージ後に issue を閉じること。
 - issue #221 への返信方針: 既定は v6.3.2 から gemini-3.1-flash-lite / 報告の 1.5 は旧保存値 / 動的取得は選択ポリシーが腐るため不採用 / 本 PBI で復旧導線を提供
 - 関連: 四半期レビュー PBI (pbi/2026-11-07-backlog-ai-model-review.md、次回 2027-01)。同レビューの Gemini 比較候補: Gemini 4 Hydrogen ($1.50/$7.50、free tier あり、Gemini 4 最安だが現行既定比 5〜6 倍)。チェックリスト 1 にカタログ `defaultModel` の点検追加を提案する
 - models.dev ダイアログの gemini 拡張は、同梱アセットに google が未収録のため、アセット更新手順とセットで別途検討
