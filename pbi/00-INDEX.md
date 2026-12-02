@@ -14,6 +14,14 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
+### 2026-12-02 Issue #214 残差 (.db エクスポートの 64MiB 上限) issue214 (1件) ― ⬜ 未着手 🔧非機能追加
+
+GitHub issue #214 の残差分析 (2026-12-02) から起票した 1 件。報告の本体 (backup 応答の number[] 増幅、~8x) は v6.9.81 で修正済みだが、エクスポート経路は単一メッセージ転送のままなので DB 約 48MiB 超 (base64 4/3 増幅に対する chrome 1 メッセージ上限 64MiB から算出。サポート内のインポート 10 万行で到達しうる帯域、フルフィデリティ 50,000 行 = 27.8MB 実測ピンあり) で同じエラーが再現する。復元ホップ (v6.9.79) と対称の staging チャンク転送で閉じる方針。fallback/IDB 経路はバイナリバックアップ非対応 (BINARY_BACKUP_UNSUPPORTED_ERROR) で fail-closed 済み、対応不要を確認済み。PBI は [2026-12-02-03-fix-db-export-chunked-transfer.md](2026-12-02-03-fix-db-export-chunked-transfer.md) を参照。
+
+| NN | PBI | 種別 | RICE | SP | 備考 |
+|---|---|---|---:|---:|---|
+| ⬜ 03 | [2026-12-02-03-fix-db-export-chunked-transfer.md](2026-12-02-03-fix-db-export-chunked-transfer.md) | 🔧非機能追加 | 0.7 | 5 | 未着手。backup_db を begin/chunk/finish のセッション転送に置換 (archive_export / restore チャンクが in-repo 先例)。暗号化バックアップ (同一 exportDb 経路) も同時に治る |
+
 ### 2026-12-02 夜間型負債返済フォローアップ followup-1202 (2件) ― ✅ 2件完了・アーカイブ済み 🔧非機能追加
 
 夜間自律ループでテストコードの型エラー baseline を 437 → 1 まで返済した (7 バッチ、全 CI 緑) あとのなぜなぜ分析 30×3 から、根本対策 2 件を PBI 化したラウンド。02 は Option A 採用 (expectTypeOf で optional cleanseMode を pin、実行時断言不変) で baseline 1 → 0。01 は `makeMessageRouterDeps` (satisfies MessageRouterDeps + pin テスト 3 件) を新設し hotspot 7 ファイルの deps 組み立てを置換、二段キャスト 5 件 + never キャスト約 30 件を排除。validate 全緑 (19,504 tests)。台帳は [2026-12-02-00-backlog-followup-1202.md](../dev-docs/archived/pbi/2026-12-02-00-backlog-followup-1202.md) を参照。
