@@ -15,6 +15,7 @@ import { GENERAL_SETTINGS_FIELDS } from './settings/fieldDescriptor.js';
 import { renderPriorityWarnings } from './aiProviderB/priorityListView.js';
 import { collectCurrentProviderPrioritySlots, isBPriorityListActive } from './providerPrioritySlots.js';
 import { clearAllFieldErrors, validateAllFields, setFieldError, ErrorPair } from './settings/fieldValidation.js';
+import { collectModelResetKeys, clearModelResetMarkers } from './modelReset.js';
 import { getMessage, getMessageOr } from '../utils/i18n.js';
 import { isLoopbackHost } from '../utils/obsidianConfigValidator.js';
 import { logInfo } from '../utils/logger/api.js';
@@ -192,7 +193,8 @@ export async function saveDashboardSettings(options: SaveSettingsOptions = {}): 
     }
   }
 
-  const newSettings = extractSettingsFromInputs(document.querySelector(formSelector) ?? document.body, GENERAL_SETTINGS_SCHEMA);
+  const formContainer = (document.querySelector(formSelector) ?? document.body) as HTMLElement;
+  const newSettings = extractSettingsFromInputs(formContainer, GENERAL_SETTINGS_SCHEMA);
   // Single snapshot shared by the layout gate and the empty-value guard
   // below — one fetch per save instead of two reads of the same state.
   const currentSettings = await settingsRepository.getAll();
@@ -242,12 +244,26 @@ export async function saveDashboardSettings(options: SaveSettingsOptions = {}): 
   // field was not populated (a UI-desync bug — e.g. the B-layout accordion
   // regression), not an intentional clear. Without this, "Save" wiped
   // openai_base_url / openai_model for users who opened a broken form.
+  //
+  // PBI 2026-12-02-04 (model reset): inputs marked data-model-reset-pending
+  // carry an explicit "unset this model key" intent, so they bypass the guard
+  // and are written as null — not ''. The provider constructors fall back to
+  // their recommended default on null/absent only (GeminiProvider's `??`,
+  // generic OpenAI's str()), while '' would be used verbatim and break every
+  // summary call. For unmarked fields the guard also treats a stored null as
+  // present: null is the deliberate "follow the default" state the reset
+  // produced, and an empty extracted value must not clobber it back to ''.
+  const resetModelKeys = new Set(collectModelResetKeys(formContainer));
+  for (const key of resetModelKeys) {
+    (newSettings as Record<string, unknown>)[key] = null;
+  }
   for (const key of Object.keys(newSettings)) {
     if (!isProviderConnectionField(key)) continue;
+    if (resetModelKeys.has(key)) continue;
     const next = newSettings[key];
     const cur = (currentSettings as Record<string, unknown>)[key];
     const nextEmpty = next === '' || next === undefined || next === null;
-    const curPresent = cur !== '' && cur !== undefined && cur !== null;
+    const curPresent = cur !== undefined && cur !== '';
     if (nextEmpty && curPresent) {
       delete newSettings[key];
       logInfo(
@@ -279,6 +295,10 @@ export async function saveDashboardSettings(options: SaveSettingsOptions = {}): 
       conflictCoalesced = true;
     },
   });
+
+  // Consume the reset markers only after the write landed: a failed save
+  // keeps the intent on the inputs so the next Save retries it (PBI 2026-12-02-04).
+  clearModelResetMarkers();
 
   options.onSuccess?.();
 

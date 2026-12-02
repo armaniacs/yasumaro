@@ -100,8 +100,7 @@ grep -n "testConnection" src/background/ai/providers/GeminiProvider.ts
 5. locale 追加後 `npm run check-i18n`、全体は `npm run validate`
 
 ### 落とし穴
-- **未設定化はキー削除で行う**: `??` は空文字をフォールバックしない (`GeminiProvider.ts:109-110`)。空文字を保存すると provider が空のモデル名を使い、URL パスセグメント検査 (`buildModelPathSegment`) で要約が必ず失敗する
-- **保存ガードを壊さない**: settingsPipeline の空欄保護は、フォーム崩れで provider 接続欄が全消去される過去の regression を防ぐためのもの。リセットは明示アクションだけがガードを通る設計にする
+- **未設定化はキー削除で行う**: `??` は空文字をフォールバックしない (`GeminiProvider.ts:109-110`)。空文字を保存すると provider が空のモデル名を使い、URL パスセグメント検査 (`buildModelPathSegment`) で要約が必ず失敗する- **保存ガードを壊さない**: settingsPipeline の空欄保護は、フォーム崩れで provider 接続欄が全消去される過去の regression を防ぐためのもの。リセットは明示アクションだけがガードを通る設計にする
 - **モデル不在判定の誤案内を避ける**: モデル ID がエラー文に含まれることを条件にする。汎用 404 (base URL 間違い等) まで「モデルが廃止」と案内すると利用者を誘導ミスする
 - user-facing 文言は必ず data-i18n (ja/en 同時追加)。漏れると `npm run check-i18n` が落ちる
 - gemini の接続テストは実推論で確認する方式 (メタデータ取得ではない)。案内は失敗メッセージの分類で付ける
@@ -124,3 +123,11 @@ grep -n "testConnection" src/background/ai/providers/GeminiProvider.ts
 - issue #221 への返信方針: 既定は v6.3.2 から gemini-3.1-flash-lite / 報告の 1.5 は旧保存値 / 動的取得は選択ポリシーが腐るため不採用 / 本 PBI で復旧導線を提供
 - 関連: 四半期レビュー PBI (pbi/2026-11-07-backlog-ai-model-review.md、次回 2027-01)。同レビューの Gemini 比較候補: Gemini 4 Hydrogen ($1.50/$7.50、free tier あり、Gemini 4 最安だが現行既定比 5〜6 倍)。チェックリスト 1 にカタログ `defaultModel` の点検追加を提案する
 - models.dev ダイアログの gemini 拡張は、同梱アセットに google が未収録のため、アセット更新手順とセットで別途検討
+
+## 実装メモ (2026-12-02、ブランチ fix/issue-221-model-reset-guidance)
+- **未設定化の表現は null 書き込み**: 保存の delta-write 契約 (SettingsRepository.setAll の merge) にキー削除 API がなく、別経路の直書きは PBI の方針違反のため、`gemini_model: null` を書く。`??` 読みでは null と未存在は等価で、フォーム読み込みは null をスキップしてプレースホルダを見せるため利用者からは「未設定」に見える
+- **保存ガードの調整**: 空欄保存ガード (settingsPipeline) はマーカー付きキーを例外として通し、逆に「保存済み null を空抽出値で上書き」を防ぐため curPresent 判定で null を保護対象に変更 (null は意図的な既定追従状態)
+- **整合の実装**: カタログ openai / openai2 の defaultModel を defaults.ts 値へ変更 (openai/gpt-oss-20b、llama3)。`resolveRecommendedModel` を providerCatalog に追加し、providerCatalog.test.ts が pin。openaiModelPlaceholder (ja/en) も openai/gpt-oss-20b に整合
+- **案内の実装**: aiTestRunner の renderResult がプロバイダ行の後に modelNotFoundGuidance を出す (単一プロバイダのサマリ経路もカバー)。判定は utils/modelNotFoundError.ts (純関数)。ボタンは modelReset.ts の意図マーカーを付けるだけでストレージに書かず、次の保存 (保存ボタン、TEST_AI の prepare 保存) で適用
+- golden スナップショット (aiProviderCatalogView.golden.test.ts.snap) はボタン追加の意図的変更として更新
+- `npm run validate` 緑 (19,542 テスト / 1,394 ファイル、文字種検査含む)

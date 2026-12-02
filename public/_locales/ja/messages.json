@@ -236,6 +236,18 @@
   "geminiModelPlaceholder": {
     "message": "gemini-3.1-flash-lite"
   },
+  "resetModelToRecommended": {
+    "message": "推奨モデルに戻す"
+  },
+  "modelResetHint": {
+    "message": "保存すると保存済みのモデル名が未設定になり、既定のモデルに追従します。"
+  },
+  "modelNotFoundGuidance": {
+    "message": "モデル名が廃止されている可能性があります。「推奨モデルに戻す」で既定のモデルに追従できます。"
+  },
+  "modelResetMarked": {
+    "message": "モデル欄を未設定にしました。設定の保存で適用されます。"
+  },
   "baseUrl": {
     "message": "Base URL"
   },
@@ -246,7 +258,7 @@
     "message": "sk-..."
   },
   "openaiModelPlaceholder": {
-    "message": "gpt-3.5-turbo"
+    "message": "openai/gpt-oss-20b"
   },
   "openai2BaseUrlPlaceholder": {
     "message": "http://127.0.0.1:11434/v1 (Ollama) / http://127.0.0.1:1234/v1 (LM Studio)"

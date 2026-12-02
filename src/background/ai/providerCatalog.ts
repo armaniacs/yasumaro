@@ -13,6 +13,7 @@
 import { StorageKeys } from '../../utils/storage/types.js';
 import type { ProviderId, StorageKey } from '../../utils/storage/types.js';
 import type { Settings } from '../../utils/storage/types.js';
+import { DEFAULT_SETTINGS } from '../../utils/storage/defaults.js';
 import { PROVIDER_ALLOWLIST_ROWS } from '../../utils/storage/providerAllowlist.js';
 import { PROVIDER_DEFAULT_BASE_URLS, OPENAI_OFFICIAL_BASE_URL } from '../../utils/storage/providerDefaultBaseUrls.js';
 import type { AIProviderStrategy } from './providers/index.js';
@@ -204,7 +205,11 @@ export const PROVIDER_CATALOG: ReadonlyMap<ProviderId, ProviderCatalogEntry> = n
       apiKeyKey: StorageKeys.OPENAI_API_KEY,
       modelKey: StorageKeys.OPENAI_MODEL,
       defaultBaseUrl: 'https://api.openai.com/v1',
-      defaultModel: 'gpt-3.5-turbo',
+      // PBI 2026-12-02-04: 未設定時のフォールバック源は defaults.ts の
+      // OPENAI_MODEL (四半期レビュー管理) と同値に pin する。旧 gpt-3.5-turbo
+      // は実効既定 (defaults.ts OPENAI_BASE_URL = Groq) で不通。ズレの再発は
+      // providerCatalog.test.ts の resolveRecommendedModel pin が止める。
+      defaultModel: 'openai/gpt-oss-20b',
       requiresApiKey: true,
       cspDomain: 'https://api.openai.com',
       contentCharsKey: StorageKeys.OPENAI_CONTENT_CHARS,
@@ -225,7 +230,9 @@ export const PROVIDER_CATALOG: ReadonlyMap<ProviderId, ProviderCatalogEntry> = n
       apiKeyKey: StorageKeys.OPENAI_2_API_KEY,
       modelKey: StorageKeys.OPENAI_2_MODEL,
       defaultBaseUrl: 'https://api.openai.com/v1',
-      defaultModel: 'gpt-3.5-turbo',
+      // PBI 2026-12-02-04: defaults.ts OPENAI_2_MODEL と同値に pin (openai 行の
+      // コメントを参照)。liveness の点検自体は四半期レビュー PBI の管轄。
+      defaultModel: 'llama3',
       requiresApiKey: true,
       cspDomain: 'https://api.openai.com',
       contentCharsKey: StorageKeys.OPENAI_CONTENT_CHARS,
@@ -323,6 +330,26 @@ export function resolveCatalogEntry(providerId: string): ProviderCatalogEntry {
   const entry = PROVIDER_CATALOG.get(providerId as ProviderId);
   if (!entry) throw new UnknownProviderError(providerId);
   return entry;
+}
+
+/**
+ * The model an unset model key resolves to at provider-construction time
+ * (PBI 2026-12-02-04). This is what "推奨モデルに戻す" restores: the reset
+ * writes null (never ''), and the constructors' `?? fallback` lands here.
+ *
+ * Resolution order: DEFAULT_SETTINGS (the quarterly-reviewed value —
+ * pbi/2026-11-07-backlog-ai-model-review.md) first, then the catalog row's
+ * defaultModel, which the pin test keeps aligned with it. Empty for local
+ * (lm-studio / ollama) and models-dev (openai-compatible) providers, where
+ * no recommendation exists — the view and the test-runner guidance hide the
+ * reset affordance for those ids.
+ */
+export function resolveRecommendedModel(providerId: string): string {
+  const entry = PROVIDER_CATALOG.get(providerId as ProviderId);
+  if (!entry || entry.modelKey === '') return '';
+  const fallback = (DEFAULT_SETTINGS as Record<string, unknown>)[entry.modelKey];
+  if (typeof fallback === 'string' && fallback !== '') return fallback;
+  return entry.defaultModel ?? '';
 }
 
 export const ProviderCatalog = {
