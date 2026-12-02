@@ -139,7 +139,9 @@ describe('GenericOpenAICompatibleProvider registry wiring', () => {
     it('falls back to defaultModel for openai when model key missing', async () => {
         const { GenericOpenAICompatibleProvider } = await import('../providers/OpenAIProvider.js');
         const provider = new GenericOpenAICompatibleProvider({} as never, 'openai');
-        expect((provider as unknown as { model: string }).model).toBe('gpt-3.5-turbo');
+        // PBI 2026-12-02-04: カタログ defaultModel は defaults.ts OPENAI_MODEL
+        // (四半期レビュー管理) と同値に pin 済み。
+        expect((provider as unknown as { model: string }).model).toBe('openai/gpt-oss-20b');
     });
 
     it('isLocal flag drives timeout (local=120s, cloud=30s)', async () => {

@@ -122,3 +122,51 @@ describe('renderProviderSettings', () => {
     expect(c.querySelector('#geminiApiVersion')).not.toBeNull();
   });
 });
+
+describe('renderProviderSettings model reset button (PBI 2026-12-02-04)', () => {
+  let c: HTMLElement;
+  beforeEach(() => { c = document.createElement('div'); document.body.appendChild(c); });
+
+  it('gemini block offers the reset with i18n text and a hidden hint', () => {
+    renderProviderSettings(c, 'gemini');
+    const btn = c.querySelector('button[data-i18n="resetModelToRecommended"]');
+    expect(btn).not.toBeNull();
+    expect(btn?.getAttribute('type')).toBe('button');
+    const hint = c.querySelector('p[data-i18n="modelResetHint"]');
+    expect(hint?.classList.contains('hidden')).toBe(true);
+  });
+
+  it('click marks every bound model input, clears them, and reveals the hint', () => {
+    // A/B 両レイアウトに同じ storageKey の input が並ぶ状態を再現する
+    const other = document.createElement('input');
+    other.setAttribute('data-storage-key', 'gemini_model');
+    other.value = 'gemini-1.5-flash';
+    document.body.appendChild(other);
+
+    renderProviderSettings(c, 'gemini');
+    const modelInput = c.querySelector('#geminiModel') as HTMLInputElement;
+    modelInput.value = 'gemini-1.5-flash';
+
+    (c.querySelector('button[data-i18n="resetModelToRecommended"]') as HTMLButtonElement).click();
+
+    expect(modelInput.value).toBe('');
+    expect(other.value).toBe('');
+    expect(modelInput.getAttribute('data-model-reset-pending')).toBe('true');
+    expect(other.getAttribute('data-model-reset-pending')).toBe('true');
+    const hint = c.querySelector('p[data-i18n="modelResetHint"]');
+    expect(hint?.classList.contains('hidden')).toBe(false);
+  });
+
+  it('local providers without a recommended model render no reset button', () => {
+    for (const id of ['lm-studio', 'ollama'] as const) {
+      renderProviderSettings(c, id);
+      expect(c.querySelector('button[data-i18n="resetModelToRecommended"]')).toBeNull();
+      c.textContent = '';
+    }
+  });
+
+  it('the models-dev block (openai-compatible) renders no reset button', () => {
+    renderProviderSettings(c, 'openai-compatible');
+    expect(c.querySelector('button[data-i18n="resetModelToRecommended"]')).toBeNull();
+  });
+});

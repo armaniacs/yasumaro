@@ -16,12 +16,14 @@
 import {
   PROVIDER_CATALOG,
   PROVIDER_VIEW_METADATA,
+  resolveRecommendedModel,
   type ProviderCatalogEntry,
   type ProviderViewMetadata,
 } from '../background/ai/providerCatalog.js';
 import type { ProviderId } from '../utils/storage/types.js';
 import { getMessageOr } from '../utils/i18n.js';
 import { applyI18n } from '../utils/i18n-dom.js';
+import { requestModelReset } from './modelReset.js';
 
 /**
  * Deterministic storageKey → inputId conversion (snake_case → camelCase).
@@ -89,7 +91,7 @@ export function renderProviderSettings(container: HTMLElement, providerId: Provi
       buildModelsDevBlock(container, entry);
       break;
     default:
-      buildGenericBlock(container, entry, PROVIDER_VIEW_METADATA.get(providerId) ?? {});
+      buildGenericBlock(container, providerId, entry, PROVIDER_VIEW_METADATA.get(providerId) ?? {});
   }
 
   applyI18n(container);
@@ -141,6 +143,7 @@ function helpText(i18nKey: string): HTMLParagraphElement {
 
 function buildGenericBlock(
   container: HTMLElement,
+  providerId: ProviderId,
   entry: ProviderCatalogEntry,
   meta: ProviderViewMetadata,
 ): void {
@@ -161,10 +164,31 @@ function buildGenericBlock(
   }
   if (entry.modelKey) {
     const id = storageKeyToInputId(entry.modelKey);
-    container.appendChild(formGroup(
-      label(id, 'modelName'),
-      input({ id, type: 'text', storageKey: entry.modelKey, placeholderKey: entry.fieldPlaceholders?.model }),
-    ));
+    const modelInput = input({ id, type: 'text', storageKey: entry.modelKey, placeholderKey: entry.fieldPlaceholders?.model });
+    const group = formGroup(label(id, 'modelName'), modelInput);
+    // PBI 2026-12-02-04: 保存済みの旧既定モデル (gemini-1.5-flash 等) から
+    // 既定追従に戻す導線。空欄保存の誤操作保護があるため、欄を空にするだけ
+    // では既定に戻せない。リセットは意図マーカー (modelReset.ts) を付け、
+    // 次の保存で当該キーが null になり provider の ?? フォールバックが
+    // resolveRecommendedModel の値に落ちる。推奨モデルのないローカル系
+    // (lm-studio / ollama) と models-dev ブロックには出さない。
+    if (resolveRecommendedModel(providerId) !== '') {
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'small-btn';
+      resetBtn.setAttribute('data-i18n', 'resetModelToRecommended');
+      const hint = document.createElement('p');
+      hint.className = 'help-text hidden';
+      // 動的に現れる状態説明: スクリーンリーダーにも届ける (WCAG 4.1.3)。
+      hint.setAttribute('role', 'status');
+      hint.setAttribute('data-i18n', 'modelResetHint');
+      resetBtn.addEventListener('click', () => {
+        requestModelReset(entry.modelKey);
+        hint.classList.remove('hidden');
+      });
+      group.append(resetBtn, hint);
+    }
+    container.appendChild(group);
   }
 
   // Extra fields driven by PROVIDER_VIEW_METADATA (e.g. geminiApiVersion),

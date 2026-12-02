@@ -14,6 +14,22 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
+### 2026-12-02 AI モデルの復旧導線 (issue #221) issue221 (1件) ― ⬜ 未着手 🔧非機能追加
+
+GitHub issue #221 (Gemini の既定モデルが古い) の調査 (2026-12-02) から起票した 1 件。既定は v6.3.2 から gemini-3.1-flash-lite で、報告の 1.5 は旧保存値。空欄保存ガード (settingsPipeline) のため UI から保存済みモデルを未設定 (既定追従) に戻す手段がなく、Gemini API の not found エラーだけでは復旧できないのが実害。動的モデル取得 (ListModels) は選択ポリシーが定数と同じく腐るため不採用とし、「推奨モデルに戻す」ボタンと接続テストの復旧案内で閉じる。併せて未設定フォールバックの SSOT 整合を行う (openai / openai2 のカタログ既定 gpt-3.5-turbo は実効既定 URL の Groq で不通)。既定値の世代更新 (Gemini 4 Hydrogen は現行既定比 5〜6 倍) は四半期レビュー (2027-01) の管轄で変えない。PBI は [2026-12-02-04-fix-ai-model-reset-guidance.md](2026-12-02-04-fix-ai-model-reset-guidance.md) を参照。
+
+| NN | PBI | 種別 | RICE | SP | 備考 |
+|---|---|---|---:|---:|---|
+| ⬜ 04 | [2026-12-02-04-fix-ai-model-reset-guidance.md](2026-12-02-04-fix-ai-model-reset-guidance.md) | 🔧非機能追加 | 1.6 | 3 | 未着手。モデル欄に「推奨モデルに戻す」(キー削除で既定追従) と接続テストのモデル不在エラー復旧案内。空欄保存ガードは維持 |
+
+### 2026-12-02 Issue #214 残差 (.db エクスポートの 64MiB 上限) issue214 (1件) ― ⬜ 未着手 🔧非機能追加
+
+GitHub issue #214 の残差分析 (2026-12-02) から起票した 1 件。報告の本体 (backup 応答の number[] 増幅、~8x) は v6.9.81 で修正済みだが、エクスポート経路は単一メッセージ転送のままなので DB 約 48MiB 超 (base64 4/3 増幅に対する chrome 1 メッセージ上限 64MiB から算出。サポート内のインポート 10 万行で到達しうる帯域、フルフィデリティ 50,000 行 = 27.8MB 実測ピンあり) で同じエラーが再現する。復元ホップ (v6.9.79) と対称の staging チャンク転送で閉じる方針。fallback/IDB 経路はバイナリバックアップ非対応 (BINARY_BACKUP_UNSUPPORTED_ERROR) で fail-closed 済み、対応不要を確認済み。PBI は [2026-12-02-03-fix-db-export-chunked-transfer.md](2026-12-02-03-fix-db-export-chunked-transfer.md) を参照。
+
+| NN | PBI | 種別 | RICE | SP | 備考 |
+|---|---|---|---:|---:|---|
+| ⬜ 03 | [2026-12-02-03-fix-db-export-chunked-transfer.md](2026-12-02-03-fix-db-export-chunked-transfer.md) | 🔧非機能追加 | 0.7 | 5 | 未着手。backup_db を begin/chunk/finish のセッション転送に置換 (archive_export / restore チャンクが in-repo 先例)。暗号化バックアップ (同一 exportDb 経路) も同時に治る |
+
 ### 2026-12-02 夜間型負債返済フォローアップ followup-1202 (2件) ― ✅ 2件完了・アーカイブ済み 🔧非機能追加
 
 夜間自律ループでテストコードの型エラー baseline を 437 → 1 まで返済した (7 バッチ、全 CI 緑) あとのなぜなぜ分析 30×3 から、根本対策 2 件を PBI 化したラウンド。02 は Option A 採用 (expectTypeOf で optional cleanseMode を pin、実行時断言不変) で baseline 1 → 0。01 は `makeMessageRouterDeps` (satisfies MessageRouterDeps + pin テスト 3 件) を新設し hotspot 7 ファイルの deps 組み立てを置換、二段キャスト 5 件 + never キャスト約 30 件を排除。validate 全緑 (19,504 tests)。台帳は [2026-12-02-00-backlog-followup-1202.md](../dev-docs/archived/pbi/2026-12-02-00-backlog-followup-1202.md) を参照。

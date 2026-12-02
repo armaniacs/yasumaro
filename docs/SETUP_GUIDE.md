@@ -158,7 +158,7 @@
 
 **C. Google Gemini**
 *   API Key: GeminiのAPIキーを入力。
-*   Model Name: `gemini-3.1-flash-lite` (推奨) など。
+*   Model Name: `gemini-3.1-flash-lite` (推奨) など。保存済みの旧モデル名で接続テストが失敗し続けるときは、モデル欄の「推奨モデルに戻す」をクリックして保存すると保存済みの名前が未設定になり、同梱の推奨モデルに追従します（欄を空にして保存した場合は誤操作防止のため保存済みの値が保護されます）。
 
 **D. OpenAI Compatible 2 (サブ設定)**
 *   ローカルLLMなどを2つ目の設定として保存できます。

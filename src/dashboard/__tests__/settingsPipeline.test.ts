@@ -85,6 +85,7 @@ import * as formBinding from '../../utils/settingsFormBinding.js';
 import * as fieldValidation from '../settings/fieldValidation.js';
 import { GENERAL_SETTINGS_FIELDS } from '../settings/fieldDescriptor.js';
 import { showConfirmDialog } from '../utils/confirmDialog.js';
+import { MODEL_RESET_MARKER } from '../modelReset.js';
 import { initLogger, resetLoggerWiring, getLogs, clearPendingLogs } from '../../utils/logger/core.js';
 import { InMemoryLogAdapter } from '../../utils/logger/storageAdapter.js';
 import { ImmediateFlushScheduler } from '../../utils/logger/flushScheduler.js';
@@ -203,6 +204,99 @@ describe('saveDashboardSettings', () => {
     const result = await saveDashboardSettings({ onSuccess });
     expect(result.success).toBe(true);
     expect(onSuccess).toHaveBeenCalled();
+  });
+
+  describe('model reset markers (PBI 2026-12-02-04)', () => {
+    function makeMarkedModelInput(storageKey: string): HTMLInputElement {
+      const el = document.createElement('input');
+      el.type = 'text';
+      el.setAttribute('data-storage-key', storageKey);
+      el.setAttribute(MODEL_RESET_MARKER, 'true');
+      el.value = '';
+      document.body.appendChild(el);
+      return el;
+    }
+
+    it('writes null for a marked model key, bypassing the blank-value guard', async () => {
+      setupInputs('https');
+      makeMarkedModelInput('gemini_model');
+      mockGetSettings.mockResolvedValue({ gemini_model: 'gemini-1.5-flash' });
+      // A broken form would extract '' — the marker converts it to null.
+      mockExtract.mockReturnValue({ gemini_model: '' });
+
+      await saveDashboardSettings();
+
+      const saved = mockSaveSettings.mock.calls[0]?.[0] as Record<string, unknown>;
+      // null (not ''): provider constructors fall back to the recommended
+      // default on null/absent, while '' would be used verbatim and break
+      // every summary call.
+      expect(saved.gemini_model).toBeNull();
+    });
+
+    it('writes null even when the marked key was absent from the extraction', async () => {
+      setupInputs('https');
+      makeMarkedModelInput('openai_model');
+      mockGetSettings.mockResolvedValue({});
+      mockExtract.mockReturnValue({});
+
+      await saveDashboardSettings();
+
+      const saved = mockSaveSettings.mock.calls[0]?.[0] as Record<string, unknown>;
+      expect(saved.openai_model).toBeNull();
+    });
+
+    it('clears the markers after a successful save', async () => {
+      setupInputs('https');
+      const el = makeMarkedModelInput('gemini_model');
+      mockGetSettings.mockResolvedValue({});
+      mockExtract.mockReturnValue({});
+
+      await saveDashboardSettings();
+
+      expect(el.hasAttribute(MODEL_RESET_MARKER)).toBe(false);
+    });
+
+    it('respects a value typed after the reset click instead of writing null', async () => {
+      // Review fix (PR #231): the marker expresses "unset this model", but a
+      // manual re-entry after the click is a newer intent. The typed value
+      // must win on save instead of being clobbered to null.
+      setupInputs('https');
+      makeMarkedModelInput('gemini_model');
+      mockGetSettings.mockResolvedValue({ gemini_model: 'gemini-1.5-flash' });
+      mockExtract.mockReturnValue({ gemini_model: 'llama3' });
+
+      await saveDashboardSettings();
+
+      const saved = mockSaveSettings.mock.calls[0]?.[0] as Record<string, unknown>;
+      expect(saved.gemini_model).toBe('llama3');
+    });
+
+    it('keeps the markers when the save fails, so the next Save retries the intent', async () => {
+      setupInputs('https');
+      const el = makeMarkedModelInput('gemini_model');
+      mockGetSettings.mockResolvedValue({});
+      mockExtract.mockReturnValue({});
+      // Once-scoped: the module-level default (true) must survive this test.
+      mockValidateAll.mockReturnValueOnce(false);
+
+      const result = await saveDashboardSettings();
+      expect(result.success).toBe(false);
+      expect(el.hasAttribute(MODEL_RESET_MARKER)).toBe(true);
+    });
+
+    it('protects a stored null model from being clobbered back to an empty string', async () => {
+      // The reset state (stored null) must survive later saves that leave the
+      // model field empty: null is the deliberate "follow the default" state,
+      // and '' would be used verbatim by GeminiProvider.
+      setupInputs('https');
+      mockGetSettings.mockResolvedValue({ gemini_model: null } as unknown as Awaited<ReturnType<typeof settingsRepository.getAll>>);
+      mockExtract.mockReturnValue({ gemini_model: '' });
+
+      await saveDashboardSettings();
+
+      const saved = mockSaveSettings.mock.calls[0]?.[0] as Record<string, unknown>;
+      expect('gemini_model' in saved).toBe(false);
+    });
   });
 
   it('uses custom formSelector and passes extraValidationPairs', async () => {

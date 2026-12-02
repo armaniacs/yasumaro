@@ -29,9 +29,10 @@ vi.mock('../aiTestResultView.js', () => ({
   formatProviderDetailLines: vi.fn(() => ['detail-a', 'detail-b']),
 }));
 
-import { runAiConnectionTest, renderAiTestProviderLines } from '../aiTestRunner.js';
+import { runAiConnectionTest, renderAiTestProviderLines, renderModelResetGuidance } from '../aiTestRunner.js';
 import { subscribeAiTestProgress, generateAiTestRunId } from '../aiTestProgressClient.js';
 import { renderAiTestProgressLabel, renderAiTestProgressElapsed } from '../aiTestProgressView.js';
+import type { AiProviderTestResult } from '../../background/ai/AIService.js';
 
 const mockedSubscribe = vi.mocked(subscribeAiTestProgress);
 const mockedRunId = vi.mocked(generateAiTestRunId);
@@ -389,5 +390,113 @@ describe('renderAiTestProviderLines', () => {
       'diag-indent ai-debug-details',
     ]);
     expect(children[0]!.textContent).toBe('headline:gemini');
+  });
+});
+
+describe('renderModelResetGuidance (PBI 2026-12-02-04)', () => {
+  const NOT_FOUND: AiProviderTestResult = {
+    provider: 'gemini',
+    model: 'gemini-1.5-flash',
+    success: false,
+    message: 'models/gemini-1.5-flash is not found for API version v1beta',
+    elapsedMs: 12,
+  };
+
+  it('appends a guidance row with a reset button for a model-not-found failure', () => {
+    const target = document.createElement('div');
+    renderModelResetGuidance(target, [NOT_FOUND]);
+
+    expect(target.children).toHaveLength(1);
+    const row = target.children[0] as HTMLElement;
+    expect(row.className).toBe('diag-indent');
+    expect(row.querySelector('button')).not.toBeNull();
+  });
+
+  it('the button marks and clears the bound model inputs without writing storage', () => {
+    const bound = document.createElement('input');
+    bound.setAttribute('data-storage-key', 'gemini_model');
+    bound.value = 'gemini-1.5-flash';
+    document.body.appendChild(bound);
+
+    const target = document.createElement('div');
+    renderModelResetGuidance(target, [NOT_FOUND]);
+    const btn = target.querySelector('button') as HTMLButtonElement;
+    btn.click();
+
+    expect(bound.value).toBe('');
+    expect(bound.getAttribute('data-model-reset-pending')).toBe('true');
+    expect(btn.disabled).toBe(true);
+  });
+
+  it('shows no guidance for failures that are not model-absence errors', () => {
+    const target = document.createElement('div');
+    renderModelResetGuidance(target, [
+      { provider: 'gemini', model: 'gemini-1.5-flash', success: false, message: 'Invalid API key for gemini-1.5-flash', elapsedMs: 5 },
+      // 汎用 404: モデル ID が名指しされないため誘導しない
+      { provider: 'openai', model: 'gpt-3.5-turbo', success: false, message: 'Request failed with status code 404', elapsedMs: 5 },
+    ]);
+    expect(target.children).toHaveLength(0);
+  });
+
+  it('shows no guidance when the tested model is already the recommended one', () => {
+    // テスト済みモデルが推奨モデルと同値なら、リセットは同値への書き戻しで
+    // 復旧にならない (既定値自体が退役した将来ケース)。
+    const target = document.createElement('div');
+    renderModelResetGuidance(target, [
+      {
+        provider: 'gemini',
+        model: 'gemini-3.1-flash-lite',
+        success: false,
+        message: 'models/gemini-3.1-flash-lite is not found for API version v1beta',
+        elapsedMs: 5,
+      },
+    ]);
+    expect(target.children).toHaveLength(0);
+  });
+
+  it('shows text-only guidance for a provider without a recommended model', () => {
+    const target = document.createElement('div');
+    renderModelResetGuidance(target, [
+      {
+        provider: 'openai-compatible',
+        model: 'some/dead-model',
+        success: false,
+        message: '404 model_not_found: some/dead-model does not exist',
+        elapsedMs: 5,
+      },
+    ]);
+    expect(target.children).toHaveLength(1);
+    expect(target.querySelector('button')).toBeNull();
+    expect(target.textContent).toContain('decommissioned');
+  });
+
+  it('detects the model id named in debug.error even when the message is rewritten', () => {
+    const target = document.createElement('div');
+    renderModelResetGuidance(target, [
+      {
+        ...NOT_FOUND,
+        message: 'Connection test failed',
+        debug: { error: 'models/gemini-1.5-flash is not found for API version v1beta', statusCode: 404 },
+      },
+    ]);
+    expect(target.children).toHaveLength(1);
+  });
+
+  it('renders for a single-provider result through the runner loop', async () => {
+    const h = harness({
+      success: false,
+      message: 'failed',
+      providers: [NOT_FOUND],
+    });
+    const outcome = await runAiConnectionTest({ target: h.target, run: h.run, draw: h.draw });
+
+    expect(outcome).toBe('ran');
+    expect(h.target.querySelector('button')).not.toBeNull();
+  });
+
+  it('renders nothing for a successful result', async () => {
+    const h = harness({ success: true, message: 'ok', providers: [{ ...NOT_FOUND, success: true }] });
+    await runAiConnectionTest({ target: h.target, run: h.run, draw: h.draw });
+    expect(h.target.querySelector('button')).toBeNull();
   });
 });

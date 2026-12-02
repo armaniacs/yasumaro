@@ -8,9 +8,10 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { PROVIDER_CATALOG, ProviderCatalog, UnknownProviderError, isAllowedProviderBaseUrl } from '../providerCatalog.js';
+import { PROVIDER_CATALOG, ProviderCatalog, UnknownProviderError, isAllowedProviderBaseUrl, resolveRecommendedModel } from '../providerCatalog.js';
 import { StorageKeys } from '../../../utils/storage/types.js';
 import type { ProviderId } from '../../../utils/storage/types.js';
+import { DEFAULT_SETTINGS } from '../../../utils/storage/defaults.js';
 import { getMessage } from '../../../utils/i18n.js';
 import { GENERAL_SETTINGS_SCHEMA } from '../../../utils/settingsSchemas.js';
 
@@ -152,6 +153,48 @@ describe('ProviderCatalog conformance', () => {
       }
       if (entry.modelKey) {
         expect(schemaByKey.get(entry.modelKey)).toBe('text');
+      }
+    }
+  });
+});
+
+describe('resolveRecommendedModel — 未設定時のフォールバック源の pin (PBI 2026-12-02-04)', () => {
+  it('matches the quarterly-reviewed DEFAULT_SETTINGS value for every cloud provider', () => {
+    // 「推奨モデルに戻す」の書き込み先は未設定 (null) で、provider 構築時の
+    // ?? フォールバックがここで pin した値に落ちる。カタログ defaultModel と
+    // defaults.ts のズレ (旧 gpt-3.5-turbo) は defaults.ts 側へ整合済みで、
+    // この pin が再発を止める。
+    const expected: Record<string, string> = {
+      gemini: 'gemini-3.1-flash-lite',
+      'openai-official': 'gpt-6-luna',
+      openai: 'openai/gpt-oss-20b',
+      openai2: 'llama3',
+    };
+    for (const [id, model] of Object.entries(expected)) {
+      expect(resolveRecommendedModel(id)).toBe(model);
+    }
+  });
+
+  it('is empty for local and models-dev providers, so no reset button is offered', () => {
+    // ローカル系 (lm-studio / ollama) と models-dev ブロック (openai-compatible)
+    // には「推奨」が存在しない。built-in-ai はモデル概念なし。
+    for (const id of ['lm-studio', 'ollama', 'openai-compatible', 'built-in-ai']) {
+      expect(resolveRecommendedModel(id)).toBe('');
+    }
+  });
+
+  it('returns empty for an unknown provider id', () => {
+    expect(resolveRecommendedModel('no-such-provider')).toBe('');
+  });
+
+  it('keeps the catalog defaultModel aligned with DEFAULT_SETTINGS wherever both exist', () => {
+    // 整合の自動検出: defaults.ts に文字列既定があるモデルキーについて、
+    // カタログ defaultModel を持つなら同値でなければならない。
+    for (const [, entry] of PROVIDER_CATALOG) {
+      if (!entry.modelKey || !entry.defaultModel) continue;
+      const fallback = (DEFAULT_SETTINGS as Record<string, unknown>)[entry.modelKey];
+      if (typeof fallback === 'string' && fallback !== '') {
+        expect(entry.defaultModel).toBe(fallback);
       }
     }
   });

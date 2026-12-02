@@ -38,7 +38,7 @@ describe('resolveModelDisplayName', () => {
   });
 
   it('falls back to the catalog default when stored setting is empty', () => {
-    expect(resolveModelDisplayName('openai', undefined, {})).toBe('gpt-3.5-turbo');
+    expect(resolveModelDisplayName('openai', undefined, {})).toBe('openai/gpt-oss-20b');
   });
 
   it('returns empty when there is no explicit, stored, or default model', () => {
@@ -82,7 +82,7 @@ describe('createBPriorityListView model display', () => {
   it('shows the catalog default when stored setting is empty and omits it on save', () => {
     createBPriorityListView(container, [{ provider: 'openai' }], {});
     const { input } = rowInputs(container);
-    expect(input.value).toBe('gpt-3.5-turbo');
+    expect(input.value).toBe('openai/gpt-oss-20b');
     expect(input.dataset.resolved).toBe('true');
     expect(collectBProviderPrioritySlots(container)[0]).toEqual({ provider: 'openai' });
   });
@@ -102,7 +102,7 @@ describe('createBPriorityListView model display', () => {
 
     select.value = 'openai';
     select.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(input.value).toBe('gpt-3.5-turbo');
+    expect(input.value).toBe('openai/gpt-oss-20b');
     expect(input.dataset.resolved).toBe('true');
   });
 
@@ -138,7 +138,7 @@ describe('createBPriorityListView model display', () => {
   it('resets to empty resolution when the provider is cleared', () => {
     createBPriorityListView(container, [{ provider: 'openai' }], {});
     const { select, input } = rowInputs(container);
-    expect(input.value).toBe('gpt-3.5-turbo');
+    expect(input.value).toBe('openai/gpt-oss-20b');
 
     select.value = '';
     select.dispatchEvent(new Event('change', { bubbles: true }));

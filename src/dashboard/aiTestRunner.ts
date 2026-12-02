@@ -15,6 +15,11 @@
 import { type AiTestProgress, type AiProviderTestResult, type MultiProviderTestResult } from '../background/ai/AIService.js';
 import { subscribeAiTestProgress, generateAiTestRunId } from './aiTestProgressClient.js';
 import { clearElement } from '../utils/domClear.js';
+import { getMessageOr } from '../utils/i18n.js';
+import { isModelNotFoundError } from '../utils/modelNotFoundError.js';
+import { resolveRecommendedModel } from '../background/ai/providerCatalog.js';
+import { resolveModelKey } from '../background/ai/aiModelKey.js';
+import { requestModelReset } from './modelReset.js';
 import {
   buildAiTestProgressView,
   renderAiTestProgressLabel,
@@ -113,7 +118,60 @@ function renderResult(
   } else {
     draw.singleProviderSummary(target, result);
   }
+  // PBI 2026-12-02-04: モデル不在系の失敗行に復旧案内を出す。単一プロバイダ
+  // の結果はプロバイダ行が描画されないため、サマリ側のここで一括判定する。
+  renderModelResetGuidance(target, providers);
   draw.onResultRendered?.(target, result);
+}
+
+/**
+ * モデル不在系の失敗 (モデル ID が名指しされた not found 系エラー) に対し、
+ * 「モデル名が廃止されている可能性」と「推奨モデルに戻す」の案内行を出す。
+ * テストで使われたモデルが推奨モデルと同値のときは出さない: リセットが同値へ
+ * の書き戻しになり復旧にならない (将来の「既定値そのものの退役」で案内が
+ * 行き止まりになるのを避ける。レビュー指摘 PR #231)。
+ * ボタンはモデル欄を未設定化する (意図マーカー + 値クリア) だけでストレージに
+ * 書かず、次の保存 (保存ボタン、または TEST_AI 前の prepare 保存) で適用される。
+ * 推奨モデルのないプロバイダ (openai-compatible など) は案内テキストのみ。
+ */
+export function renderModelResetGuidance(target: HTMLElement, providers: readonly AiProviderTestResult[]): void {
+  for (const p of providers) {
+    if (p.success) continue;
+    // 生の provider エラー (debug.error) にはモデル ID が名指しで出るため、
+    // 整形済み message と併せて判定に回す。
+    const errorText = `${p.message}\n${p.debug?.error ?? ''}`;
+    if (!isModelNotFoundError(errorText, p.model)) continue;
+    if (p.model === resolveRecommendedModel(p.provider)) continue;
+
+    const row = document.createElement('div');
+    row.className = 'diag-indent';
+    row.setAttribute('role', 'status');
+
+    const note = document.createElement('span');
+    note.textContent = getMessageOr(
+      'modelNotFoundGuidance',
+      'The model name may have been decommissioned. Use "Reset to recommended model" to follow the default model again.',
+    );
+    row.appendChild(note);
+
+    if (resolveRecommendedModel(p.provider) !== '') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'small-btn';
+      btn.textContent = getMessageOr('resetModelToRecommended', 'Reset to recommended model');
+      btn.addEventListener('click', () => {
+        requestModelReset(resolveModelKey(p.provider));
+        btn.disabled = true;
+        note.textContent = getMessageOr(
+          'modelResetMarked',
+          'The model field is unset. It applies when you save the settings.',
+        );
+      });
+      row.appendChild(document.createTextNode(' '));
+      row.appendChild(btn);
+    }
+    target.appendChild(row);
+  }
 }
 
 /**
