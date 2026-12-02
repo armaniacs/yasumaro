@@ -554,6 +554,30 @@ textarea[aria-invalid="true"]:focus {
   display: block;
 }
 
+/* PBI 2026-12-03-02: daily note 保存先 2 欄のプリセットチップ。
+   入力支援のみ (即保存しない) のボタン群。 */
+.daily-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.daily-preset-chip {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-light);
+  background: var(--color-bg-code);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.daily-preset-chip:hover {
+  color: var(--color-text);
+  border-color: var(--color-text-muted);
+}
+
 .field-warning {
   font-size: 12px;
   color: var(--color-warning-text);

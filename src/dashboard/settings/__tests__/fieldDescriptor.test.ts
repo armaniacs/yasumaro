@@ -24,9 +24,10 @@ import {
   MIN_TOKENS,
 } from '../../../utils/aiLimits.js';
 import { StorageKeys } from '../../../utils/storage/types.js';
+import { sanitizePathComponent, resolveDailyNoteFilename } from '../../../utils/dailyNotePathBuilder.js';
 
 describe('GENERAL_SETTINGS_FIELDS shape (DOM ids / storage keys are pinned)', () => {
-  it('holds exactly the 7 legacy general-settings rows in pipeline order', () => {
+  it('holds the legacy general-settings rows plus the daily-note rows in pipeline order', () => {
     expect(GENERAL_SETTINGS_FIELDS.map((d) => d.elementId)).toEqual([
       'protocol',
       'port',
@@ -35,6 +36,8 @@ describe('GENERAL_SETTINGS_FIELDS shape (DOM ids / storage keys are pinned)', ()
       'minVisitDuration',
       'minScrollDepth',
       'maxTokensPerPrompt',
+      'dailyPath',
+      'dailyFilename',
     ]);
   });
 
@@ -47,6 +50,8 @@ describe('GENERAL_SETTINGS_FIELDS shape (DOM ids / storage keys are pinned)', ()
       [StorageKeys.MIN_VISIT_DURATION, 'minVisitDuration', 'minVisitDurationError'],
       [StorageKeys.MIN_SCROLL_DEPTH, 'minScrollDepth', 'minScrollDepthError'],
       [StorageKeys.MAX_TOKENS_PER_PROMPT, 'maxTokensPerPrompt', 'maxTokensError'],
+      [StorageKeys.OBSIDIAN_DAILY_PATH, 'dailyPath', 'dailyPathError'],
+      [StorageKeys.OBSIDIAN_DAILY_FILENAME, 'dailyFilename', 'dailyFilenameError'],
     ]);
   });
 
@@ -66,6 +71,8 @@ describe('GENERAL_SETTINGS_FIELDS shape (DOM ids / storage keys are pinned)', ()
       minVisitDuration: '5',
       minScrollDepth: '50',
       maxTokensPerPrompt: '1000',
+      dailyPath: 'raw/YYYY-MM',
+      dailyFilename: 'YYYY-MM-DD-Yasumaro',
     };
     for (const d of GENERAL_SETTINGS_FIELDS) {
       expect(() => d.validate(d.parse(raws[d.elementId] ?? ''))).not.toThrow();
@@ -167,5 +174,72 @@ describe('other validators preserve legacy UI decisions', () => {
     expect(validateGeminiApiVersionValue('v1beta')).toBeNull();
     expect(validateGeminiApiVersionValue('')).toBeNull();
     expect(validateGeminiApiVersionValue('bad')).toBe('geminiApiVersionError');
+  });
+});
+
+describe('daily filename row delegates to the filename resolver predicate (PBI 2026-12-03-02)', () => {
+  it('accepts empty and token templates; rejects separators, traversal, and encoded traversal', () => {
+    const dailyFilename = getDescriptorByElementId('dailyFilename');
+    expect(dailyFilename?.validate(dailyFilename.parse(''))).toBeNull();
+    expect(dailyFilename?.validate(dailyFilename.parse('YYYY-MM-DD-Yasumaro'))).toBeNull();
+    expect(dailyFilename?.validate(dailyFilename.parse('YYYY-MM-DD.md'))).toBeNull();
+    expect(dailyFilename?.validate(dailyFilename.parse('a/b'))).toBe('dailyFilenameError');
+    expect(dailyFilename?.validate(dailyFilename.parse('../x'))).toBe('dailyFilenameError');
+    expect(dailyFilename?.validate(dailyFilename.parse('%2e%2e'))).toBe('dailyFilenameError');
+    expect(dailyFilename?.validate(dailyFilename.parse('http://x'))).toBe('dailyFilenameError');
+  });
+
+  it('never diverges from resolveDailyNoteFilename (保存は通るが記録で失敗 を防ぐ)', () => {
+    const dailyFilename = getDescriptorByElementId('dailyFilename');
+    const samples = [
+      '', 'YYYY-MM-DD-Yasumaro', 'YYYY-MM-DD.md', 'Q&A', 'a/b', '../x', '%2e%2e',
+      'http://x', '.hidden', 'my..dir', '   ',
+    ];
+    for (const sample of samples) {
+      const decision = dailyFilename?.validate(dailyFilename.parse(sample));
+      let threw = false;
+      try {
+        resolveDailyNoteFilename(sample, new Date(2026, 1, 4));
+      } catch {
+        threw = true;
+      }
+      expect(`${sample} -> ${decision === null ? 'accept' : 'reject'}`).toBe(
+        `${sample} -> ${threw ? 'reject' : 'accept'}`
+      );
+    }
+  });
+});
+
+describe('daily path row delegates to the runtime sanitizer predicate (PBI 2026-12-03-01)', () => {
+  it('accepts placeholders, empty values, and inner dots; rejects traversal and encoded traversal', () => {
+    const dailyPath = getDescriptorByElementId('dailyPath');
+    expect(dailyPath?.validate(dailyPath.parse('raw/YYYY-MM'))).toBeNull();
+    expect(dailyPath?.validate(dailyPath.parse('092.Daily'))).toBeNull();
+    expect(dailyPath?.validate(dailyPath.parse(''))).toBeNull();
+    expect(dailyPath?.validate(dailyPath.parse('.hidden'))).toBeNull();
+    expect(dailyPath?.validate(dailyPath.parse('../Notes'))).toBe('dailyPathError');
+    expect(dailyPath?.validate(dailyPath.parse('%2e%2e/%2f'))).toBe('dailyPathError');
+    expect(dailyPath?.validate(dailyPath.parse('http://x'))).toBe('dailyPathError');
+  });
+
+  it('never diverges from sanitizePathComponent (保存は通るが記録で失敗 を防ぐ)', () => {
+    const dailyPath = getDescriptorByElementId('dailyPath');
+    const samples = [
+      '', 'raw/YYYY-MM', '092.Daily', '.hidden', 'my..dir', 'a//b', 'journal/',
+      '日記', 'my folder', '%20', 'notes#1', '../Notes', '%2e%2e/%2f', '%2e%2e',
+      '%252e%252e', 'a/..', 'a/./b', 'http://x', '/abs', '\\abs', 'path%zz', 'a/b',
+    ];
+    for (const sample of samples) {
+      const decision = dailyPath?.validate(dailyPath.parse(sample));
+      let threw = false;
+      try {
+        sanitizePathComponent(sample);
+      } catch {
+        threw = true;
+      }
+      expect(`${sample} -> ${decision === null ? 'accept' : 'reject'}`).toBe(
+        `${sample} -> ${threw ? 'reject' : 'accept'}`
+      );
+    }
   });
 });

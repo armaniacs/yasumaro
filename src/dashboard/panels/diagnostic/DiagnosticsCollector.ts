@@ -92,7 +92,7 @@ export interface DiagnosticsSnapshot {
   } | null;
   deficiencies: ReturnType<typeof diagnoseDeficiencies>;
   builtInAi: BuiltInAiDiagnosticsResult | null;
-  obsidian: { protocol: string; port: string; apiKey: string; dailyPath: string };
+  obsidian: { protocol: string; port: string; apiKey: string; dailyPath: string; /** PBI 2026-12-03-02: optional so stored pre-filename snapshots keep compiling. */ dailyFilename?: string };
   aiProviders: Array<{ provider: string; model: string | undefined; label: string }>;
   aiProviderDetails: ProviderDetail[];
   extInfo: { version: string; name: string };
@@ -213,6 +213,7 @@ export class DiagnosticsCollector {
     const port = settings[StorageKeys.OBSIDIAN_PORT] ?? '27124';
     const apiKey = stringOrEmpty(settings[StorageKeys.OBSIDIAN_API_KEY]);
     const dailyPath = settings[StorageKeys.OBSIDIAN_DAILY_PATH] ?? '';
+    const dailyFilename = settings[StorageKeys.OBSIDIAN_DAILY_FILENAME] ?? '';
 
     const bytesUsedKb = (bytesUsed / 1024).toFixed(1);
     const savedUrls = logCount === LOG_COUNT_UNAVAILABLE ? 'Unavailable' : String(logCount);
@@ -288,7 +289,7 @@ export class DiagnosticsCollector {
       sqlite: sqliteStatus,
       deficiencies,
       builtInAi: builtInAiResult,
-      obsidian: { protocol, port, apiKey, dailyPath },
+      obsidian: { protocol, port, apiKey, dailyPath, dailyFilename },
       aiProviders,
       aiProviderDetails,
       extInfo: getManifestFn(),

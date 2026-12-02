@@ -68,6 +68,8 @@ function buildForm(values: Record<string, string> = {}): void {
         minVisitDuration: '5',
         minScrollDepth: '50',
         maxTokensPerPrompt: '1000',
+        dailyPath: 'raw/YYYY-MM',
+        dailyFilename: '',
     };
     const merged = { ...defaults, ...values };
     document.body.innerHTML = `
@@ -86,6 +88,10 @@ function buildForm(values: Record<string, string> = {}): void {
         <div id="minScrollDepthError"></div>
         <input id="maxTokensPerPrompt" type="text" />
         <div id="maxTokensError"></div>
+        <input id="dailyPath" type="text" />
+        <div id="dailyPathError"></div>
+        <input id="dailyFilename" type="text" />
+        <div id="dailyFilenameError"></div>
         <input id="baseUrl" type="text" />
         <div id="baseUrlError"></div>
     `;
@@ -177,7 +183,7 @@ describe('fieldValidation', () => {
             expect(() => clearAllFieldErrors([])).not.toThrow();
         });
 
-        test('clears all seven descriptor-table error elements', () => {
+        test('clears all descriptor-table error elements', () => {
             const pairs = GENERAL_SETTINGS_FIELDS.map((d) => {
                 const el = input(d.elementId);
                 el.setAttribute('aria-invalid', 'true');
@@ -497,6 +503,8 @@ describe('fieldValidation', () => {
                     minVisitDuration: '-1',
                     minScrollDepth: '101',
                     maxTokensPerPrompt: '9',
+                    dailyPath: '../escape',
+                    dailyFilename: 'a/b',
                 };
                 input(elementId).value = invalid[elementId] ?? '';
 

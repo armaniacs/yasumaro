@@ -142,6 +142,7 @@ const RESTORABLE_KEY_SPECS: Record<string, RestorableKeySpec> = {
   // Provider models (non-sensitive)
   'gemini_model': { type: 'string' },
   'obsidian_daily_path': { type: 'string' },
+  'obsidian_daily_filename': { type: 'string' },
   'obsidian_protocol': { type: 'string' },
   'obsidian_port': { type: 'string' },
   'openai_base_url': { type: 'string' },

@@ -288,6 +288,7 @@ function renderObsidianSection(el: HTMLElement | null, snap: DiagnosticsSnapshot
   el.appendChild(makeStatRow(getMessageOr('diagPort', 'Port'), o.port));
   el.appendChild(makeStatRow(getMessageOr('diagRestUrl', 'REST API URL'), `${o.protocol}://127.0.0.1:${o.port}`));
   el.appendChild(makeStatRow(getMessageOr('diagDailyPath', 'Daily Note Path'), o.dailyPath || (getMessageOr('defaultValue', '(default)'))));
+  el.appendChild(makeStatRow(getMessageOr('diagDailyFilename', 'Daily Note Filename'), o.dailyFilename || (getMessageOr('defaultValue', '(default)'))));
   el.appendChild(makeStatRow(getMessageOr('diagApiKey', 'API Key'), o.apiKey ? `${'•'.repeat(8)} ${configuredLabel}` : notSetLabel, !o.apiKey));
 }
 

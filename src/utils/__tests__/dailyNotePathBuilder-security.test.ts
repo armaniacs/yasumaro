@@ -6,7 +6,7 @@
  * 修正後: 無効なパス入力はエラーをスローする
  */
 
-import { buildDailyNotePath, sanitizePathComponent } from '../dailyNotePathBuilder.js';
+import { buildDailyNotePath, getUnsafeFilenameReason, getUnsafePathReason, resolveDailyNoteFilename, sanitizePathComponent } from '../dailyNotePathBuilder.js';
 
 describe('buildDailyNotePath - セキュリティテスト（パートラバーサル対策済み）', () => {
   // WHY the numeric constructor: a bare `new Date('2026-02-07')` is UTC
@@ -91,12 +91,14 @@ describe('buildDailyNotePath - セキュリティテスト（パートラバー�
   });
 
   describe('特殊文字とエンコードの検証', () => {
-    // URLエンコードされた文字は文字通り処理されるため、エラーにはならない
-    // （ブラウザのURL APIなどがデコードするわけではないため）
-    it('handles input with URL-encoded characters literally', () => {
-      const result = buildDailyNotePath('%2e%2e/%2f', testDate);
-      expect(result).toContain('%2e%2e');
-      expect(result).toContain('%2f');
+    // 仕様変更 (PBI 2026-12-03-01): かつては URLエンコード済み文字をリテラルで
+    // 通過させていたが、URLシンクがデコードしなくても vault サーバ側でデコード
+    // される経路があるため、デコード後フォームにも同一の危険検査を適用し、
+    // 拒否に変わった。
+    it('rejects percent-encoded traversal (%2e%2e/%2f)', () => {
+      expect(() => buildDailyNotePath('%2e%2e/%2f', testDate)).toThrow(
+        'Invalid path component: path traversal detected'
+      );
     });
 
     it('handles input that may contain null bytes', () => {
@@ -108,6 +110,57 @@ describe('buildDailyNotePath - セキュリティテスト（パートラバー�
       const result = buildDailyNotePath('path\nmalicious', testDate);
       expect(result).toContain('path');
       expect(result).toContain('malicious');
+    });
+  });
+
+  describe('percent デコード後フォームの危険検査 (PBI 2026-12-03-01)', () => {
+    it('rejects an encoded parent segment (%2e%2e)', () => {
+      expect(() => buildDailyNotePath('%2e%2e', testDate)).toThrow(
+        'Invalid path component: dot segment detected'
+      );
+    });
+
+    it('rejects uppercase encoded traversal (%2E%2E%2Fnotes)', () => {
+      expect(() => buildDailyNotePath('%2E%2E%2Fnotes', testDate)).toThrow(
+        'Invalid path component: path traversal detected'
+      );
+    });
+
+    it('rejects double-encoded traversal (%252e%252e)', () => {
+      expect(() => buildDailyNotePath('notes/%252e%252e', testDate)).toThrow(
+        'Invalid path component: path traversal detected'
+      );
+    });
+
+    it('rejects mixed encoded traversal (..%2f)', () => {
+      expect(() => buildDailyNotePath('..%2fnotes', testDate)).toThrow(
+        'Invalid path component: path traversal detected'
+      );
+    });
+
+    it('rejects an encoded parent segment inside a longer path (journal/%2e%2e)', () => {
+      expect(() => buildDailyNotePath('journal/%2e%2e', testDate)).toThrow(
+        'Invalid path component: path traversal detected'
+      );
+    });
+
+    it('rejects an encoded root escape (%2f)', () => {
+      expect(() => buildDailyNotePath('notes%2f%2e%2e%2f%2e%2e', testDate)).toThrow(
+        'Invalid path component: path traversal detected'
+      );
+    });
+
+    it('rejects a raw trailing parent segment (a/..) that the old checks let pass', () => {
+      expect(() => buildDailyNotePath('a/..', testDate)).toThrow(
+        'Invalid path component: path traversal detected'
+      );
+    });
+
+    it('keeps harmless encodings legal (%20 and percent-encoded Japanese)', () => {
+      expect(buildDailyNotePath('my%20notes/YYYY-MM-DD', testDate)).toBe('my%20notes/2026-02-07');
+      expect(buildDailyNotePath('%E6%97%A5%E8%A8%98/YYYY-MM-DD', testDate)).toBe(
+        '%E6%97%A5%E8%A8%98/2026-02-07'
+      );
     });
   });
 
@@ -235,6 +288,91 @@ describe('VULN-001: bare dot segments must be rejected (path traversal)', () => 
   });
 });
 
+describe('getUnsafePathReason - 保存時バリデーションとの共通 SSOT (PBI 2026-12-03-01)', () => {
+  it('reports the same reasons the sanitizer throws for raw forms', () => {
+    expect(getUnsafePathReason('..')).toBe('dot segment detected');
+    expect(getUnsafePathReason('../')).toBe('path traversal detected');
+    expect(getUnsafePathReason('http://evil.com')).toBe('protocol scheme detected');
+    expect(getUnsafePathReason('/absolute')).toBe('absolute path detected');
+  });
+
+  it('reports dangers that only appear after percent-decoding', () => {
+    expect(getUnsafePathReason('%2e%2e/%2f')).toBe('path traversal detected');
+    expect(getUnsafePathReason('%2e%2e')).toBe('dot segment detected');
+    expect(getUnsafePathReason('notes/%252e%252e')).toBe('path traversal detected');
+  });
+
+  it('returns null for the values the sanitizer accepts', () => {
+    expect(getUnsafePathReason('')).toBeNull();
+    expect(getUnsafePathReason('raw/YYYY-MM')).toBeNull();
+    expect(getUnsafePathReason('092.Daily')).toBeNull();
+    expect(getUnsafePathReason('.hidden')).toBeNull();
+    expect(getUnsafePathReason('my..dir')).toBeNull();
+    expect(getUnsafePathReason('a//b')).toBeNull();
+    expect(getUnsafePathReason('journal/')).toBeNull();
+    expect(getUnsafePathReason('日記')).toBeNull();
+  });
+
+  it('does not throw on malformed percent sequences (URIError swallowed, raw form judged)', () => {
+    expect(getUnsafePathReason('path%zz')).toBeNull();
+    expect(getUnsafePathReason('100%')).toBeNull();
+  });
+
+  it('never diverges from sanitizePathComponent on either side of the decision', () => {
+    const samples = [
+      '', 'raw/YYYY-MM', '092.Daily', '.hidden', 'my..dir', 'a//b', 'journal/',
+      '日記', 'my folder', '%20', 'notes#1', '../Notes', '%2e%2e/%2f', '%2e%2e',
+      '%252e%252e', 'a/..', 'a/./b', 'http://x', '/abs', '\\abs', 'path%zz', 'a/b',
+    ];
+    for (const sample of samples) {
+      const unsafe = getUnsafePathReason(sample) !== null;
+      let threw = false;
+      try {
+        sanitizePathComponent(sample);
+      } catch {
+        threw = true;
+      }
+      expect(`${sample} -> ${unsafe ? 'reject' : 'accept'}`).toBe(
+        `${sample} -> ${threw ? 'reject' : 'accept'}`
+      );
+    }
+  });
+});
+
+describe('getUnsafeFilenameReason - ファイル名解決との共通 SSOT (PBI 2026-12-03-02)', () => {
+  it('allows unset and plain names, rejects separators and traversal', () => {
+    expect(getUnsafeFilenameReason('')).toBeNull();
+    expect(getUnsafeFilenameReason('   ')).toBeNull();
+    expect(getUnsafeFilenameReason('YYYY-MM-DD-Yasumaro')).toBeNull();
+    expect(getUnsafeFilenameReason('.hidden')).toBeNull();
+    expect(getUnsafeFilenameReason('a/b')).toBe('filename path separator detected');
+    expect(getUnsafeFilenameReason('a\\b')).toBe('filename path separator detected');
+    expect(getUnsafeFilenameReason('..')).toBe('dot segment detected');
+    expect(getUnsafeFilenameReason('%2e%2e/%2f')).toBe('filename path separator detected');
+    // 生フォームにスラッシュが現れないエンコード済みセパレータも、理由文字列を
+    // 正確に「セパレータ」として拒否する (レビュー指摘 3)。`%2f` 単体はデコード後
+    // に `/` となりパス述語では「絶対パス」だが、ファイル名欄ではセパレータ違反が本質。
+    expect(getUnsafeFilenameReason('%2f')).toBe('filename path separator detected');
+    expect(getUnsafeFilenameReason('%5c')).toBe('filename path separator detected');
+  });
+
+  it('never diverges from resolveDailyNoteFilename on either side of the decision', () => {
+    const samples = ['', '   ', 'YYYY-MM-DD-Yasumaro', '.hidden', 'a/b', '../x', '%2e%2e', 'Q&A', 'http://x'];
+    for (const sample of samples) {
+      const unsafe = getUnsafeFilenameReason(sample) !== null;
+      let threw = false;
+      try {
+        resolveDailyNoteFilename(sample, new Date(2026, 1, 7));
+      } catch {
+        threw = true;
+      }
+      expect(`${sample} -> ${unsafe ? 'reject' : 'accept'}`).toBe(
+        `${sample} -> ${threw ? 'reject' : 'accept'}`
+      );
+    }
+  });
+});
+
 /**
  * セキュリティ対策のまとめ（修正後）:
  *
@@ -243,6 +381,8 @@ describe('VULN-001: bare dot segments must be rejected (path traversal)', () => 
  * 1. パートラバーサル攻撃 (../, ./, ..\, .\) はブロック
  * 2. プロトコルスキーム注入 (https://, file://, ftp://, javascript://, data://) はブロック
  * 3. 絶対パス (/ または \ で始まるパス) はブロック
+ * 4. percent デコード後フォームにも同一の検査を適用 (%2e%2e/%2f などの
+ *    エンコード済みトラバーサルもブロック、PBI 2026-12-03-01)
  *
  * 許可される入力:
  * - 相対パス (e.g., "journal/", "notes/YYYY/MM/DD")
