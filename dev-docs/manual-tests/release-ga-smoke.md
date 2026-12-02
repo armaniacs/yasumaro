@@ -122,3 +122,14 @@ npm run smoke:ga -- --skip-build --write-log
 - Firefox の版 / 結果: firefox/162.0 / 合格 9・一部自動 1・不合格 0
 - 日本語 UI / 英語 UI の確認: ja: 合格 (rawMsg=false), en-US: 合格 (rawMsg=false)
 - 不合格と修正 PBI へのリンク: なし
+
+### 自動実行記録 (2026-12-02)
+
+- 実施日: 2026-12-02
+- 拡張の版: 6.9.83 (manifest: 6.9.83, git: 17421fde3)
+- OS: macOS 27.2.1 (26B131)
+- Chrome の版 / 結果: 158.0.8127.38 / 合格 9・一部自動 1・不合格 0
+- Edge の版 / 結果: 158.0.4370.45 / 合格 9・一部自動 1・不合格 0
+- Firefox の版 / 結果: firefox/162.0 / 合格 9・一部自動 1・不合格 0
+- 日本語 UI / 英語 UI の確認: ja: 合格 (rawMsg=false), en-US: 合格 (rawMsg=false)
+- 不合格と修正 PBI へのリンク: なし
