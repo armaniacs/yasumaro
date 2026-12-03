@@ -22,6 +22,7 @@ export {
 import { ErrorCode } from './logger/types.js';
 import { logError, logInfo, logWarn } from './logger/api.js';
 import { errorMessage } from './errorUtils.js';
+import { getUnsafeFilenameReason, getUnsafePathReason } from './dailyNotePathBuilder.js';
 import { DEFAULT_IMPORT_SIZE_CAP_BYTES } from './importPipeline.js';
 // NOTE (PBI 2026-10-16-01): only the size-cap constant is shared with
 // importPipeline.ts. The settings flows do NOT run through runImportPipeline —
@@ -262,7 +263,17 @@ const CONSENT_RECORD_KEY_SET: ReadonlySet<string> = new Set<string>(CONSENT_RECO
 const ADDITIVE_OPENAI_EXPORT_KEYS: ReadonlySet<string> = new Set<string>([
   StorageKeys.OPENAI_OFFICIAL_MODEL,
   StorageKeys.OPENAI_OFFICIAL_API_KEY,
+  // PBI 2026-12-03-02: absent from earlier 1.1.0 backups (empty = default
+  // filename), so keep those backups importable, same policy as the fields
+  // above. See the module comment on REQUIRED_EXPORT_KEYS.
+  StorageKeys.OBSIDIAN_DAILY_FILENAME,
 ]);
+/** Daily note path fields judged at import time by the record-time SSOT
+ *  predicates (review follow-up, PBI 2026-12-03-01/-02). */
+const DAILY_NOTE_PATH_JUDGES: ReadonlyArray<readonly [string, (value: string) => string | null]> = [
+  ['obsidian_daily_path', getUnsafePathReason],
+  ['obsidian_daily_filename', getUnsafeFilenameReason],
+];
 const REQUIRED_EXPORT_KEYS: readonly string[] = Object.keys(DEFAULT_SETTINGS).filter(
   (key) => !API_KEY_FIELD_SET.has(key) && !CONSENT_RECORD_KEY_SET.has(key) && !ADDITIVE_OPENAI_EXPORT_KEYS.has(key)
 );
@@ -573,7 +584,8 @@ export type ExportValidationReason =
   | 'missing_settings'
   | 'missing_required_key'
   | 'missing_api_key'
-  | 'unknown_privacy_mode';
+  | 'unknown_privacy_mode'
+  | 'unsafe_daily_note_path';
 
 export interface ExportValidationError {
   /** Top-level field or `settings.<key>` that failed validation. */
@@ -718,6 +730,31 @@ export function getExportValidationError(data: unknown): ExportValidationError |
       exportVersion,
       isUnrecognizedVersion,
     };
+  }
+
+  // Value-safety check for the daily note path fields (review follow-up,
+  // PBI 2026-12-03-01/-02): save-time validation rejects traversal, protocol
+  // schemes, and absolute paths, but an import would otherwise bypass it and
+  // carry a value every recording then throws on. Reject the payload instead
+  // of silently repairing it (same fail-closed policy as privacy_mode above).
+  for (const [dailyKey, judge] of DAILY_NOTE_PATH_JUDGES) {
+    const dailyValue = settings[dailyKey];
+    if (dailyValue === undefined) continue;
+    if (typeof dailyValue !== 'string' || judge(dailyValue) !== null) {
+      return {
+        field: `settings.${dailyKey}`,
+        reason: 'unsafe_daily_note_path',
+        receivedType: typeName(dailyValue),
+        ...(typeof dailyValue === 'string'
+          ? {
+              receivedLength: dailyValue.length,
+              receivedPreview: dailyValue.slice(0, INVALID_VALUE_PREVIEW_LIMIT),
+            }
+          : {}),
+        exportVersion,
+        isUnrecognizedVersion,
+      };
+    }
   }
 
   return null;

@@ -87,6 +87,8 @@ plans/
 .kilo/
 .agent/
 .agents/
+# Harness-generated system skills (e.g. skills/system/run-workflow/SKILL.md)
+/skills/
 
 video-autotag/
 video-config-export/

@@ -12,7 +12,8 @@
  * (GENERAL_SETTINGS_SCHEMA).
  *
  * `validate` delegates to existing SSOTs only (aiLimits /
- * obsidianConfigValidator / urlWhitelist) and holds no independent range
+ * obsidianConfigValidator / dailyNotePathBuilder / urlWhitelist) and holds no
+ * independent range
  * literals except where no utils SSOT exists yet (min visit duration, min
  * scroll depth, gemini API version) — for those, this table IS the single
  * owner and fieldValidation.ts must not repeat the literals.
@@ -21,6 +22,7 @@
 import { StorageKeys } from '../../utils/storage/types.js';
 import type { StorageKeys as StorageKeysType } from '../../utils/storage/types.js';
 import { validateMaxTokens as clampMaxTokens } from '../../utils/aiLimits.js';
+import { getUnsafePathReason, getUnsafeFilenameReason } from '../../utils/dailyNotePathBuilder.js';
 import {
   validateObsidianProtocol,
   validateObsidianPort,
@@ -146,6 +148,27 @@ export function validateGeminiApiVersionValue(raw: string): string | null {
   return null;
 }
 
+/**
+ * Daily-note-path decision delegates to the runtime sanitizer's predicate
+ * (dailyNotePathBuilder.getUnsafePathReason): save-time validation and the
+ * record-time sanitizer share one judgment, so a value that saves can never
+ * fail at recording time (PBI 2026-12-03-01). No path literals live here.
+ */
+export function validateDailyPathValue(raw: string): string | null {
+  return getUnsafePathReason(raw) !== null ? 'dailyPathError' : null;
+}
+
+/**
+ * Daily-note-filename decision delegates to the resolver's predicate
+ * (dailyNotePathBuilder.getUnsafeFilenameReason): 1-segment enforcement plus
+ * the same path predicate the record-time resolver applies, so a value that
+ * saves can never throw at recording time (PBI 2026-12-03-02). Empty stays
+ * valid — it selects the default YYYY-MM-DD.md filename.
+ */
+export function validateDailyFilenameValue(raw: string): string | null {
+  return getUnsafeFilenameReason(raw) !== null ? 'dailyFilenameError' : null;
+}
+
 // ---------------------------------------------------------------------------
 // Descriptor table. Order matches the legacy GENERAL_SETTINGS_VALIDATION_FIELDS
 // (settingsPipeline.ts indexes pairs positionally), and elementId/errorId must
@@ -207,6 +230,25 @@ export const GENERAL_SETTINGS_FIELDS: ReadonlyArray<FieldDescriptor<unknown>> = 
     // Cross-field: the provider-specific cap arrives through ctx, so the row
     // hands every caller (blur and save-time) the same decision function.
     validate: (value, ctx) => validateMaxTokensValue(value as number, ctx?.providerId ?? ''),
+  },
+  {
+    storageKey: StorageKeys.OBSIDIAN_DAILY_PATH,
+    elementId: 'dailyPath',
+    errorId: 'dailyPathError',
+    parse: (raw) => raw,
+    // SSOT delegation: the same predicate the record-time sanitizer applies
+    // (including its percent-decoded forms). Empty stays valid — it selects
+    // the default YYYY-MM-DD filename.
+    validate: (value) => validateDailyPathValue(value as string),
+  },
+  {
+    storageKey: StorageKeys.OBSIDIAN_DAILY_FILENAME,
+    elementId: 'dailyFilename',
+    errorId: 'dailyFilenameError',
+    parse: (raw) => raw,
+    // SSOT delegation: 1-segment enforcement plus the same predicate the
+    // record-time filename resolver applies (PBI 2026-12-03-02).
+    validate: (value) => validateDailyFilenameValue(value as string),
   },
 ];
 

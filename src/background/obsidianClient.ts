@@ -1,7 +1,7 @@
 import { MAX_ERROR_BODY_SIZE as MAX_ERROR_BODY_LIMIT } from '../utils/limits.js';
 import { StorageKeys } from '../utils/storage/types.js';
 import { DEFAULT_SETTINGS } from '../utils/storage/defaults.js';
-import { buildDailyNotePath } from '../utils/dailyNotePathBuilder.js';
+import { buildDailyNotePath, resolveDailyNoteFilename } from '../utils/dailyNotePathBuilder.js';
 import { NoteSectionEditor } from './noteSectionEditor.js';
 import { Mutex } from '../utils/Mutex.js';
 import { LogType } from '../utils/logger/types.js';
@@ -87,11 +87,11 @@ const MUTEX_TIMEOUT_MS = 30000; // 30秒
 const ENDPOINTS = {
     /** ヘルスチェック / 接続確認用のルートエンドポイント */
     root: (baseUrl: string): string => `${baseUrl}/`,
-    /** デイリーノートの読み取り・書き込み対象パス */
-    dailyNote: (baseUrl: string, dailyPath: string): string => {
-        const pathSegment = dailyPath ? `${dailyPath}/` : '';
-        return `${baseUrl}/vault/${pathSegment}${buildDailyNotePath('')}.md`;
-    },
+    /** デイリーノートの読み取り・書き込み対象パス。notePath は解決済み
+     *  (フォルダ置換 + ファイル名テンプレート解決 + .md 付与済み) の
+     *  vault ルート相対パス。拡張子の付与知識は
+     *  resolveDailyNoteFilename (dailyNotePathBuilder.ts) のみが持つ。 */
+    dailyNote: (baseUrl: string, notePath: string): string => `${baseUrl}/vault/${notePath}`,
 } as const;
 
 /**
@@ -258,8 +258,19 @@ export class ObsidianClient {
             // Settings型は StorageKeys でアクセス可能
             const dailyPathRaw = settings[StorageKeys.OBSIDIAN_DAILY_PATH]
                 ?? (DEFAULT_SETTINGS[StorageKeys.OBSIDIAN_DAILY_PATH] as string);
-            const dailyPath = buildDailyNotePath(dailyPathRaw);
-            const targetUrl = ENDPOINTS.dailyNote(baseUrl, dailyPath);
+            // ファイル名テンプレート (PBI 2026-12-03-02): 未設定 (空) なら
+            // resolveDailyNoteFilename が従来どおり YYYY-MM-DD.md を返すため、
+            // 既存設定からの生成 URL は 1 バイトも変わらない。
+            const filenameRaw = settings[StorageKeys.OBSIDIAN_DAILY_FILENAME]
+                ?? (DEFAULT_SETTINGS[StorageKeys.OBSIDIAN_DAILY_FILENAME] as string);
+            // folder と filename は同一の Date インスタンスで解決する
+            // (レビュー指摘 1): 個別に new Date() すると真夜前の呼び出しで
+            // 日付が分離し、folder と filename が別日になり得る。
+            const now = new Date();
+            const folder = buildDailyNotePath(dailyPathRaw, now);
+            const filename = resolveDailyNoteFilename(filenameRaw, now);
+            const notePath = folder ? `${folder}/${filename}` : filename;
+            const targetUrl = ENDPOINTS.dailyNote(baseUrl, notePath);
 
             try {
                 let etag: string | null = null;

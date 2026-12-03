@@ -564,6 +564,83 @@ describe('settingsExportImport', () => {
             expect(result).not.toBeNull();
         });
 
+        test('round-trips the daily filename template in a 1.1.0 export (PBI 2026-12-03-02)', async () => {
+            const exportData = {
+                version: EXPORT_VERSION,
+                exportedAt: new Date().toISOString(),
+                apiKeyExcluded: true,
+                settings: sanitizedFullSettings({ obsidian_daily_filename: 'YYYY-MM-DD-Yasumaro' })
+            };
+
+            const { signature, ...dataForSig } = exportData as any;
+            const dataJson = JSON.stringify(dataForSig, null, 2);
+            const computedSig = await computeHMAC('test_hmac_secret', dataJson);
+
+            const signedData = { ...exportData, signature: computedSig };
+            const result = await importSettings(JSON.stringify(signedData));
+
+            expect(result).not.toBeNull();
+            expect(result?.obsidian_daily_filename).toBe('YYYY-MM-DD-Yasumaro');
+        });
+
+        test('still imports an older 1.1.0 backup without the daily filename key (additive)', async () => {
+            const settings = sanitizedFullSettings();
+            delete settings['obsidian_daily_filename'];
+            const exportData = {
+                version: EXPORT_VERSION,
+                exportedAt: new Date().toISOString(),
+                apiKeyExcluded: true,
+                settings
+            };
+
+            const { signature, ...dataForSig } = exportData as any;
+            const dataJson = JSON.stringify(dataForSig, null, 2);
+            const computedSig = await computeHMAC('test_hmac_secret', dataJson);
+
+            const signedData = { ...exportData, signature: computedSig };
+            const result = await importSettings(JSON.stringify(signedData));
+
+            expect(result).not.toBeNull();
+        });
+
+        test('rejects a payload whose daily filename template is unsafe (review follow-up)', async () => {
+            const exportData = {
+                version: EXPORT_VERSION,
+                exportedAt: new Date().toISOString(),
+                apiKeyExcluded: true,
+                settings: sanitizedFullSettings({ obsidian_daily_filename: '../escape' })
+            };
+
+            const { signature, ...dataForSig } = exportData as any;
+            const dataJson = JSON.stringify(dataForSig, null, 2);
+            const computedSig = await computeHMAC('test_hmac_secret', dataJson);
+
+            const signedData = { ...exportData, signature: computedSig };
+            // 保存時バリデーションで拒否される値が import を経由して持ち込まれると
+            // 記録ごとに throw になるため、import 時に fail-closed で拒否する。
+            const result = await importSettings(JSON.stringify(signedData));
+
+            expect(result).toBeNull();
+        });
+
+        test('rejects a legacy payload whose daily note path is unsafe (value check is format-agnostic)', async () => {
+            const exportData = {
+                version: LEGACY_EXPORT_VERSION,
+                exportedAt: new Date().toISOString(),
+                apiKeyExcluded: true,
+                settings: sanitizedFullSettings({ obsidian_daily_path: '../escape' })
+            };
+
+            const { signature, ...dataForSig } = exportData as any;
+            const dataJson = JSON.stringify(dataForSig, null, 2);
+            const computedSig = await computeHMAC('test_hmac_secret', dataJson);
+
+            const signedData = { ...exportData, signature: computedSig };
+            const result = await importSettings(JSON.stringify(signedData));
+
+            expect(result).toBeNull();
+        });
+
         test('returns null for invalid JSON', async () => {
             const result = await importSettings('not json');
             expect(result).toBeNull();

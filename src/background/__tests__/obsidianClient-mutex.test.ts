@@ -50,7 +50,8 @@ vi.mock('../../utils/storage/savedUrlRepository.js');
 vi.mock('../../utils/storage/domainFilterCache.js');
 vi.mock('../../utils/storage/quota.js');
 vi.mock('../../utils/dailyNotePathBuilder.js', () => ({
-  buildDailyNotePath: vi.fn((pathRaw) => '2026-02-07')
+  buildDailyNotePath: vi.fn((pathRaw) => '2026-02-07'),
+  resolveDailyNoteFilename: vi.fn((template) => `${template || '2026-02-07'}.md`)
 }));
 vi.mock('../noteSectionEditor.js', () => ({
   NoteSectionEditor: {

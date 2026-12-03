@@ -95,6 +95,36 @@
   "dailyNotePathHelp": {
     "message": "YYYY / MM / DD are replaced with the current date (e.g. raw/YYYY-MM → raw/2026-09)"
   },
+  "dailyPathError": {
+    "message": "Invalid daily note path (dot segments, protocol schemes, and absolute paths are not allowed)"
+  },
+  "dailyNoteFilename": {
+    "message": "Daily Note Filename"
+  },
+  "dailyNoteFilenamePlaceholder": {
+    "message": "e.g. YYYY-MM-DD-Yasumaro (empty = YYYY-MM-DD.md)"
+  },
+  "dailyNoteFilenameHelp": {
+    "message": "YYYY / MM / DD are replaced with the current date and .md is added automatically. Leave empty for YYYY-MM-DD.md."
+  },
+  "dailyPresetStandard": {
+    "message": "Standard"
+  },
+  "dailyPresetMonthly": {
+    "message": "Monthly folders"
+  },
+  "dailyPresetDated": {
+    "message": "Dated folders + app name"
+  },
+  "dailyNotePreviewPrefix": {
+    "message": "Preview: "
+  },
+  "dailyFilenameError": {
+    "message": "Invalid filename (path separators, dot segments, protocol schemes, and absolute paths are not allowed)"
+  },
+  "diagDailyFilename": {
+    "message": "Daily Note Filename"
+  },
   "label_obsidian_host": {
     "message": "Obsidian Host"
   },

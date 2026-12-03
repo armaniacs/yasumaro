@@ -129,6 +129,33 @@ describe('exportEncryptedBackup / importEncryptedBackup', () => {
     expect(restoreDb).toHaveBeenCalledExactlyOnceWith(FAKE_DB_BYTES);
   });
 
+  it('drops an unsafe daily note path/filename from the restore instead of importing it', async () => {
+    const sourceSettings = {
+      obsidian_daily_path: '../escape',
+      obsidian_daily_filename: 'a/b',
+      obsidian_protocol: 'https',
+      obsidian_port: '27124',
+    } as Settings;
+    vi.mocked(settingsRepository.getAll).mockResolvedValue(sourceSettings);
+    vi.mocked(exportDb).mockResolvedValue(new Blob([FAKE_DB_BYTES]));
+    vi.mocked(restoreDb).mockResolvedValue({ data: undefined });
+
+    const envelope = await exportEncryptedBackup('correct-password');
+    const result = await importEncryptedBackup(envelope, 'correct-password');
+
+    // 型は妥当だが値が危険なキーは型検査を素通しするため、復元時に落として
+    // 現行の安全な値を維持する (レビュー指摘 2、skippedKeys で可視化)。
+    expect(result).toEqual({
+      success: true,
+      skippedKeys: ['obsidian_daily_path', 'obsidian_daily_filename'],
+    });
+    expect(settingsRepository.setAll).toHaveBeenCalledExactlyOnceWith({
+      obsidian_protocol: 'https',
+      obsidian_port: '27124',
+    });
+    expect(restoreDb).toHaveBeenCalledExactlyOnceWith(FAKE_DB_BYTES);
+  });
+
   it('surfaces the restoreDb failure reason instead of a fixed message', async () => {
     vi.mocked(settingsRepository.getAll).mockResolvedValue(FAKE_SETTINGS);
     vi.mocked(exportDb).mockResolvedValue(new Blob([FAKE_DB_BYTES]));

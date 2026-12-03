@@ -119,6 +119,7 @@
 *   Obsidian API Key: ステップ1でコピーしたキーを入力。
 *   Protocol/Port: デフォルト (`https`, `27124`) のままで通常はOKです。
 *   Daily Note Path: デイリーノートが保存されているフォルダパスを指定します（例: `092.Daily` や `Journal`）。日付ファイル（`YYYY-MM-DD.md`）がこのフォルダ直下に作成/追記されます。年月フォルダで管理している場合は `raw/YYYY-MM` のように `YYYY`/`MM`/`DD` プレースホルダーを使うと、記録時点の年月日に自動置換されるため毎月の手動更新が不要になります。
+*   Daily Note Filename: デイリーノートのファイル名テンプレート（`obsidian_daily_filename`）。空欄なら従来どおり `YYYY-MM-DD.md` です。`YYYY-MM-DD-Yasumaro` のように指定すると、`YYYY`/`MM`/`DD` の置換と拡張子 `.md` の自動付与が行われます。
 
 > **接続テストが「接続できない」と表示するとき（自己署名証明書 / Firefox）**
 >
@@ -453,6 +454,7 @@ Click the "⚙" icon in the top right to open the Dashboard in a new tab. For th
 #### 1. Obsidian Settings
 *   **Obsidian API Key**: Paste the key from Step 1.
 *   **Daily Note Path**: Enter the folder path where your daily notes are stored (e.g., `092.Daily`). If you organize notes into monthly subfolders, you can use `YYYY`/`MM`/`DD` placeholders, e.g. `raw/YYYY-MM`, which are automatically replaced with the current date so you never need to update the path manually.
+*   **Daily Note Filename**: Filename template for the daily note (`obsidian_daily_filename`). Leave empty for the default `YYYY-MM-DD.md`. A value like `YYYY-MM-DD-Yasumaro` gets the `YYYY`/`MM`/`DD` substitution and an automatic `.md` extension.
 
 > **When the connection test reports that it cannot connect (self-signed certificate / Firefox)**
 >

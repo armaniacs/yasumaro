@@ -50,6 +50,8 @@ export const StorageKeys = {
     ONBOARDING_DISMISSED: 'onboarding_dismissed',
     GEMINI_MODEL: 'gemini_model',
     OBSIDIAN_DAILY_PATH: 'obsidian_daily_path',
+    /** PBI 2026-12-03-02: daily note のファイル名テンプレート (空 = 従来どおり YYYY-MM-DD.md)。 */
+    OBSIDIAN_DAILY_FILENAME: 'obsidian_daily_filename',
     HISTORY_SORT_PREFERENCE: 'history_sort_preference', // 履歴パネルのソート設定 { sortBy, sortDir } をJSON文字列で保存
     AI_PROVIDER: 'ai_provider',
     AI_PROVIDER_PRIORITY_LIST: 'ai_provider_priority_list', // 優先度1〜3位のプロバイダ設定（ProviderSlot[]）
@@ -386,6 +388,8 @@ export interface StorageKeyValues {
     [StorageKeys.ONBOARDING_DISMISSED]: boolean;
     [StorageKeys.GEMINI_MODEL]: string;
     [StorageKeys.OBSIDIAN_DAILY_PATH]: string;
+    /** PBI 2026-12-03-02: filename template (empty = YYYY-MM-DD.md). */
+    [StorageKeys.OBSIDIAN_DAILY_FILENAME]: string;
     [StorageKeys.HISTORY_SORT_PREFERENCE]: string;
     [StorageKeys.AI_PROVIDER]: string;
     [StorageKeys.AI_PROVIDER_PRIORITY_LIST]: ProviderSlot[];

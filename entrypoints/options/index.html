@@ -418,8 +418,22 @@
 
             <div class="form-group">
               <label for="dailyPath" data-i18n="dailyNotePath">Daily Note Path</label>
-              <input type="text" id="dailyPath" data-storage-key="obsidian_daily_path" data-i18n-input-placeholder="dailyNotePathPlaceholder">
+              <input type="text" id="dailyPath" data-storage-key="obsidian_daily_path" data-i18n-input-placeholder="dailyNotePathPlaceholder" aria-invalid="false" aria-describedby="dailyPathError">
+              <div id="dailyPathError" class="field-error" role="alert"></div>
               <div class="help-text" data-i18n="dailyNotePathHelp">YYYY / MM / DD are replaced with the current date (e.g. raw/YYYY-MM → raw/2026-09)</div>
+            </div>
+
+            <div class="form-group">
+              <label for="dailyFilename" data-i18n="dailyNoteFilename">Daily Note Filename</label>
+              <input type="text" id="dailyFilename" data-storage-key="obsidian_daily_filename" data-i18n-input-placeholder="dailyNoteFilenamePlaceholder" aria-invalid="false" aria-describedby="dailyFilenameError">
+              <div id="dailyFilenameError" class="field-error" role="alert"></div>
+              <div class="help-text" data-i18n="dailyNoteFilenameHelp">Empty = YYYY-MM-DD.md. YYYY / MM / DD are replaced with the current date and .md is added automatically.</div>
+              <div id="dailyNotePresets" class="daily-preset-row">
+                <button type="button" class="daily-preset-chip" data-daily-preset="standard" data-i18n="dailyPresetStandard">Standard</button>
+                <button type="button" class="daily-preset-chip" data-daily-preset="monthly" data-i18n="dailyPresetMonthly">Monthly folders</button>
+                <button type="button" class="daily-preset-chip" data-daily-preset="dated" data-i18n="dailyPresetDated">Dated folders + app name</button>
+              </div>
+              <div id="dailyNotePreview" class="help-text" role="status"></div>
             </div>
 
             <div class="form-group">

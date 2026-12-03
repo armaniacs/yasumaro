@@ -20,6 +20,7 @@ import { createAiProviderLayoutController } from './generalSettingsLayout.js';
 import { mountWizardReopen } from './generalSettingsWizard.js';
 import { mountModelsDevDialog } from './generalSettingsModelsDev.js';
 import { refreshSessionLockState } from '../../generalSettings/sessionLockGuard.js';
+import { wireDailyNoteFields, refreshDailyNotePreview } from '../../generalSettings/dailyNoteFields.js';
 import { logError } from '../../../utils/logger/api.js';
 import { ErrorCode } from '../../../utils/logger/types.js';
 import { errorMessage } from '../../../utils/errorUtils.js';
@@ -56,6 +57,9 @@ export function createGeneralSettingsPanel(): PanelLifecycle & { refresh?: () =>
     currentSettings = await settingsRepository.getAll();
     loadSettingsToInputs(container, currentSettings, GENERAL_SETTINGS_SCHEMA);
     await loadGeneralSettings(currentSettings);
+    // デイリーノート 2 欄のプレビューは loadSettingsToInputs が input
+    // イベントを発火させないため、再読込経路で明示的に追従させる。
+    refreshDailyNotePreview();
     // PBI 2026-11-23-03: 設定の再読み込み (import/restore 完了時を含む) でも
     // ロック表示を追従させる。refreshSessionLockState は失敗時に未ロック扱い
     // へ倒す全域関数のため、ここでの例外処理は不要。
@@ -90,6 +94,8 @@ export function createGeneralSettingsPanel(): PanelLifecycle & { refresh?: () =>
       await refreshSessionLockState(container);
 
       mountWizardReopen(container);
+
+      wireDailyNoteFields(container);
 
       const bindTopButton = (id: string, handler: () => void) => {
         container.querySelector(`#${id}`)?.addEventListener('click', () => handler());

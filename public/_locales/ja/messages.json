@@ -95,6 +95,36 @@
   "dailyNotePathHelp": {
     "message": "YYYY / MM / DD は現在の日付に自動置換されます（例: raw/YYYY-MM → raw/2026-09）"
   },
+  "dailyPathError": {
+    "message": "デイリーノートのパスに無効な値が含まれています（.. などの相対参照、プロトコル形式、絶対パスは使用できません）"
+  },
+  "dailyNoteFilename": {
+    "message": "デイリーノートのファイル名"
+  },
+  "dailyNoteFilenamePlaceholder": {
+    "message": "例: YYYY-MM-DD-Yasumaro（空欄なら YYYY-MM-DD.md）"
+  },
+  "dailyNoteFilenameHelp": {
+    "message": "YYYY / MM / DD は現在の日付に自動置換され、拡張子 .md は自動付与されます。空欄なら従来どおり YYYY-MM-DD.md です。"
+  },
+  "dailyPresetStandard": {
+    "message": "標準"
+  },
+  "dailyPresetMonthly": {
+    "message": "年月フォルダ"
+  },
+  "dailyPresetDated": {
+    "message": "年月日フォルダ+アプリ名"
+  },
+  "dailyNotePreviewPrefix": {
+    "message": "プレビュー: "
+  },
+  "dailyFilenameError": {
+    "message": "ファイル名に無効な値が含まれています（スラッシュ、.. などの相対参照、プロトコル形式は使用できません）"
+  },
+  "diagDailyFilename": {
+    "message": "デイリーノートのファイル名"
+  },
   "label_obsidian_host": {
     "message": "Obsidian ホスト"
   },

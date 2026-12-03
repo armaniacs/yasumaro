@@ -77,6 +77,10 @@ Obsidian Vault 内でデイリーノートが保存されているフォルダ�
 
 年月ごとのサブフォルダを使っている場合（例: `raw/2026-09`）は、`YYYY` / `MM` / `DD` プレースホルダーが使えます。`raw/YYYY-MM` と設定しておけば、記録時点の年月に自動的に置き換わるため、毎月手動でパスを更新する必要がなくなります。
 
+入力したパスは保存の時点で検査されます。`..` などの相対参照、`https://` のようなプロトコル形式、先頭が `/` の絶対パスは保存できません。
+
+ファイル名も変えたい場合は、詳細設定の「Daily Note Filename」欄（`obsidian_daily_filename`）に `YYYY-MM-DD-Yasumaro` のように入力します（拡張子 `.md` は自動付与）。空欄なら従来どおり `YYYY-MM-DD.md` です。なお、フォルダ欄に `メモ.md` のようにファイル名風の値を入れても、それはフォルダ名として扱われます（従来と同じ挙動）。ファイル名を制御したい場合は必ずファイル名欄を使ってください。
+
 **Q10. Obsidian の URL はデフォルトのまま使えますか？**
 
 ほとんどの場合、デフォルトの `https://127.0.0.1:27124` のまま使えます。ポート `27124` が他のアプリケーションと競合している場合のみ変更が必要です。HTTP を使う場合はポートを `27123` に変更してください。
@@ -414,6 +418,10 @@ You need to install and enable the "Local REST API" community plugin in Obsidian
 Enter the name of the folder inside your Obsidian Vault where daily notes are stored―for example `DailyNotes`, `Journal`, or `092.Daily`. This is a path relative to the Vault root; no leading `/` is needed. Match it to the "New file location" shown in Obsidian's Daily Notes plugin settings.
 
 If your notes are organized into monthly subfolders (e.g. `raw/2026-09`), you can use the `YYYY` / `MM` / `DD` placeholders. Setting the path to `raw/YYYY-MM` automatically resolves to the current year and month, so you never need to update it manually.
+
+The path is validated when saved: dot segments (`..`), protocol schemes such as `https://`, and absolute paths starting with `/` cannot be saved.
+
+To change the file name as well, set the **Daily Note Filename** field (`obsidian_daily_filename`) in the advanced settings, e.g. `YYYY-MM-DD-Yasumaro` (the `.md` extension is added automatically). Leave it empty for the default `YYYY-MM-DD.md`. Note that a filename-like value such as `notes.md` in the folder field is still treated as a folder name (same as before) ― use the filename field to control the file name.
 
 **Q10. Can I use the default URL for Obsidian?**
 

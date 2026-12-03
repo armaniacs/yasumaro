@@ -331,6 +331,6 @@ describe('DiagnosticsCollector — honest local unions', () => {
     const snapshot = await collector.collect();
 
     expect(snapshot.settingsLoadFailed).toBe(true);
-    expect(snapshot.obsidian).toEqual({ protocol: 'https', port: '27124', apiKey: '', dailyPath: '092.Daily' });
+    expect(snapshot.obsidian).toEqual({ protocol: 'https', port: '27124', apiKey: '', dailyPath: '092.Daily', dailyFilename: '' });
   });
 });

@@ -43,6 +43,8 @@ export const DEFAULT_SETTINGS: DeepReadonly<Settings> = {
     [StorageKeys.GEMINI_API_KEY]: '',
     [StorageKeys.GEMINI_MODEL]: 'gemini-3.1-flash-lite',
     [StorageKeys.OBSIDIAN_DAILY_PATH]: '092.Daily',
+    // PBI 2026-12-03-02: 空 = 従来どおり YYYY-MM-DD.md (既存設定からの生成パス不変)
+    [StorageKeys.OBSIDIAN_DAILY_FILENAME]: '',
     [StorageKeys.AI_PROVIDER]: 'openai',
     [StorageKeys.AI_PROVIDER_PRIORITY_LIST]: [],
     [StorageKeys.AI_PROVIDER_LAYOUT]: 'a',

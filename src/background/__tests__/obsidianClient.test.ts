@@ -9,7 +9,7 @@ import { shouldRetryHttpResponse } from '../../utils/failureTaxonomy.js';
 import { vi } from 'vitest';
 import { useTimerClock } from '../../../testDir/waitPolicy.js';
 import * as storage from '../../utils/storage/types.js';
-import { buildDailyNotePath } from '../../utils/dailyNotePathBuilder.js';
+import { buildDailyNotePath, resolveDailyNoteFilename } from '../../utils/dailyNotePathBuilder.js';
 import { NoteSectionEditor } from '../noteSectionEditor.js';
 
 const mockGetSettings = vi.hoisted(() => vi.fn());
@@ -50,7 +50,8 @@ vi.mock('../../utils/storage/savedUrlRepository.js');
 vi.mock('../../utils/storage/domainFilterCache.js');
 vi.mock('../../utils/storage/quota.js');
 vi.mock('../../utils/dailyNotePathBuilder.js', () => ({
-  buildDailyNotePath: vi.fn((pathRaw) => '2026-02-07')
+  buildDailyNotePath: vi.fn((pathRaw) => '2026-02-07'),
+  resolveDailyNoteFilename: vi.fn((template) => `${template || '2026-02-07'}.md`)
 }));
 vi.mock('../noteSectionEditor.js', () => ({
   NoteSectionEditor: {
@@ -95,7 +96,8 @@ describe('ObsidianClient: FEATURE-001 エラーハンドリングの一貫性と
       OBSIDIAN_PORT: 'OBSIDIAN_PORT',
       OBSIDIAN_HOST: 'OBSIDIAN_HOST',
       OBSIDIAN_API_KEY: 'OBSIDIAN_API_KEY',
-      OBSIDIAN_DAILY_PATH: 'OBSIDIAN_DAILY_PATH'
+      OBSIDIAN_DAILY_PATH: 'OBSIDIAN_DAILY_PATH',
+      OBSIDIAN_DAILY_FILENAME: 'OBSIDIAN_DAILY_FILENAME'
     };
   });
 
@@ -910,6 +912,45 @@ describe('ObsidianClient: connection check retry policy', () => {
       });
 
       await expect(obsidianClient.appendToDailyNote('new content')).resolves.not.toThrow();
+    });
+
+    it('reflects the filename template setting in the daily note URL (PBI 2026-12-03-02)', async () => {
+      mockGetSettings.mockResolvedValue({
+        OBSIDIAN_API_KEY: 'test_key',
+        OBSIDIAN_PROTOCOL: 'https',
+        OBSIDIAN_PORT: '27124',
+        OBSIDIAN_HOST: '127.0.0.1',
+        OBSIDIAN_DAILY_PATH: 'daily-notes',
+        // StorageKeys モック (enum 名 → 同名キー) の規約に従い enum 名で注入する。
+        OBSIDIAN_DAILY_FILENAME: '2026-02-07-Yasumaro'
+      });
+
+      const calledUrls: string[] = [];
+      fetchMock().mockImplementation((url, options) => {
+        calledUrls.push(url);
+        if (options.method === 'GET') {
+          return Promise.resolve({ ok: true, text: () => Promise.resolve('') });
+        }
+        return Promise.resolve({ ok: true });
+      });
+
+      await obsidianClient.appendToDailyNote('content');
+
+      // モックした解決関数はテンプレートをそのまま .md 付きで返す。
+      // ここで検証するのは obsidianClient が OBSIDIAN_DAILY_FILENAME を読み、
+      // 解決結果を URL に反映すること (テンプレート置換自体は utils の対象)。
+      for (const url of calledUrls) {
+        expect(url).toBe('https://127.0.0.1:27124/vault/2026-02-07/2026-02-07-Yasumaro.md');
+      }
+      // GET/PUTとも同一URLに対して行われる
+      expect(calledUrls[0]).toBe(calledUrls[1]);
+
+      // レビュー指摘 1: folder と filename は同一の Date インスタンスで解決
+      // される (真夜前の呼び出しでも folder と filename が別日にならない)。
+      const folderDate = vi.mocked(buildDailyNotePath).mock.calls.at(-1)?.[1];
+      const filenameDate = vi.mocked(resolveDailyNoteFilename).mock.calls.at(-1)?.[1];
+      expect(folderDate).toBeInstanceOf(Date);
+      expect(filenameDate).toBe(folderDate);
     });
 
     it('generates the correct URL under /vault/ via ENDPOINTS.dailyNote()', async () => {
