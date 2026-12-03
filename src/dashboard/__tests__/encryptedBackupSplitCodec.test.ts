@@ -99,6 +99,10 @@ describe('split backup round-trip (Outside-In)', () => {
       partKey?: { salt: string; iterations: number; hash: string };
     };
     expect(manifest.total).toBe(container.parts.length);
+    // PBI 2026-12-03-08: the manifest id is the randomHexId(16) form — 16
+    // bytes rendered as 32 lowercase hex chars — unchanged by the helper
+    // extraction (output byte-equivalent to the previously inlined expression).
+    expect(manifest.manifestId).toMatch(/^[0-9a-f]{32}$/);
 
     const sharedKey = await deriveKey(
       PASSWORD,

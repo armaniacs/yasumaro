@@ -19,6 +19,7 @@
 
 import { withOptimisticLock, type CasRetryOptions } from './storage/storageTransaction.js';
 import type { SleepFn } from './retryPredicate.js';
+import { randomHexId } from './crypto/primitives.js';
 
 const CLAIMS_KEY = 'recording_recovery_claims';
 
@@ -67,9 +68,9 @@ function newClaimToken(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+  // PBI 2026-12-03-08: the fallback was byte-identical to the expression now
+  // shared as randomHexId; the randomUUID-first preference is unchanged.
+  return randomHexId(16);
 }
 
 /** A claim is fresh while its age is strictly below the TTL. */

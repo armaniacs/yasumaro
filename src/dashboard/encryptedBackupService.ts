@@ -86,16 +86,13 @@ export async function exportEncryptedSplitBackup(
   onStage?.('readingDb');
   const payload = await buildBackupPayload();
   onStage?.('encrypting');
-  return createSplitBackup(
-    {
-      version: payload.version,
-      exportedAt: payload.exportedAt,
-      settings: payload.settings,
-      historyDbBase64: payload.historyDbBase64,
-    },
-    password,
-    options,
-  );
+  // WHY payload directly, not a restated SplitBackupInput literal: the payload
+  // already satisfies SplitBackupInput structurally, and restating its fields
+  // one by one would silently drop any future payload field from the split
+  // path only (the compiler cannot catch a missing re-copied field). Passing
+  // the whole object makes "every payload field flows into the split backup"
+  // the structural contract (PBI 2026-12-03-08).
+  return createSplitBackup(payload, password, options);
 }
 
 /**

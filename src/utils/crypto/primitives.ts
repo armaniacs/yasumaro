@@ -85,6 +85,27 @@ export function generateIV(): Uint8Array {
 }
 
 /**
+ * byteLength バイトの乱数を 2×byteLength 文字の小文字 hex 文字列へ変換して返す。
+ *
+ * WHY one helper (PBI 2026-12-03-08): the identical 16-byte-to-32-hex expression
+ * was inlined at three sites (randomManifestId, generateId fallback,
+ * newClaimToken fallback). Output-format comparison recorded there: all three
+ * fallbacks were byte-identical (16 random bytes rendered as lowercase hex);
+ * only the randomUUID-first preference differs, and that contract stays with
+ * its owners. Callers that must always produce the hex form pass a fixed
+ * byteLength; callers that prefer crypto.randomUUID only use this as the
+ * fallback branch.
+ *
+ * @param byteLength Number of random bytes to draw (output is 2x this many chars)
+ * @returns Lowercase hex string of 2 x byteLength characters
+ */
+export function randomHexId(byteLength: number): string {
+    const bytes = new Uint8Array(byteLength);
+    globalThis.crypto.getRandomValues(bytes);
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
  * 定数時間比較（タイミング攻撃対策）
  * 2つの文字列を定数時間で比較し、タイミング攻撃を防ぐ
  * 【フォールバック実装】: 自前実装でタイミング安全に比較
