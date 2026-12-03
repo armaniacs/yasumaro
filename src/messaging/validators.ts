@@ -214,6 +214,62 @@ function assertCleansedReasons(
   }
 }
 
+// ------------------------------------------------------------------
+// Shared record payload checks (PBI 2026-12-03-06): ValidVisitValidator
+// and ManualRecordValidator hand-duplicated this check column (validator
+// name is the only difference). The messages and fields are pinned by
+// validators-shared-checks-parity.test.ts / validators.test.ts — keep
+// them byte-identical. The per-validator checks (ValidVisit: content
+// empty + metrics + assertProtocolVersion; ManualRecord: title +
+// assertHttpUrl + contentOrigin) and the content type-check wording
+// drift ('must be a string' vs 'must be string') stay in their
+// validators on purpose — this column is only the literally-identical
+// subset, in the order both validators run it.
+// ------------------------------------------------------------------
+
+/** force + the PBI 05 fallback outcome fields: optional, type-checked, and
+ *  rejected (never clamped) when invalid. */
+function assertFallbackFields(payload: Record<string, unknown>, validatorName: string): void {
+  if (payload.force !== undefined && typeof payload.force !== 'boolean') {
+    throw new ValidationError(validatorName, 'payload.force must be boolean', 'force');
+  }
+  // PBI 05: fallback outcome fields travel with VALID_VISIT payloads.
+  if (payload.fallbackTriggered !== undefined && typeof payload.fallbackTriggered !== 'boolean') {
+    throw new ValidationError(validatorName, 'payload.fallbackTriggered must be boolean', 'fallbackTriggered');
+  }
+  if (payload.fallbackReason !== undefined && typeof payload.fallbackReason !== 'string') {
+    throw new ValidationError(validatorName, 'payload.fallbackReason must be a string', 'fallbackReason');
+  }
+}
+
+/** The byte-valued ByteStats fields (PBI 2026-10-21-02: the payload types are
+ *  `{...} & ByteStatsPayload` unions, so the fields are wire-reachable even
+ *  though the popup sender does not ship them today). Same reject (never
+ *  clamp) policy as the fallback fields — an invalid value is a wire-contract
+ *  violation. */
+function assertByteStatFields(payload: Record<string, unknown>, validatorName: string): void {
+  for (const field of BYTE_STAT_FIELDS) {
+    assertByteStatField(payload, field, MAX_BYTE_STAT_BYTES, validatorName);
+  }
+  assertByteStatField(payload, 'aiSummaryCleansedElements', MAX_CLEANSED_ELEMENTS, validatorName);
+}
+
+/** The single cleansed-reason string plus its reasons-array sibling. */
+function assertCleansedReasonBlock(payload: Record<string, unknown>, validatorName: string): void {
+  if (
+    payload.aiSummaryCleansedReason !== undefined &&
+    (typeof payload.aiSummaryCleansedReason !== 'string' ||
+      payload.aiSummaryCleansedReason.length > MAX_CLEANSED_REASON_CHARS)
+  ) {
+    throw new ValidationError(
+      validatorName,
+      `payload.aiSummaryCleansedReason must be a string of at most ${MAX_CLEANSED_REASON_CHARS} chars`,
+      'aiSummaryCleansedReason',
+    );
+  }
+  assertCleansedReasons(payload, validatorName);
+}
+
 export class ValidVisitValidator implements MessageValidator<ValidVisitMessage> {
   validate(msg: unknown): ValidVisitMessage {
     const m = assertEnvelopeType(msg, 'ValidVisitValidator', 'VALID_VISIT');
@@ -225,37 +281,14 @@ export class ValidVisitValidator implements MessageValidator<ValidVisitMessage> 
       throw new ValidationError('ValidVisitValidator', 'payload.content must not be empty', 'content');
     }
     assertContentLength(payload.content, 'ValidVisitValidator');
-    if (payload.force !== undefined && typeof payload.force !== 'boolean') {
-      throw new ValidationError('ValidVisitValidator', 'payload.force must be boolean', 'force');
-    }
-    // PBI 05: fallback outcome fields travel with VALID_VISIT payloads.
-    if (payload.fallbackTriggered !== undefined && typeof payload.fallbackTriggered !== 'boolean') {
-      throw new ValidationError('ValidVisitValidator', 'payload.fallbackTriggered must be boolean', 'fallbackTriggered');
-    }
-    if (payload.fallbackReason !== undefined && typeof payload.fallbackReason !== 'string') {
-      throw new ValidationError('ValidVisitValidator', 'payload.fallbackReason must be a string', 'fallbackReason');
-    }
-    for (const field of BYTE_STAT_FIELDS) {
-      assertByteStatField(payload, field, MAX_BYTE_STAT_BYTES, 'ValidVisitValidator');
-    }
-    assertByteStatField(payload, 'aiSummaryCleansedElements', MAX_CLEANSED_ELEMENTS, 'ValidVisitValidator');
+    assertFallbackFields(payload, 'ValidVisitValidator');
+    assertByteStatFields(payload, 'ValidVisitValidator');
     // PBI 2026-10-23-02: the engagement metrics ride VALID_VISIT payloads —
     // a garbage value ('abc' → NaN, 250 → 2.5) would violate the schema CHECK
     // and lose the record, so the validator rejects (never clamps) them.
     assertMetricField(payload, 'visitDurationSeconds', 0, MAX_VISIT_DURATION_SECONDS, 'ValidVisitValidator');
     assertMetricField(payload, 'scrollRatioPercent', 0, MAX_SCROLL_RATIO_PERCENT, 'ValidVisitValidator');
-    if (
-      payload.aiSummaryCleansedReason !== undefined &&
-      (typeof payload.aiSummaryCleansedReason !== 'string' ||
-        payload.aiSummaryCleansedReason.length > MAX_CLEANSED_REASON_CHARS)
-    ) {
-      throw new ValidationError(
-        'ValidVisitValidator',
-        `payload.aiSummaryCleansedReason must be a string of at most ${MAX_CLEANSED_REASON_CHARS} chars`,
-        'aiSummaryCleansedReason',
-      );
-    }
-    assertCleansedReasons(payload, 'ValidVisitValidator');
+    assertCleansedReasonBlock(payload, 'ValidVisitValidator');
     // VALID_MESSAGE_TYPES check already ensures type is known, but verify protocolVersion if present
     assertProtocolVersion(m, 'ValidVisitValidator');
     return msg as ValidVisitMessage;
@@ -539,6 +572,16 @@ function importPayloadGuard(p: Record<string, unknown>): void {
   }
 }
 
+/** restore_begin / restore_commit enforce the same whole-session byte ceiling
+ *  (one field spec, PBI 2026-12-03-06): MAX_RESTORE_SESSION_BYTES is re-checked
+ *  by the OPFS worker before any staging append, and the two subtypes must not
+ *  drift apart on the bound or its message. */
+const RESTORE_TOTAL_BYTES_FIELD: DashboardSqliteFieldSpec = {
+  field: 'totalBytes',
+  test: (v) => isPositiveInteger(v) && v <= VALIDATOR_LIMITS.MAX_RESTORE_SESSION_BYTES,
+  message: (s) => `${s}: totalBytes must be a positive integer up to ${VALIDATOR_LIMITS.MAX_RESTORE_SESSION_BYTES}`,
+};
+
 /**
  * Per-subtype wire-field schema for DASHBOARD_SQLITE payloads. One entry per
  * subtype; field rows are interpreted uniformly by DashboardSqliteValidator.
@@ -601,11 +644,7 @@ export const DASHBOARD_SQLITE_SUBTYPE_SPECS: Readonly<Record<string, DashboardSq
   // bytes are different layers.
   restore_begin: {
     fields: [
-      {
-        field: 'totalBytes',
-        test: (v) => isPositiveInteger(v) && v <= VALIDATOR_LIMITS.MAX_RESTORE_SESSION_BYTES,
-        message: (s) => `${s}: totalBytes must be a positive integer up to ${VALIDATOR_LIMITS.MAX_RESTORE_SESSION_BYTES}`,
-      },
+      RESTORE_TOTAL_BYTES_FIELD,
       positiveInteger('totalChunks'),
     ],
   },
@@ -619,13 +658,7 @@ export const DASHBOARD_SQLITE_SUBTYPE_SPECS: Readonly<Record<string, DashboardSq
   },
   restore_commit: {
     guardFirst: restoreStagingNameGuard,
-    fields: [
-      {
-        field: 'totalBytes',
-        test: (v) => isPositiveInteger(v) && v <= VALIDATOR_LIMITS.MAX_RESTORE_SESSION_BYTES,
-        message: (s) => `${s}: totalBytes must be a positive integer up to ${VALIDATOR_LIMITS.MAX_RESTORE_SESSION_BYTES}`,
-      },
-    ],
+    fields: [RESTORE_TOTAL_BYTES_FIELD],
   },
   restore_abort: { guardFirst: restoreStagingNameGuard },
   append_to_obsidian: {
@@ -638,7 +671,7 @@ export const DASHBOARD_SQLITE_SUBTYPE_SPECS: Readonly<Record<string, DashboardSq
   archive_create: {
     guardFirst: cutoffPairGuard,
     fields: [
-      { field: 'yasumaroVersion', test: (v) => typeof v === 'string' && v.length >= 1 && v.length <= 64, message: () => 'archive_create: yasumaroVersion must be 1-64 chars' },
+      { field: 'yasumaroVersion', test: (v) => typeof v === 'string' && v.length >= 1 && v.length <= VALIDATOR_LIMITS.MAX_YASUMARO_VERSION_CHARS, message: () => `archive_create: yasumaroVersion must be 1-${VALIDATOR_LIMITS.MAX_YASUMARO_VERSION_CHARS} chars` },
     ],
   },
   archive_export: {
@@ -844,19 +877,7 @@ export class ManualRecordValidator implements MessageValidator<ManualRecordMessa
       throw new ValidationError('ManualRecordValidator', 'payload.content must be string', 'content');
     }
     assertContentLength(payload.content, 'ManualRecordValidator');
-    if (payload.force !== undefined && typeof payload.force !== 'boolean') {
-      throw new ValidationError('ManualRecordValidator', 'payload.force must be boolean', 'force');
-    }
-    // PBI 2026-10-21-02: the three payload types are `{...} & ByteStatsPayload`
-    // unions, so the byte-stat fields are wire-reachable even though the popup
-    // sender does not ship them today. Same reject (never clamp) policy as
-    // ValidVisitValidator — an invalid value is a wire-contract violation.
-    if (payload.fallbackTriggered !== undefined && typeof payload.fallbackTriggered !== 'boolean') {
-      throw new ValidationError('ManualRecordValidator', 'payload.fallbackTriggered must be boolean', 'fallbackTriggered');
-    }
-    if (payload.fallbackReason !== undefined && typeof payload.fallbackReason !== 'string') {
-      throw new ValidationError('ManualRecordValidator', 'payload.fallbackReason must be a string', 'fallbackReason');
-    }
+    assertFallbackFields(payload, 'ManualRecordValidator');
     // PBI 2026-10-31-03: the saved-row origin marker. Allowlist-fail-closed —
     // an arbitrary origin string must never reach the content_origin column,
     // so anything outside the shared domain (utils/selectionText) is a wire-
@@ -871,22 +892,8 @@ export class ManualRecordValidator implements MessageValidator<ManualRecordMessa
         'contentOrigin',
       );
     }
-    for (const field of BYTE_STAT_FIELDS) {
-      assertByteStatField(payload, field, MAX_BYTE_STAT_BYTES, 'ManualRecordValidator');
-    }
-    assertByteStatField(payload, 'aiSummaryCleansedElements', MAX_CLEANSED_ELEMENTS, 'ManualRecordValidator');
-    if (
-      payload.aiSummaryCleansedReason !== undefined &&
-      (typeof payload.aiSummaryCleansedReason !== 'string' ||
-        payload.aiSummaryCleansedReason.length > MAX_CLEANSED_REASON_CHARS)
-    ) {
-      throw new ValidationError(
-        'ManualRecordValidator',
-        `payload.aiSummaryCleansedReason must be a string of at most ${MAX_CLEANSED_REASON_CHARS} chars`,
-        'aiSummaryCleansedReason',
-      );
-    }
-    assertCleansedReasons(payload, 'ManualRecordValidator');
+    assertByteStatFields(payload, 'ManualRecordValidator');
+    assertCleansedReasonBlock(payload, 'ManualRecordValidator');
     return msg as ManualRecordMessage;
   }
 }
@@ -1117,6 +1124,31 @@ export class E2EProbeQueryValidator implements MessageValidator<OwE2eProbeQueryM
 // ------------------------------------------------------------------
 // E2EProbeStateValidator — OW_PROBE_STATE (strict probe-state shape)
 // ------------------------------------------------------------------
+
+/** Unknown-key allowlist loop shared by the validators that persist the
+ *  payload verbatim into extension state (E2E probe state:
+ *  chrome.storage.session; recording skip reason: a normalized record). A
+ *  key outside the contract would land there unexamined, so every payload
+ *  key must be in the allowlist and everything else is a rejection
+ *  (PBI 2026-12-03-06). The key-kind noun differs per validator and is
+ *  passed in — never derived from the validator name. */
+function assertKnownKeys(
+  payload: Record<string, unknown>,
+  allowlist: ReadonlySet<string>,
+  validatorName: string,
+  keyKind: string,
+): void {
+  for (const key of Object.keys(payload)) {
+    if (!allowlist.has(key)) {
+      throw new ValidationError(
+        validatorName,
+        `payload.${key} is not a known ${keyKind} key`,
+        key,
+      );
+    }
+  }
+}
+
 const E2E_PROBE_STATE_NUMBER_FIELDS = [
   'maxScrollPercentage',
   'startTime',
@@ -1143,15 +1175,7 @@ export class E2EProbeStateValidator implements MessageValidator<OwE2EProbeStateM
     // this payload verbatim into chrome.storage.session, so a key outside
     // OWTestState would land in extension state unexamined. The six known keys
     // are the whole contract; every other key is a rejection.
-    for (const key of Object.keys(p)) {
-      if (!E2E_PROBE_STATE_KEYS.has(key)) {
-        throw new ValidationError(
-          'E2EProbeStateValidator',
-          `payload.${key} is not a known probe-state key`,
-          key,
-        );
-      }
-    }
+    assertKnownKeys(p, E2E_PROBE_STATE_KEYS, 'E2EProbeStateValidator', 'probe-state');
     // duration is fractional seconds — finite check, not integer.
     for (const field of E2E_PROBE_STATE_NUMBER_FIELDS) {
       if (typeof p[field] !== 'number' || !Number.isFinite(p[field])) {
@@ -1186,15 +1210,7 @@ export class RecordingSkipReasonValidator implements MessageValidator<RecordingS
     const p = m.payload as Record<string, unknown>;
     // Unknown-key allowlist: reason is the whole contract; every other key is
     // a rejection (same policy as the E2E probe-state validator above).
-    for (const key of Object.keys(p)) {
-      if (!SKIP_REASON_PAYLOAD_KEYS.has(key)) {
-        throw new ValidationError(
-          'RecordingSkipReasonValidator',
-          `payload.${key} is not a known skip-reason key`,
-          key,
-        );
-      }
-    }
+    assertKnownKeys(p, SKIP_REASON_PAYLOAD_KEYS, 'RecordingSkipReasonValidator', 'skip-reason');
     if (!isSkipReasonCode(p.reason)) {
       throw new ValidationError(
         'RecordingSkipReasonValidator',

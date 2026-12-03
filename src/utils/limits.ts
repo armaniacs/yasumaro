@@ -15,6 +15,13 @@ export const MAX_TITLE_LENGTH = 500;
 export const MAX_SEARCH_QUERY_LENGTH = 1_000;
 
 /**
+ * archive_create yasumaroVersion string cap (1..64 chars; the version reaches
+ * the payload as the extension's own semver string, so 64 is generous
+ * headroom). Previously an inline literal in the validator (PBI 2026-12-03-06).
+ */
+export const MAX_YASUMARO_VERSION_CHARS = 64;
+
+/**
  * Per-request import row cap. Previously 1000 in the validator against
  * 5000 in the handler; the validator gate fires first, so 1000 was the
  * effective bound and is kept.
@@ -337,6 +344,8 @@ export const VALIDATOR_LIMITS = {
   MAX_APPEND_IDS,
   /** DASHBOARD_SQLITE archive_query rows per request */
   MAX_ARCHIVE_QUERY_LIMIT,
+  /** DASHBOARD_SQLITE archive_create yasumaroVersion string cap */
+  MAX_YASUMARO_VERSION_CHARS,
   /** VALID_VISIT ByteStats byte fields (page/candidate/original/cleansed/AI-summary bytes) */
   MAX_BYTE_STAT_BYTES,
   /** VALID_VISIT aiSummaryCleansedElements */

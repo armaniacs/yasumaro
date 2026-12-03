@@ -163,6 +163,13 @@ export function decodeQueryService(response: WireSuccess): { rows: BrowsingLogEn
   };
 }
 
+/** Gateway decode for the insert ops (insert / insertAuditLog, PBI
+ *  2026-12-03-06): the wire success carries the new row id. The `as number`
+ *  cast is part of the frozen wire contract — the response shape is untyped. */
+export function decodeInsertId(response: WireSuccess): { id: number } {
+  return { id: response.id as number };
+}
+
 export const SQLITE_WIRE_TABLE = [
   defineSqliteWireOp({
     op: 'insert',
@@ -172,7 +179,7 @@ export const SQLITE_WIRE_TABLE = [
     depsMethod: 'insert',
     encodeOp: (record: BrowsingLogRecord): Extract<MutateOp, { type: 'insert' }> => ({ type: 'insert', record }),
     encodePayload: (op) => (op as Extract<MutateOp, { type: 'insert' }>).record as unknown as Record<string, unknown>,
-    decodeGateway: (response) => ({ id: response.id as number }),
+    decodeGateway: decodeInsertId,
     dashboard: null,
   }),
   defineSqliteWireOp({
@@ -336,7 +343,7 @@ export const SQLITE_WIRE_TABLE = [
       record,
     }),
     encodePayload: (op) => (op as Extract<MutateOp, { type: 'insertAuditLog' }>).record as unknown as Record<string, unknown>,
-    decodeGateway: (response) => ({ id: response.id as number }),
+    decodeGateway: decodeInsertId,
     dashboard: null,
   }),
   defineSqliteWireOp({
