@@ -111,5 +111,59 @@ describe('service-worker startup observability', () => {
         expect(stub.action.setBadgeText).toHaveBeenCalledWith({ text: '!' });
       });
     });
+
+    // PBI 2026-12-03-19: the degraded no-op fallbacks are two named consts
+    // (async / sync) in service-worker.ts. This pins their frozen shapes
+    // through the public exports: with the owning services degraded, the
+    // event-handler exports bind the fallbacks - the async ones stay
+    // awaitable and resolve to undefined, and the notification click keeps
+    // its synchronous void contract (no promise).
+    it('binds the named no-op fallback shapes when the owning services are degraded', async () => {
+      installChromeStub();
+      vi.resetModules();
+      // SessionStore is the first link of the tabCache / rateLimiter /
+      // recordingPipeline / recordingAdmission chains: a throwing SessionStore
+      // factory degrades exactly the slots whose handler exports fall back to
+      // the named no-ops, while healthy paths stay untouched.
+      vi.doMock('../scheduling/sessionStore.js', async (importOriginal) => {
+        const actual = await importOriginal<typeof import('../scheduling/sessionStore.js')>();
+        return {
+          ...actual,
+          SessionStore: class {
+            constructor() {
+              throw new Error('sessionStore boom');
+            }
+          },
+        };
+      });
+      const serviceWorkerModule = await import('../service-worker.js');
+      // Same narrowing as service-worker.test.ts: the degraded exports are
+      // honestly optional; this suite only touches the fallback shapes.
+      const serviceWorker = serviceWorkerModule as {
+        [K in keyof typeof serviceWorkerModule]-?: NonNullable<(typeof serviceWorkerModule)[K]>;
+      };
+
+      expect(serviceWorker.isStartupDegraded()).toBe(true);
+      // The slots owning the 7 fallback sites really are the failed ones, so
+      // the assertions below pin the fallbacks, not real handlers.
+      const failedKeys = serviceWorker.startupFailures.map((failure) => failure.key);
+      expect(failedKeys).toEqual(expect.arrayContaining([
+        'sessionStore',
+        'tabCache',
+        'rateLimiter',
+        'recordingPipeline',
+        'recordingAdmission',
+      ]));
+
+      // Async fallbacks (6 sites): awaitable, resolve to undefined.
+      await expect(serviceWorker.handleTabRemoved(1)).resolves.toBeUndefined();
+      await expect(serviceWorker.handleTabActivated({ tabId: 1 })).resolves.toBeUndefined();
+      await expect(serviceWorker.handleTabUpdated(1, { status: 'complete' }, {})).resolves.toBeUndefined();
+      await expect(serviceWorker.handleInstalled({ reason: 'install' })).resolves.toBeUndefined();
+      await expect(serviceWorker.handleStartup()).resolves.toBeUndefined();
+      await expect(serviceWorker.handleNotificationButtonClicked('n', 0)).resolves.toBeUndefined();
+      // Sync fallback (1 site): returns undefined synchronously, no promise.
+      expect(serviceWorker.handleNotificationClicked('n')).toBeUndefined();
+    });
   });
 });
