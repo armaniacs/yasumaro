@@ -354,4 +354,33 @@ describe('pausePanel', () => {
       expect(snapPressMinutes(500 * 60_000)).toBe(120);
     });
   });
+
+  describe('readPausedUntil', () => {
+    it('extracts the deadline only from a success response with a numeric pausedUntil', async () => {
+      const { readPausedUntil } = await import('../pausePanel.js');
+      type State = Parameters<typeof readPausedUntil>[0];
+      // null response
+      expect(readPausedUntil(null)).toBeNull();
+      // failure shape (runtime-defensive: the type carries only the success
+      // shape, so this casts like the compile pins at the top of the file)
+      expect(
+        readPausedUntil({ success: false, error: 'STATE_FAILED' } as unknown as State),
+      ).toBeNull();
+      // success flag missing
+      expect(readPausedUntil({} as unknown as State)).toBeNull();
+      // pausedUntil not a number
+      expect(
+        readPausedUntil({ success: true, pausedUntil: 'soon' } as unknown as State),
+      ).toBeNull();
+      expect(
+        readPausedUntil({ success: true, pausedUntil: undefined } as unknown as State),
+      ).toBeNull();
+      // explicit null deadline on a success response
+      expect(readPausedUntil({ success: true, pausedUntil: null })).toBeNull();
+      // normal value
+      expect(readPausedUntil({ success: true, pausedUntil: FIXED_NOW + 60_000 })).toBe(
+        FIXED_NOW + 60_000,
+      );
+    });
+  });
 });

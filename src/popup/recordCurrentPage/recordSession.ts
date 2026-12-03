@@ -290,11 +290,7 @@ export class RecordSession {
       this.showSessionLockedNotice();
       return true;
     }
-    const btn = document.getElementById('recordBtn') as HTMLButtonElement | null;
-    const currentTab = await getCurrentTab();
-    if (btn && currentTab && isTabRecordable(currentTab)) {
-      await this.resetRecordButton(btn);
-    }
+    await this.releaseRecordButton();
     return true;
   }
 
@@ -302,6 +298,17 @@ export class RecordSession {
   private async finishToIdle(): Promise<void> {
     if (this.sessionState !== 'running') return;
     this.sessionState = 'idle';
+    await this.releaseRecordButton();
+  }
+
+  /**
+   * Shared button-restore tail for cancel() and finishToIdle(): reset the
+   * record button only when the current tab is still recordable. The result
+   * timer in showButtonResultState deliberately does NOT go through here —
+   * it resets without the tab guard so a transient done/error label never
+   * outlives its 2s window, and it must not fire an extra tab query.
+   */
+  private async releaseRecordButton(): Promise<void> {
     const btn = document.getElementById('recordBtn') as HTMLButtonElement | null;
     const currentTab = await getCurrentTab();
     if (btn && currentTab && isTabRecordable(currentTab)) {
@@ -321,6 +328,9 @@ export class RecordSession {
     this.resultTimer = setTimeout(() => {
       this.resultTimer = null;
       this.sessionState = 'idle';
+      // Timer variant: intentionally NOT releaseRecordButton() — it resets
+      // without the tab guard (no getCurrentTab / isTabRecordable), so the
+      // transient result label always clears and no tab query is fired.
       const btn = document.getElementById('recordBtn') as HTMLButtonElement | null;
       if (btn) void this.resetRecordButton(btn);
     }, RESULT_STATE_MS);
@@ -356,8 +366,10 @@ export class RecordSession {
       if (!skipAutoClose) {
         startAutoCloseTimer(4000);
       }
-    } catch {
-      // タグ取得失敗はサイレントフェイル
+    } catch (e: unknown) {
+      // タグ取得失敗は UI にはサイレント (パネルは非表示のまま)。ただし
+      // 診断ログには可視化する (reportActivity の logWarn 前例に揃える)。
+      void logWarn('recordSession: failed to show tag result', { error: errorMessage(e) }, undefined, 'recordSession');
     }
   }
 
@@ -413,8 +425,10 @@ export class RecordSession {
 
       container.appendChild(button);
       return true;
-    } catch {
-      // コピーボタン追加失敗はサイレントフェイル
+    } catch (e: unknown) {
+      // コピーボタン追加失敗は UI にはサイレント (false を返す)。ただし
+      // 診断ログには可視化する (reportActivity の logWarn 前例に揃える)。
+      void logWarn('recordSession: failed to show copy markdown button', { error: errorMessage(e) }, undefined, 'recordSession');
       return false;
     }
   }

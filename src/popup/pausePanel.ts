@@ -49,6 +49,19 @@ export function snapPressMinutes(targetMs: number): PausePresetMinutes {
   return 120;
 }
 
+/**
+ * Extract the active deadline from a GET_PAUSE_STATE response. A null
+ * response, a non-true success flag, or a non-number pausedUntil all mean
+ * "no active pause" — the single gate the panel's three readers used to
+ * hand-roll. Callers with a pre-narrowed non-null response (assertToolbarBadge)
+ * keep their contract; the helper merely tolerates null.
+ */
+export function readPausedUntil(state: PauseStateResponse | null): number | null {
+  return state !== null && state.success === true && typeof state.pausedUntil === 'number'
+    ? state.pausedUntil
+    : null;
+}
+
 function setLabel(text: string): void {
   const label = document.getElementById('pauseStateLabel');
   if (label) label.textContent = text;
@@ -77,10 +90,7 @@ function renderPaused(pausedUntil: number, now: number): void {
 }
 
 function renderStateResponse(state: PauseStateResponse | null, now: number): void {
-  const until =
-    state !== null && state.success === true && typeof state.pausedUntil === 'number'
-      ? state.pausedUntil
-      : null;
+  const until = readPausedUntil(state);
   if (until === null || until <= now) {
     // An expired timestamp claims no protection: the background gates use
     // strict `now < until`, so the label must agree and render idle.
@@ -118,8 +128,9 @@ async function refreshPauseState(
  */
 function assertToolbarBadge(state: PauseStateResponse, now: () => number): void {
   try {
-    const until =
-      state.success === true && typeof state.pausedUntil === 'number' ? state.pausedUntil : null;
+    // The parameter is pre-narrowed (non-null by contract); readPausedUntil
+    // tolerates null but this call site keeps its non-null signature.
+    const until = readPausedUntil(state);
     if (until === null || until <= now()) return;
     const mins = Math.max(1, Math.round((until - now()) / 60_000));
     const action = (
@@ -145,10 +156,7 @@ async function pauseByPress(
   let remainingMs = 0;
   try {
     const state = (await send({ type: 'GET_PAUSE_STATE' })) as PauseStateResponse;
-    const until =
-      state !== null && state.success === true && typeof state.pausedUntil === 'number'
-        ? state.pausedUntil
-        : null;
+    const until = readPausedUntil(state);
     if (until !== null && until > now()) remainingMs = until - now();
   } catch {
     // State unknown — treat as idle (a fresh 30 min press).

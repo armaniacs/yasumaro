@@ -18,6 +18,9 @@ const mockUpdateTrustStatus = vi.hoisted(() => vi.fn().mockResolvedValue(undefin
 const mockShowSpinner = vi.hoisted(() => vi.fn());
 const mockHideSpinner = vi.hoisted(() => vi.fn());
 const mockShowError = vi.hoisted(() => vi.fn());
+// PBI 2026-12-03-07: the former bare catches in showTagResult /
+// showCopyMarkdownButton now log; this spy pins "warn on failure only".
+const mockLogWarn = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 
 vi.mock('../statusChecker.js', () => ({
   checkPageStatus: mockCheckPageStatus,
@@ -71,6 +74,20 @@ vi.mock('../statusPanel.js', () => ({
   updateCleansingStatus: mockUpdateCleansingStatus,
   updateTrustStatus: mockUpdateTrustStatus,
 }));
+
+// PBI 2026-12-03-07: mock the logger seam so the silent-fail paths can be
+// pinned (warn on failure only). Full-surface mock: previewFlow uses logError
+// from this module and nothing else in this graph imports logger/api.
+vi.mock('../../utils/logger/api.js', async () =>
+  (await import('../../../testDir/mocks/logger.js')).createLoggerModuleMock({
+    logInfo: 'fn',
+    logWarn: mockLogWarn,
+    logError: 'fn',
+    logDebug: 'fn',
+    logSanitize: 'fn',
+    logCritical: 'fn',
+  }),
+);
 
 import { RecordSession } from '../recordCurrentPage/recordSession.js';
 import { STATUS_CLASS } from '../statusClasses.js';
@@ -613,6 +630,59 @@ describe('RecordSession private helpers', () => {
     expect(btn2.textContent).toBe('Copy Markdown');
 
     vi.useRealTimers();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// silent-fail logging (PBI 2026-12-03-07)
+// ---------------------------------------------------------------------------
+describe('RecordSession silent-fail logging', () => {
+  it('showTagResult warns once when the tag lookup throws and stays silent on success', async () => {
+    const o = new RecordSession(createMocks().tabContentFetcher, createMocks().previewFlow);
+    const panel = document.getElementById('tagResultPanel')!;
+    // failure: UI stays silent (panel still hidden), exactly one warning
+    mockGetSavedUrlEntries.mockRejectedValueOnce(new Error('storage down'));
+    await (o as any).showTagResult('https://example.com');
+    expect(panel.classList.contains('hidden')).toBe(true);
+    expect(mockLogWarn).toHaveBeenCalledTimes(1);
+    expect(mockLogWarn).toHaveBeenCalledWith(
+      'recordSession: failed to show tag result',
+      { error: 'storage down' },
+      undefined,
+      'recordSession',
+    );
+    // success: no additional log
+    mockLogWarn.mockClear();
+    mockGetSavedUrlEntries.mockResolvedValueOnce([{ url: 'https://example.com', tags: ['a'] } as any]);
+    await (o as any).showTagResult('https://example.com');
+    expect(panel.classList.contains('hidden')).toBe(false);
+    expect(mockLogWarn).not.toHaveBeenCalled();
+  });
+
+  it('showCopyMarkdownButton warns once when the button build throws and stays silent on success', async () => {
+    const o = new RecordSession(createMocks().tabContentFetcher, createMocks().previewFlow);
+    const tab = { url: 'https://example.com', title: 'T' } as any;
+    // failure: still returns false, exactly one warning
+    const origBuild = (o as any).buildEntryFromSaveResult;
+    (o as any).buildEntryFromSaveResult = () => { throw new Error('build fail'); };
+    try {
+      const res = await (o as any).showCopyMarkdownButton(tab, { summary: 's' });
+      expect(res).toBe(false);
+      expect(mockLogWarn).toHaveBeenCalledTimes(1);
+      expect(mockLogWarn).toHaveBeenCalledWith(
+        'recordSession: failed to show copy markdown button',
+        { error: 'build fail' },
+        undefined,
+        'recordSession',
+      );
+    } finally {
+      (o as any).buildEntryFromSaveResult = origBuild;
+    }
+    // success: no log
+    mockLogWarn.mockClear();
+    const ok = await (o as any).showCopyMarkdownButton(tab, { summary: 's', tags: ['x'] });
+    expect(ok).toBe(true);
+    expect(mockLogWarn).not.toHaveBeenCalled();
   });
 });
 
