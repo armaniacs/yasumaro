@@ -132,6 +132,10 @@ const LAYER1_FILES = [
   'src/utils/copyMarkdownButton.ts',
   'src/utils/pendingRowRenderer.ts',
   'src/utils/pendingRowActions.ts',
+  // Export download helpers split out of settingsExportImport.ts: shared
+  // pad-start timestamped filename + Blob anchor-click download (PBI
+  // 2026-12-03-14). DOM side effects, import-free otherwise.
+  'src/utils/exportDownload.ts',
   'src/utils/storage/trancoConsent.ts',
   'src/utils/storage/providerAllowlist.ts',
   'src/utils/storage/providerDefaultBaseUrls.ts',

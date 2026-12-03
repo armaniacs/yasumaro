@@ -119,6 +119,7 @@ src/utils/storage/structuredCloneBoundary.ts
 src/utils/crypto/hmacKeyStore.ts ― chrome.storage への副作用を持つため Layer 0 から移動（PBI 2026-09-17-05）
 src/utils/masterPassword.ts ― chrome.storage への副作用を持つ Infrastructure として Layer 1 に分類（PBI 2026-09-17-05）
 src/utils/i18nPlural.ts ― chrome.i18n を参照するため Layer 0 から移動（PBI 2026-09-17-05）
+src/utils/exportDownload.ts ― エクスポート補助: pad-start タイムスタンプファイル名生成と Blob anchor click ダウンロード。settingsExportImport.ts から切り出し（PBI 2026-12-03-14）
 ```
 
 旧 `settingsStore.ts`・旧 `optimisticLock.ts` は削除済み（後継は上記の通り）。旧分類表に残っていた

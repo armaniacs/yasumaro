@@ -31,6 +31,7 @@ import {
 } from './encryptedBackupSplitCodec.js';
 import type { EncryptionEnvelope } from '../utils/crypto/index.js';
 import { downloadBlob } from './exportLogsService.js';
+import { timestampedExportFilename } from '../utils/exportDownload.js';
 import { errorMessage } from '../utils/errorUtils.js';
 import { showStatus, type StatusType } from '../utils/ui/settingsUiHelper.js';
 import { getMessageOr, getMessageWithSubstitutions } from '../utils/i18n.js';
@@ -135,17 +136,6 @@ function isEnvelopeWithinGenericCap(envelope: unknown): boolean {
   return true;
 }
 
-function getExportFilename(): string {
-  const date = new Date();
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
-  const ss = String(date.getSeconds()).padStart(2, '0');
-  return `yasumaro-backup-${y}${m}${d}-${hh}${mm}${ss}.encrypted.json`;
-}
-
 function setStatus(message: string, isError: boolean, kind?: StatusType): void {
   showStatus('encryptedBackupStatus', message, kind ?? (isError ? 'error' : 'success'), { autoClear: false });
 }
@@ -207,7 +197,10 @@ export function initEncryptedBackupPanel(): void {
       exportInFlight = true;
       try {
         await withBusyButton(exportBtn as HTMLButtonElement, async () => {
-          const filename = getExportFilename();
+          // Shared pad-start helper (PBI 2026-12-03-14); the filename string
+          // is byte-identical to the pre-refactor local implementation and
+          // pinned in src/utils/__tests__/exportDownload.test.ts.
+          const filename = timestampedExportFilename('yasumaro-backup-', '.encrypted.json');
           setStatus(
             getMessageWithSubstitutions('encryptedBackupCreating', { filename }, '{filename} を作成しています...'),
             false,

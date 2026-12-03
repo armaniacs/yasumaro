@@ -4,14 +4,17 @@
  *
  * Freezes the legacy hand-written key lists as literals, inventories the
  * drift against the DEFAULT_SETTINGS-derived set, and pins the intended
- * post-refactor behavior of validateExportData and saveJsonToFile.
+ * post-refactor behavior of validateExportData. The former saveJsonToFile
+ * pin follows its module: settingsExportImport.saveJsonToFile moved to
+ * utils/exportDownload.ts (PBI 2026-12-03-14) and the Blob anchor revoke
+ * lifecycle below now pins downloadJsonFile; the timestamped filename
+ * strings are pinned in exportDownload.test.ts.
  *
  * @vitest-environment wasm-quickjs-dom
  */
 
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { EXPORT_VERSION, LEGACY_EXPORT_VERSION, finalizeImportedSettings, validateExportData } from '../settingsExportImport.js';
-import * as exportModule from '../settingsExportImport.js';
 import type { Settings } from '../storage/types.js';
 import { DEFAULT_SETTINGS } from '../storage/defaults.js';
 import { API_KEY_FIELDS } from '../storage/settingsMigration.js';
@@ -230,19 +233,16 @@ describe('intended validateExportData behavior (SSOT-derived)', () => {
   });
 });
 
-describe('saveJsonToFile', () => {
-  test('helper is exported and owns the Blob anchor revoke lifecycle', async () => {
-    const saveJsonToFile = (exportModule as unknown as {
-      saveJsonToFile?: (json: string, filename: string) => void;
-    }).saveJsonToFile;
-    expect(saveJsonToFile).toBeTypeOf('function');
+describe('downloadJsonFile (moved from settingsExportImport.saveJsonToFile, PBI 2026-12-03-14)', () => {
+  test('helper owns the Blob anchor revoke lifecycle', async () => {
+    const { downloadJsonFile } = await import('../exportDownload.js');
 
     const json = JSON.stringify({ hello: 'world' });
     const createElementSpy = vi.spyOn(document, 'createElement');
     const appendSpy = vi.spyOn(document.body, 'appendChild');
     const removeSpy = vi.spyOn(document.body, 'removeChild');
 
-    saveJsonToFile!(json, 'yasumaro-settings-test.json');
+    downloadJsonFile(json, 'yasumaro-settings-test.json');
 
     expect(globalThis.URL.createObjectURL).toHaveBeenCalledOnce();
     const blob = vi.mocked(globalThis.URL.createObjectURL).mock.calls[0]![0] as Blob;
