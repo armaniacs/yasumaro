@@ -128,6 +128,8 @@ const { promptI18nMessages } = vi.hoisted(() => ({
     promptCannotDeleteDefault: 'Cannot delete default prompt',
     promptPresetNotFound: 'Preset not found',
     promptNotFound: 'Prompt not found',
+    // PBI 2026-12-03-03: the duplicate suffix resolves through getMessageOr
+    customPromptDuplicateSuffix: ' (Copy)',
   } as Record<string, string>,
 }));
 

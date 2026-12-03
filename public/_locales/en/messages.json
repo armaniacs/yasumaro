@@ -1436,6 +1436,10 @@
   "promptDuplicated": {
     "message": "Prompt copied to editor"
   },
+  "customPromptDuplicateSuffix": {
+    "message": " (Copy)",
+    "description": "Suffix appended to the name of a prompt copied into the editor for duplication"
+  },
   "statusDomainFilter": {
     "message": "Domain Filter"
   },

@@ -44,6 +44,24 @@ const PROMPT_ID = {
 } as const;
 
 /**
+ * Button id geometry shared by the prompt row builder and its wiring:
+ * `<buttonIdPrefix><action><buttonIdSuffix>-<row id>`. The prompt list rows
+ * build with these values and promptRowButtonParsePrefix derives the
+ * wirePromptListButtons parse prefixes from the same constants, so a
+ * prefix/suffix rename changes both sides together instead of silently
+ * unwiring every row button (PBI 2026-12-03-03).
+ */
+const PROMPT_ROW_BUTTON_ID = {
+    prefix: '',
+    suffix: '-prompt',
+} as const;
+
+/** Parse prefix for a prompt row action button: `<prefix><action><suffix>-`. */
+function promptRowButtonParsePrefix(action: string): string {
+    return `${PROMPT_ROW_BUTTON_ID.prefix}${action}${PROMPT_ROW_BUTTON_ID.suffix}-`;
+}
+
+/**
  * Boundary guard for CUSTOM_PROMPTS reads. Unvalidated casts
  * (`as CustomPrompt[]`) let non-array storage values through as `undefined`;
  * this collapses them to `[]` instead. Normal arrays pass through unchanged.
@@ -250,24 +268,31 @@ export function createCustomPromptManager(): CustomPromptManager {
         const list = dom?.promptList;
         if (!list) return;
         const byId = new Map(prompts.map(p => [p.id, p]));
+        // Parse prefixes derive from the row builder's id geometry; spelling
+        // them as literals here would let a builder-side rename silently
+        // unwire every row button (PBI 2026-12-03-03).
+        const editPrefix = promptRowButtonParsePrefix('edit');
+        const deletePrefix = promptRowButtonParsePrefix('delete');
+        const activatePrefix = promptRowButtonParsePrefix('activate');
+        const duplicatePrefix = promptRowButtonParsePrefix('duplicate');
         list.querySelectorAll<HTMLButtonElement>('button[id]').forEach(btn => {
             const id = btn.id;
-            if (id.startsWith('edit-prompt-')) {
-                const pid = id.slice('edit-prompt-'.length);
+            if (id.startsWith(editPrefix)) {
+                const pid = id.slice(editPrefix.length);
                 btn.addEventListener('click', () => handleEditPrompt(pid));
-            } else if (id.startsWith('delete-prompt-')) {
-                const pid = id.slice('delete-prompt-'.length);
+            } else if (id.startsWith(deletePrefix)) {
+                const pid = id.slice(deletePrefix.length);
                 btn.addEventListener('click', () => { void handleDeletePrompt(pid); });
-            } else if (id.startsWith('activate-prompt-')) {
-                const pid = id.slice('activate-prompt-'.length);
+            } else if (id.startsWith(activatePrefix)) {
+                const pid = id.slice(activatePrefix.length);
                 if (pid === PROMPT_ID.DEFAULT || pid.startsWith(PROMPT_ID.PRESET_PREFIX)) {
                     btn.addEventListener('click', () => { void handleActivatePrompt(pid, 'all'); });
                 } else {
                     const provider = byId.get(pid)?.provider ?? 'all';
                     btn.addEventListener('click', () => { void handleActivatePrompt(pid, provider); });
                 }
-            } else if (id.startsWith('duplicate-prompt-')) {
-                const pid = id.slice('duplicate-prompt-'.length);
+            } else if (id.startsWith(duplicatePrefix)) {
+                const pid = id.slice(duplicatePrefix.length);
                 btn.addEventListener('click', () => handleDuplicatePrompt(pid));
             }
         });
@@ -290,8 +315,8 @@ export function createCustomPromptManager(): CustomPromptManager {
         return buildPromptItemRow({
             indentUnit: 4,
             idAttribute: 'data-prompt-id',
-            buttonIdPrefix: '',
-            buttonIdSuffix: '-prompt',
+            buttonIdPrefix: PROMPT_ROW_BUTTON_ID.prefix,
+            buttonIdSuffix: PROMPT_ROW_BUTTON_ID.suffix,
             id: presetId,
             displayName,
             providerLabel: getMessageOr('promptProviderAll', 'All Providers'),
@@ -315,8 +340,8 @@ export function createCustomPromptManager(): CustomPromptManager {
         return buildPromptItemRow({
             indentUnit: 4,
             idAttribute: 'data-prompt-id',
-            buttonIdPrefix: '',
-            buttonIdSuffix: '-prompt',
+            buttonIdPrefix: PROMPT_ROW_BUTTON_ID.prefix,
+            buttonIdSuffix: PROMPT_ROW_BUTTON_ID.suffix,
             id: PROMPT_ID.DEFAULT,
             displayName,
             providerLabel: getMessageOr('promptProviderAll', 'All Providers'),
@@ -337,8 +362,8 @@ export function createCustomPromptManager(): CustomPromptManager {
         return buildPromptItemRow({
             indentUnit: 4,
             idAttribute: 'data-prompt-id',
-            buttonIdPrefix: '',
-            buttonIdSuffix: '-prompt',
+            buttonIdPrefix: PROMPT_ROW_BUTTON_ID.prefix,
+            buttonIdSuffix: PROMPT_ROW_BUTTON_ID.suffix,
             id: prompt.id,
             displayName: prompt.name,
             providerLabel: getProviderLabel(prompt.provider),
@@ -501,8 +526,21 @@ export function createCustomPromptManager(): CustomPromptManager {
         prompts = deletePrompt(prompts, promptId);
 
         // Save to settings — delta write (PBI 2026-09-17-17)
+        try {
+            await settingsRepository.set(StorageKeys.CUSTOM_PROMPTS, prompts);
+        } catch {
+            // A rejected write must not leave a "deleted" success message
+            // standing (PBI 2026-12-03-03): show the failure instead. The
+            // snapshot assignment below is skipped on this path, so the
+            // in-memory snapshot never diverges from storage.
+            showStatus(dom?.promptStatusDiv ?? 'promptStatus', getMessageOr('saveError', 'Save error'), 'error');
+            return;
+        }
+
+        // The snapshot update lands after the write settles, so a rejected
+        // write cannot leave currentSettings diverged from storage
+        // (PBI 2026-12-03-03).
         currentSettings[StorageKeys.CUSTOM_PROMPTS] = prompts;
-        await settingsRepository.set(StorageKeys.CUSTOM_PROMPTS, prompts);
 
         showStatus(dom?.promptStatusDiv ?? 'promptStatus', getMessageOr('promptDeleted', 'Prompt deleted'), 'success');
         renderPromptList();
@@ -525,8 +563,6 @@ export function createCustomPromptManager(): CustomPromptManager {
                 isActive: false,
                 updatedAt: Date.now()
             }));
-
-            showStatus(dom?.promptStatusDiv ?? 'promptStatus', getMessageOr('promptActivated', 'Prompt activated'), 'success');
         } else if (promptId.startsWith(PROMPT_ID.PRESET_PREFIX)) {
             // Activate preset: upsert it into CUSTOM_PROMPTS with isActive=true
             const presetRawId = promptId.slice(PROMPT_ID.PRESET_PREFIX.length);
@@ -557,17 +593,32 @@ export function createCustomPromptManager(): CustomPromptManager {
                 };
                 prompts = [...prompts, newEntry];
             }
-
-            showStatus(dom?.promptStatusDiv ?? 'promptStatus', getMessageOr('promptActivated', 'Prompt activated'), 'success');
         } else {
             // Activate custom prompt
             prompts = setActivePrompt(prompts, promptId, provider);
-            showStatus(dom?.promptStatusDiv ?? 'promptStatus', getMessageOr('promptActivated', 'Prompt activated'), 'success');
         }
 
         // Save to settings — delta write (PBI 2026-09-17-17)
+        try {
+            await settingsRepository.set(StorageKeys.CUSTOM_PROMPTS, prompts);
+        } catch {
+            // A rejected write must not leave an "activated" success message
+            // standing (PBI 2026-12-03-03): show the failure instead. The
+            // snapshot assignment below is skipped on this path, so the
+            // in-memory snapshot never diverges from storage.
+            showStatus(dom?.promptStatusDiv ?? 'promptStatus', getMessageOr('saveError', 'Save error'), 'error');
+            return;
+        }
+
+        // The snapshot update lands after the write settles, so a rejected
+        // write cannot leave currentSettings diverged from storage
+        // (PBI 2026-12-03-03).
         currentSettings[StorageKeys.CUSTOM_PROMPTS] = prompts;
-        await settingsRepository.set(StorageKeys.CUSTOM_PROMPTS, prompts);
+
+        // Success display lands after the write settles — same as
+        // handleSavePrompt (PBI 03): showing it before the await was a fake
+        // success whenever the write rejected.
+        showStatus(dom?.promptStatusDiv ?? 'promptStatus', getMessageOr('promptActivated', 'Prompt activated'), 'success');
 
         renderPromptList();
         applyI18n();
@@ -624,7 +675,10 @@ export function createCustomPromptManager(): CustomPromptManager {
         }
 
         // Populate editor (clear editingPromptId to ensure new prompt creation)
-        promptNameInput.value = `${name} (Copy)`;
+        // The duplicate suffix is user-facing text: resolve it through the
+        // i18n seam, keeping the legacy English fallback byte-identical
+        // (PBI 2026-12-03-03).
+        promptNameInput.value = `${name}${getMessageOr('customPromptDuplicateSuffix', ' (Copy)')}`;
         promptProviderSelect.value = provider;
         if (promptSystemInput) {
             promptSystemInput.value = systemPrompt;
