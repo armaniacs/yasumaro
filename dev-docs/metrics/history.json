@@ -929,6 +929,17 @@
       "testCount": 17266,
       "functionCount": 5598,
       "dependencyCount": 31
+    },
+    {
+      "version": "6.9.85",
+      "tagVersion": "6.9.85",
+      "tag": "v6.9.85",
+      "date": "2026-12-03T18:59:42+09:00",
+      "linesOfCode": 436749,
+      "fileCount": 2148,
+      "testCount": 17413,
+      "functionCount": 5657,
+      "dependencyCount": 31
     }
   ]
 }
