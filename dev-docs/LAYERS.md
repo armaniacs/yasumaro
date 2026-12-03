@@ -89,6 +89,11 @@ src/utils/storage/masterPasswordLifecycle.ts ― マスターパスワードの 
 src/utils/storage/anonymousSecretEnvelope.ts ― 匿名 secret envelope と HMAC 署名 secret（PBI 2026-11-28-04 で移設、cachedHmacSecret はここに属する）
 src/utils/storage/apiKeyReencryption.ts ― API キー KEK 再暗号化手続き。クラスタ内依存なし（鍵は resolveKeys で受ける）
 src/utils/storage/SettingsRepository.ts ― 旧 settingsStore.ts の後継。trustDb 系との循環は dynamic import で回避（Layer 1-循環の後継関係）
+src/utils/storage/settingsMigrationState.ts ― 設定マイグレーションの状態核: SETTINGS_MIGRATED_KEY、段階型、blob 権威判定、マイグレーション対象キー判定（PBI 2026-12-03-10 の 4 責務分割で新設、純粋でI/Oを持たない）
+src/utils/storage/settingsMigrationRunner.ts ― 設定マイグレーションの実行系: blob 統合マイグレーション、バックアップ復元、期限切れバックアップ掃除（PBI 2026-12-03-10 で移設）
+src/utils/storage/apiKeyMigration.ts ― API キーフィールドのマイグレーションと legacy 100k フォールバック、ApplyMigrationsOptions 契約（PBI 2026-12-03-10 で移設）
+src/utils/storage/providerLoopbackMigration.ts ― loopback プロバイダの origin 確認マイグレーション（PBI 2026-12-03-10 で移設）
+src/utils/storage/settingsMigration.ts ― 上記 4 モジュールの名前付き再輸出 facade（既存 import 経路を維持、PBI 2026-12-03-10）
 src/utils/storage/savedUrlRepository.ts
 src/utils/storage/domainFilterCache.ts
 src/utils/storage/privacyConsent.ts ― 同意状態ロジック。background/popup/dashboard から直接 import する中立配置

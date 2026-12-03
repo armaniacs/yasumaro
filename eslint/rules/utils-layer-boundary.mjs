@@ -104,6 +104,14 @@ const LAYER1_FILES = [
   'src/utils/storage/masterPasswordLifecycle.ts',
   'src/utils/storage/anonymousSecretEnvelope.ts',
   'src/utils/storage/apiKeyReencryption.ts',
+  // Settings migration cluster split (PBI 2026-12-03-10): the facade keeps the
+  // public surface; the siblings hold the moved responsibilities (state is the
+  // pure core).
+  'src/utils/storage/settingsMigration.ts',
+  'src/utils/storage/settingsMigrationState.ts',
+  'src/utils/storage/settingsMigrationRunner.ts',
+  'src/utils/storage/apiKeyMigration.ts',
+  'src/utils/storage/providerLoopbackMigration.ts',
   'src/utils/storage/savedUrlRepository.ts',
   'src/utils/storage/domainFilterCache.ts',
   'src/utils/storage/privacyConsent.ts',
