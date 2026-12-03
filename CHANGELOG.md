@@ -19,6 +19,10 @@
 - カスタムプロンプトの削除・有効化の保存失敗が握り潰されて無応答だった問題を修正(失敗時にエラー表示を行い、失敗時にメモリ上のスナップショットが保存値と乖離する問題も解消。複製時の接尾辞 `(Copy)` を i18n 対応)
 - AI 接続の要約リクエストで重複排除台帳の後始末が unhandled rejection になる問題を修正(Service Worker の失敗経路での不要なエラーを解消)
 
+### テスト・CI
+
+- 版上げ時の CLI 版同期を自動化(`node scripts/sync-version.mjs` が `cli/Cargo.toml` と `cli/Cargo.lock` を package.json から同期するよう拡張。従来の手動同期は lock の取りこぼしが起きると validate が緑のまま CI の `cargo clippy --locked` が失敗する盲点だったため、整合性チェックの監視対象への追加と合わせて自動同期と検出の両面で再発を防止。`docs/index.html` のバージョンバッジ表記のみ手動更新を維持)
+
 ### リファクタリング
 
 - デイリーノートの note path 合成知識を `composeDailyNotePath` に共通化し、daily キーの危険判定対応表を 2 つの設定インポート経路(平文・暗号化バックアップ)で共有(挙動変更なし)
