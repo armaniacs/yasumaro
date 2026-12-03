@@ -1,7 +1,9 @@
 /**
- * Test that all version files (package.json, wxt.config.ts, docs/version.json)
- * have matching version numbers. This prevents the build from failing
- * due to version drift.
+ * Test that all version files (package.json, wxt.config.ts, docs/version.json,
+ * cli/Cargo.toml, cli/Cargo.lock) have matching version numbers. This prevents
+ * the build from failing due to version drift. The CLI files are covered since
+ * v6.9.85: a stale cli/Cargo.lock passed `npm run validate` but failed CI's
+ * `cargo clippy --locked`.
  */
 
 import { describe, it, expect } from 'vitest';
@@ -40,7 +42,13 @@ describe('version consistency', () => {
   });
 
   it('should read all expected version files', () => {
-    const expected = ['package.json', 'wxt.config.ts', 'docs/version.json'];
+    const expected = [
+      'package.json',
+      'wxt.config.ts',
+      'docs/version.json',
+      'cli/Cargo.toml',
+      'cli/Cargo.lock'
+    ];
     expect(VERSION_FILES).toEqual(expected);
   });
 

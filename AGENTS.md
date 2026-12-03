@@ -200,8 +200,9 @@ The pre-release checklist and the release flow live in [CONTRIBUTING.md](CONTRIB
 the code-review checklist (tests via `npm run validate`, security / i18n / accessibility /
 manual checks) covers verification, and リリースフロー / Release Process covers the
 `CHANGELOG.md` release notes and the version bump in `package.json` as the SSOT
-(`docs/version.json` and `package-lock.json` synced via `scripts/sync-version.mjs`,
-`cli/Cargo.toml` kept in sync manually; there is no repo-root `manifest.json` ―
+(`docs/version.json`, `package-lock.json`, `cli/Cargo.toml` and `cli/Cargo.lock`
+synced via `scripts/sync-version.mjs`; only the version-badge fallback in
+`docs/index.html` stays a manual edit; there is no repo-root `manifest.json` ―
 the version reaches `dist/chromium-mv3/manifest.json` through the build reading `pkg.version`).
 
 ---

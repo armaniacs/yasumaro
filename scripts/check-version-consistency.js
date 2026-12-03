@@ -16,13 +16,30 @@ const ROOT_DIR = join(__dirname, '..');
 export const VERSION_FILES = [
   'package.json',
   'wxt.config.ts',
-  'docs/version.json'
+  'docs/version.json',
+  'cli/Cargo.toml',
+  'cli/Cargo.lock'
 ];
 
 export function extractVersion(content, filePath) {
   // package.json: "version": "5.1.14"
   if (filePath.includes('package.json')) {
     const match = content.match(/"version"\s*:\s*"([^"]+)"/);
+    return match ? match[1] : null;
+  }
+
+  // cli/Cargo.toml: the workspace package's own `version = "..."` in [package]
+  // (dependency lines are `name = "x.y.z"`, never `version = "..."` at line start)
+  if (filePath.includes('cli/Cargo.toml')) {
+    const match = content.match(/^version\s*=\s*"([^"]+)"/m);
+    return match ? match[1] : null;
+  }
+
+  // cli/Cargo.lock: the version inside the yasumaro workspace package block.
+  // A stale value here makes `cargo clippy/test --locked` fail in CI (seen at
+  // 6.9.85), so it is checked alongside the rest.
+  if (filePath.includes('cli/Cargo.lock')) {
+    const match = content.match(/\[\[package\]\]\r?\nname = "yasumaro"\r?\nversion = "([^"]+)"/);
     return match ? match[1] : null;
   }
 
