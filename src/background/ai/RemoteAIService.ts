@@ -10,7 +10,7 @@ import {
 import { settingsRepository, type SettingsReader } from '../../utils/storage/SettingsRepository.js';
 import { DEFAULT_SETTINGS } from '../../utils/storage/defaults.js';
 import { StorageKeys, Settings, ProviderSlot } from '../../utils/storage/types.js';
-import { resolveModelKey } from './aiModelKey.js';
+import { AiModelKey, resolveModelKey } from './aiModelKey.js';
 import { type AIProviderStrategy } from './providers/index.js';
 import { createProviderStrategy, UnknownProviderError, type CreateProviderStrategyFn } from './providerCatalog.js';
 import { LogType } from '../../utils/logger/types.js';
@@ -139,9 +139,9 @@ export class RemoteAIService implements AIService {
     if (slot.model) {
       return slot.model;
     }
-    const key = resolveModelKey(slot.provider);
-    const model = (settings as unknown as Record<string, unknown>)[key] as string | undefined;
-    return model ? model : undefined;
+    // PBI 2026-12-03-04: one spelling for the dynamic model read — AiModelKey
+    // owns the cast and the unset/empty-as-unset semantics.
+    return AiModelKey.for(slot.provider).readModel(settings);
   }
 
   /**
@@ -364,9 +364,15 @@ export class RemoteAIService implements AIService {
 
     if (dedupeKey) {
       this.inFlightSummaryRequests.set(dedupeKey, requestPromise);
+      // PBI 2026-12-03-04: this chain exists only to clean the dedupe entry
+      // once the shared request settles. Its derived promise rejects whenever
+      // requestPromise rejects; the rejection is already delivered to the
+      // real caller through requestPromise, so the chain ends in an explicit,
+      // intentional discard — never an unhandled rejection on the SW's
+      // failure path. Return contract unchanged: callers hold requestPromise.
       requestPromise.finally(() => {
         this.inFlightSummaryRequests.delete(dedupeKey);
-      });
+      }).catch(() => {});
     }
 
     return requestPromise;
@@ -374,6 +380,32 @@ export class RemoteAIService implements AIService {
 
   getSupportedModes(): AISummaryMode[] {
     return ['full_pipeline', 'masked_cloud'];
+  }
+
+  /**
+   * One spelling for the two testConnection throw paths (PBI 2026-12-03-04):
+   * strategy creation and providerInstance.testConnection() push the identical
+   * providerResults entry — field order included — and log the same line, so
+   * both spell it through this helper. The UnknownProviderError path stays
+   * separate on purpose: its message and debug content differ. `start` is the
+   * slot's performance.now() baseline.
+   */
+  private pushFailure(
+    providerResults: AiProviderTestResult[],
+    slot: ProviderSlot,
+    effectiveModel: string | undefined,
+    msg: string,
+    start: number,
+  ): void {
+    addLog(LogType.ERROR, `Connection test failed for ${slot.provider}: ${msg}`);
+    providerResults.push({
+      provider: slot.provider,
+      success: false,
+      message: msg,
+      elapsedMs: performance.now() - start,
+      debug: { error: msg },
+      ...pickDefined({ model: effectiveModel }),
+    });
   }
 
   async testConnection(
@@ -416,15 +448,7 @@ export class RemoteAIService implements AIService {
           continue;
         }
         const msg = errorMessage(error);
-        addLog(LogType.ERROR, `Connection test failed for ${slot.provider}: ${msg}`);
-        providerResults.push({
-          provider: slot.provider,
-          success: false,
-          message: msg,
-          elapsedMs: performance.now() - slotStart,
-          debug: { error: msg },
-          ...pickDefined({ model: effectiveModel }),
-        });
+        this.pushFailure(providerResults, slot, effectiveModel, msg, slotStart);
         continue;
       }
 
@@ -441,16 +465,7 @@ export class RemoteAIService implements AIService {
           anySuccess = true;
         }
       } catch (error: unknown) {
-        const msg = errorMessage(error);
-        addLog(LogType.ERROR, `Connection test failed for ${slot.provider}: ${msg}`);
-        providerResults.push({
-          provider: slot.provider,
-          success: false,
-          message: msg,
-          elapsedMs: performance.now() - slotStart,
-          debug: { error: msg },
-          ...pickDefined({ model: effectiveModel }),
-        });
+        this.pushFailure(providerResults, slot, effectiveModel, errorMessage(error), slotStart);
       }
     }
 
