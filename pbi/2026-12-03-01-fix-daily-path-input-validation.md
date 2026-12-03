@@ -118,7 +118,7 @@ sed -n '80,90p' src/utils/__tests__/dailyNotePathBuilder.test.ts             # �
 - [x] 全 BDD シナリオが自動テストとして実装されパスする (fieldValidation test.each + fieldDescriptor parity + dailyNotePathBuilder-security。E2E は PBI 許容のとおり統合テストで代替)
 - [x] npm run validate が緑
 - [x] コードレビュー完了 (2026-12-03 /code-review。指摘のうち本 PBI 関連は下記レビュー対応のとおり対応済み)
-- [ ] リファクタリング完了 (グリーン後)
+- [x] リファクタリング完了 (グリーン後。2026-12-03 refactor コミット: composeDailyNotePath 抽出 / filename 述語の raw チェック統合 / DAILY_NOTE_PATH_JUDGES 共有)
 - [x] ドキュメント更新の要否判定: DESIGN_SPECIFICATIONS §9.2 と FAQ Q9 (日英) に追記済み (docs-charset 緑)
 - [x] 台帳更新済み (pbi/2026-09-05-00-backlog-future.md:83 を解消済みへ)
 - [x] ロールバック手段: バリデーション行とデコード再検査の削除で現行に戻る (1 コミット)
@@ -130,4 +130,4 @@ sed -n '80,90p' src/utils/__tests__/dailyNotePathBuilder.test.ts             # �
 - a11y: プレビューの role="status" と aria-live="polite" の冗長を解消 (role="status" が polite を内包)
 
 ## 引き継ぎ
-状態: 完了。PR #232 マージ済み (2026-12-03、merge commit bae8f64、通常マージ)。issue #226 はマージ確認ののちクローズ済み。ブランチ (ローカル / リモート) 削除済み。残タスク: リファクタリング (グリーン後) とリリース後の実環境での記録確認 (設定画面でプリセット選択 → 保存 → Obsidian 側で実パスと拒否動作を確認)。完了後に pbi-cleanup でアーカイブ
+状態: 完了。PR #232 マージ済み (2026-12-03、merge commit bae8f64、通常マージ)。issue #226 はマージ確認ののちクローズ済み。ブランチ (ローカル / リモート) 削除済み。リファクタリング (グリーン後) も完了。残タスク: リリース後の実環境での記録確認 (設定画面でプリセット選択 → 保存 → Obsidian 側で実パスと拒否動作を確認)。完了後に pbi-cleanup でアーカイブ
