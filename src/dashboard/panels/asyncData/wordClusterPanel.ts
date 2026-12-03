@@ -215,8 +215,9 @@ export function createWordClusterPanel(): PanelLifecycle {
     id: 'panel-word-cluster',
     category: 'async-data',
     mount(container) {
-      // WHY: `querySelector` returns `Element | null`; cast needed for SVG-specific API access
-      svg = container.querySelector('#wordClusterSvg') as unknown as SVGSVGElement | null;
+      // WHY: `querySelector<SVGSVGElement>` types the node at the source (no
+      // cast); the null case is kept and handled by downstream guards.
+      svg = container.querySelector<SVGSVGElement>('#wordClusterSvg');
       truncatedNotice = container.querySelector('#wordClusterTruncatedNotice');
       rowCapNotice = container.querySelector('#wordClusterRowCapNotice');
       excludedNotice = container.querySelector('#wordClusterExcludedNotice');

@@ -1,6 +1,6 @@
 import { SessionStore, SESSION_KEYS, SessionStoreReadError, type SessionStorePort } from './scheduling/sessionStore.js';
 import { RATE_LIMITS } from '../constants/appConstants.js';
-import { StorageKeys } from '../utils/storage/types.js';
+import { StorageKeys, type Settings } from '../utils/storage/types.js';
 import { logWarn } from '../utils/logger/api.js';
 import { errorMessage } from '../utils/errorUtils.js';
 import { ErrorCode } from '../utils/logger/types.js';
@@ -90,7 +90,7 @@ export class RateLimiter {
 
   async check(
     sender: MessageSenderLike | undefined,
-    settings: Record<string, unknown>,
+    settings: Settings,
     // PBI 04: optional counter bucket — regenerate keeps its own bucket so
     // dashboard bursts never starve popup manual records (Ask N3-B). The
     // default path (no bucket) keeps the legacy `origin:…` key byte-exact.
@@ -101,8 +101,8 @@ export class RateLimiter {
       : `origin:${originFromSender(sender)}`;
     const now = Date.now();
     const limiterState = this.state.get(senderKey);
-    const rateLimitMax = (settings[StorageKeys.SKIP_AI_RATE_LIMIT_MAX] as number) ?? RATE_LIMITS.SKIP_AI_MAX;
-    const rateLimitWindow = (settings[StorageKeys.SKIP_AI_RATE_LIMIT_WINDOW_MS] as number) ?? RATE_LIMITS.SKIP_AI_WINDOW_MS;
+    const rateLimitMax = settings[StorageKeys.SKIP_AI_RATE_LIMIT_MAX] ?? RATE_LIMITS.SKIP_AI_MAX;
+    const rateLimitWindow = settings[StorageKeys.SKIP_AI_RATE_LIMIT_WINDOW_MS] ?? RATE_LIMITS.SKIP_AI_WINDOW_MS;
 
     if (limiterState) {
       if (now > limiterState.resetTime) {

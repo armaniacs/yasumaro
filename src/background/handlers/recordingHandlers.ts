@@ -217,7 +217,7 @@ export function createManualRecordHandler(deps: ManualRecordHandlerDeps) {
       return;
     }
 
-    const autoContentFetchEnabled = settings[StorageKeys.AUTO_CONTENT_FETCH_ENABLED] as boolean;
+    const autoContentFetchEnabled = settings[StorageKeys.AUTO_CONTENT_FETCH_ENABLED];
     const sanitizedUrl = sanitizeUrlForLogging(message.payload.url);
 
     const isGoogleSites = message.payload.url.includes(GOOGLE_SITES_HOST);

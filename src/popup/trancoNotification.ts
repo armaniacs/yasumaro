@@ -23,7 +23,7 @@ async function initTrancoUpdateNotification(): Promise<void> {
 
     try {
         const settings = await settingsRepository.getAll();
-        const currentVersion = settings[StorageKeys.TRANCO_VERSION] as string | null;
+        const currentVersion = settings[StorageKeys.TRANCO_VERSION];
         const grantedVersion = settings[StorageKeys.TRANCO_CONSENT_GRANTED] as string | null;
         const deniedTimestamp = settings[StorageKeys.TRANCO_CONSENT_DENIED_TIMESTAMP] as number | null;
 
