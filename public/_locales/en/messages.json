@@ -2603,6 +2603,9 @@
   "localMarkdownExportPathPlaceholder": {
     "message": "Yasumaro"
   },
+  "exportPathError": {
+    "message": "Invalid export folder name (it contains '..' or characters that are not allowed in a folder name inside your downloads folder)"
+  },
   "ublockImportGuideLink": {
     "message": "View uBlock Import User Guide (opens in new tab)"
   },

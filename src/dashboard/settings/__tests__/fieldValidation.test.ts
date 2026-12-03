@@ -70,6 +70,7 @@ function buildForm(values: Record<string, string> = {}): void {
         maxTokensPerPrompt: '1000',
         dailyPath: 'raw/YYYY-MM',
         dailyFilename: '',
+        localMarkdownExportPath: 'Yasumaro',
     };
     const merged = { ...defaults, ...values };
     document.body.innerHTML = `
@@ -92,6 +93,8 @@ function buildForm(values: Record<string, string> = {}): void {
         <div id="dailyPathError"></div>
         <input id="dailyFilename" type="text" />
         <div id="dailyFilenameError"></div>
+        <input id="localMarkdownExportPath" type="text" />
+        <div id="localMarkdownExportPathError"></div>
         <input id="baseUrl" type="text" />
         <div id="baseUrlError"></div>
     `;
@@ -505,6 +508,7 @@ describe('fieldValidation', () => {
                     maxTokensPerPrompt: '9',
                     dailyPath: '../escape',
                     dailyFilename: 'a/b',
+                    localMarkdownExportPath: '../Yasumaro',
                 };
                 input(elementId).value = invalid[elementId] ?? '';
 

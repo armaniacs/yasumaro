@@ -4,7 +4,8 @@
  * 問題点2: URLパスサニタイズ不足の修正検証
  */
 
-import { sanitizePathSegment, resolveSafeExportDir } from '../pathSanitizer.js';
+import { sanitizePathSegment, resolveSafeExportDir, isSafeExportDir } from '../pathSanitizer.js';
+import { getUnsafePathReason } from '../dailyNotePathBuilder.js';
 
 describe('sanitizePathSegment - セキュリティサニタイズ関数（問題点2の修正）', () => {
   describe('パストラバーサル攻撃のブロック', () => {
@@ -239,5 +240,48 @@ describe('resolveSafeExportDir - PBI 27 ダウンロード filename ガード', 
 
   it('uses a custom fallback', () => {
     expect(resolveSafeExportDir('../evil', 'Fallback')).toBe('Fallback');
+  });
+});
+
+describe('isSafeExportDir - 書き出しフォルダ保存時バリデーション述語 (PBI 2026-12-04-01)', () => {
+  it('accepts the default selection (empty and whitespace-only are valid)', () => {
+    expect(isSafeExportDir('')).toBe(true);
+    expect(isSafeExportDir('   ')).toBe(true);
+  });
+
+  it('accepts free-form names that sanitize keeps (従来どおり保存・書き出しできる)', () => {
+    expect(isSafeExportDir('Yasumaro')).toBe(true);
+    expect(isSafeExportDir('My Notes')).toBe(true);
+    expect(isSafeExportDir('日記')).toBe(true);
+  });
+
+  it('accepts a leading slash (sanitize strips it and the value still works today)', () => {
+    expect(isSafeExportDir('/abs')).toBe(true);
+    expect(resolveSafeExportDir('/abs')).toBe('abs');
+  });
+
+  it('rejects traversal, which the runtime silently falls back for', () => {
+    expect(isSafeExportDir('../Yasumaro')).toBe(false);
+    expect(resolveSafeExportDir('../Yasumaro')).toBe('Yasumaro');
+  });
+
+  it('rejects a bare slash (sanitizes to empty = silent fallback to the default folder)', () => {
+    expect(isSafeExportDir('/')).toBe(false);
+    expect(resolveSafeExportDir('/')).toBe('Yasumaro');
+  });
+
+  it('rejects dot- and percent-bearing values that silently fell back (意図的な仕様変更)', () => {
+    // v1.2 / Notes.old 等は「以前は保存できたが実際には既定フォルダに落ちていた」値
+    expect(isSafeExportDir('v1.2')).toBe(false);
+    expect(isSafeExportDir('Notes.old')).toBe(false);
+    expect(isSafeExportDir('%20foo')).toBe(false);
+  });
+
+  it('rejects inner dot segments like my..dir (デイリーノート欄の述語とは判定が異なる pin)', () => {
+    // 書き出しフォルダの SSOT は sanitizePathSegment (.. を含む入力で throw)、
+    // デイリーノート欄の SSOT は getUnsafePathReason (セグメント内部のドットは許容)。
+    // 各欄の SSOT が違うことをここで凍結する
+    expect(isSafeExportDir('my..dir')).toBe(false);
+    expect(getUnsafePathReason('my..dir')).toBeNull();
   });
 });

@@ -2540,6 +2540,9 @@
   "localMarkdownExportPathPlaceholder": {
     "message": "Yasumaro"
   },
+  "exportPathError": {
+    "message": "ダウンロードフォルダ内のフォルダ名として無効です（.. や使用できない文字が含まれています）"
+  },
   "ublockImportGuideLink": {
     "message": "uBlockインポート機能のユーザーガイドを見る（新しいタブで開きます）"
   },

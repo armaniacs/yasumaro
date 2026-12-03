@@ -475,7 +475,8 @@
 
             <div class="form-group">
               <label for="localMarkdownExportPath" data-i18n="localMarkdownExportPathLabel">Export Folder</label>
-              <input type="text" id="localMarkdownExportPath" data-storage-key="local_markdown_export_path" data-i18n-input-placeholder="localMarkdownExportPathPlaceholder">
+              <input type="text" id="localMarkdownExportPath" data-storage-key="local_markdown_export_path" data-i18n-input-placeholder="localMarkdownExportPathPlaceholder" aria-invalid="false" aria-describedby="localMarkdownExportPathError">
+              <div id="localMarkdownExportPathError" class="field-error" role="alert"></div>
               <div class="help-text" data-i18n="localMarkdownExportPathHelp">Folder name inside your downloads folder (default: Yasumaro)</div>
             </div>
 
