@@ -12,6 +12,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { ObsidianClient } from '../obsidianClient.js';
 import * as storage from '../../utils/storage/types.js';
 import { resolveFailure, type FailureMetadata } from '../../utils/failureTaxonomy.js';
+import { readBodyWithTimeout } from '../../utils/obsidianConfigValidator.js';
 import { createErrorResponse, ErrorType, getErrorI18nKey } from '../../utils/errorClassification.js';
 import { StepExecutor } from '../pipeline/stepExecutor.js';
 import {
@@ -298,7 +299,9 @@ describe('Obsidian body-read timeout', () => {
   it('keeps the AbortError name and does not link the old Error as a cause', async () => {
     useTimerClock();
 
-    const pending = client._readBodyWithTimeout(stalledBodyResponse()).catch((e: unknown) => e);
+    // PBI 2026-12-03-11: utils direct reference (was client._readBodyWithTimeout,
+    // a one-line passthrough to this same function).
+    const pending = readBodyWithTimeout(stalledBodyResponse()).catch((e: unknown) => e);
     await vi.advanceTimersByTimeAsync(15001);
     const raw = (await pending) as Error;
 

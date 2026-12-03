@@ -1,4 +1,4 @@
-import { MAX_ERROR_BODY_SIZE as MAX_ERROR_BODY_LIMIT } from '../utils/limits.js';
+import { MAX_ERROR_BODY_SIZE } from '../utils/limits.js';
 import { StorageKeys } from '../utils/storage/types.js';
 import { DEFAULT_SETTINGS } from '../utils/storage/defaults.js';
 import { buildDailyNotePath, composeDailyNotePath, resolveDailyNoteFilename } from '../utils/dailyNotePathBuilder.js';
@@ -16,13 +16,8 @@ import {
 } from '../utils/retryPredicate.js';
 import { backoffDelayMs } from '../utils/backoff.js';
 import {
-    validateObsidianProtocol,
-    validateObsidianHost,
-    isIpv6Address,
-    validateObsidianPort,
     readBodyWithTimeout,
     handleObsidianError,
-    type ObsidianProtocol,
 } from '../utils/obsidianConfigValidator.js';
 import { buildObsidianConfig, type ObsidianConfig, type ObsidianConfigOverride } from '../utils/obsidianConfigBuilder.js';
 import { describeHttpFailure } from '../utils/httpFailureMessages.js';
@@ -205,45 +200,6 @@ export class ObsidianClient {
         return this.configReader();
     }
 
-    /**
-     * プロトコルの検証
-     * @param {string|undefined|null} protocol - Obsidian Local REST API のプロトコル
-     * @returns {'http'|'https'} 有効なプロトコル
-     * @throws {Error} プロトコルが無効な場合
-     */
-    validateProtocol(protocol: string | undefined | null): ObsidianProtocol {
-        return validateObsidianProtocol(protocol);
-    }
-
-    /**
-     * ホスト名の検証
-     * @param {string|undefined|null} host - Obsidian Local REST API のホスト
-     * @returns {string} 有効なホスト名
-     */
-    validateHost(host: string | undefined | null): string {
-        return validateObsidianHost(host);
-    }
-
-    /**
-     * コロンを含み、16進数・コロン・ドット（IPv4埋め込み）のみで構成される
-     * 文字列をIPv6アドレスとして判定する
-     * @param {string} host - 判定対象の文字列
-     * @returns {boolean} IPv6アドレスの場合true
-     */
-    isIpv6Address(host: string): boolean {
-        return isIpv6Address(host);
-    }
-
-    /**
-     * ポート番号の検証
-     * @param {string|number|undefined} port - ポート番号
-     * @returns {string} 有効なポート番号（文字列）
-     * @throws {Error} ポート番号が無効な場合
-     */
-    validatePort(port: string | number | undefined | null): string {
-        return validateObsidianPort(port);
-    }
-
     async appendToDailyNote(
         content: string,
         traceId: string = '',
@@ -322,11 +278,11 @@ export class ObsidianClient {
             // Detected per response, never assumed from a version: a server that
             // omits (or only weakly issues) the ETag keeps the unconditional PUT.
             onEtag?.(detectStrongEtag(response.headers));
-            return await this._readBodyWithTimeout(response);
+            return await readBodyWithTimeout(response);
         } else if (response.status === 404) {
             return '';
         } else {
-            const errorText = await this._readBodyWithTimeout(response);
+            const errorText = await readBodyWithTimeout(response);
             addLog(LogType.ERROR, `Failed to read daily note: ${response.status} ${truncateForLog(errorText)}`, { traceId });
             // 表示文言は status を出さない。kind / status / method だけを構造化する。
             throw tagFailure(
@@ -334,16 +290,6 @@ export class ObsidianClient {
                 failureFromHttpStatus(response.status, 'GET')
             );
         }
-    }
-
-    /**
-     * レスポンスボディをタイムアウト付きで読み込む
-     * @param {Response} response - fetchレスポンス
-     * @returns {Promise<string>} レスポンスボディ
-     * @throws {Error} ボディ読み込みがタイムアウトした場合（name='AbortError'）
-     */
-    async _readBodyWithTimeout(response: Response): Promise<string> {
-        return readBodyWithTimeout(response);
     }
 
     async _writeContent(url: string, headers: HeadersInit, content: string, traceId: string = ''): Promise<void> {
@@ -366,12 +312,12 @@ export class ObsidianClient {
 
         if (!response.ok) {
             // Cap the error body on actual bytes; Content-Length is not trusted.
-            const MAX_ERROR_BODY_SIZE = MAX_ERROR_BODY_LIMIT; // 1MB (PBI 2026-09-11-08: value lives in limits.ts)
             // 401/403 -> auth, 429 -> rate_limit, 5xx -> http。
             // 5xx の PUT は同一 request 内で再送しない（canResendSameRequest）。
             const failure = failureFromHttpStatus(response.status, 'PUT');
             let errorText: string;
             try {
+                // 1MB (PBI 2026-09-11-08: value lives in limits.ts)
                 errorText = await readBodyCapped(response, MAX_ERROR_BODY_SIZE);
             } catch {
                 addLog(LogType.ERROR, `Obsidian API Error: ${response.status} (response body too large or unreadable)`, { traceId });

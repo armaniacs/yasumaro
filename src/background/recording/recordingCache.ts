@@ -81,6 +81,28 @@ function hasApiKeys(settings: Settings): boolean {
   return API_KEY_FIELDS.some((f) => typeof rec[f] === 'string' && (rec[f] as string).length > 0);
 }
 
+/**
+ * One admission check for the three cache restores in loadCacheFromSession:
+ * a cache is restored only when both a payload and a write timestamp were
+ * persisted and the entry is still inside its TTL. What differs per cache
+ * (payload field, timestamp field, TTL, the settings-only API-key guard, the
+ * cache-specific setState shape) arrives as parameters, so the timestamp-TTL
+ * policy is written in exactly one place (PBI 2026-12-03-11).
+ */
+function restoreIfFresh<P>(
+  payload: P | null,
+  timestamp: number | null,
+  ttlMs: number,
+  now: number,
+  apply: (payload: P, timestamp: number) => void,
+  extraGuard?: (payload: P) => boolean
+): void {
+  if (!payload || !timestamp) return;
+  if (now - timestamp >= ttlMs) return;
+  if (extraGuard && !extraGuard(payload)) return;
+  apply(payload, timestamp);
+}
+
 // --- RecordingCacheInstance facade ---
 
 export class RecordingCacheInstance {
@@ -247,20 +269,31 @@ export class RecordingCacheInstance {
       if (!saved) return;
       const now = Date.now();
 
-      if (
-        saved.settingsCache &&
-        saved.cacheTimestamp &&
-        now - saved.cacheTimestamp < SETTINGS_CACHE_TTL &&
-        hasApiKeys(saved.settingsCache)
-      ) {
-        this.settingsCache.setState(saved.settingsCache, saved.cacheTimestamp, saved.cacheVersion);
-      }
-      if (saved.urlCache && saved.urlCacheTimestamp && now - saved.urlCacheTimestamp < URL_CACHE_TTL) {
-        this.urlCache.setState(SessionStore.entriesToMap(saved.urlCache), saved.urlCacheTimestamp);
-      }
-      if (saved.privacyCache && saved.privacyCacheTimestamp && now - saved.privacyCacheTimestamp < PRIVACY_CACHE_TTL) {
-        this.privacyCache.setState(SessionStore.entriesToMap(saved.privacyCache), saved.privacyCacheTimestamp);
-      }
+      // The three restores differ only in payload field, timestamp field, TTL,
+      // the settings-only hasApiKeys guard and the setState shape; the shared
+      // restoreIfFresh check owns the identical timestamp-TTL admission.
+      restoreIfFresh(
+        saved.settingsCache,
+        saved.cacheTimestamp,
+        SETTINGS_CACHE_TTL,
+        now,
+        (payload, timestamp) => this.settingsCache.setState(payload, timestamp, saved.cacheVersion),
+        hasApiKeys
+      );
+      restoreIfFresh(
+        saved.urlCache,
+        saved.urlCacheTimestamp,
+        URL_CACHE_TTL,
+        now,
+        (payload, timestamp) => this.urlCache.setState(SessionStore.entriesToMap(payload), timestamp)
+      );
+      restoreIfFresh(
+        saved.privacyCache,
+        saved.privacyCacheTimestamp,
+        PRIVACY_CACHE_TTL,
+        now,
+        (payload, timestamp) => this.privacyCache.setState(SessionStore.entriesToMap(payload), timestamp)
+      );
     } catch {
       // store unavailable
     }

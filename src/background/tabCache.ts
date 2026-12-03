@@ -45,12 +45,7 @@ export class TabCache {
                 }
                 tabs.forEach(tab => {
                     if (tab.id && tab.url && tab.url.startsWith('http')) {
-                        this.cache.set(tab.id, {
-                            url: tab.url,
-                            lastUpdated: Date.now(),
-                            isValidVisit: false,
-                            ...pickDefined({ title: tab.title, favIconUrl: tab.favIconUrl }),
-                        });
+                        this.cache.set(tab.id, this.fromChromeTab(tab));
                     }
                 });
                 this.isInitialized = true;
@@ -67,6 +62,21 @@ export class TabCache {
             throw error;
         }
         await this.loadFromSession();
+    }
+
+    /**
+     * Build the TabData literal shared by initialize()'s probe and add().
+     * Only the shape lives here — the call sites keep their own admission
+     * guard (tab.id && tab.url && tab.url.startsWith('http')), which is why
+     * tab.url is safe to assert as string (PBI 2026-12-03-11).
+     */
+    private fromChromeTab(tab: chrome.tabs.Tab): TabData {
+        return {
+            url: tab.url as string,
+            lastUpdated: Date.now(),
+            isValidVisit: false,
+            ...pickDefined({ title: tab.title, favIconUrl: tab.favIconUrl }),
+        };
     }
 
     /**
@@ -117,12 +127,7 @@ export class TabCache {
      */
     add(tab: chrome.tabs.Tab): void {
         if (tab.id && tab.url && tab.url.startsWith('http')) {
-            this.cache.set(tab.id, {
-                url: tab.url,
-                lastUpdated: Date.now(),
-                isValidVisit: false,
-                ...pickDefined({ title: tab.title, favIconUrl: tab.favIconUrl }),
-            });
+            this.cache.set(tab.id, this.fromChromeTab(tab));
             this.saveToSession();
         }
     }

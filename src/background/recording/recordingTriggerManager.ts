@@ -139,7 +139,10 @@ export class RecordingTriggerManager {
       return decideRecordingTrigger(event, triggers, minScrollDepth, minVisitDuration * 1000);
     }
 
-    return decideRecordingTrigger(event, triggers, 50, 5000);
+    // Non-scroll triggers use the same Layer 0 defaults as the scroll_idle
+    // branch above: visitThresholds is the SSOT, so 5000ms = the 5-second
+    // DEFAULT_MIN_VISIT_DURATION expressed in ms (PBI 2026-12-03-11).
+    return decideRecordingTrigger(event, triggers, DEFAULT_MIN_SCROLL_DEPTH, DEFAULT_MIN_VISIT_DURATION * 1000);
   }
 
   /**
