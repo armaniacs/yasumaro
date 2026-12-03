@@ -261,11 +261,33 @@ export function buildFilterConditions(
   return conditions;
 }
 
-/** Qualify column names in a condition for the FTS JOIN path (`b.` prefix). */
+/**
+ * Shared FTS-qualification vocabulary (PBI 2026-12-03-13): the filter columns
+ * and the `id IN (` marker that must ride the JOIN alias. The regexes in
+ * `qualifyCondition` and `ensureFtsQualifiedExtraWhere` are both BUILT from
+ * these two sources, so the vocabularies cannot drift — the former "The
+ * vocabulary matches" comment is now structural. The replace strategies stay
+ * separate on purpose: `qualifyCondition` prefixes via the `$&` backreference,
+ * `ensureFtsQualifiedExtraWhere` uses a `(?<!b\.)` lookbehind + `b.$1` so an
+ * already-qualified fragment stays byte-identical.
+ */
+const FTS_QUALIFIABLE_COLUMNS_SOURCE = 'created_at|domain|is_starred|gist_synced|is_deleted';
+const FTS_QUALIFIABLE_IDS_IN_SOURCE = 'id IN \\(';
+const FTS_QUALIFIABLE_COLUMNS = new RegExp(`\\b(${FTS_QUALIFIABLE_COLUMNS_SOURCE})\\b`, 'g');
+const FTS_QUALIFIABLE_IDS_IN = new RegExp(`\\b${FTS_QUALIFIABLE_IDS_IN_SOURCE}`, 'g');
+const FTS_UNQUALIFIED_COLUMNS = new RegExp(`(?<!b\\.)\\b(${FTS_QUALIFIABLE_COLUMNS_SOURCE})\\b`, 'g');
+const FTS_UNQUALIFIED_IDS_IN = new RegExp(`(?<!b\\.)\\b${FTS_QUALIFIABLE_IDS_IN_SOURCE}`, 'g');
+
+/**
+ * Qualify column names in a condition for the FTS JOIN path (`b.` prefix).
+ * Vocabulary comes from the shared FTS_QUALIFIABLE_* constants above; this
+ * copy prefixes via the `$&` backreference (ensureFtsQualifiedExtraWhere
+ * keeps its own lookbehind-based strategy).
+ */
 export function qualifyCondition(condition: FilterCondition, qualifier: string): FilterCondition {
   const qualified = condition.sql
-    .replace(/\b(created_at|domain|is_starred|gist_synced|is_deleted)\b/g, `${qualifier}$&`)
-    .replace(/\bid IN \(/g, `${qualifier}id IN (`);
+    .replace(FTS_QUALIFIABLE_COLUMNS, `${qualifier}$&`)
+    .replace(FTS_QUALIFIABLE_IDS_IN, `${qualifier}id IN (`);
   return { ...condition, sql: qualified };
 }
 
@@ -434,14 +456,15 @@ export function withTagParams(baseParams: SqliteValue[], tagFilter: TagFilterCon
  * join `browsing_logs AS b`, so every filter column in the fragment must ride
  * the alias. Callers build the fragment per-path (searchExecution qualifies
  * the FTS path), but this builder owns the JOIN — so it normalizes its input
- * idempotently instead of trusting the caller. The vocabulary matches
- * `qualifyCondition` above; `(?<!b\.)` keeps an already-qualified fragment
- * byte-identical (host output does not move, worker output joins it).
+ * idempotently instead of trusting the caller. The vocabulary comes from the
+ * shared FTS_QUALIFIABLE_* constants (same sources `qualifyCondition` builds
+ * from); `(?<!b\.)` keeps an already-qualified fragment byte-identical (host
+ * output does not move, worker output joins it).
  */
 function ensureFtsQualifiedExtraWhere(sql: string): string {
   return sql
-    .replace(/(?<!b\.)\b(created_at|domain|is_starred|gist_synced|is_deleted)\b/g, 'b.$1')
-    .replace(/(?<!b\.)\bid IN \(/g, 'b.id IN (');
+    .replace(FTS_UNQUALIFIED_COLUMNS, 'b.$1')
+    .replace(FTS_UNQUALIFIED_IDS_IN, 'b.id IN (');
 }
 
 /**

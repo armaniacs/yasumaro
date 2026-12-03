@@ -282,7 +282,6 @@ export class ContentKernel {
         }
     }
 
-    /** Keep the cache fresh when the popup/background (un)pauses mid-page. */
     /**
      * Keep the cache fresh when the popup/background (un)pauses mid-page.
      * Returns the unsubscribe so a failed init() can roll the listener
@@ -367,10 +366,7 @@ export class ContentKernel {
 
         if (evaluation.reportable) {
             void logInfo(`[OWeave] 自動保存トリガー: 経過${duration.toFixed(1)}s, スクロール${visitState.maxScrollPercentage.toFixed(0)}%`, { duration, maxScrollPercentage: visitState.maxScrollPercentage }, 'contentKernel');
-            void this.reportValidVisit();
-            if (this.gating.isE2E) {
-                markProbeVisitReported(this.sender);
-            }
+            this.reportAndMarkProbe();
             this.stopPeriodicCheck();
             return;
         }
@@ -384,11 +380,22 @@ export class ContentKernel {
             const recheck = this.gating.evaluate(this.pageState.toVisitState(), this.clock());
             if (recheck.reportable) {
                 void logInfo('[OWeave] 遅延コンテンツ再記録', { rescanCount: this.pageState.lateRescanCount }, 'contentKernel');
-                void this.reportValidVisit();
-                if (this.gating.isE2E) {
-                    markProbeVisitReported(this.sender);
-                }
+                this.reportAndMarkProbe();
             }
+        }
+    }
+
+    /**
+     * Shared report sequence for both reportable paths (auto-report and the
+     * late-content re-scan): fire-and-forget report, then — E2E only — mark
+     * the probe visit as reported. Branch-specific logs (duration/scroll vs
+     * rescanCount) and stopPeriodicCheck stay at the call sites so the helper
+     * takes no flags (PBI 2026-12-03-13).
+     */
+    private reportAndMarkProbe(): void {
+        void this.reportValidVisit();
+        if (this.gating.isE2E) {
+            markProbeVisitReported(this.sender);
         }
     }
 
