@@ -20,8 +20,8 @@ GitHub issue #226 (Obsidian デイリーノートのファイル名カスタマ�
 
 | NN | PBI | 種別 | RICE | SP | 備考 |
 |---|---|---|---:|---:|---|
-| 🔶 01 | [2026-12-03-01-fix-daily-path-input-validation.md](2026-12-03-01-fix-daily-path-input-validation.md) | 🔧非機能追加 | 1.8 | 3 | 実装済み (validate 緑。E2E は PBI 許容のとおり統合テストで代替)。obsidian_daily_path の blur/保存時バリデーション + sanitizePathComponent のデコード後再検査 (%2e 台帳項目は解消済みへ更新)。%2e 素通し pin テスト 2 箇所を仕様変更として更新済み。import 値検査 (unsafe_daily_note_path) も追加。リファクタリング残 (コードレビュー済み・指摘対応済み) |
-| 🔶 02 | [2026-12-03-02-feat-daily-note-filename-template.md](2026-12-03-02-feat-daily-note-filename-template.md) | ✨機能追加 | 1.8 | 5 | 実装済み (validate 緑)。obsidian_daily_filename 新設 (5 箇所配線+エクスポート additive 許可)、resolveDailyNoteFilename (SSOT、.md 付与は 1 箇所のみ)、ENDPOINTS.dailyNote の .md ハードコード撤去、2 欄 UI+ライブプレビュー+プリセット、診断表示。既存 URL 不変 (無変更で通過した既存断言 + utils pin)。E2E は統合テストで代替。リファクタリング残 (コードレビュー済み・指摘対応済み) |
+| 🔶 01 | [2026-12-03-01-fix-daily-path-input-validation.md](2026-12-03-01-fix-daily-path-input-validation.md) | 🔧非機能追加 | 1.8 | 3 | 実装済み (PR #232 マージ、issue #226 クローズ済み。E2E は PBI 許容のとおり統合テストで代替)。obsidian_daily_path の blur/保存時バリデーション + sanitizePathComponent のデコード後再検査 (%2e 台帳項目は解消済み)。%2e 素通し pin テスト 2 箇所を仕様変更として更新済み。import 値検査 (unsafe_daily_note_path) も追加。残: リファクタリング (グリーン後) とリリース後の実環境での記録確認 |
+| 🔶 02 | [2026-12-03-02-feat-daily-note-filename-template.md](2026-12-03-02-feat-daily-note-filename-template.md) | ✨機能追加 | 1.8 | 5 | 実装済み (PR #232 マージ、issue #226 クローズ済み)。obsidian_daily_filename 新設 (5 箇所配線+エクスポート additive 許可)、resolveDailyNoteFilename (SSOT、.md 付与は 1 箇所のみ)、ENDPOINTS.dailyNote の .md ハードコード撤去、2 欄 UI+ライブプレビュー+プリセット、診断表示。既存 URL 不変 (無変更で通過した既存断言 + utils pin)。E2E は統合テストで代替。残: リファクタリング (グリーン後) とリリース後の実環境での記録確認 |
 
 ### 2026-12-02 AI モデルの復旧導線 (issue #221) issue221 (1件) ― 🔶 部分実装 🔧非機能追加
 

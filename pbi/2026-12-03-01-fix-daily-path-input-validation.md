@@ -128,3 +128,6 @@ sed -n '80,90p' src/utils/__tests__/dailyNotePathBuilder.test.ts             # �
 - import 値検査: getExportValidationError に unsafe_daily_note_path 検査を追加。平文 import と importEncryptedSettings の両経路を同一の検査で扱い、privacy_mode の値検査と同じ fail-closed 方針 (黙って修復せず拒否)。暗号化バックアップ復元 (encryptedBackupService) は validateRestorableSettings が型検査のみのため、unsafe な daily path/filename キーを skippedKeys に落として現行の安全な値を維持
 - 理由文字列の精緻化: getUnsafeFilenameReason がデコード後フォームにも 1 セグメント制約を先適用し、`%2f` 単体の理由が「絶対パス」ではなく「セパレータ」を正確に指すように (挙動の拒否/許可は不変)
 - a11y: プレビューの role="status" と aria-live="polite" の冗長を解消 (role="status" が polite を内包)
+
+## 引き継ぎ
+状態: 完了。PR #232 マージ済み (2026-12-03、merge commit bae8f64、通常マージ)。issue #226 はマージ確認ののちクローズ済み。ブランチ (ローカル / リモート) 削除済み。残タスク: リファクタリング (グリーン後) とリリース後の実環境での記録確認 (設定画面でプリセット選択 → 保存 → Obsidian 側で実パスと拒否動作を確認)。完了後に pbi-cleanup でアーカイブ
