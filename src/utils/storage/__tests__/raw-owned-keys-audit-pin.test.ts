@@ -731,7 +731,10 @@ function rawOwnedMemberKeys(): ReadonlySet<string> {
  * reads what the code actually classifies — an import could not exist, and
  * parsing keeps the audit honest about the implementation it guards.
  * (Path updated by PBI 2026-12-03-10: the allowlist moved out of the
- * settingsMigration.ts facade into the state module of the split cluster.)
+ * settingsMigration.ts facade into the state module of the split cluster.
+ * PBI 2026-12-03-18: the consent unit is now a `...CONSENT_RECORD_KEYS` spread
+ * of the same-module SSOT, so the parse resolves spreads one derivation deep
+ * instead of silently shrinking to the remaining literal members.)
  */
 function parseTopLevelOnlyKeys(): ReadonlySet<string> {
     const raw = readFileSync(join(CWD_ROOT, 'src/utils/storage/settingsMigrationState.ts'), 'utf8');
@@ -742,6 +745,22 @@ function parseTopLevelOnlyKeys(): ReadonlySet<string> {
     if (declStart < 0) {
         throw new Error('TOP_LEVEL_ONLY_KEYS no longer exists in settingsMigrationState.ts — update the pin');
     }
+    return collectListMembers(source, declStart, 'TOP_LEVEL_ONLY_KEYS', new Set<string>());
+}
+
+/**
+ * Members of one allowlist array-literal slice: the `StorageKeys.X` entries it
+ * spells out plus every `...IDENT` spread, resolved against a same-module
+ * `const IDENT` array (PBI 2026-12-03-18). An unresolvable spread fails
+ * loudly: a silently shrunken parse would under-classify raw-owned keys
+ * instead of failing the pin.
+ */
+function collectListMembers(
+    source: string,
+    declStart: number,
+    label: string,
+    seen: ReadonlySet<string>,
+): ReadonlySet<string> {
     const listStart = source.indexOf('[', declStart);
     let depth = 0;
     let listEnd = -1;
@@ -756,20 +775,37 @@ function parseTopLevelOnlyKeys(): ReadonlySet<string> {
         }
     }
     if (listStart < 0 || listEnd < 0) {
-        throw new Error('TOP_LEVEL_ONLY_KEYS is no longer an array literal — update the pin');
+        throw new Error(`${label} is no longer an array literal — update the pin`);
     }
+    const literal = source.slice(listStart, listEnd);
     const keys = new Set<string>();
-    for (const match of source.slice(listStart, listEnd).matchAll(/StorageKeys\.([A-Z0-9_]+)/g)) {
+    for (const match of literal.matchAll(/StorageKeys\.([A-Z0-9_]+)/g)) {
         const ident = match[1];
         if (ident === undefined) continue;
         const value = STORAGE_KEY_MAP[ident];
         if (value === undefined) {
-            throw new Error(`TOP_LEVEL_ONLY_KEYS references StorageKeys.${ident}, which no longer exists — update the pin`);
+            throw new Error(`${label} references StorageKeys.${ident}, which no longer exists — update the pin`);
         }
         keys.add(value);
     }
+    for (const match of literal.matchAll(/\.\.\.([A-Z0-9_]+)/g)) {
+        const spreadIdent = match[1];
+        if (spreadIdent === undefined) continue;
+        if (seen.has(spreadIdent)) {
+            throw new Error(`${label} spread cycle through ${spreadIdent} — update the pin`);
+        }
+        const spreadDecl = source.indexOf(`const ${spreadIdent}`);
+        if (spreadDecl < 0) {
+            throw new Error(
+                `${label} spreads ${spreadIdent}, which is no longer declared in settingsMigrationState.ts — update the pin`,
+            );
+        }
+        for (const key of collectListMembers(source, spreadDecl, spreadIdent, new Set([...seen, label]))) {
+            keys.add(key);
+        }
+    }
     if (keys.size === 0) {
-        throw new Error('parsed no members from TOP_LEVEL_ONLY_KEYS — the pin cannot classify anything');
+        throw new Error(`parsed no members from ${label} — the pin cannot classify anything`);
     }
     return keys;
 }
@@ -840,6 +876,22 @@ describe('raw-owned storage-key audit pin', () => {
 
     it('keeps the audit table and the implementation allowlist in lockstep', () => {
         expect([...RAW_OWNED_MEMBER_KEYS].sort()).toEqual([...TOP_LEVEL_ONLY_PARSED].sort());
+    });
+
+    it('resolves the consent SSOT spread inside TOP_LEVEL_ONLY_KEYS (PBI 2026-12-03-18)', () => {
+        // The consent unit is classified via ...CONSENT_RECORD_KEYS, not as
+        // literal members; the parse must follow the derivation or the audit
+        // would under-classify exactly these raw-owned keys.
+        for (const key of [
+            StorageKeys.PRIVACY_CONSENT,
+            StorageKeys.PRIVACY_CONSENT_VERSION,
+            StorageKeys.PRIVACY_CONSENT_DENIED_COUNT,
+            StorageKeys.PRIVACY_CONSENT_LAST_DENIAL_TIME,
+        ]) {
+            expect(TOP_LEVEL_ONLY_PARSED.has(key), `parsed allowlist must resolve ${key} through the SSOT spread`).toBe(
+                true,
+            );
+        }
     });
 
     it('declares every key-parameterized helper and traces its member keys', () => {

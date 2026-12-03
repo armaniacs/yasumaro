@@ -106,6 +106,51 @@ export function isSettingsBlobAuthoritative(raw: unknown): boolean {
 }
 
 /**
+ * SSOT of the device-local consent record keys (PBI 2026-12-03-18).
+ *
+ * The consent state is ONE unit — the signed record, its acknowledged policy
+ * version and the denial counters — and it belongs to *this* device: an export
+ * would grant consent on the target profile and a revoked export would
+ * withdraw a valid grant there (PBI 2026-10-19-12), while every reader in
+ * privacyConsent.ts reads the unit straight from top-level storage. Three
+ * consumers used to re-enumerate the unit by hand and could drift apart on a
+ * key addition; they now derive from this one list:
+ *
+ * - settingsExportImport.ts strips the whole unit from exports and imports;
+ * - the TOP_LEVEL_ONLY_KEYS allowlist below keeps the whole unit top-level.
+ *   Allowlisting only the version while the record migrated split the unit
+ *   across two stores: the version said "acknowledged at vX" while the record
+ *   read as absent, so the modal came back and the recording gate blocked;
+ * - CONSENT_PROMOTE_KEYS (settingsMigrationRunner.ts) promotes folded copies
+ *   back out — the unit minus the ack version. The version is deliberately
+ *   NOT promoted: the pre-allowlist `key.includes('_version')` rule kept every
+ *   *_version key top-level, so no profile can hold a folded version copy and
+ *   promoting it would fabricate state. That asymmetry is intentional; do not
+ *   flatten it away.
+ *
+ * Declared without a type annotation on purpose: the raw-owned-keys audit pin
+ * resolves the `...CONSENT_RECORD_KEYS` spread by parsing this array literal
+ * out of the module source, and a `string[]` annotation would put a `[` before
+ * the literal (raw-owned-keys-audit-pin.test.ts).
+ */
+export const CONSENT_RECORD_KEYS = [
+    StorageKeys.PRIVACY_CONSENT,
+    StorageKeys.PRIVACY_CONSENT_VERSION,
+    StorageKeys.PRIVACY_CONSENT_DENIED_COUNT,
+    StorageKeys.PRIVACY_CONSENT_LAST_DENIAL_TIME,
+] as const;
+
+/**
+ * The promote projection of CONSENT_RECORD_KEYS: the consent unit minus the
+ * acknowledged-version key (see the SSOT comment above for why the version is
+ * deliberately absent). Consumed by promoteFoldedConsentState() in
+ * settingsMigrationRunner.ts.
+ */
+export const CONSENT_PROMOTE_KEYS: readonly string[] = CONSENT_RECORD_KEYS.filter(
+    (key) => key !== StorageKeys.PRIVACY_CONSENT_VERSION,
+);
+
+/**
  * Keys that stay at the top level of `chrome.storage.local` even though they are
  * ordinary `StorageKeys` values. This is an explicit allowlist on purpose: the
  * previous `!key.includes('_version')` substring test also matched
@@ -128,20 +173,16 @@ const TOP_LEVEL_ONLY_KEYS: ReadonlySet<string> = new Set<string>([
     // would silently break resume (the blob reader cannot see it in time).
     StorageKeys.MASTER_PASSWORD_PENDING_SALT,
     StorageKeys.MASTER_PASSWORD_PENDING_HASH,
-    // Version-managed state read straight from storage (privacyConsent.ts,
-    // trancoConsentManager.ts). Moving them into the blob would reset the
-    // consent / Tranco UI state the user already acknowledged.
-    StorageKeys.PRIVACY_CONSENT_VERSION,
+    // Version-managed Tranco state read straight from storage
+    // (trancoConsentManager.ts). Moving it into the blob would reset the
+    // Tranco UI state the user already acknowledged.
     StorageKeys.TRANCO_VERSION,
-    // The consent state is ONE unit — record + ack version + denial counters —
-    // and every reader in privacyConsent.ts reads it straight from top-level
-    // storage. Allowlisting only the version (above) while letting the record
-    // migrate split the unit across two stores: the version said "acknowledged
-    // at vX" while the record read as absent, so the modal came back and the
-    // recording gate blocked the user. Keep the whole unit together.
-    StorageKeys.PRIVACY_CONSENT,
-    StorageKeys.PRIVACY_CONSENT_DENIED_COUNT,
-    StorageKeys.PRIVACY_CONSENT_LAST_DENIAL_TIME,
+    // The whole consent unit (record + ack version + denial counters),
+    // derived from the CONSENT_RECORD_KEYS SSOT above (PBI 2026-12-03-18).
+    // Keep the unit together: every reader in privacyConsent.ts reads it
+    // straight from top-level storage, and a split across the blob and the
+    // top level made the modal come back while the recording gate blocked.
+    ...CONSENT_RECORD_KEYS,
     // RecordingTriggerManager reads these keys directly from top-level storage;
     // moving them into the settings blob would hide them from their owner.
     StorageKeys.RECORDING_TRIGGERS,

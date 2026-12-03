@@ -27,6 +27,8 @@ export { LEGACY_SETTINGS_BACKUP_KEY } from './settingsBackup.js';
 export {
     SETTINGS_MIGRATED_KEY,
     SETTINGS_MIGRATION_SCHEMA_VERSION,
+    CONSENT_RECORD_KEYS,
+    CONSENT_PROMOTE_KEYS,
     type SettingsMigrationStage,
     type SettingsMigrationState,
     parseSettingsMigrationState,

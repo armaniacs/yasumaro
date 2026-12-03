@@ -10,7 +10,7 @@
  * settingsMigrationState.ts; this module is its only writer.
  */
 
-import { StorageKeys, type Settings, type StorageKey } from './types.js';
+import { type Settings, type StorageKey } from './types.js';
 import { StorageTransaction, deepEqual } from './storageTransaction.js';
 import { ChromeStoragePort, type StoragePort } from './storagePort.js';
 import { isPlainRecord } from '../objectUtils.js';
@@ -28,6 +28,7 @@ import {
 import {
     SETTINGS_MIGRATED_KEY,
     SETTINGS_MIGRATION_SCHEMA_VERSION,
+    CONSENT_PROMOTE_KEYS,
     isMigratableStorageKey,
     isSettingsMigrationComplete,
     parseSettingsMigrationState,
@@ -169,25 +170,22 @@ async function hasCoveringBackup(port: StoragePort, keys: readonly string[]): Pr
 }
 
 /**
- * Consent state is one unit (record + ack version + denial counters) and every
- * reader in `privacyConsent.ts` reads it straight from top-level storage. A
- * migration that ran before the allowlist fix folded the record and the counters
- * into the `settings` blob, where nothing reads them, so consent silently
- * disappeared. Promote whatever is folded back out — once, idempotently.
+ * Heal for profiles an earlier migration run damaged: before the top-level
+ * allowlist covered the whole consent unit, the record and the denial counters
+ * were folded into the `settings` blob, where nothing reads them, so consent
+ * silently disappeared. Promote whatever was folded back out — once,
+ * idempotently. The promote set is CONSENT_PROMOTE_KEYS, derived from the
+ * storage-cluster SSOT (PBI 2026-12-03-18): the consent unit minus the
+ * acknowledged version, which never folded and is deliberately not promoted
+ * (see CONSENT_RECORD_KEYS in settingsMigrationState.ts).
  *
  * The blob copy is left in place: nothing reads it, and removing it would need a
  * CAS rewrite inside the migration path. PBI 2026-10-19-12 keeps consent out of
  * the settings export, which is the only place that copy could surface.
  */
-const CONSENT_TOP_LEVEL_KEYS = [
-    StorageKeys.PRIVACY_CONSENT,
-    StorageKeys.PRIVACY_CONSENT_DENIED_COUNT,
-    StorageKeys.PRIVACY_CONSENT_LAST_DENIAL_TIME,
-] as const;
-
 async function promoteFoldedConsentState(port: StoragePort): Promise<void> {
-    const topLevel = await port.get([...CONSENT_TOP_LEVEL_KEYS]);
-    const missing = CONSENT_TOP_LEVEL_KEYS.filter((key) => !hasOwn(topLevel, key));
+    const topLevel = await port.get([...CONSENT_PROMOTE_KEYS]);
+    const missing = CONSENT_PROMOTE_KEYS.filter((key) => !hasOwn(topLevel, key));
     if (missing.length === 0) return;
 
     const blob = (await port.get('settings'))['settings'];

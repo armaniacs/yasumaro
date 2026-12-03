@@ -6,7 +6,7 @@
 import type { HmacSigner } from './crypto/hmacSigner.js';
 import { exportHmacSigner } from './storage/encryptionSession.js';
 import { settingsRepository } from './storage/SettingsRepository.js';
-import { API_KEY_FIELDS } from './storage/settingsMigration.js';
+import { API_KEY_FIELDS, CONSENT_RECORD_KEYS } from './storage/settingsMigration.js';
 import { DEFAULT_SETTINGS } from './storage/defaults.js';
 import { Settings, StorageKeys, isPrivacyMode } from './storage/types.js';
 import {
@@ -90,14 +90,10 @@ function stripDeviceLocalSecurityState(settings: Settings): Settings {
  * The consent record itself (PBI 2026-10-19-12). Consent is an act the data
  * subject performs on *this* device, so a settings file must not carry it: an
  * export would grant consent on the target profile, and a revoked export would
- * withdraw a valid grant there.
+ * withdraw a valid grant there. The key set is the storage-cluster SSOT
+ * (CONSENT_RECORD_KEYS in settingsMigrationState.ts, PBI 2026-12-03-18),
+ * imported above with API_KEY_FIELDS — this module only consumes it.
  */
-const CONSENT_RECORD_KEYS: readonly string[] = [
-  StorageKeys.PRIVACY_CONSENT,
-  StorageKeys.PRIVACY_CONSENT_VERSION,
-  StorageKeys.PRIVACY_CONSENT_DENIED_COUNT,
-  StorageKeys.PRIVACY_CONSENT_LAST_DENIAL_TIME,
-];
 
 /**
  * Keys an import must ignore on top of the consent record: the evidence
