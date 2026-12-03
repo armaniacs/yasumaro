@@ -14,6 +14,30 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
+### 2026-12-03 リファクタリング診断 round3 (yasumaro-refactor、17件) ― ⬜ 未着手 🔧非機能追加 RICE順: 03(12.0) = 04(12.0) → 05(10.8) → 06(9.3) → 07(8.0) = 08(8.0) = 09(8.0) → 10(7.2) → 11(6.7) → 12(6.3) → 13(6.0) → 14(5.8) → 15(5.4) = 16(5.4) → 17(5.0) → 18(3.6) → 19(2.0)
+
+コードベース全体のリファクタリング診断 (round3)。領域別サブエージェント 4 体 (background 25 / dashboard 38 / utils 32 / messaging+offscreen+popup+content 17) と横断 grep で生候補 112 件を収集し、要所検証 10 点 (誤指摘ゼロ) を経て 17 PBI に統合。診断は読み取り専用で、実装は後続ラウンドで実施。RICE 詳細・依存グラフ (14→18 の同ファイル順序、15/16 の trustSettings 順序)・対象外リスト・飽和根拠は [2026-12-03-00-backlog-refactor-round3.md](2026-12-03-00-backlog-refactor-round3.md) を参照。ブランチ: refactor/diagnosis-2026-12-03。
+
+| NN | PBI | 種別 | RICE | SP | 備考 |
+|---|---|---|---:|---:|---|
+| ⬜ 03 | [2026-12-03-03-refactor-prompt-write-failure.md](2026-12-03-03-refactor-prompt-write-failure.md) | 🔧非機能追加 | 12.0 | 2 | 未着手。customPromptManager の削除・有効化書き込み失敗が無応答 (try/catch なし) + スナップショット先行変更 + (Copy) i18n |
+| ⬜ 04 | [2026-12-03-04-refactor-remote-ai-async-errors.md](2026-12-03-04-refactor-remote-ai-async-errors.md) | 🔧非機能追加 | 12.0 | 1 | 未着手。RemoteAIService の finally 派生 Promise が unhandled rejection になる (SW 実害、trivial fix) + testConnection 失敗パス統合 |
+| ⬜ 05 | [2026-12-03-05-refactor-pii-sanitizer-hotpath.md](2026-12-03-05-refactor-pii-sanitizer-hotpath.md) | 🔧非機能追加 | 10.8 | 1 | 未着手。sanitizeRegex の静的正規表現を毎回再構築 (ホットパス) + 二重 sort 死コード 2 箇所 |
+| ⬜ 06 | [2026-12-03-06-refactor-validators-dedup.md](2026-12-03-06-refactor-validators-dedup.md) | 🔧非機能追加 | 9.3 | 3 | 未着手。validators.ts の検証シーケンス重複 4 箇所 + sqliteWireTable の decodeGateway 重複。エラーメッセージ byte-identical 制約 (文字列が完全一致する subset のみ抽出) |
+| ⬜ 07 | [2026-12-03-07-refactor-popup-record-ui.md](2026-12-03-07-refactor-popup-record-ui.md) | 🔧非機能追加 | 8.0 | 3 | 未着手。privatePageDialog show 構造重複 + 裸 catch 2 件 (障害不可視) を logWarn 寄せ |
+| ⬜ 08 | [2026-12-03-08-refactor-backup-diagnostics-dry.md](2026-12-03-08-refactor-backup-diagnostics-dry.md) | 🔧非機能追加 | 8.0 | 2 | 未着手。SplitBackupInput への全フィールド再記述 (将来の payload 追加で split 経路だけ落ちる) + decrypt ループ/gzip twins 統合 |
+| ⬜ 09 | [2026-12-03-09-refactor-redundant-casts.md](2026-12-03-09-refactor-redundant-casts.md) | 🔧非機能追加 | 8.0 | 2 | 未着手。Settings 型が既に保証するキーの as boolean/as number と二段キャスト 6 箇所を削除 |
+| ⬜ 10 | [2026-12-03-10-refactor-storage-cleanup.md](2026-12-03-10-refactor-storage-cleanup.md) | 🔧非機能追加 | 7.2 | 3 | 未着手。settingsMigration 831 行の SRP 分割 (encryptionSession 分割の前例) + マジック文字列・死変数・誤位置 JSDoc 整理 |
+| ⬜ 11 | [2026-12-03-11-refactor-background-dry.md](2026-12-03-11-refactor-background-dry.md) | 🔧非機能追加 | 6.7 | 3 | 未着手。obsidianClient passthrough shim 4 メソッド削除 + threshold/alarm リテラル定数化 + tabCache/offlineNetworkQueue DRY |
+| ⬜ 12 | [2026-12-03-12-refactor-dashboard-panels.md](2026-12-03-12-refactor-dashboard-panels.md) | 🔧非機能追加 | 6.3 | 4 | 未着手。sqliteHistoryModel の finally が reducer を迂回 + bulk delete ポリシー重複 (コメント自認) の共有化 |
+| ⬜ 13 | [2026-12-03-13-refactor-content-offscreen-minor.md](2026-12-03-13-refactor-content-offscreen-minor.md) | 🔧非機能追加 | 6.0 | 2 | 未着手。OffscreenResponse 重複メンバ・孤立コメント・checkVisitConditions 重複・FTS 語彙共有定数化 |
+| ⬜ 14 | [2026-12-03-14-refactor-import-flow.md](2026-12-03-14-refactor-import-flow.md) | 🔧非機能追加 | 5.8 | 5 | 未着手。settingsExportImport の import flow 3 重複統合 (runImportPipeline 非統合の設計判断は尊重)。18 (consent SSOT) に先行 |
+| ⬜ 15 | [2026-12-03-15-refactor-type-strengthening.md](2026-12-03-15-refactor-type-strengthening.md) | 🔧非機能追加 | 5.4 | 3 | 未着手。depsMethod 文字列を keyof 型化、settingsPipeline 位置インデックス廃止、TrustDbKernel 二段キャスト 6 箇所の seam 型化 |
+| ⬜ 16 | [2026-12-03-16-refactor-trust-settings.md](2026-12-03-16-refactor-trust-settings.md) | 🔧非機能追加 | 5.4 | 3 | 未着手。render 中 storage 書き込みの分離 (render/read/purge 融合) + Enter ハンドラ 3 重複・db.initialize boilerplate 6 箇所 |
+| ⬜ 17 | [2026-12-03-17-refactor-message-router-orchestrator.md](2026-12-03-17-refactor-message-router-orchestrator.md) | 🔧非機能追加 | 5.0 | 2 | 未着手。MANUAL/PREVIEW の byte-identical 二重登録解消 + isSecureUrl gate 重複 + Orchestrator mutex envelope 統合 |
+| ⬜ 18 | [2026-12-03-18-refactor-consent-key-ssot.md](2026-12-03-18-refactor-consent-key-ssot.md) | 🔧非機能追加 | 3.6 | 2 | 未着手。手管理 consent キーリスト 3 件の SSOT 化 (storage key 自体は触らない)。14 の後に実施推奨 |
+| ⬜ 19 | [2026-12-03-19-refactor-service-worker-wiring.md](2026-12-03-19-refactor-service-worker-wiring.md) | 🔧非機能追加 | 2.0 | 3 | 未着手。handleX boilerplate 28 行 (テスト 292 参照の移行が本体) + no-op フォールバック 7 箇所 (async 6 + sync 1) + 二重 onRemoved |
+
 ### 2026-12-03 Daily Note パスの堅牢化とファイル名テンプレート (issue #226) issue226 (2件) ― 🔶 部分実装 ✨機能追加 🔧非機能追加
 
 GitHub issue #226 (Obsidian デイリーノートのファイル名カスタマイズ、2026-11-28) の評価対話 (2026-12-03) から起票した 2 件。フォルダ欄は YYYY/MM/DD プレースホルダー対応済みで、非対応の正体は ENDPOINTS.dailyNote の buildDailyNotePath('') ハードコード (obsidianClient.ts:93)。対話で確定した方針: 設定は 2 欄分離 (Obsidian 本家 Daily Notes と同構造) で既存欄のセマンティクスは凍結、記法は既存トークン (YYYY/MM/DD) の再利用のみ、拡張子なしなら .md を自動付与、そして「危険な文字列はそもそも設定できない」(保存時バリデーション + サニタイザのデコード後再検査)。01 (バリデーション+堅牢化) が 02 (ファイル名テンプレート+プレビュー+プリセット) の前提で、台帳の dailyNotePath %2e%2e 項目 (2026-09-05-00-backlog-future.md:83) は 01 で解消する。
