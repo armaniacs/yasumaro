@@ -80,6 +80,55 @@ describe('MessageRouter — deep module single seam dispatch(msg)', () => {
   });
 });
 
+/**
+ * PBI 2026-12-03-17: MANUAL_RECORD and PREVIEW_RECORD share ONE handler
+ * instance (previously createManualRecordHandler was called twice with
+ * byte-identical deps). The factory is stateless — the manual/preview branch
+ * is message.type itself — so the shared registration is behaviour-identical.
+ * These pins are the drift detectors: if per-key state ever appears, the
+ * reference pin breaks here first, and the dispatch pins prove the
+ * message.type branch (skipAi / previewOnly) still flows through the shared
+ * instance.
+ */
+describe('MessageRouter — MANUAL/PREVIEW two-key shared registration (PBI 2026-12-03-17)', () => {
+  const EXTENSION_SENDER = { id: 'test-id' } as chrome.runtime.MessageSender;
+
+  function recordMessage(type: 'MANUAL_RECORD' | 'PREVIEW_RECORD') {
+    return { type, payload: { url: 'https://example.com', title: 'T', content: 'body', skipAi: true } };
+  }
+
+  it('registers ONE shared handler instance under MANUAL_RECORD and PREVIEW_RECORD', () => {
+    const router = createMessageRouter(makeDeps());
+    expect(router.getHandler('MANUAL_RECORD')).toBe(router.getHandler('PREVIEW_RECORD'));
+  });
+
+  it('routes MANUAL_RECORD then PREVIEW_RECORD through the shared instance (message.type branch)', async () => {
+    const deps = makeDeps();
+    const router = createMessageRouter(deps);
+    const sendResponse = vi.fn();
+
+    expect(router.dispatch(recordMessage('MANUAL_RECORD'), EXTENSION_SENDER, sendResponse)).toBe(true);
+    expect(router.dispatch(recordMessage('PREVIEW_RECORD'), EXTENSION_SENDER, sendResponse)).toBe(true);
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(deps.recordingPipeline.record).toHaveBeenCalledTimes(2);
+    // MANUAL_RECORD: skipAi rides the payload, previewOnly stays false.
+    expect(deps.recordingPipeline.record).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ url: 'https://example.com', skipAi: true, previewOnly: false }),
+      { settings: {}, acquireRecoveryClaim: true },
+    );
+    // PREVIEW_RECORD: same instance flips the branch on message.type —
+    // skipAi is forced false and previewOnly true.
+    expect(deps.recordingPipeline.record).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({ url: 'https://example.com', skipAi: false, previewOnly: true }),
+      { settings: {}, acquireRecoveryClaim: true },
+    );
+    expect(sendResponse).toHaveBeenCalledWith({ success: true });
+  });
+});
+
 describe('MessageRouter — REGENERATE_SUMMARY seam (PBI 2026-09-22-04)', () => {
   it('dispatches a valid message via the seam (handled=true, handler runs)', async () => {
     const deps = makeDeps();
