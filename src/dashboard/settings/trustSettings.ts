@@ -218,11 +218,14 @@ export function createTrustSettings(): TrustSettingsController {
         } else {
             lastUpdated = getMessageOr('trancoNotUpdated', 'Not updated') || 'Not updated';
         }
-        const tierObj: Record<TrancoTier | string, string> = {
+        const tierObj: Partial<Record<TrancoTier, string>> = {
             top1k: getMessageOr('trancoTierTop1k', 'Top 1,000'),
             top10k: getMessageOr('trancoTierTop10k', 'Top 10,000'),
             top100k: getMessageOr('trancoTierTop100k', 'Top 100,000')};
-        const tierLabel = tierObj[status.tier as TrancoTier] || status.tier || '';
+        // The stored tier is narrowed by the guard before the lookup (PBI
+        // 2026-12-03-15): an unknown string falls through to the raw-tier
+        // fallback, the same display the old `as TrancoTier` cast produced.
+        const tierLabel = (isTrancoTier(status.tier) ? tierObj[status.tier] : undefined) || status.tier || '';
 
         statusDiv.textContent = getMessageWithSubstitutions(getPluralKey('trancoStatusFormat', count), { count, tier: tierLabel, lastUpdated }, `Domains: ${count} | Tier: ${tierLabel} | Last updated: ${lastUpdated}`);
         statusDiv.className = 'status-message';

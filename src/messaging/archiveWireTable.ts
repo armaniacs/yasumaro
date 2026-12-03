@@ -103,6 +103,10 @@ export function defineArchiveOp<const R extends ArchiveOpRow>(
   row: R,
 ): Omit<R, 'depsArgs'> & {
   depsArgs: (payload: Record<string, unknown>) => unknown[];
+  /** Present on every row type so a whole-table row union can be accessed
+   * without a per-member guard (PBI 2026-12-03-15); rows that omit it
+   * degrade to `project` at the handler. */
+  projectDeps?: (data: unknown) => Record<string, unknown>;
   retryPolicy: TransportRetryPolicy;
 } {
   return { ...row, depsArgs: row.depsArgs ?? row.backendArgs, retryPolicy: getTransportRetryPolicy(row.messageType) };

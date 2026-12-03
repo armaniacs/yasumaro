@@ -147,9 +147,9 @@ export type MaintainOp =
   | { type: 'restoreAppend'; stagingName: string; offset: number; dataBase64: string }
   | { type: 'restoreCommit'; stagingName: string; totalBytes: number }
   | { type: 'restoreAbort'; stagingName: string }
-  | { type: 'purgeOldRecords'; retentionDays?: number; maxRecords?: number }
-   | { type: 'purgeContent'; retentionDays?: number; maxRecords?: number; includeStarred?: boolean }
-   | { type: 'purgeAuditLog'; retentionDays?: number }
+  | { type: 'purgeOldRecords'; retentionDays?: number | undefined; maxRecords?: number | undefined }
+   | { type: 'purgeContent'; retentionDays?: number | undefined; maxRecords?: number | undefined; includeStarred?: boolean | undefined }
+   | { type: 'purgeAuditLog'; retentionDays?: number | undefined }
    | { type: 'healthCheck' }
   | { type: 'archivePreview'; cutoffDate: string; cutoffMs: number; includeDeleted: boolean }
   | { type: 'archiveCreate'; cutoffDate: string; cutoffMs: number; includeDeleted: boolean; yasumaroVersion: string }

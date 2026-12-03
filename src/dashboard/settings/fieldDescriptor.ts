@@ -53,7 +53,16 @@ export interface FieldDescriptor<T = unknown> {
    */
   readonly container?: ParentNode | null;
   readonly parse: (raw: string) => T;
-  readonly validate: (value: T, ctx?: ValidationContext) => string | null;
+  /**
+   * Method-declared on purpose (PBI 2026-12-03-15): method parameters are
+   * checked bivariantly, so a FieldDescriptor<string> stays assignable to
+   * FieldDescriptor<unknown> — the parameter type the DOM glue in
+   * fieldValidation.ts accepts. As a property arrow, strictFunctionTypes
+   * would reject the union row type (GeneralSettingDescriptor) at every
+   * consumer. The row contract (validate's parameter matches parse's output)
+   * is enforced where the rows are declared.
+   */
+  validate(value: T, ctx?: ValidationContext): string | null;
   /**
    * English text shown when the error key is untranslated. Absent means the key
    * resolves through getMessage, which returns '' — the dashboard display
@@ -62,6 +71,14 @@ export interface FieldDescriptor<T = unknown> {
    */
   readonly errorFallback?: string;
 }
+
+/**
+ * Row type of the descriptor table (PBI 2026-12-03-15): every row is either a
+ * string-valued or a number-valued field, so validate's parameter is pinned to
+ * the row's own parse output. A mismatched `value as string` / `value as
+ * number` cast is a compile error instead of a silent runtime assumption.
+ */
+export type GeneralSettingDescriptor = FieldDescriptor<string> | FieldDescriptor<number>;
 
 // ---------------------------------------------------------------------------
 // Value-level validators (pure, no DOM). DOM validators in fieldValidation.ts
@@ -170,89 +187,89 @@ export function validateDailyFilenameValue(raw: string): string | null {
 }
 
 // ---------------------------------------------------------------------------
-// Descriptor table. Order matches the legacy GENERAL_SETTINGS_VALIDATION_FIELDS
-// (settingsPipeline.ts indexes pairs positionally), and elementId/errorId must
-// stay identical to the DOM ids in entrypoints/options/index.html.
+// Descriptor table. elementId/errorId must stay identical to the DOM ids in
+// entrypoints/options/index.html. Row order carries no contract: consumers
+// resolve rows by elementId (getDescriptorByElementId), never by position.
 // ---------------------------------------------------------------------------
 
-export const GENERAL_SETTINGS_FIELDS: ReadonlyArray<FieldDescriptor<unknown>> = [
+export const GENERAL_SETTINGS_FIELDS: ReadonlyArray<GeneralSettingDescriptor> = [
   {
     storageKey: StorageKeys.OBSIDIAN_PROTOCOL,
     elementId: 'protocol',
     errorId: 'protocolError',
-    parse: (raw) => raw.trim().toLowerCase(),
-    validate: (value) => validateProtocolValue(value as string),
+    parse: (raw: string) => raw.trim().toLowerCase(),
+    validate: validateProtocolValue,
   },
   {
     storageKey: StorageKeys.OBSIDIAN_PORT,
     elementId: 'port',
     errorId: 'portError',
-    parse: (raw) => raw.trim(),
-    validate: (value) => validatePortValue(value as string),
+    parse: (raw: string) => raw.trim(),
+    validate: validatePortValue,
   },
   {
     storageKey: StorageKeys.OBSIDIAN_HOST,
     elementId: 'obsidianHost',
     errorId: 'obsidianHostError',
-    parse: (raw) => raw,
+    parse: (raw: string) => raw,
     // Compound scheme+host+port decision: kept as a function reference because
     // the SSOT validator owns the whole endpoint shape, not a bare hostname.
-    validate: (value) => validateObsidianHostValue(value as string),
+    validate: validateObsidianHostValue,
     errorFallback: 'Obsidian host contains invalid characters.',
   },
   {
     storageKey: StorageKeys.GEMINI_API_VERSION,
     elementId: 'geminiApiVersion',
     errorId: 'geminiApiVersionError',
-    parse: (raw) => raw,
-    validate: (value) => validateGeminiApiVersionValue(value as string),
+    parse: (raw: string) => raw,
+    validate: validateGeminiApiVersionValue,
     errorFallback: 'Gemini API version must be like v1 or v1beta.',
   },
   {
     storageKey: StorageKeys.MIN_VISIT_DURATION,
     elementId: 'minVisitDuration',
     errorId: 'minVisitDurationError',
-    parse: (raw) => parseInt(raw, 10),
-    validate: (value) => validateMinVisitDurationValue(value as number),
+    parse: (raw: string) => parseInt(raw, 10),
+    validate: validateMinVisitDurationValue,
   },
   {
     storageKey: StorageKeys.MIN_SCROLL_DEPTH,
     elementId: 'minScrollDepth',
     errorId: 'minScrollDepthError',
-    parse: (raw) => parseInt(raw, 10),
-    validate: (value) => validateMinScrollDepthValue(value as number),
+    parse: (raw: string) => parseInt(raw, 10),
+    validate: validateMinScrollDepthValue,
   },
   {
     storageKey: StorageKeys.MAX_TOKENS_PER_PROMPT,
     elementId: 'maxTokensPerPrompt',
     errorId: 'maxTokensError',
-    parse: (raw) => parseInt(raw, 10),
+    parse: (raw: string) => parseInt(raw, 10),
     // Cross-field: the provider-specific cap arrives through ctx, so the row
     // hands every caller (blur and save-time) the same decision function.
-    validate: (value, ctx) => validateMaxTokensValue(value as number, ctx?.providerId ?? ''),
+    validate: (value: number, ctx?: ValidationContext) => validateMaxTokensValue(value, ctx?.providerId ?? ''),
   },
   {
     storageKey: StorageKeys.OBSIDIAN_DAILY_PATH,
     elementId: 'dailyPath',
     errorId: 'dailyPathError',
-    parse: (raw) => raw,
+    parse: (raw: string) => raw,
     // SSOT delegation: the same predicate the record-time sanitizer applies
     // (including its percent-decoded forms). Empty stays valid — it selects
     // the default YYYY-MM-DD filename.
-    validate: (value) => validateDailyPathValue(value as string),
+    validate: validateDailyPathValue,
   },
   {
     storageKey: StorageKeys.OBSIDIAN_DAILY_FILENAME,
     elementId: 'dailyFilename',
     errorId: 'dailyFilenameError',
-    parse: (raw) => raw,
+    parse: (raw: string) => raw,
     // SSOT delegation: 1-segment enforcement plus the same predicate the
     // record-time filename resolver applies (PBI 2026-12-03-02).
-    validate: (value) => validateDailyFilenameValue(value as string),
+    validate: validateDailyFilenameValue,
   },
 ];
 
 /** Look up a descriptor by DOM element id. */
-export function getDescriptorByElementId(elementId: string): FieldDescriptor<unknown> | undefined {
+export function getDescriptorByElementId(elementId: string): GeneralSettingDescriptor | undefined {
   return GENERAL_SETTINGS_FIELDS.find((d) => d.elementId === elementId);
 }

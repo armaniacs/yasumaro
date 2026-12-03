@@ -8,8 +8,8 @@
  * bloomFilter corrupt, bloomFilterFromData threw after wasRepaired→save() had
  * already persisted a half-repaired DB.
  *
- * Now: pure function `repairTrustDatabase(db) -> TrustDatabase` returns a new
- * object. Caller decides to persist once.
+ * Now: pure generic function `repairTrustDatabase<T extends object>(input: T): T`
+ * returns a new object of the caller's own type. Caller decides to persist once.
  */
 
 import { DB_VERSION } from './trustDbVersion.js';
@@ -17,9 +17,14 @@ import { JP_ANCHOR_TLDS } from './presets.js';
 
 const JP_ANCHOR_TLDS_PRESET = [...JP_ANCHOR_TLDS] as readonly string[];
 
-export function repairTrustDatabase(input: Record<string, unknown>): Record<string, unknown> {
-  // Shallow clone top level to avoid mutating the caller's object
-  const db: Record<string, unknown> = { ...input };
+export function repairTrustDatabase<T extends object>(input: T): T {
+  // Shallow clone top level to avoid mutating the caller's object. The clone
+  // is worked on through a record view (field-by-field backfill below), while
+  // the generic return keeps the caller's type: TrustDatabase in, the same
+  // TrustDatabase out, and the Record-shaped repair-shim callers unchanged
+  // (PBI 2026-12-03-15).
+  const shallow: object = { ...input };
+  const db: Record<string, unknown> = shallow as Record<string, unknown>;
 
   // Top-level
   if (!db.version) db.version = DB_VERSION;
@@ -58,7 +63,7 @@ export function repairTrustDatabase(input: Record<string, unknown>): Record<stri
     // Leave as undefined so caller can detect and rebuild; do not fabricate empty
   }
 
-  return db;
+  return db as T;
 }
 
 export function needsRepair(original: Record<string, unknown>, repaired: Record<string, unknown>): boolean {

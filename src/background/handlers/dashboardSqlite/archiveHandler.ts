@@ -16,10 +16,10 @@
  */
 
 import type { DashboardSqliteRequest } from '../../../messaging/dashboardSqliteProtocol.js';
-import type { ArchiveDeps, DepsResult } from './deps.js';
+import type { ArchiveDeps } from './deps.js';
 import { runTableDriven } from './deps.js';
 import { ARCHIVE_SUBTYPES } from './archiveSubtypes.js';
-import { ARCHIVE_WIRE_TABLE, type ArchiveDescriptor, type ArchiveOpDescriptor } from '../../../messaging/archiveWireTable.js';
+import { ARCHIVE_WIRE_TABLE, type ArchiveDescriptor } from '../../../messaging/archiveWireTable.js';
 import { evaluateSubtypeSpec } from '../../../messaging/validators.js';
 
 export { ARCHIVE_SUBTYPES };
@@ -31,14 +31,18 @@ const DESCRIPTOR_BY_SUBTYPE: ReadonlyMap<string, ArchiveDescriptor> = new Map(
   ARCHIVE_WIRE_TABLE.map((descriptor) => [descriptor.subtype, descriptor]),
 );
 
-export async function runArchive<D extends ArchiveOpDescriptor>(
-  descriptor: D,
+/**
+ * Every ArchiveWireTable row's depsMethod already names a real ArchiveDeps
+ * member (the deps.ts compile assert pins it), so the deps lookup below is
+ * keyed by the row's own literal union and needs neither a cast nor a
+ * runtime guard (PBI 2026-12-03-15).
+ */
+export async function runArchive(
+  descriptor: ArchiveDescriptor,
   payload: DashboardSqliteRequest,
   deps: ArchiveHandlerDeps,
 ): Promise<unknown> {
-  const raw = payload as unknown as Record<string, unknown>;
-  const invoke = (deps as unknown as Record<string, (...args: unknown[]) => Promise<DepsResult<unknown>>>)[descriptor.depsMethod];
-  if (typeof invoke !== 'function') return { success: false, error: `Unknown archive deps method: ${descriptor.depsMethod}` };
+  const invoke = deps[descriptor.depsMethod];
   // PBI 2026-10-06-10: depsArgs is optional on the interface (defineArchiveOp
   // fills it from backendArgs), so fall back here too.
   const argsFn = descriptor.depsArgs ?? descriptor.backendArgs;
@@ -46,7 +50,7 @@ export async function runArchive<D extends ArchiveOpDescriptor>(
   // PBI 2026-10-16-02: the spec table is the only validation truth — the
   // handler entry evaluates the descriptor's subtype row, so direct calls
   // (no envelope gate) still reject before deps.
-  return runTableDriven({ validate: (raw) => evaluateSubtypeSpec(descriptor.subtype, raw), depsArgs: argsFn }, raw, invoke, project);
+  return runTableDriven({ validate: (raw) => evaluateSubtypeSpec(descriptor.subtype, raw), depsArgs: argsFn }, payload, invoke, project);
 }
 
 export function createArchiveHandler(deps: ArchiveHandlerDeps) {
