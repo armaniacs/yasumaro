@@ -357,11 +357,6 @@ export function querySelectorAllDeep(
 }
 
 /**
- * エイリアス: 旧 spec で言及された collectElementsDeep としても利用可能
- */
-export const collectElementsDeep = querySelectorAllDeep;
-
-/**
  * 要素がプラットフォームノイズかどうかを判定 — 決定木化
  * 「 ad 」は単語境界、comment/related は単語境界+aria-label で誤爆を抑止
  */

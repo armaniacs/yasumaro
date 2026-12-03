@@ -3,7 +3,7 @@
  * querySelectorAllDeep.test.ts — 30-03 Shadow DOM / iframe 走査
  */
 import { describe, it, expect, beforeEach } from 'vitest';
-import { querySelectorAllDeep, collectElementsDeep } from '../helpers.js';
+import { querySelectorAllDeep } from '../helpers.js';
 
 describe('querySelectorAllDeep (30-03)', () => {
   beforeEach(() => {
@@ -67,10 +67,6 @@ describe('querySelectorAllDeep (30-03)', () => {
     host.attachShadow({ mode: 'open' });
     const result = querySelectorAllDeep(document.body, '.ad-banner');
     expect(result.length).toBe(0);
-  });
-
-  it('collectElementsDeep is an alias of querySelectorAllDeep', () => {
-    expect(collectElementsDeep).toBe(querySelectorAllDeep);
   });
 
   it('does not throw for an invalid selector', () => {

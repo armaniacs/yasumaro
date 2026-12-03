@@ -315,7 +315,7 @@ export const StorageKeys = {
     // Last settled capture outcome (PBI 2026-10-22-06 slice 2, diag wiring):
     // { code, at } only — no content, URL, or title. Written straight from
     // the content script and read straight by the dashboard collector, so it
-    // stays top-level (see TOP_LEVEL_ONLY_KEYS in settingsMigration.ts).
+    // stays top-level (see TOP_LEVEL_ONLY_KEYS in settingsMigrationState.ts).
     LAST_CAPTURE_OUTCOME: 'last_capture_outcome',
 } as const;
 

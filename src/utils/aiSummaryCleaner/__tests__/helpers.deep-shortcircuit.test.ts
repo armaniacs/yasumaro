@@ -13,7 +13,6 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import {
     querySelectorAllDeep,
-    collectElementsDeep,
     findDeepHosts,
     primeDeepHosts,
 } from '../helpers.js';
@@ -192,11 +191,13 @@ describe('PBI 05 querySelectorAllDeep short-circuit', () => {
         expect(result.length).toBe(0);
     });
 
-    it('collectElementsDeep alias still exposes the new signature', () => {
-        expect(collectElementsDeep).toBe(querySelectorAllDeep);
+    it('querySelectorAllDeep accepts the precomputed-hosts signature', () => {
+        // The dead `collectElementsDeep` alias was removed (PBI 2026-12-03-10,
+        // zero production callers); the 3-arg signature coverage it provided
+        // stays on the canonical name.
         document.body.innerHTML = `<div class="x">a</div>`;
         const hosts = findDeepHosts(document.body);
-        expect(collectElementsDeep(document.body, '.x', hosts).length).toBe(1);
+        expect(querySelectorAllDeep(document.body, '.x', hosts).length).toBe(1);
     });
 
     it('entry point: cleanse without deep hosts performs no full-subtree scan; explicit scans self-short-circuit', () => {

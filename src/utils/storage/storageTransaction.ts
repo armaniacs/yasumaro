@@ -85,6 +85,23 @@ export class ConflictError extends Error {
 }
 
 function canonicalStringify(value: unknown): string {
+  // WHY the clone (intent verified, PBI 2026-12-03-10 — kept, not removed):
+  // a fail-fast alignment with the storage serialization boundary, NOT a
+  // mutation guard and NOT a freeze. Verified deltas vs stringify alone:
+  // (1) A value carrying a function-valued own property (including toJSON)
+  //     throws DataCloneError here, where JSON.stringify would silently DROP
+  //     the property — a lossy canonical form that could report a false
+  //     "equal" verdict for a value chrome.storage.local.set itself rejects.
+  //     Failing at the comparison matches the write path's own serialization
+  //     contract (chrome.storage refuses unserializable values) and the R1
+  //     contract pinned by withLockBypassRace.test.ts: values structuredClone
+  //     rejects must never be canonicalized. The in-memory test port mirrors
+  //     this via cloneAtStorageBoundary (structuredCloneBoundary.ts).
+  // (2) There is no mutation-guard role: JSON.stringify below is synchronous,
+  //     so nothing can interleave between the clone and the stringify; and
+  //     nothing retains the clone, so it freezes nothing.
+  // Removing the clone would therefore NOT be behavior-identical on exactly
+  // the inputs the CAS must never silently normalize.
   const cloned = structuredClone(value);
   return JSON.stringify(cloned, (_key, val) => {
     if (val !== null && typeof val === 'object' && !Array.isArray(val)) {

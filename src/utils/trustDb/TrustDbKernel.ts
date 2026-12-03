@@ -20,6 +20,12 @@ import { repairTrustDatabase } from './trustDbRepair.js';
 import { ManagedCollections } from './ManagedCollections.js';
 import { TrustPolicy } from './TrustPolicy.js';
 import { StorageKeys } from '../storage/types.js';
+// Static import (PBI 2026-12-03-10): the header documented "static import"
+// while the default reader still ran `await import('./SettingsRepository.js')`
+// on every read/write with no WHY comment. There is no runtime cycle:
+// storage/types.ts references trustDb only as a type import, so
+// trustDb -> SettingsRepository -> storage/* never loops back at runtime.
+import { settingsRepository } from '../storage/SettingsRepository.js';
 
 const STORAGE_KEY = StorageKeys.TRUST_DB;
 const JP_ANCHOR_TLDS_PRESET = [...JP_ANCHOR_TLDS] as readonly string[];
@@ -74,14 +80,12 @@ export class TrustDbKernel {
     const defaultReader = {
       getAll: async (): Promise<Record<string, unknown>> => {
         try {
-          const { settingsRepository } = await import('../storage/SettingsRepository.js');
           return (await settingsRepository.getAll()) as unknown as Record<string, unknown>;
         } catch {
           return {};
         }
       },
       setAll: async (items: Record<string, unknown>): Promise<void> => {
-        const { settingsRepository } = await import('../storage/SettingsRepository.js');
         await settingsRepository.setAll(items as unknown as Parameters<typeof settingsRepository.setAll>[0]);
       },
     };

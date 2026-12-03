@@ -306,6 +306,14 @@ const KEY_PARAMETERIZED_HELPERS = [
         reason: 'forgot recovery removes the scattered API-key fields via a dynamic API_KEY_FIELD_NAMES.filter(...) list (all members classified in API_KEY_FIELDS); moved here from the encryptionSession.ts split (PBI 2026-11-28-04)',
         tracedMembers: [],
     },
+    {
+        file: 'src/utils/storage/privacyConsent.ts',
+        reason: 'readConsentDenialValue takes a key parameter — the shared read helper behind getConsentDeniedCount / getLastConsentDenialTime (PBI 2026-12-03-10); both traced members are top-level-only by allowlist',
+        tracedMembers: [
+            StorageKeys.PRIVACY_CONSENT_DENIED_COUNT,
+            StorageKeys.PRIVACY_CONSENT_LAST_DENIAL_TIME,
+        ],
+    },
 ] as const;
 
 /* ------------------------------------------------------------------ scanner */
@@ -719,18 +727,20 @@ function rawOwnedMemberKeys(): ReadonlySet<string> {
 
 /**
  * Parses the explicit `TOP_LEVEL_ONLY_KEYS` allowlist out of the
- * settingsMigration.ts source. The allowlist is not exported, so the pin reads
- * what the code actually classifies — an import could not exist, and parsing
- * keeps the audit honest about the implementation it guards.
+ * settingsMigrationState.ts source. The allowlist is not exported, so the pin
+ * reads what the code actually classifies — an import could not exist, and
+ * parsing keeps the audit honest about the implementation it guards.
+ * (Path updated by PBI 2026-12-03-10: the allowlist moved out of the
+ * settingsMigration.ts facade into the state module of the split cluster.)
  */
 function parseTopLevelOnlyKeys(): ReadonlySet<string> {
-    const raw = readFileSync(join(CWD_ROOT, 'src/utils/storage/settingsMigration.ts'), 'utf8');
+    const raw = readFileSync(join(CWD_ROOT, 'src/utils/storage/settingsMigrationState.ts'), 'utf8');
     // Comments first: a `StorageKeys.X` mention inside a comment would
     // otherwise be parsed as a member of the allowlist.
     const source = stripComments(raw);
     const declStart = source.indexOf('const TOP_LEVEL_ONLY_KEYS');
     if (declStart < 0) {
-        throw new Error('TOP_LEVEL_ONLY_KEYS no longer exists in settingsMigration.ts — update the pin');
+        throw new Error('TOP_LEVEL_ONLY_KEYS no longer exists in settingsMigrationState.ts — update the pin');
     }
     const listStart = source.indexOf('[', declStart);
     let depth = 0;

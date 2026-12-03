@@ -12,10 +12,14 @@
 
 import { StorageKeys, type StorageKey, type Settings as SettingsType, type SqliteHealthCheck } from './types.js';
 import { STORAGE_KEY_VALUES, restoreLatestSettingsBackup } from './settingsBackup.js';
+import { DEFAULT_SETTINGS } from './defaults.js';
 import { ChromeStoragePort, InMemoryStoragePort, type StoragePort } from './storagePort.js';
 // Static import (PBI 2026-10-16-12): no import cycle — none of
 // settingsMigration's transitive deps import SettingsRepository back.
-import { applyMigrationsAndDecryptWithReEncrypt, isSettingsBlobAuthoritative, API_KEY_FIELDS } from './settingsMigration.js';
+import { applyMigrationsAndDecryptWithReEncrypt, isSettingsBlobAuthoritative, API_KEY_FIELDS, SETTINGS_MIGRATED_KEY } from './settingsMigration.js';
+// Blob-key constant (PBI 2026-12-03-10): same value the raw readers of
+// blobTierRead.ts use, so every module names the `settings` blob identically.
+import { SETTINGS_BLOB_STORAGE_KEY } from './blobTierRead.js';
 import { StorageTransaction, deepEqual, type CasRetryOptions } from './storageTransaction.js';
 import { ErrorCode } from '../logger/types.js';
 import { logError } from '../logger/api.js';
@@ -211,7 +215,6 @@ export class SettingsRepository {
     if (unique.length === 0) return {} as Pick<SettingsType, K>;
 
     const settings = await this.getAll();
-    const { DEFAULT_SETTINGS } = await import('./defaults.js');
     const out = {} as Record<string, unknown>;
     for (const k of unique) {
       out[k] = k in settings ? settings[k] : (DEFAULT_SETTINGS as unknown as SettingsType)[k];
@@ -232,7 +235,7 @@ export class SettingsRepository {
     // Unified read via Port (no direct chrome.storage). The master-password
     // flag rides along in the same call so the decrypt fallback below never
     // needs its own storage read.
-    const result = await this.port.get(['settings', 'settings_migrated', StorageKeys.MASTER_PASSWORD_ENABLED]) as Record<string, unknown>;
+    const result = await this.port.get([SETTINGS_BLOB_STORAGE_KEY, SETTINGS_MIGRATED_KEY, StorageKeys.MASTER_PASSWORD_ENABLED]) as Record<string, unknown>;
     const masterFlag = { isMasterPasswordEnabled: Boolean(result[StorageKeys.MASTER_PASSWORD_ENABLED]) };
 
     let migratedResult: SettingsType;
