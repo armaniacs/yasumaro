@@ -138,6 +138,22 @@ describe('historyStateReducer — load lifecycle', () => {
     expect(next.total).toBe(0);
     expect(next.loading).toBe(false);
   });
+
+  // PBI 2026-12-03-12: fetchData's finally path goes through the reducer like
+  // every other transition. Settling must not rewrite the committed outcome.
+  it('loadSettled clears loading without touching the committed outcome', () => {
+    const state = makeState({
+      loading: true,
+      entries: [makeEntry(1)],
+      total: 1,
+      error: 'kept on settle',
+    });
+    const next = historyStateReducer(state, { type: 'loadSettled' });
+    expect(next.loading).toBe(false);
+    expect(next.entries.map(e => e.id)).toEqual([1]);
+    expect(next.total).toBe(1);
+    expect(next.error).toBe('kept on settle');
+  });
 });
 
 describe('historyStateReducer — search and date filters', () => {
@@ -479,5 +495,37 @@ describe('historyStateReducer — sort', () => {
     const next = historyStateReducer(state, { type: 'search', query: '' });
     expect(next.sortBy).toBe('created_at');
     expect(next.sortDir).toBe('ASC');
+  });
+
+  // PBI 2026-12-03-12: the persisted-sort restore on navigation. Same fields
+  // as sortChange but WITHOUT the page reset — restoring a saved sort must
+  // not drop the page the navigation chain is about to fetch.
+  it('sortRestore sets the sort fields and keeps the current page', () => {
+    const state = makeState({ currentPage: 3, sortBy: 'created_at', sortDir: 'DESC' });
+    const next = historyStateReducer(state, { type: 'sortRestore', sortBy: 'relevance', sortDir: 'ASC' });
+    expect(next.sortBy).toBe('relevance');
+    expect(next.sortDir).toBe('ASC');
+    expect(next.currentPage).toBe(3);
+  });
+
+  // PBI 2026-12-03-12: the per-visit filter reset. Everything drops back to
+  // the initial state except the user's sort choice.
+  it('resetForFreshLoad returns the initial state keeping only the sort choice', () => {
+    const state = makeState({
+      entries: [makeEntry(1)],
+      total: 1,
+      currentPage: 4,
+      searchQuery: 'stale',
+      selectedDate: '2026-08-01',
+      customRange: { since: 100, until: 200 },
+      activeTagFilter: 'AI',
+      pendingTagFallback: { tag: 'AI', fallbackTo: 'AI', matched: 1 },
+      loading: true,
+      error: 'stale',
+      sortBy: 'relevance',
+      sortDir: 'ASC',
+    });
+    const next = historyStateReducer(state, { type: 'resetForFreshLoad' });
+    expect(next).toEqual({ ...createInitialHistoryState(), sortBy: 'relevance', sortDir: 'ASC' });
   });
 });

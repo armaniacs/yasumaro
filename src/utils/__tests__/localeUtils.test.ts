@@ -10,7 +10,8 @@ import {
   isRTL,
   formatDate,
   formatDateTime,
-  getDateSeparator
+  getDateSeparator,
+  formatShortTime
 } from '../localeUtils.js';
 
 // Chrome APIのモック
@@ -409,6 +410,32 @@ describe('localeUtils', () => {
       // getUserLocale() returns 'en-US' without the Chrome API.
       (global as unknown as { chrome: unknown }).chrome = undefined;
       expect(getUiLanguage()).toBe('en');
+    });
+  });
+
+  // PBI 2026-12-03-12: time-only seam. formatMediumDateTime is date+time and
+  // NOT equivalent, so the pin below guards byte-equivalence with the former
+  // inline toLocaleTimeString expression (undefined locale, hour+minute only).
+  describe('formatShortTime', () => {
+    it('is byte-equivalent to the former inline toLocaleTimeString expression', () => {
+      const stamps = [0, 1700000000000, Date.UTC(2026, 0, 1, 5, 30), Date.UTC(2026, 10, 23, 23, 59)];
+      for (const stamp of stamps) {
+        const expected = new Date(stamp).toLocaleTimeString(undefined, {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
+        expect(formatShortTime(stamp)).toBe(expected);
+      }
+    });
+
+    it('renders time only and accepts Date/string inputs', () => {
+      const date = new Date(2026, 5, 15, 14, 30);
+      const expected = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+      expect(formatShortTime(date.getTime())).toBe(expected);
+      expect(formatShortTime(date)).toBe(expected);
+      expect(formatShortTime(date.toISOString())).toBe(expected);
+      // Time-only: the year never leaks into the output.
+      expect(formatShortTime(date.getTime())).not.toContain('2026');
     });
   });
 });

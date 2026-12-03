@@ -287,3 +287,25 @@ export function formatLocaleDateTime(value: Date | string | number): string {
 export function formatMediumDateTime(value: Date | string | number): string {
   return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 }
+
+/**
+ * 時刻のみの短形式表示 (PBI 2026-12-03-12)。
+ *
+ * 旧 researchSessionsPanel:91
+ * `new Date(record.created_at).toLocaleTimeString(undefined, { hour: '2-digit',
+ * minute: '2-digit' })` の置換先 seam。元式とバイト等価。
+ *
+ * formatMediumDateTime は date+time で等価ではないため、時刻のみ表示の正規
+ * seam として新設する。locale ソースの正規化 (undefined → chrome UI 言語) や
+ * connectionTests.ts:510 の 'ja-JP' 慣行との統合は表示が変わるため行わない
+ * (PBI の範囲外)。
+ *
+ * @param {Date|string|number} value - フォーマットする時刻
+ * @returns {string} 時刻のみの文字列 (例: "2:30 PM")
+ */
+export function formatShortTime(value: Date | string | number): string {
+  return new Date(value).toLocaleTimeString(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
