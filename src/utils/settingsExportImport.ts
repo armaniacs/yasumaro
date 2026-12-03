@@ -268,9 +268,11 @@ const ADDITIVE_OPENAI_EXPORT_KEYS: ReadonlySet<string> = new Set<string>([
   // above. See the module comment on REQUIRED_EXPORT_KEYS.
   StorageKeys.OBSIDIAN_DAILY_FILENAME,
 ]);
-/** Daily note path fields judged at import time by the record-time SSOT
- *  predicates (review follow-up, PBI 2026-12-03-01/-02). */
-const DAILY_NOTE_PATH_JUDGES: ReadonlyArray<readonly [string, (value: string) => string | null]> = [
+/** Daily note path fields judged by the record-time SSOT predicates
+ *  (PBI 2026-12-03-01/-02). Shared SSOT for the two import paths:
+ *  plaintext export import (getExportValidationError, fail-closed reject)
+ *  and the encrypted settings restore (encryptedBackupService, drop key). */
+export const DAILY_NOTE_PATH_JUDGES: ReadonlyArray<readonly [keyof Settings & string, (value: string) => string | null]> = [
   ['obsidian_daily_path', getUnsafePathReason],
   ['obsidian_daily_filename', getUnsafeFilenameReason],
 ];

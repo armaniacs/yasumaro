@@ -12,7 +12,7 @@
  * PBI 2026-12-03-02。
  */
 
-import { buildDailyNotePath, resolveDailyNoteFilename } from '../../utils/dailyNotePathBuilder.js';
+import { buildDailyNotePath, composeDailyNotePath, resolveDailyNoteFilename } from '../../utils/dailyNotePathBuilder.js';
 import { getMessage } from '../../utils/i18n.js';
 
 const FOLDER_INPUT_ID = 'dailyPath';
@@ -45,7 +45,7 @@ function renderPreview(previewEl: HTMLElement | null, folderValue: string, filen
         const now = new Date();
         const folder = buildDailyNotePath(folderValue, now);
         const filename = resolveDailyNoteFilename(filenameValue, now);
-        previewEl.textContent = `${prefix}${folder ? `${folder}/` : ''}${filename}`;
+        previewEl.textContent = `${prefix}${composeDailyNotePath(folder, filename)}`;
     } catch {
         previewEl.textContent = '';
     }

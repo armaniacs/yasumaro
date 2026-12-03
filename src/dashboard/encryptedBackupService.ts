@@ -17,10 +17,9 @@ import {
   type CreateSplitBackupOptions,
 } from './encryptedBackupSplitCodec.js';
 import type { Settings } from '../utils/storage/types.js';
-import { StorageKeys } from '../utils/storage/types.js';
 import { errorMessage } from '../utils/errorUtils.js';
 import { validateRestorableSettings } from '../utils/storage/restorableSettings.js';
-import { getUnsafeFilenameReason, getUnsafePathReason } from '../utils/dailyNotePathBuilder.js';
+import { DAILY_NOTE_PATH_JUDGES } from '../utils/settingsExportImport.js';
 import { bytesToBase64, base64ToBytes } from '../utils/crypto/index.js';
 import { isMasterPasswordEnabled, unlockWithPassword } from '../utils/storage/encryptionSession.js';
 import { isLocked } from '../utils/storage/authGuard.js';
@@ -211,11 +210,12 @@ async function restorePayloadObject(
   // only, so a type-valid but unsafe daily note path/filename would survive
   // restore and make every recording throw. Drop such keys here the same way
   // the type validation drops bad keys: setAll then keeps the current safe
-  // value instead of importing a broken configuration.
-  for (const dailyKey of [StorageKeys.OBSIDIAN_DAILY_PATH, StorageKeys.OBSIDIAN_DAILY_FILENAME]) {
+  // value instead of importing a broken configuration. The key -> judge
+  // mapping is the shared DAILY_NOTE_PATH_JUDGES table (settingsExportImport);
+  // only the policy differs (drop key here, reject the payload there).
+  for (const [dailyKey, judge] of DAILY_NOTE_PATH_JUDGES) {
     const dailyValue = sanitized[dailyKey];
     if (dailyValue === undefined) continue;
-    const judge = dailyKey === StorageKeys.OBSIDIAN_DAILY_PATH ? getUnsafePathReason : getUnsafeFilenameReason;
     if (typeof dailyValue !== 'string' || judge(dailyValue) !== null) {
       delete sanitized[dailyKey];
       skippedKeys.push(dailyKey);

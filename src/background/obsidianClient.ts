@@ -1,7 +1,7 @@
 import { MAX_ERROR_BODY_SIZE as MAX_ERROR_BODY_LIMIT } from '../utils/limits.js';
 import { StorageKeys } from '../utils/storage/types.js';
 import { DEFAULT_SETTINGS } from '../utils/storage/defaults.js';
-import { buildDailyNotePath, resolveDailyNoteFilename } from '../utils/dailyNotePathBuilder.js';
+import { buildDailyNotePath, composeDailyNotePath, resolveDailyNoteFilename } from '../utils/dailyNotePathBuilder.js';
 import { NoteSectionEditor } from './noteSectionEditor.js';
 import { Mutex } from '../utils/Mutex.js';
 import { LogType } from '../utils/logger/types.js';
@@ -269,7 +269,7 @@ export class ObsidianClient {
             const now = new Date();
             const folder = buildDailyNotePath(dailyPathRaw, now);
             const filename = resolveDailyNoteFilename(filenameRaw, now);
-            const notePath = folder ? `${folder}/${filename}` : filename;
+            const notePath = composeDailyNotePath(folder, filename);
             const targetUrl = ENDPOINTS.dailyNote(baseUrl, notePath);
 
             try {

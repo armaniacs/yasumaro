@@ -90,6 +90,7 @@ vi.mock('../../utils/logger/api.js', async () =>
 vi.mock('../../utils/dailyNotePathBuilder.js', () => ({
   buildDailyNotePath: vi.fn((p: string) => p || '2026-02-07'),
   resolveDailyNoteFilename: vi.fn((t: string) => `${t || '2026-02-07'}.md`),
+  composeDailyNotePath: vi.fn((folder: string, filename: string) => (folder ? `${folder}/${filename}` : filename)),
 }));
 vi.mock('../noteSectionEditor.js', () => ({
   NoteSectionEditor: {

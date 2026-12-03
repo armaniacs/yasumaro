@@ -126,14 +126,12 @@ export function getUnsafeFilenameReason(template: string): string | null {
     if (!trimmed) {
         return null; // 未設定は既定ファイル名 (YYYY-MM-DD.md) で有効
     }
-    if (trimmed.includes('/') || trimmed.includes('\\')) {
-        return 'filename path separator detected';
-    }
-    // デコード後フォームにも同一の 1 セグメント制約を適用する。`%2f` / `%5c`
-    // 系は生フォームにスラッシュが現れないため、生チェックだけでは素通しに
-    // なる。パス述語へ委譲する前に判定することで、理由文字列も正確になる
-    // (`%2f` 単体はデコード後に `/` となりパス述語では「絶対パス」だが、
-    // ファイル名欄での違反の本質はセパレータ)。
+    // 1 セグメント制約を raw + デコード後フォームのすべてに適用する
+    // (decodedForms は生フォームから始まる)。`%2f` / `%5c` 系は生フォームに
+    // スラッシュが現れないため、raw だけのチェックでは素通しになる。パス述語へ
+    // 委譲する前に判定することで、理由文字列も正確になる (`%2f` 単体はデコード
+    // 後に `/` となりパス述語では「絶対パス」だが、ファイル名欄での違反の本質は
+    // セパレータ)。
     for (const form of decodedForms(trimmed)) {
         if (form.includes('/') || form.includes('\\')) {
             return 'filename path separator detected';
@@ -167,6 +165,20 @@ export function resolveDailyNoteFilename(template: string, date: Date = new Date
 
     const substituted = buildDailyNotePath(trimmed, date);
     return /\.md$/iu.test(substituted) ? substituted : `${substituted}.md`;
+}
+
+/**
+ * フォルダ (buildDailyNotePath の解決結果) とファイル名
+ * (resolveDailyNoteFilename の解決結果) から vault 上の note path を合成する。
+ * 合成知識 (`空フォルダならファイル名単独、それ以外は / 結合`) の SSOT:
+ * 記録時 (obsidianClient.appendToDailyNote) とプレビュー
+ * (dailyNoteFields.renderPreview) の両方がこれを使う。
+ * @param {string} folder - buildDailyNotePath の解決結果 (空文字ならフォルダなし)
+ * @param {string} filename - resolveDailyNoteFilename の解決結果
+ * @returns {string} vault 上の note path
+ */
+export function composeDailyNotePath(folder: string, filename: string): string {
+    return folder ? `${folder}/${filename}` : filename;
 }
 
 /**
