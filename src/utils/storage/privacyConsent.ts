@@ -4,7 +4,7 @@
  * プライバシーポリシー同意管理 (GDPR/CCPA対応)
  */
 
-import { StorageKeys } from './types.js';
+import { StorageKeys, type StorageKey } from './types.js';
 import { disableNavTrail } from './navTrailConsent.js';
 import { errorMessage } from '../errorUtils.js';
 import { ErrorCode } from '../logger/types.js';
@@ -459,38 +459,56 @@ export async function declineConsent(): Promise<number> {
 // 拒否カウンタ（privacyConsentController から移動 — locality 回復）
 // ============================================================================
 
-/** 直近の拒否回数を取得（未設定は 0）。 */
-export async function getConsentDeniedCount(): Promise<number> {
+/** 再同意モーダルの再表示に入る拒否回数のしきい値（この回数以上で猶予判定）。 */
+const CONSENT_DENIED_REPROMPT_THRESHOLD = 3;
+/** しきい値到達後、モーダルを再表示まで待つ猶予期間（30 日）。 */
+const CONSENT_REPROMPT_COOLDOWN_MS = 30 * MS_PER_DAY;
+
+/**
+ * 拒否カウンタ系キーの共通読み取り（PBI 2026-12-03-10 で 2 関数の足回りを統一）。
+ * fail-open 契約（PBI 14）: 読み取り失敗時は STORAGE_READ_FAILURE でログを残し、
+ * 呼び出し側の既定値（0 / null）を返す。表示制御を読み取り失敗で止めない。
+ * 変換と既定値は呼び出し側が渡し、ログのメッセージと ErrorCode の使い分けは維持する。
+ */
+async function readConsentDenialValue<T>(
+    key: StorageKey,
+    failureMessage: string,
+    fallback: T,
+    convert: (raw: unknown) => T,
+): Promise<T> {
     try {
-        const result = await chrome.storage.local.get(StorageKeys.PRIVACY_CONSENT_DENIED_COUNT);
-        return Number(result[StorageKeys.PRIVACY_CONSENT_DENIED_COUNT] ?? 0);
+        const result = await chrome.storage.local.get(key);
+        return convert(result[key]);
     } catch (error) {
-        // Fail-open diagnostics: the 0 return contract is unchanged (PBI 14).
+        // Fail-open diagnostics: the fallback return contract is unchanged (PBI 14).
         await logError(
-            'Failed to read consent denied count',
+            failureMessage,
             { error: errorMessage(error) },
             ErrorCode.STORAGE_READ_FAILURE,
             'privacyConsent.ts'
         );
-        return 0;
+        return fallback;
     }
+}
+
+/** 直近の拒否回数を取得（未設定は 0）。 */
+export async function getConsentDeniedCount(): Promise<number> {
+    return readConsentDenialValue(
+        StorageKeys.PRIVACY_CONSENT_DENIED_COUNT,
+        'Failed to read consent denied count',
+        0,
+        (raw) => Number(raw ?? 0),
+    );
 }
 
 /** 直近の拒否時刻を取得（未設定は null）。 */
 export async function getLastConsentDenialTime(): Promise<number | null> {
-    try {
-        const result = await chrome.storage.local.get(StorageKeys.PRIVACY_CONSENT_LAST_DENIAL_TIME);
-        return (result[StorageKeys.PRIVACY_CONSENT_LAST_DENIAL_TIME] as number) ?? null;
-    } catch (error) {
-        // Fail-open diagnostics: the null return contract is unchanged (PBI 14).
-        await logError(
-            'Failed to read last consent denial time',
-            { error: errorMessage(error) },
-            ErrorCode.STORAGE_READ_FAILURE,
-            'privacyConsent.ts'
-        );
-        return null;
-    }
+    return readConsentDenialValue(
+        StorageKeys.PRIVACY_CONSENT_LAST_DENIAL_TIME,
+        'Failed to read last consent denial time',
+        null,
+        (raw) => (raw as number) ?? null,
+    );
 }
 
 /** 拒否を記録（カウンタ + 時刻）。 */
@@ -533,10 +551,9 @@ export async function shouldPromptForConsent(): Promise<boolean> {
     if (!state.hasConsented) {
         const denialCount = await getConsentDeniedCount();
         // After 3+ rejections, wait 30 days before showing the modal again
-        if (denialCount >= 3) {
+        if (denialCount >= CONSENT_DENIED_REPROMPT_THRESHOLD) {
             const lastDenialTime = await getLastConsentDenialTime();
-            const THIRTY_DAYS_MS = 30 * MS_PER_DAY;
-            if (lastDenialTime && (Date.now() - lastDenialTime < THIRTY_DAYS_MS)) {
+            if (lastDenialTime && (Date.now() - lastDenialTime < CONSENT_REPROMPT_COOLDOWN_MS)) {
                 return false;
             }
         }

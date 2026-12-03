@@ -3,12 +3,19 @@ import { addLog } from '../../utils/logger/core.js';
 import { errorMessage } from '../../utils/errorUtils.js';
 import { ChromeStoragePort, type StoragePort } from '../../utils/storage/storagePort.js';
 
+/**
+ * Session-scoped key prefix. SESSION_KEYS values and the local→session
+ * migration filter both derive from it, so the prefix is defined in exactly
+ * one place (PBI 2026-12-03-11). The string values are unchanged.
+ */
+export const SESSION_KEY_PREFIX = 'sw:';
+
 export const SESSION_KEYS = {
-  SKIP_AI_RATE_LIMITER: 'sw:rateLimiter',
-  TAB_CACHE: 'sw:tabCache',
-  RECORDING_CACHE: 'sw:recordingCache',
+  SKIP_AI_RATE_LIMITER: `${SESSION_KEY_PREFIX}rateLimiter`,
+  TAB_CACHE: `${SESSION_KEY_PREFIX}tabCache`,
+  RECORDING_CACHE: `${SESSION_KEY_PREFIX}recordingCache`,
   /** PBI 27-03: AI provider circuit-breaker state (provider × model entries). */
-  AI_PROVIDER_BREAKER: 'sw:aiProviderBreaker',
+  AI_PROVIDER_BREAKER: `${SESSION_KEY_PREFIX}aiProviderBreaker`,
 } as const;
 
 /**
@@ -722,7 +729,7 @@ export class SessionStore implements SessionStorePort {
 
     try {
       const all = await localPort.get(null);
-      const entries = Object.entries(all).filter(([key]) => key.startsWith('sw:'));
+      const entries = Object.entries(all).filter(([key]) => key.startsWith(SESSION_KEY_PREFIX));
       if (entries.length === 0) return false;
 
       const items: Record<string, unknown> = {};

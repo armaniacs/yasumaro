@@ -30,7 +30,7 @@ import { withOptimisticLock, withAtomicKeys } from '../utils/storage/storageTran
 // advanced feature with a fixed calendar-file layout, and a shorter/longer
 // history window has no user-visible effect beyond `chrome://downloads` cleanup.
 // Exposing it would add a setting most users never touch. Aligns with the
-// 30-day BACKUP_RETENTION_DAYS precedent in storage/settingsMigration.ts.
+// 30-day BACKUP_RETENTION_DAYS precedent in storage/settingsMigrationRunner.ts.
 export const LOCAL_MARKDOWN_EXPORT_RETENTION_DAYS = 30;
 
 // Upper bound on the tracked download-id list so the record itself cannot grow

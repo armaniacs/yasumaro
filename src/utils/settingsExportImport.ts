@@ -6,7 +6,7 @@
 import type { HmacSigner } from './crypto/hmacSigner.js';
 import { exportHmacSigner } from './storage/encryptionSession.js';
 import { settingsRepository } from './storage/SettingsRepository.js';
-import { API_KEY_FIELDS } from './storage/settingsMigration.js';
+import { API_KEY_FIELDS, CONSENT_RECORD_KEYS } from './storage/settingsMigration.js';
 import { DEFAULT_SETTINGS } from './storage/defaults.js';
 import { Settings, StorageKeys, isPrivacyMode } from './storage/types.js';
 import {
@@ -23,6 +23,7 @@ import { ErrorCode } from './logger/types.js';
 import { logError, logInfo, logWarn } from './logger/api.js';
 import { errorMessage } from './errorUtils.js';
 import { getUnsafeFilenameReason, getUnsafePathReason } from './dailyNotePathBuilder.js';
+import { downloadJsonFile, timestampedExportFilename } from './exportDownload.js';
 import { DEFAULT_IMPORT_SIZE_CAP_BYTES } from './importPipeline.js';
 // NOTE (PBI 2026-10-16-01): only the size-cap constant is shared with
 // importPipeline.ts. The settings flows do NOT run through runImportPipeline —
@@ -61,38 +62,38 @@ export interface EncryptedExportData {
 
 export type ExportFileData = SettingsExportData | EncryptedExportData;
 
-// Deprecated: Internal use only, but keeping for compatibility if needed internally
-interface ExportData extends SettingsExportData { }
-
 /**
- * APIキーフィールドを除外した設定を取得する
- * @param {Settings} settings - 元の設定
- * @returns {Settings} APIキーが除外された設定
+ * Return a fresh settings object without `keys` (PBI 2026-12-03-14). Single
+ * owner of the key-removal loop the three strip functions below previously
+ * hand-wrote: the input object is never mutated and the result is a new
+ * object, so callers can strip without aliasing surprises.
  */
+function omitKeys(settings: Settings, keys: readonly string[]): Settings {
+  const omitted: Record<string, unknown> = { ...settings };
+  for (const key of keys) {
+    delete omitted[key];
+  }
+  return omitted as Settings;
+}
+
 /**
  * Strip device-local security state from a settings blob. Confirmations
  * travel with neither exports nor imports: a grant recorded on one device
  * must not silently authorize origins elsewhere, and an import payload must
  * not be able to smuggle authorizations back in.
  */
-export function stripDeviceLocalSecurityState(settings: Settings): Settings {
-  const stripped = { ...settings };
-  delete (stripped as Record<string, unknown>)[StorageKeys.CONFIRMED_PROVIDER_ORIGINS];
-  return stripped;
+function stripDeviceLocalSecurityState(settings: Settings): Settings {
+  return omitKeys(settings, [StorageKeys.CONFIRMED_PROVIDER_ORIGINS]);
 }
 
 /**
  * The consent record itself (PBI 2026-10-19-12). Consent is an act the data
  * subject performs on *this* device, so a settings file must not carry it: an
  * export would grant consent on the target profile, and a revoked export would
- * withdraw a valid grant there.
+ * withdraw a valid grant there. The key set is the storage-cluster SSOT
+ * (CONSENT_RECORD_KEYS in settingsMigrationState.ts, PBI 2026-12-03-18),
+ * imported above with API_KEY_FIELDS — this module only consumes it.
  */
-const CONSENT_RECORD_KEYS: readonly string[] = [
-  StorageKeys.PRIVACY_CONSENT,
-  StorageKeys.PRIVACY_CONSENT_VERSION,
-  StorageKeys.PRIVACY_CONSENT_DENIED_COUNT,
-  StorageKeys.PRIVACY_CONSENT_LAST_DENIAL_TIME,
-];
 
 /**
  * Keys an import must ignore on top of the consent record: the evidence
@@ -115,11 +116,7 @@ const IMPORT_ONLY_IGNORED_KEYS: readonly string[] = [
  * Strip the consent record from a settings blob (export side).
  */
 function stripDeviceLocalConsentState(settings: Settings): Settings {
-  const stripped = { ...settings };
-  for (const key of CONSENT_RECORD_KEYS) {
-    delete (stripped as Record<string, unknown>)[key];
-  }
-  return stripped;
+  return omitKeys(settings, CONSENT_RECORD_KEYS);
 }
 
 /**
@@ -128,11 +125,7 @@ function stripDeviceLocalConsentState(settings: Settings): Settings {
  * consent record because `setAll` merges the patch and these keys are absent.
  */
 function stripImportedConsentKeys(settings: Settings): Settings {
-  const stripped = stripDeviceLocalConsentState(settings);
-  for (const key of IMPORT_ONLY_IGNORED_KEYS) {
-    delete (stripped as Record<string, unknown>)[key];
-  }
-  return stripped;
+  return omitKeys(stripDeviceLocalConsentState(settings), IMPORT_ONLY_IGNORED_KEYS);
 }
 
 function sanitizeSettingsForExport(settings: Settings): Settings {
@@ -164,7 +157,7 @@ export interface FinalizeImportedSettingsOptions {
 }
 
 export interface ImportSettingsOptions {
-  repo?: SettingsImportRepo;
+  repo?: SettingsImportRepo | undefined;
   signer?: ImportHmacVerifier;
 }
 
@@ -222,8 +215,93 @@ async function logImportSizeCapExceeded(): Promise<void> {
   );
 }
 
+/**
+ * Per-entry differences of the three settings import flows. Everything the
+ * entries share (size cap, structural validation, finalize, catch →
+ * logError + null) lives in `runSettingsImport`; only these vary per entry.
+ */
+interface SettingsImportFlowHooks {
+  /** Outer-catch logError message ('Failed to import ... settings'). */
+  readonly failureMessage: string;
+  /** logError message when structural validation rejects the payload. */
+  readonly invalidStructureMessage: string;
+  /**
+   * Authentication hook: turns the size-capped raw JSON into the parsed
+   * settings payload ready for structural validation, or null when rejected.
+   * Rejection logging (missing signature, HMAC, decrypt) belongs to the hook
+   * so each flow's error codes stay pinned; a throw propagates to the
+   * runner's outer catch.
+   */
+  readonly authenticate: (
+    jsonData: string,
+    opts: ImportSettingsOptions | undefined
+  ) => Promise<SettingsExportData | null>;
+  /** Optional post-finalize step (the migration audit logWarn). */
+  readonly afterFinalize?: (
+    parsed: SettingsExportData,
+    applied: Settings | null
+  ) => Promise<void>;
+}
+
+/**
+ * Private runner shared by the three settings import entries
+ * (PBI 2026-12-03-14): size cap → authenticate → structural validation →
+ * finalize run here exactly once, so a new defence cannot land on one entry
+ * and be silently missed on another. The deliberate non-merge with
+ * runImportPipeline (PBI 2026-10-16-01, see the NOTE at the top of this
+ * file) is preserved: this runner is internal to settingsExportImport.ts,
+ * and the encrypted flow's authenticate hook is what inserts decrypt
+ * between authentication and validation — the four-stage pipeline still has
+ * no stage for that, so it is not touched.
+ */
+async function runSettingsImport(
+  jsonData: string,
+  hooks: SettingsImportFlowHooks,
+  opts?: ImportSettingsOptions
+): Promise<Settings | null> {
+  try {
+    // Size cap before any decode/KDF/decrypt/parse work (VULN-034): a forged
+    // giant file must not reach amplifying work.
+    if (isOverImportSizeCap(jsonData)) {
+      await logImportSizeCapExceeded();
+      return null;
+    }
+
+    const parsed = await hooks.authenticate(jsonData, opts);
+    if (parsed === null) {
+      return null;
+    }
+
+    // 構造検証（拒否理由を記録して fail-closed）
+    const validationError = getExportValidationError(parsed);
+    if (validationError !== null) {
+      await logError(
+        hooks.invalidStructureMessage,
+        { ...validationError },
+        ErrorCode.SETTINGS_IMPORT_FAILURE,
+        'settingsExportImport.ts'
+      );
+      return null;
+    }
+
+    const applied = await finalizeParsedImport(parsed, opts);
+    if (hooks.afterFinalize !== undefined) {
+      await hooks.afterFinalize(parsed, applied);
+    }
+    return applied;
+  } catch (error) {
+    await logError(
+      hooks.failureMessage,
+      { error: errorMessage(error) },
+      ErrorCode.SETTINGS_IMPORT_FAILURE,
+      'settingsExportImport.ts'
+    );
+    return null;
+  }
+}
+
 async function finalizeParsedImport(
-  parsed: ExportData,
+  parsed: SettingsExportData,
   opts?: ImportSettingsOptions
 ): Promise<Settings | null> {
   if (parsed.apiKeyExcluded) {
@@ -232,13 +310,11 @@ async function finalizeParsedImport(
       { apiKeyExcluded: true },
       'settingsExportImport.ts'
     );
-    return finalizeImportedSettings(parsed.settings, {
-      apiKeyExcluded: true,
-      repo: opts?.repo,
-    });
   }
+  // Single finalize call (PBI 2026-12-03-14): the truthy flag is normalized
+  // so both branches feed the same finalizeImportedSettings invocation.
   return finalizeImportedSettings(parsed.settings, {
-    apiKeyExcluded: false,
+    apiKeyExcluded: parsed.apiKeyExcluded ? true : false,
     repo: opts?.repo,
   });
 }
@@ -303,39 +379,7 @@ const LEGACY_API_KEY_FIELDS: readonly string[] = [
   'openai_api_key', 'openai_2_api_key',
 ];
 
-/**
- * Persist a JSON payload as a downloadable file, owning the
- * Blob anchor click revoke lifecycle in one place.
- * @param {string} json - serialized payload to save
- * @param {string} filename - download filename for the anchor
- */
-export function saveJsonToFile(json: string, filename: string): void {
-  const blob = new Blob([json], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.style.display = 'none';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
-
-/**
- * Generate filename for export with timestamp
- * @returns {string} filename for settings export
- */
-function getExportFilename(): string {
-  const date = new Date();
-  const pad = (value: number): string => String(value).padStart(2, '0');
-  const day = `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;
-  const time = `${pad(date.getHours())}${pad(date.getMinutes())}${pad(date.getSeconds())}`;
-  return `yasumaro-settings-${day}-${time}.json`;
-}
-
-async function buildExportData(): Promise<ExportData> {
+async function buildExportData(): Promise<SettingsExportData> {
   const settings = await settingsRepository.getAll();
   return {
     version: EXPORT_VERSION,
@@ -392,106 +436,101 @@ export async function importEncryptedSettings(
   masterPassword: string,
   opts?: ImportSettingsOptions
 ): Promise<Settings | null> {
-  try {
-    // Size cap before any decode/KDF/decrypt work (VULN-034): a forged giant
-    // file must not reach PBKDF2.
-    if (isOverImportSizeCap(jsonData)) {
-      await logImportSizeCapExceeded();
-      return null;
-    }
+  return runSettingsImport(
+    jsonData,
+    {
+      failureMessage: 'Failed to import encrypted settings',
+      invalidStructureMessage: 'Encrypted import rejected: invalid export structure',
+      // The decrypt hook is why this flow cannot run through the four-stage
+      // runImportPipeline (PBI 2026-10-16-01): decryption must sit between
+      // authentication (ciphertext HMAC) and structural validation, and the
+      // shared pipeline has no stage for it. The hook is the same insertion
+      // point, owned here instead of in importPipeline.ts.
+      authenticate: (raw, importOpts) => authenticateEncryptedExport(raw, masterPassword, importOpts),
+    },
+    opts
+  );
+}
 
-    const encryptedData = JSON.parse(jsonData) as EncryptedExportData;
+/**
+ * Encrypted-flow authentication hook: envelope check, codec open (ciphertext
+ * HMAC, KDF dispatch, legacy plaintext check), and the inner JSON parse.
+ * Rejection logging stays here so each flow's error codes remain pinned; a
+ * thrown parse error propagates to the runner's outer catch.
+ */
+async function authenticateEncryptedExport(
+  jsonData: string,
+  masterPassword: string,
+  opts: ImportSettingsOptions | undefined
+): Promise<SettingsExportData | null> {
+  const encryptedData = JSON.parse(jsonData) as EncryptedExportData;
 
-    // 暗号化されたデータかどうか確認
-    if (!encryptedData.encrypted) {
-      await logError(
-        'Not an encrypted export file',
-        {},
-        ErrorCode.SETTINGS_IMPORT_FAILURE,
-        'settingsExportImport.ts'
-      );
-      return null;
-    }
-
-    // Open (ciphertext HMAC, KDF dispatch, legacy plaintext check) is owned
-    // by the codec; the settings side passes only the password and the file
-    // envelope (plus its verifier) and maps the outcome to logs.
-    const verifier: ImportHmacVerifier = opts?.signer ?? exportHmacSigner;
-    let decryptedJson: string;
-    try {
-        const opened = await openEncryptedExport(masterPassword, encryptedData, verifier);
-        if (opened.status === 'rejected') {
-            if (opened.reason === 'hmac-mismatch') {
-                await logError(
-                    'HMAC verification failed',
-                    {},
-                    ErrorCode.SETTINGS_SIGNATURE_FAILURE,
-                    'settingsExportImport.ts'
-                );
-            } else {
-                await logError(
-                    'Decryption failed',
-                    {},
-                    ErrorCode.SETTINGS_IMPORT_FAILURE,
-                    'settingsExportImport.ts'
-                );
-            }
-            return null;
-        }
-        decryptedJson = opened.decryptedJson;
-        if (opened.needsRehash) {
-            await logInfo(
-                'Decrypted with legacy iterations — re-encrypt recommended',
-                { usedIterations: 'legacy' },
-                'settingsExportImport.ts'
-            );
-        }
-        if (opened.legacyUnsigned) {
-            // Pre-signing exports carry no hmac and cannot be authenticated; they
-            // stay importable so existing backups are not orphaned.
-            await logWarn(
-                'Importing an unsigned legacy encrypted export',
-                { version: String(encryptedData.version) },
-                undefined,
-                'settingsExportImport.ts'
-            );
-        }
-    } catch {
-        await logError(
-            'Decryption failed',
-            {},
-            ErrorCode.SETTINGS_IMPORT_FAILURE,
-            'settingsExportImport.ts'
-        );
-        return null;
-    }
-
-    // 復号されたJSONを解析してインポート
-    const parsed = JSON.parse(decryptedJson) as ExportData;
-
-    // 構造検証（拒否理由を記録して fail-closed）
-    const decryptedValidationError = getExportValidationError(parsed);
-    if (decryptedValidationError !== null) {
-      await logError(
-        'Encrypted import rejected: invalid export structure',
-        { ...decryptedValidationError },
-        ErrorCode.SETTINGS_IMPORT_FAILURE,
-        'settingsExportImport.ts'
-      );
-      return null;
-    }
-
-    // APIキーが除外されている場合
-    return finalizeParsedImport(parsed, opts);
-  } catch (error) {
+  // 暗号化されたデータかどうか確認
+  if (!encryptedData.encrypted) {
     await logError(
-      'Failed to import encrypted settings',
-      { error: errorMessage(error) },
+      'Not an encrypted export file',
+      {},
       ErrorCode.SETTINGS_IMPORT_FAILURE,
       'settingsExportImport.ts'
     );
     return null;
   }
+
+  // Open (ciphertext HMAC, KDF dispatch, legacy plaintext check) is owned
+  // by the codec; the settings side passes only the password and the file
+  // envelope (plus its verifier) and maps the outcome to logs.
+  const verifier: ImportHmacVerifier = opts?.signer ?? exportHmacSigner;
+  let decryptedJson: string;
+  try {
+    const opened = await openEncryptedExport(masterPassword, encryptedData, verifier);
+    if (opened.status === 'rejected') {
+      if (opened.reason === 'hmac-mismatch') {
+        await logError(
+          'HMAC verification failed',
+          {},
+          ErrorCode.SETTINGS_SIGNATURE_FAILURE,
+          'settingsExportImport.ts'
+        );
+      } else {
+        await logError(
+          'Decryption failed',
+          {},
+          ErrorCode.SETTINGS_IMPORT_FAILURE,
+          'settingsExportImport.ts'
+        );
+      }
+      return null;
+    }
+    decryptedJson = opened.decryptedJson;
+    if (opened.needsRehash) {
+      await logInfo(
+        'Decrypted with legacy iterations — re-encrypt recommended',
+        { usedIterations: 'legacy' },
+        'settingsExportImport.ts'
+      );
+    }
+    if (opened.legacyUnsigned) {
+      // Pre-signing exports carry no hmac and cannot be authenticated; they
+      // stay importable so existing backups are not orphaned.
+      await logWarn(
+        'Importing an unsigned legacy encrypted export',
+        { version: String(encryptedData.version) },
+        undefined,
+        'settingsExportImport.ts'
+      );
+    }
+  } catch {
+    await logError(
+      'Decryption failed',
+      {},
+      ErrorCode.SETTINGS_IMPORT_FAILURE,
+      'settingsExportImport.ts'
+    );
+    return null;
+  }
+
+  // 復号されたJSONを解析してインポート
+  return JSON.parse(decryptedJson) as SettingsExportData;
 }
 
 /**
@@ -538,13 +577,14 @@ export async function exportSettings(): Promise<void> {
   const signature = await exportHmacSigner.sign(JSON.stringify(exportData, null, 2));
 
   // 署名付きエクスポートデータ
-  const signedExportData: ExportData = {
+  const signedExportData: SettingsExportData = {
     ...exportData,
     signature,
   };
 
   const signedJson = JSON.stringify(signedExportData, null, 2);
-  saveJsonToFile(signedJson, getExportFilename());
+  // Download side effect lives in the shared UI helper (PBI 2026-12-03-14).
+  downloadJsonFile(signedJson, timestampedExportFilename('yasumaro-settings-', '.json'));
 }
 
 /**
@@ -554,7 +594,10 @@ export async function saveEncryptedExportToFile(
   encryptedData: EncryptedExportData
 ): Promise<void> {
   const json = JSON.stringify(encryptedData, null, 2);
-  saveJsonToFile(json, getExportFilename().replace('.json', '-encrypted.json'));
+  downloadJsonFile(
+    json,
+    timestampedExportFilename('yasumaro-settings-', '-encrypted.json')
+  );
 }
 
 /**
@@ -780,70 +823,63 @@ export async function importSettings(
   jsonData: string,
   opts?: ImportSettingsOptions
 ): Promise<Settings | null> {
-  try {
-    if (isOverImportSizeCap(jsonData)) {
-      await logImportSizeCapExceeded();
-      return null;
-    }
+  return runSettingsImport(
+    jsonData,
+    {
+      failureMessage: 'Failed to import settings',
+      invalidStructureMessage: 'Import rejected: invalid export structure',
+      authenticate: authenticateSignedExport,
+    },
+    opts
+  );
+}
 
-    const parsed = JSON.parse(jsonData) as ExportData;
+/**
+ * Plaintext-flow authentication hook: signature presence + HMAC verification
+ * (VULN-009). Unsigned files are rejected outright and a failed verification
+ * is never overridden — no force-import path exists. Rejection logging stays
+ * here so the error codes remain pinned.
+ */
+async function authenticateSignedExport(
+  jsonData: string,
+  opts: ImportSettingsOptions | undefined
+): Promise<SettingsExportData | null> {
+  const parsed = JSON.parse(jsonData) as SettingsExportData;
 
-    // 【セキュリティ強化】署名があるかチェック
-    // 【実装方針】: 署名なしファイルは即時拒否（警告ダイアログあり＝i18n化済み）
-    // 【テスト対応】: settingsExportImport-signature.test.ts
-    // 🟢 信頼性レベル: 青信号（要件定義書の署名強化仕様通り）
-    if (!parsed.signature) {
-      await logError(
-        'Import rejected: Missing signature',
-        {},
-        ErrorCode.SETTINGS_SIGNATURE_FAILURE,
-        'settingsExportImport.ts'
-      );
-      // Rejection is surfaced by the UI layer (importNoSignature status);
-      // utils must not open dialogs (PBI 2026-09-17-19).
-      return null; // 旧形式の互換性を削除
-    }
-
-    // 署名を除いてハッシュ計算
-    const { signature, ...dataForVerification } = parsed;
-    const dataJson = JSON.stringify(dataForVerification, null, 2);
-
-    const verifier: ImportHmacVerifier = opts?.signer ?? exportHmacSigner;
-    if (!(await verifier.verify(dataJson, signature))) {
-      await logError(
-        'Signature verification failed',
-        {},
-        ErrorCode.SETTINGS_SIGNATURE_FAILURE,
-        'settingsExportImport.ts'
-      );
-      // VULN-009 fix: reject import unconditionally when signature verification fails
-      // Do not allow force-import via confirm() dialog as it bypasses integrity check
-      return null;
-    }
-
-    // 構造検証（拒否理由を記録して fail-closed）
-    const validationError = getExportValidationError(parsed);
-    if (validationError !== null) {
-      await logError(
-        'Import rejected: invalid export structure',
-        { ...validationError },
-        ErrorCode.SETTINGS_IMPORT_FAILURE,
-        'settingsExportImport.ts'
-      );
-      return null;
-    }
-
-    // APIキーが除外されている場合、インポートしない
-    return finalizeParsedImport(parsed, opts);
-  } catch (error) {
+  // 【セキュリティ強化】署名があるかチェック
+  // 【実装方針】: 署名なしファイルは即時拒否（警告ダイアログあり＝i18n化済み）
+  // 【テスト対応】: settingsExportImport-signature.test.ts
+  // 🟢 信頼性レベル: 青信号（要件定義書の署名強化仕様通り）
+  if (!parsed.signature) {
     await logError(
-      'Failed to import settings',
-      { error: errorMessage(error) },
-      ErrorCode.SETTINGS_IMPORT_FAILURE,
+      'Import rejected: Missing signature',
+      {},
+      ErrorCode.SETTINGS_SIGNATURE_FAILURE,
       'settingsExportImport.ts'
     );
+    // Rejection is surfaced by the UI layer (importNoSignature status);
+    // utils must not open dialogs (PBI 2026-09-17-19).
+    return null; // 旧形式の互換性を削除
+  }
+
+  // 署名を除いてハッシュ計算
+  const { signature, ...dataForVerification } = parsed;
+  const dataJson = JSON.stringify(dataForVerification, null, 2);
+
+  const verifier: ImportHmacVerifier = opts?.signer ?? exportHmacSigner;
+  if (!(await verifier.verify(dataJson, signature))) {
+    await logError(
+      'Signature verification failed',
+      {},
+      ErrorCode.SETTINGS_SIGNATURE_FAILURE,
+      'settingsExportImport.ts'
+    );
+    // VULN-009 fix: reject import unconditionally when signature verification fails
+    // Do not allow force-import via confirm() dialog as it bypasses integrity check
     return null;
   }
+
+  return parsed;
 }
 
 /**
@@ -865,47 +901,26 @@ export async function importSettingsForMigration(
   jsonData: string,
   opts?: MigrationImportSettingsOptions
 ): Promise<Settings | null> {
-  try {
-    if (isOverImportSizeCap(jsonData)) {
-      await logImportSizeCapExceeded();
-      return null;
-    }
-
-    const parsed = JSON.parse(jsonData) as ExportData;
-    const hadSignature = typeof parsed.signature === 'string' && parsed.signature.length > 0;
-
-    // Structure gate stays fail-closed: only the origin check (HMAC against
-    // THIS profile's key) is skipped. A corrupt payload is still rejected.
-    const validationError = getExportValidationError(parsed);
-    if (validationError !== null) {
-      await logError(
-        'Migration import rejected: invalid export structure',
-        { ...validationError },
-        ErrorCode.SETTINGS_IMPORT_FAILURE,
-        'settingsExportImport.ts'
-      );
-      return null;
-    }
-
-    const finalizeOpts: ImportSettingsOptions | undefined =
-      opts?.repo === undefined ? undefined : { repo: opts.repo };
-    const applied = await finalizeParsedImport(parsed, finalizeOpts);
-    // 成功時の監査ログに失敗用コードを付けない (エラー集計を汚すため)。
-    // 拒否時は上記の SETTINGS_IMPORT_FAILURE が付く。
-    await logWarn(
-      'Settings migration import applied (signature check skipped by explicit user confirmation)',
-      { hadSignature },
-      undefined,
-      'settingsExportImport.ts'
-    );
-    return applied;
-  } catch (error) {
-    await logError(
-      'Failed to import migration settings',
-      { error: errorMessage(error) },
-      ErrorCode.SETTINGS_IMPORT_FAILURE,
-      'settingsExportImport.ts'
-    );
-    return null;
-  }
+  return runSettingsImport(
+    jsonData,
+    {
+      failureMessage: 'Failed to import migration settings',
+      invalidStructureMessage: 'Migration import rejected: invalid export structure',
+      // Structure gate stays fail-closed: only the origin check (HMAC against
+      // THIS profile's key) is skipped. A corrupt payload is still rejected.
+      authenticate: async (raw) => JSON.parse(raw) as SettingsExportData,
+      afterFinalize: async (parsed) => {
+        const hadSignature = typeof parsed.signature === 'string' && parsed.signature.length > 0;
+        // 成功時の監査ログに失敗用コードを付けない (エラー集計を汚すため)。
+        // 拒否時は上記の SETTINGS_IMPORT_FAILURE が付く。
+        await logWarn(
+          'Settings migration import applied (signature check skipped by explicit user confirmation)',
+          { hadSignature },
+          undefined,
+          'settingsExportImport.ts'
+        );
+      },
+    },
+    opts
+  );
 }

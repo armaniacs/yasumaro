@@ -14,8 +14,15 @@ export interface Scheduler {
 export class IdleScheduler implements Scheduler {
     private readonly timeoutIds = new Set<number>();
     private readonly idleIds = new Set<number>();
+    /**
+     * Window resolution in two stages (PBI 2026-12-03-13): prefer the direct
+     * `window` binding (browsers and the jsdom suite define it), then fall
+     * back to the globalThis property — the bare identifier is the same
+     * global property, so the resolution result is unchanged.
+     */
     private get win(): Window | undefined {
-        return typeof globalThis !== 'undefined' ? (globalThis as unknown as { window?: Window }).window ?? (typeof window !== 'undefined' ? window : undefined) : undefined;
+        if (typeof window !== 'undefined') return window;
+        return (globalThis as unknown as { window?: Window }).window;
     }
     schedule(callback: () => void, delayMs?: number): number {
         if (delayMs !== undefined) {

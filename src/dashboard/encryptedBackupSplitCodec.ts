@@ -33,7 +33,7 @@ import {
   CURRENT_ENVELOPE_VERSION,
   type EncryptionEnvelope,
 } from '../utils/crypto/index.js';
-import { getWebCrypto, MAX_KDF_ITERATIONS } from '../utils/crypto/primitives.js';
+import { getWebCrypto, randomHexId, MAX_KDF_ITERATIONS } from '../utils/crypto/primitives.js';
 import { MAX_ENVELOPE_BASE64_LENGTH, MAX_BACKUP_FILE_BYTES } from '../utils/limits.js';
 
 export const SPLIT_BACKUP_KIND = 'encrypted-split-backup';
@@ -292,10 +292,12 @@ export function isSplitBackupContainer(data: unknown): data is SplitBackupContai
   );
 }
 
+// PBI 2026-12-03-08: the manifest id is always the 16-byte -> 32-char hex
+// form (never a UUID), so it takes randomHexId directly. The UUID-first
+// generators (generateId / newClaimToken) keep their own contracts and share
+// only this hex fallback via the same helper.
 function randomManifestId(): string {
-  const bytes = new Uint8Array(16);
-  globalThis.crypto.getRandomValues(bytes);
-  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return randomHexId(16);
 }
 
 async function pumpStream(stream: ReadableStream<Uint8Array>): Promise<Uint8Array> {
@@ -318,8 +320,16 @@ async function pumpStream(stream: ReadableStream<Uint8Array>): Promise<Uint8Arra
   return out;
 }
 
-async function gzipBytes(input: Uint8Array): Promise<Uint8Array> {
-  const stream = new CompressionStream('gzip');
+/**
+ * Write `input` through a gzip transform stream and collect the transformed
+ * bytes. Compression and decompression differ only in the stream constructor,
+ * so both gzipBytes / gunzipBytes delegate here (PBI 2026-12-03-08).
+ */
+async function pumpThroughTransform(
+  input: Uint8Array,
+  makeStream: () => CompressionStream | DecompressionStream,
+): Promise<Uint8Array> {
+  const stream = makeStream();
   // WHY read concurrently with the write: a single large write can fill the
   // transform queue and stall writer.write until the readable side drains.
   const reading = pumpStream(stream.readable);
@@ -334,17 +344,12 @@ async function gzipBytes(input: Uint8Array): Promise<Uint8Array> {
   return reading;
 }
 
+async function gzipBytes(input: Uint8Array): Promise<Uint8Array> {
+  return pumpThroughTransform(input, () => new CompressionStream('gzip'));
+}
+
 async function gunzipBytes(input: Uint8Array): Promise<Uint8Array> {
-  const stream = new DecompressionStream('gzip');
-  const reading = pumpStream(stream.readable);
-  const writer = stream.writable.getWriter();
-  try {
-    // WHY assertion, not Uint8Array.from: same zero-copy reason as gzipBytes.
-    await writer.write(input as Uint8Array<ArrayBuffer>);
-  } finally {
-    await writer.close();
-  }
-  return reading;
+  return pumpThroughTransform(input, () => new DecompressionStream('gzip'));
 }
 
 function splitString(text: string, chunkChars: number): string[] {
@@ -497,6 +502,44 @@ async function decryptWithSharedKey(envelope: EncryptionEnvelope, key: CryptoKey
     base64ToBytes(envelope.data) as BufferSource,
   );
   return new TextDecoder().decode(plaintext);
+}
+
+/**
+ * Build the per-part decrypt step for the shared-key format
+ * (partMode shared-pbkdf2-v1, PBI 2026-12-03-08): the part key is parsed and
+ * its KDF run exactly once per parse, every part is checked against the
+ * manifest part key (part-mismatch) before decryption, and decryption reuses
+ * the derived key. Splitting this from the parse loop lets a single loop
+ * serve both formats without moving the pre-decrypt mismatch check or
+ * changing the KDF count; the returned step throws the same classified
+ * SplitBackupError instances the former inline loops threw.
+ */
+async function sharedKeyPartDecryptor(
+  manifest: SplitBackupManifest,
+  password: string,
+): Promise<(part: EncryptionEnvelope, position: number) => Promise<string>> {
+  const partKey = parsePartKey(manifest.partKey);
+  let sharedKey: CryptoKey;
+  try {
+    sharedKey = await deriveKey(password, base64ToBytes(partKey.salt), partKey.iterations, partKey.hash);
+  } catch {
+    throw new SplitBackupError('decrypt-failed', 'Split backup part key derivation failed');
+  }
+  return async (part, position) => {
+    if (
+      part.kdf !== partKey.kdf ||
+      part.hash !== partKey.hash ||
+      part.iterations !== partKey.iterations ||
+      part.salt !== partKey.salt
+    ) {
+      throw new SplitBackupError(
+        'part-mismatch',
+        `Split backup part ${position} does not match the manifest part key`,
+        position,
+      );
+    }
+    return decryptWithSharedKey(part, sharedKey);
+  };
 }
 
 function checkPayloadBinding(
@@ -736,75 +779,44 @@ export async function parseSplitBackup(
   }
 
   const chunks: string[] = new Array<string>(manifest.total);
-  if (isSharedManifest(manifest)) {
-    const partKey = parsePartKey(manifest.partKey);
-    let sharedKey: CryptoKey;
+  // PBI 2026-12-03-08: the two formats differ only in HOW partJson is
+  // obtained (one pre-derived shared key vs per-part envelope KDF); the
+  // parse+bind tail below is byte-for-byte the same for both, so the loop is
+  // written once and the difference is injected as a decrypt step. The
+  // shared-key step keeps its pre-decrypt part/manifest part-key mismatch
+  // check and its once-per-parse KDF, and both steps throw the same
+  // classified errors the two former inline loops threw (a SplitBackupError
+  // from the step re-throws unchanged below; neither decrypt function throws
+  // one, so classification and position arguments are preserved exactly).
+  const decryptPartJson: (part: EncryptionEnvelope, position: number) => Promise<string> =
+    isSharedManifest(manifest)
+      ? await sharedKeyPartDecryptor(manifest, password)
+      : (part) => decryptEnvelope(part, password);
+
+  for (const [position, part] of container.parts.entries()) {
+    let partJson: string;
     try {
-      sharedKey = await deriveKey(password, base64ToBytes(partKey.salt), partKey.iterations, partKey.hash);
-    } catch {
-      throw new SplitBackupError('decrypt-failed', 'Split backup part key derivation failed');
+      partJson = await decryptPartJson(part, position);
+    } catch (error) {
+      if (error instanceof SplitBackupError) throw error;
+      throw new SplitBackupError(
+        'decrypt-failed',
+        `Split backup part ${position} failed authentication`,
+        position,
+      );
     }
-    for (const [position, part] of container.parts.entries()) {
-      if (
-        part.kdf !== partKey.kdf ||
-        part.hash !== partKey.hash ||
-        part.iterations !== partKey.iterations ||
-        part.salt !== partKey.salt
-      ) {
-        throw new SplitBackupError(
-          'part-mismatch',
-          `Split backup part ${position} does not match the manifest part key`,
-          position,
-        );
-      }
-      let partJson: string;
-      try {
-        partJson = await decryptWithSharedKey(part, sharedKey);
-      } catch {
-        throw new SplitBackupError(
-          'decrypt-failed',
-          `Split backup part ${position} failed authentication`,
-          position,
-        );
-      }
-      let payload: SplitBackupPartPayload;
-      try {
-        payload = parsePartPayload(JSON.parse(partJson) as unknown, position, fastPath);
-      } catch (error) {
-        if (error instanceof SplitBackupError) throw error;
-        throw new SplitBackupError(
-          'part-mismatch',
-          `Split backup part ${position} is not valid JSON`,
-          position,
-        );
-      }
-      checkPayloadBinding(payload, manifest, position, chunks);
+    let payload: SplitBackupPartPayload;
+    try {
+      payload = parsePartPayload(JSON.parse(partJson) as unknown, position, fastPath);
+    } catch (error) {
+      if (error instanceof SplitBackupError) throw error;
+      throw new SplitBackupError(
+        'part-mismatch',
+        `Split backup part ${position} is not valid JSON`,
+        position,
+      );
     }
-  } else {
-    for (const [position, part] of container.parts.entries()) {
-      let partJson: string;
-      try {
-        partJson = await decryptEnvelope(part, password);
-      } catch {
-        throw new SplitBackupError(
-          'decrypt-failed',
-          `Split backup part ${position} failed authentication`,
-          position,
-        );
-      }
-      let payload: SplitBackupPartPayload;
-      try {
-        payload = parsePartPayload(JSON.parse(partJson) as unknown, position, fastPath);
-      } catch (error) {
-        if (error instanceof SplitBackupError) throw error;
-        throw new SplitBackupError(
-          'part-mismatch',
-          `Split backup part ${position} is not valid JSON`,
-          position,
-        );
-      }
-      checkPayloadBinding(payload, manifest, position, chunks);
-    }
+    checkPayloadBinding(payload, manifest, position, chunks);
   }
   if (!fastPath) {
     // WHY identify from authenticated inner indices: with a dropped part the

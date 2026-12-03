@@ -1382,6 +1382,10 @@
   "promptDuplicated": {
     "message": "プロンプトをエディターにコピーしました"
   },
+  "customPromptDuplicateSuffix": {
+    "message": " (コピー)",
+    "description": "Suffix appended to the name of a prompt copied into the editor for duplication"
+  },
   "statusDomainFilter": {
     "message": "ドメインフィルタ"
   },

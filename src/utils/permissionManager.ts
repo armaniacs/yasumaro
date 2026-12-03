@@ -348,12 +348,6 @@ export class PermissionManager {
     }
   }
 
-   /**
-    * URL からオリジン形式に変換するユーティリティ
-    * "https://example.com/path" → "*://example.com/*"
-    * @param url - 変換対象のURL
-    * @returns オリジン形式（chrome.permissions API用）
-    */
   /**
    * <all_urls> が optional_host_permissions として付与されているか確認
    */
@@ -379,6 +373,12 @@ export class PermissionManager {
     }
   }
 
+  /**
+   * URL からオリジン形式に変換するユーティリティ
+   * "https://example.com/path" → "*://example.com/*"
+   * @param url - 変換対象のURL
+   * @returns オリジン形式（chrome.permissions API用）
+   */
   private urlToOrigin(url: string): string | null {
     try {
       const urlObj = new URL(url);

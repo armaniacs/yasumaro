@@ -35,6 +35,27 @@ function releaseRecordingFailedTrap(): void {
 }
 
 /**
+ * Per-dialog differences handed to showDialog. The trap-id state stays
+ * separate: releaseTrap/captureTrap close over each dialog's own module
+ * variable, so two dialogs can never release each other's trap.
+ */
+interface DialogShowConfig {
+  dialogId: string;
+  messageId: string;
+  messageKey: string;
+  substitutions: string[];
+  releaseTrap: () => void;
+  captureTrap: (trapId: string) => void;
+}
+
+/** Shared button-handler tail: close the dialog, then release its trap. */
+function closeDialogAndRelease(dialogId: string, release: () => void): void {
+  const dialog = document.getElementById(dialogId) as HTMLDialogElement;
+  dialog?.close();
+  release();
+}
+
+/**
  * 'close' event (native Escape/backdrop/dialog.close) must always release
  * the trap, even for close paths that bypass the button handlers below.
  */
@@ -45,24 +66,41 @@ function ensureCloseRelease(dialog: HTMLDialogElement, onClose: () => void): voi
   dialog.addEventListener('close', onClose);
 }
 
-function showPrivatePageDialog(url: string, reason: string, headerValue: string): void {
-  const dialog = document.getElementById('private-page-dialog') as HTMLDialogElement;
-  const messageEl = document.getElementById('dialog-message');
+/**
+ * Shared show structure for both dialogs. Everything but the config
+ * differences (ids, message key, trap functions) is identical: message
+ * fill, re-open guard, close-event release wiring, and the release-before-
+ * re-trap order that prevents a double trap.
+ */
+function showDialog(config: DialogShowConfig): void {
+  const dialog = document.getElementById(config.dialogId) as HTMLDialogElement;
+  const messageEl = document.getElementById(config.messageId);
 
   if (messageEl) {
-    const header = headerValue || reason;
-    messageEl.textContent = chrome.i18n.getMessage('warningPrivatePageMessage', [header, url]);
+    messageEl.textContent = chrome.i18n.getMessage(config.messageKey, config.substitutions);
   }
 
   if (!dialog) return;
   // A second show while the dialog is already open throws InvalidStateError
   // on showModal — keep the displayed state instead.
   if (!dialog.open) dialog.showModal();
-  ensureCloseRelease(dialog, releasePrivatePageTrap);
+  ensureCloseRelease(dialog, config.releaseTrap);
   // Re-open guard: never double-trap
-  releasePrivatePageTrap();
+  config.releaseTrap();
   // Escape routes to the existing close path; 'close' event releases the trap
-  privatePageTrapId = focusTrapManager.trap(dialog, () => dialog.close());
+  config.captureTrap(focusTrapManager.trap(dialog, () => dialog.close()));
+}
+
+function showPrivatePageDialog(url: string, reason: string, headerValue: string): void {
+  showDialog({
+    dialogId: 'private-page-dialog',
+    messageId: 'dialog-message',
+    messageKey: 'warningPrivatePageMessage',
+    // An auth-realm header, when present, is more specific than the reason.
+    substitutions: [headerValue || reason, url],
+    releaseTrap: releasePrivatePageTrap,
+    captureTrap: (id) => { privatePageTrapId = id; },
+  });
 }
 
 /**
@@ -71,21 +109,14 @@ function showPrivatePageDialog(url: string, reason: string, headerValue: string)
  * are offered.
  */
 function showRecordingFailedDialog(url: string, reasonLabel: string): void {
-  const dialog = document.getElementById('recording-failed-dialog') as HTMLDialogElement;
-  const messageEl = document.getElementById('recording-failed-message');
-
-  if (messageEl) {
-    messageEl.textContent = chrome.i18n.getMessage('recordingFailedDialogMessage', [reasonLabel, url]);
-  }
-
-  if (!dialog) return;
-  // Same re-open guard as the private-page dialog: never showModal twice.
-  if (!dialog.open) dialog.showModal();
-  ensureCloseRelease(dialog, releaseRecordingFailedTrap);
-  // Re-open guard: never double-trap
-  releaseRecordingFailedTrap();
-  // Escape routes to the existing close path; 'close' event releases the trap
-  recordingFailedTrapId = focusTrapManager.trap(dialog, () => dialog.close());
+  showDialog({
+    dialogId: 'recording-failed-dialog',
+    messageId: 'recording-failed-message',
+    messageKey: 'recordingFailedDialogMessage',
+    substitutions: [reasonLabel, url],
+    releaseTrap: releaseRecordingFailedTrap,
+    captureTrap: (id) => { recordingFailedTrapId = id; },
+  });
 }
 
 /**
@@ -148,17 +179,13 @@ function reportDialogActionFailure(action: string, error: unknown): void {
 export function wireDialogButtons(): void {
   wireOnce(document.getElementById('dialog-cancel'), (wiredEl) =>
     wiredEl.addEventListener('click', () => {
-    const dialog = document.getElementById('private-page-dialog') as HTMLDialogElement;
-    dialog?.close();
-    releasePrivatePageTrap();
+    closeDialogAndRelease('private-page-dialog', releasePrivatePageTrap);
     currentPendingSave = null;
   }));
 
   wireOnce(document.getElementById('dialog-save-once'), (wiredEl) =>
     wiredEl.addEventListener('click', async () => {
-    const dialog = document.getElementById('private-page-dialog') as HTMLDialogElement;
-    dialog?.close();
-    releasePrivatePageTrap();
+    closeDialogAndRelease('private-page-dialog', releasePrivatePageTrap);
 
     if (currentPendingSave) {
       try {
@@ -171,9 +198,7 @@ export function wireDialogButtons(): void {
 
   wireOnce(document.getElementById('dialog-save-domain'), (wiredEl) =>
     wiredEl.addEventListener('click', async () => {
-    const dialog = document.getElementById('private-page-dialog') as HTMLDialogElement;
-    dialog?.close();
-    releasePrivatePageTrap();
+    closeDialogAndRelease('private-page-dialog', releasePrivatePageTrap);
 
     if (currentPendingSave) {
       try {
@@ -191,17 +216,13 @@ export function wireDialogButtons(): void {
 
   wireOnce(document.getElementById('recording-failed-dismiss'), (wiredEl) =>
     wiredEl.addEventListener('click', () => {
-    const dialog = document.getElementById('recording-failed-dialog') as HTMLDialogElement;
-    dialog?.close();
-    releaseRecordingFailedTrap();
+    closeDialogAndRelease('recording-failed-dialog', releaseRecordingFailedTrap);
     currentPendingSave = null;
   }));
 
   wireOnce(document.getElementById('recording-failed-retry'), (wiredEl) =>
     wiredEl.addEventListener('click', async () => {
-    const dialog = document.getElementById('recording-failed-dialog') as HTMLDialogElement;
-    dialog?.close();
-    releaseRecordingFailedTrap();
+    closeDialogAndRelease('recording-failed-dialog', releaseRecordingFailedTrap);
 
     if (currentPendingSave) {
       try {

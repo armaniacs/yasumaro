@@ -5,8 +5,7 @@ import { extractCommonStorageFields } from './commonStorageFields.js';
 
 export function mapToBrowsingLogRecord(context: RecordingContext): BrowsingLogRecord {
   const common = extractCommonStorageFields(context);
-  const settings = context.settings as Record<string, unknown>;
-  const contentStorageEnabled = settings[StorageKeys.CONTENT_STORAGE_ENABLED] === true;
+  const contentStorageEnabled = context.settings[StorageKeys.CONTENT_STORAGE_ENABLED] === true;
 
   return common.toBrowsingLogRecord(contentStorageEnabled);
 }

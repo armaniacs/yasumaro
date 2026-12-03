@@ -78,6 +78,7 @@ import { StepExecutor } from '../stepExecutor.js';
 import { ErrorStrategy, type PipelineStep, type RecordingContext } from '../types.js';
 import type { OfflineNetworkQueue } from '../../queue/offlineNetworkQueue.js';
 import { resolveFailure } from '../../../utils/failureTaxonomy.js';
+import { validateObsidianPort } from '../../../utils/obsidianConfigValidator.js';
 import { useTimerClock } from '../../../../testDir/waitPolicy.js';
 import { PrivacyPipeline } from '../../privacyPipeline.js';
 import { RemoteAIService } from '../../ai/RemoteAIService.js';
@@ -178,7 +179,8 @@ describe('Obsidian boundary → RetryPolicy', () => {
   it('an invalid Obsidian port never enters offline recovery', async () => {
     const error = (() => {
       try {
-        client.validatePort('not-a-port');
+        // PBI 2026-12-03-11: utils direct reference (was client.validatePort).
+        validateObsidianPort('not-a-port');
         return new Error('unreachable');
       } catch (e) {
         return e as Error;

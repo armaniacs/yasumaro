@@ -15,6 +15,7 @@
 export {
     generateSalt,
     generateIV,
+    randomHexId,
     constantTimeCompare,
     deriveKey,
     encrypt,

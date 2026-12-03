@@ -63,6 +63,9 @@ const EXPECTED: Record<string, number> = {
   MAX_QUERY_IDS: 200,
   MAX_BATCH_READ_RECORDS: 200,
   MAX_ARCHIVE_QUERY_LIMIT: 500,
+  // PBI 2026-12-03-06: archive_create yasumaroVersion cap, previously an
+  // inline 64 in the validator.
+  MAX_YASUMARO_VERSION_CHARS: 64,
   MAX_COLLECTION_FANOUT: 8,
   MAX_COLLECTION_ROWS: 200,
   MAX_AND_CLAUSE_WINDOW: 2000,
@@ -80,7 +83,7 @@ const EXPECTED: Record<string, number> = {
   MAX_UBLOCK_FILTER_LINES: 500000,
 };
 
-const EXPECTED_LIMITS_EXPORT_COUNT = 58;
+const EXPECTED_LIMITS_EXPORT_COUNT = 59;
 
 const VALIDATOR_LIMIT_KEYS = [
   'MAX_APPEND_IDS',
@@ -97,6 +100,7 @@ const VALIDATOR_LIMIT_KEYS = [
   'MAX_RESTORE_SESSION_BYTES',
   'MAX_SEARCH_QUERY_LENGTH',
   'MAX_TITLE_LENGTH',
+  'MAX_YASUMARO_VERSION_CHARS',
 ].sort();
 
 describe('cap parity guard', () => {

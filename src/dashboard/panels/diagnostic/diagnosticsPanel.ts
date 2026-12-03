@@ -34,6 +34,25 @@ import {
 import { RECORDED_OUTCOME_CODE } from '../../../utils/captureOutcome.js';
 
 /**
+ * Display spec (PBI 2026-12-03-08): a configured API key renders as this many
+ * repeated mask glyphs followed by the "(configured)" label. The three
+ * former inline copies are unified here; changing the length is a display
+ * change, not a refactor, so the value stays.
+ */
+const MASKED_KEY_LENGTH = 8;
+
+/** The masked API-key value: the mask glyph repeated MASKED_KEY_LENGTH times, then the configured label. */
+const maskedApiKey = (configuredLabel: string): string =>
+  `${'•'.repeat(MASKED_KEY_LENGTH)} ${configuredLabel}`;
+
+/**
+ * The built-in AI download button sits outside its section's stats element,
+ * so both the SECTIONS table and mount() resolve it from the panel
+ * container. One selector constant keeps the resolution sites from drifting.
+ */
+const BUILT_IN_AI_DOWNLOAD_BTN_SELECTOR = '#diagBuiltInAiDownloadBtn';
+
+/**
  * Renders the built-in AI availability row and toggles the download button.
  * Shared by initial load and the post-download refresh so both paths stay in sync.
  */
@@ -85,8 +104,8 @@ export function renderBuiltInAiStatus(
  */
 interface DiagSection {
   selector: string;
-  clear(el: HTMLElement | null): void;
-  render(el: HTMLElement | null, snap: DiagnosticsSnapshot): void;
+  clear(el: HTMLElement | null, container: HTMLElement): void;
+  render(el: HTMLElement | null, snap: DiagnosticsSnapshot, container: HTMLElement): void;
 }
 
 const clearChildren = (el: HTMLElement | null): void => {
@@ -163,15 +182,18 @@ const SECTIONS: DiagSection[] = [
   },
   {
     selector: '#diagBuiltInAiStats',
-    clear(el) {
+    // PBI 2026-12-03-08: the download button is a sibling of this section's
+    // stats element, so it resolves from the panel container like every other
+    // section element — the former global document.getElementById lookups
+    // reached past this panel's own DOM subtree.
+    clear(el, container) {
       clearChildren(el);
-      document.getElementById('diagBuiltInAiDownloadBtn')?.classList.add('hidden');
+      container.querySelector(BUILT_IN_AI_DOWNLOAD_BTN_SELECTOR)?.classList.add('hidden');
     },
-    render(el, snap) {
-      const stats = el as HTMLElement | null;
-      const downloadBtn = document.getElementById('diagBuiltInAiDownloadBtn') as HTMLButtonElement | null;
-      if (stats && snap.builtInAi) {
-        renderBuiltInAiStatus(stats, downloadBtn, snap.builtInAi);
+    render(el, snap, container) {
+      if (el && snap.builtInAi) {
+        const downloadBtn = container.querySelector(BUILT_IN_AI_DOWNLOAD_BTN_SELECTOR) as HTMLButtonElement | null;
+        renderBuiltInAiStatus(el, downloadBtn, snap.builtInAi);
       }
     },
   },
@@ -289,7 +311,7 @@ function renderObsidianSection(el: HTMLElement | null, snap: DiagnosticsSnapshot
   el.appendChild(makeStatRow(getMessageOr('diagRestUrl', 'REST API URL'), `${o.protocol}://127.0.0.1:${o.port}`));
   el.appendChild(makeStatRow(getMessageOr('diagDailyPath', 'Daily Note Path'), o.dailyPath || (getMessageOr('defaultValue', '(default)'))));
   el.appendChild(makeStatRow(getMessageOr('diagDailyFilename', 'Daily Note Filename'), o.dailyFilename || (getMessageOr('defaultValue', '(default)'))));
-  el.appendChild(makeStatRow(getMessageOr('diagApiKey', 'API Key'), o.apiKey ? `${'•'.repeat(8)} ${configuredLabel}` : notSetLabel, !o.apiKey));
+  el.appendChild(makeStatRow(getMessageOr('diagApiKey', 'API Key'), o.apiKey ? maskedApiKey(configuredLabel) : notSetLabel, !o.apiKey));
 }
 
 /**
@@ -302,6 +324,30 @@ const KNOWN_DETAIL_PROVIDERS = new Set<string>(
     .filter(([, e]) => Boolean(e.modelKey || e.baseUrlKey || e.apiKeyKey))
     .map(([id]) => id),
 );
+
+/**
+ * The per-provider detail rows (PBI 2026-12-03-08): the three former
+ * if-chain branches restated the same makeStatRow calls and differed only in
+ * which rows their capability set includes. Base URL renders when the
+ * provider reports one; the API Key row renders when a key is known OR the
+ * provider has no Base URL field at all (the legacy gemini branch rendered
+ * the key row unconditionally). Row order and values match the former
+ * branches exactly.
+ */
+function aiProviderDetailRows(
+  d: DiagnosticsSnapshot['aiProviderDetails'][number],
+  labels: { configuredLabel: string; notSetLabel: string },
+): HTMLElement[] {
+  const rows: HTMLElement[] = [];
+  if (d.baseUrl !== undefined) {
+    rows.push(makeStatRow('  Base URL', d.baseUrl || labels.notSetLabel));
+  }
+  rows.push(makeStatRow('  Model', d.model || labels.notSetLabel));
+  if (d.apiKey !== undefined || d.baseUrl === undefined) {
+    rows.push(makeStatRow('  API Key', d.apiKey ? maskedApiKey(labels.configuredLabel) : labels.notSetLabel, !d.apiKey));
+  }
+  return rows;
+}
 
 function renderAiSection(el: HTMLElement | null, snap: DiagnosticsSnapshot): void {
   if (!el || snap.settingsLoadFailed) return;
@@ -335,18 +381,8 @@ function renderAiSection(el: HTMLElement | null, snap: DiagnosticsSnapshot): voi
       continue;
     }
 
-    const hasApiKey = d.apiKey !== undefined;
-    if (hasApiKey && d.baseUrl !== undefined) {
-      providerGroup.appendChild(makeStatRow('  Base URL', d.baseUrl || notSetLabel));
-      providerGroup.appendChild(makeStatRow('  Model', d.model || notSetLabel));
-      providerGroup.appendChild(makeStatRow('  API Key', d.apiKey ? `${'•'.repeat(8)} ${configuredLabel}` : notSetLabel, !d.apiKey));
-    } else if (d.baseUrl !== undefined) {
-      providerGroup.appendChild(makeStatRow('  Base URL', d.baseUrl || notSetLabel));
-      providerGroup.appendChild(makeStatRow('  Model', d.model || notSetLabel));
-    } else {
-      // gemini: model + API key only
-      providerGroup.appendChild(makeStatRow('  Model', d.model || notSetLabel));
-      providerGroup.appendChild(makeStatRow('  API Key', d.apiKey ? `${'•'.repeat(8)} ${configuredLabel}` : notSetLabel, !d.apiKey));
+    for (const row of aiProviderDetailRows(d, { configuredLabel, notSetLabel })) {
+      providerGroup.appendChild(row);
     }
 
     el.appendChild(providerGroup);
@@ -401,8 +437,16 @@ function getCurrentEngineLabel(snap: DiagnosticsSnapshot): string {
   return getMessageOr('diagMigrationEngineUnknown', 'Unknown');
 }
 
-/** Hints are keyed so the renderer can map each to its own DOM element without re-deriving conditions. */
-export type MigrationHintKind = 'noAbsolutePath' | 'idbExplanation' | 'opfsCheckingStale' | 'legacyStillPresent';
+/**
+ * Conditional hints only, keyed so the renderer can map each to its own DOM
+ * element without re-deriving conditions. The two static explanatory notes
+ * (the sandbox-path note and the IDB fallback note) are deliberately NOT
+ * hints: they describe the browser sandbox, not migration state, so they
+ * render unconditionally in renderMigrationSection — they used to sit in
+ * every hints array, which made the renderer's checks always-true dead
+ * conditions (PBI 2026-12-03-08 removed them from here and from the checks).
+ */
+export type MigrationHintKind = 'opfsCheckingStale' | 'legacyStillPresent';
 
 /**
  * Display bucket for the migration status — the precedence
@@ -493,7 +537,9 @@ export function deriveMigrationStatus(sqlite: DiagnosticsSnapshot['sqlite']): Mi
   const opfsWarn = !opfsDone && !opfsNotApplicable && !opfsChecking;
   const idbWarn = !idbDone && !idbNotApplicable;
 
-  const hints: MigrationHintKind[] = ['noAbsolutePath', 'idbExplanation'];
+  // Only genuinely conditional hints live here now; the two static
+  // explanatory notes render unconditionally in renderMigrationSection.
+  const hints: MigrationHintKind[] = [];
   if (opfsChecking) {
     hints.push('opfsCheckingStale');
   }
@@ -545,6 +591,14 @@ export function deriveMigrationStatus(sqlite: DiagnosticsSnapshot['sqlite']): Mi
     },
     hints,
   };
+}
+
+/** A `p.help-text` explanatory note below the stat rows (textContent only, no innerHTML). */
+function appendHelpNote(el: HTMLElement, message: string): void {
+  const note = document.createElement('p');
+  note.className = 'help-text';
+  note.textContent = message;
+  el.appendChild(note);
 }
 
 function renderMigrationSection(el: HTMLElement | null, snap: DiagnosticsSnapshot): void {
@@ -603,19 +657,19 @@ function renderMigrationSection(el: HTMLElement | null, snap: DiagnosticsSnapsho
       : (getMessageOr('diagMigrationNo', 'No (nothing to migrate)'))
   ));
 
-  if (status.hints.includes('noAbsolutePath')) {
-    const noAbsolutePathNote = document.createElement('p');
-    noAbsolutePathNote.className = 'help-text';
-    noAbsolutePathNote.textContent = getMessageOr('diagMigrationNoAbsolutePath', 'Neither OPFS nor IndexedDB exposes an OS-level absolute file path via any Web API — this is a browser sandbox restriction, not a limitation of this extension.');
-    el.appendChild(noAbsolutePathNote);
-  }
-
-  if (status.hints.includes('idbExplanation')) {
-    const idbExplanation = document.createElement('p');
-    idbExplanation.className = 'help-text';
-    idbExplanation.textContent = getMessageOr('diagMigrationIdbExplanation', 'The IndexedDB path is a fallback used when OPFS is unavailable.');
-    el.appendChild(idbExplanation);
-  }
+  // The two static explanatory notes render unconditionally: they describe
+  // the browser sandbox, not the migration state, so they are not
+  // state-derived hints (PBI 2026-12-03-08 removed the always-true
+  // status.hints.includes checks; the notes' DOM output is pinned by
+  // diagnosticsPanel.migration.test.ts).
+  appendHelpNote(
+    el,
+    getMessageOr('diagMigrationNoAbsolutePath', 'Neither OPFS nor IndexedDB exposes an OS-level absolute file path via any Web API — this is a browser sandbox restriction, not a limitation of this extension.'),
+  );
+  appendHelpNote(
+    el,
+    getMessageOr('diagMigrationIdbExplanation', 'The IndexedDB path is a fallback used when OPFS is unavailable.'),
+  );
 
   // Surface the raw fields already collected but previously unused, so a
   // "pending" status is never a dead end — the reader can see when the last
@@ -644,17 +698,17 @@ function renderMigrationSection(el: HTMLElement | null, snap: DiagnosticsSnapsho
   // given the architecture: the OPFS Worker's chrome.storage.local write
   // silently no-ops if the Worker context lacks extension API access.
   if (status.hints.includes('opfsCheckingStale') && Number(snap.storage.savedUrls) > 0) {
-    const staleChecking = document.createElement('p');
-    staleChecking.className = 'help-text';
-    staleChecking.textContent = getMessageOr('diagMigrationCheckingStaleHint', 'If this stays "Checking..." even though data is already saved, the migration routine inside the OPFS Worker may not be able to write its status flag (chrome.storage.local can be inaccessible from a dedicated Worker context). This does not affect your saved data — reloading the extension may help; otherwise it can be treated as informational.');
-    el.appendChild(staleChecking);
+    appendHelpNote(
+      el,
+      getMessageOr('diagMigrationCheckingStaleHint', 'If this stays "Checking..." even though data is already saved, the migration routine inside the OPFS Worker may not be able to write its status flag (chrome.storage.local can be inaccessible from a dedicated Worker context). This does not affect your saved data — reloading the extension may help; otherwise it can be treated as informational.'),
+    );
   }
 
   if (status.hints.includes('legacyStillPresent')) {
-    const note = document.createElement('p');
-    note.className = 'help-text';
-    note.textContent = getMessageOr('diagMigrationLegacyStillPresent', 'Migration is marked complete, but the legacy database file is still present. It is safe to keep, but it consumes storage — reloading the extension may trigger cleanup.');
-    el.appendChild(note);
+    appendHelpNote(
+      el,
+      getMessageOr('diagMigrationLegacyStillPresent', 'Migration is marked complete, but the legacy database file is still present. It is safe to keep, but it consumes storage — reloading the extension may trigger cleanup.'),
+    );
   }
 }
 
@@ -695,7 +749,7 @@ export function createDiagnosticsPanel(): PanelLifecycle {
     // Clear first so the sqlite "Checking..." placeholder is visible during
     // collect()'s retrying status fetch (legacy UX), not just after it.
     for (const section of SECTIONS) {
-      section.clear(container.querySelector(section.selector) as HTMLElement | null);
+      section.clear(container.querySelector(section.selector) as HTMLElement | null, container);
     }
     const snapshot = await diagnosticsCollector.collect();
 
@@ -703,7 +757,7 @@ export function createDiagnosticsPanel(): PanelLifecycle {
     // renders so a stale snapshot never overwrites a newer one.
     if (!guard.isCurrent(token)) return;
     for (const section of SECTIONS) {
-      section.render(container.querySelector(section.selector) as HTMLElement | null, snapshot);
+      section.render(container.querySelector(section.selector) as HTMLElement | null, snapshot, container);
     }
   }
 
@@ -742,7 +796,7 @@ export function createDiagnosticsPanel(): PanelLifecycle {
         backfillBtn: container.querySelector('#diagBackfillBtn'),
         resyncBtn: container.querySelector('#diagResyncBtn'),
         cleanupBtn: container.querySelector('#diagCleanupBtn'),
-        builtInAiDownloadBtn: container.querySelector('#diagBuiltInAiDownloadBtn'),
+        builtInAiDownloadBtn: container.querySelector(BUILT_IN_AI_DOWNLOAD_BTN_SELECTOR),
         connectionResult: container.querySelector('#diagConnectionResult'),
         sqliteResult: container.querySelector('#diagSqliteResult'),
         migrateResult: container.querySelector('#diagMigrateResult'),
@@ -755,7 +809,7 @@ export function createDiagnosticsPanel(): PanelLifecycle {
       createDiagnosticActions(actionEls, {
         onBuiltInAiDownloaded: (result) => {
           const stats = container.querySelector('#diagBuiltInAiStats') as HTMLElement | null;
-          const downloadBtn = container.querySelector('#diagBuiltInAiDownloadBtn') as HTMLButtonElement | null;
+          const downloadBtn = container.querySelector(BUILT_IN_AI_DOWNLOAD_BTN_SELECTOR) as HTMLButtonElement | null;
           if (stats) {
             renderBuiltInAiStatus(stats, downloadBtn, result);
           }

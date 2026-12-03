@@ -78,15 +78,21 @@ export interface AlarmJobSpec {
 
 async function runDailyPurge(deps: AlarmHandlerDeps): Promise<void> {
   await handleDailyPurgeAlarm(
-    (days, max) => deps.sqliteClient.maintain({ type: 'purgeOldRecords', retentionDays: days, maxRecords: max } as { type: 'purgeOldRecords'; retentionDays?: number; maxRecords?: number }),
-    (days, max, starred) => deps.sqliteClient.maintain({ type: 'purgeContent', retentionDays: days, maxRecords: max, includeStarred: starred } as { type: 'purgeContent'; retentionDays?: number; maxRecords?: number; includeStarred?: boolean }),
+    (days, max) => deps.sqliteClient.maintain({ type: 'purgeOldRecords', retentionDays: days, maxRecords: max }),
+    (days, max, starred) => deps.sqliteClient.maintain({ type: 'purgeContent', retentionDays: days, maxRecords: max, includeStarred: starred }),
     undefined,
-    (days) => deps.sqliteClient.maintain({ type: 'purgeAuditLog', retentionDays: days } as { type: 'purgeAuditLog'; retentionDays?: number }),
+    (days) => deps.sqliteClient.maintain({ type: 'purgeAuditLog', retentionDays: days }),
   );
 }
 
 /** The standing daily-retention purge alarm the registry table owns. */
 const DAILY_PURGE_ALARM = 'yasumaro-daily-purge';
+
+/** Standing review-summary alarms the registry table owns. The values are
+ *  pinned byte-for-byte by alarmRegistry.test.ts — rename only with a
+ *  behavior-change PBI (PBI 2026-12-03-11 constant extraction). */
+const REVIEW_WEEKLY_ALARM = 'yasumaro-review-weekly';
+const REVIEW_MONTHLY_ALARM = 'yasumaro-review-monthly';
 
 /**
  * Get-then-create install for the standing daily purge, the same guard as
@@ -171,14 +177,14 @@ async function runOfflineNetworkRetry(deps: AlarmHandlerDeps): Promise<void> {
 async function installReviewSummary(settingsReader: SettingsReader): Promise<void> {
   const settings = await settingsReader.getAll();
   if (!settings[StorageKeys.REVIEW_SUMMARY_ENABLED]) {
-    await chrome.alarms.clear('yasumaro-review-weekly');
-    await chrome.alarms.clear('yasumaro-review-monthly');
+    await chrome.alarms.clear(REVIEW_WEEKLY_ALARM);
+    await chrome.alarms.clear(REVIEW_MONTHLY_ALARM);
     return;
   }
-  await chrome.alarms.clear('yasumaro-review-weekly');
-  await chrome.alarms.create('yasumaro-review-weekly', { when: getNextMondayAt(9, 0), periodInMinutes: 7 * 24 * 60 });
-  await chrome.alarms.clear('yasumaro-review-monthly');
-  await chrome.alarms.create('yasumaro-review-monthly', { when: getNextMonthFirstDayAt(9, 0), periodInMinutes: 31 * 24 * 60 });
+  await chrome.alarms.clear(REVIEW_WEEKLY_ALARM);
+  await chrome.alarms.create(REVIEW_WEEKLY_ALARM, { when: getNextMondayAt(9, 0), periodInMinutes: 7 * 24 * 60 });
+  await chrome.alarms.clear(REVIEW_MONTHLY_ALARM);
+  await chrome.alarms.create(REVIEW_MONTHLY_ALARM, { when: getNextMonthFirstDayAt(9, 0), periodInMinutes: 31 * 24 * 60 });
   addLog(LogType.INFO, 'Review summary alarms installed');
 }
 
@@ -211,12 +217,12 @@ const createJobs = (deps: AlarmHandlerDeps): AlarmJobSpec[] => [
   { name: 'yasumaro-local-md-daily-flush', install: installLocalMdScheduler, run: runLocalMdDailyFlush },
   { name: 'yasumaro-offline-network-retry', staticSchedule: { periodInMinutes: 5 }, run: runOfflineNetworkRetry },
   {
-    name: 'yasumaro-review-weekly',
+    name: REVIEW_WEEKLY_ALARM,
     install: () => installReviewSummary(deps.settingsReader),
     run: async () => { await deps.reviewSummaryGenerator.generateWeeklySummary(); },
   },
   {
-    name: 'yasumaro-review-monthly',
+    name: REVIEW_MONTHLY_ALARM,
     install: () => installReviewSummary(deps.settingsReader),
     run: async () => { await deps.reviewSummaryGenerator.generateMonthlySummary(); },
   },

@@ -6,6 +6,7 @@
 
 import { ObsidianClient, OBSIDIAN_CONNECTION_RETRY_POLICY } from '../obsidianClient.js';
 import { shouldRetryHttpResponse } from '../../utils/failureTaxonomy.js';
+import { validateObsidianPort } from '../../utils/obsidianConfigValidator.js';
 import { vi } from 'vitest';
 import { useTimerClock } from '../../../testDir/waitPolicy.js';
 import * as storage from '../../utils/storage/types.js';
@@ -359,35 +360,35 @@ describe('ObsidianClient: FEATURE-001 エラーハンドリングの一貫性と
     });
   });
 
-  describe('validatePort', () => {
+  describe('validateObsidianPort (obsidianConfigValidator direct, PBI 2026-12-03-11)', () => {
     it('returns the default port for undefined', () => {
-      expect(obsidianClient.validatePort(undefined)).toBe('27124');
+      expect(validateObsidianPort(undefined)).toBe('27124');
     });
 
     it('returns the default port for null', () => {
-      expect(obsidianClient.validatePort(null)).toBe('27124');
+      expect(validateObsidianPort(null)).toBe('27124');
     });
 
     it('returns the default port for an empty string', () => {
-      expect(obsidianClient.validatePort('')).toBe('27124');
+      expect(validateObsidianPort('')).toBe('27124');
     });
 
     it('throws for non-numeric values', () => {
-      expect(() => obsidianClient.validatePort('abc')).toThrow('Port must be a valid number');
+      expect(() => validateObsidianPort('abc')).toThrow('Port must be a valid number');
     });
 
     it('throws for non-integer values', () => {
-      expect(() => obsidianClient.validatePort(3.14)).toThrow('Port must be an integer');
+      expect(() => validateObsidianPort(3.14)).toThrow('Port must be an integer');
     });
 
     it('throws for out-of-range values', () => {
-      expect(() => obsidianClient.validatePort(0)).toThrow('Port must be between');
-      expect(() => obsidianClient.validatePort(70000)).toThrow('Port must be between');
+      expect(() => validateObsidianPort(0)).toThrow('Port must be between');
+      expect(() => validateObsidianPort(70000)).toThrow('Port must be between');
     });
 
     it('returns valid port numbers as strings', () => {
-      expect(obsidianClient.validatePort(3000)).toBe('3000');
-      expect(obsidianClient.validatePort('8080')).toBe('8080');
+      expect(validateObsidianPort(3000)).toBe('3000');
+      expect(validateObsidianPort('8080')).toBe('8080');
     });
   });
 

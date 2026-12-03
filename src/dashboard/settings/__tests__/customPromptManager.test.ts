@@ -132,6 +132,8 @@ vi.mock('../../../utils/i18n.js', async () => {
       promptDuplicated: 'Prompt copied to editor',
       confirmDeletePrompt: 'Are you sure you want to delete this prompt?',
       saveError: 'Save error',
+      // PBI 2026-12-03-03: the duplicate suffix resolves through getMessageOr
+      customPromptDuplicateSuffix: ' (Copy)',
     };
     return key in messages ? messages[key] : key;
   });
@@ -347,6 +349,50 @@ describe('customPromptManager', () => {
       }));
 
       expect(el('promptList').innerHTML).toContain('(not-a-provider)');
+    });
+  });
+
+  describe('wirePromptListButtons id derivation', () => {
+    // PBI 2026-12-03-03: the wiring parses ids with prefixes derived from the
+    // same constants buildPromptItemRow builds with, so the builder's output
+    // shape and the parser's acceptance cannot drift apart. This pins the
+    // contract: every action button a built row emits parses with exactly one
+    // wiring prefix (and the click suites above prove the wiring fires).
+    it('buildPromptItemRow emits ids that match the wiring parse shape for every action', async () => {
+      const { buildPromptItemRow } = await import('../customPromptManager.js');
+      const html = buildPromptItemRow({
+        indentUnit: 4,
+        idAttribute: 'data-prompt-id',
+        buttonIdPrefix: '',
+        buttonIdSuffix: '-prompt',
+        id: 'geom_check',
+        displayName: 'Geom',
+        isActive: false,
+        badgeI18nKey: 'activePrompt',
+        badgeText: 'Active',
+        labels: { activate: 'Activate', duplicate: 'Duplicate', edit: 'Edit', delete: 'Delete' },
+        showEditDelete: true,
+      });
+
+      const div = document.createElement('div');
+      div.innerHTML = html;
+      const ids = Array.from(div.querySelectorAll('button[id]')).map((b) => b.id);
+
+      expect(ids).toEqual(expect.arrayContaining([
+        'activate-prompt-geom_check',
+        'duplicate-prompt-geom_check',
+        'edit-prompt-geom_check',
+        'delete-prompt-geom_check',
+      ]));
+      const parseShapes = [
+        /^edit-prompt-(.+)$/,
+        /^delete-prompt-(.+)$/,
+        /^activate-prompt-(.+)$/,
+        /^duplicate-prompt-(.+)$/,
+      ];
+      for (const id of ids) {
+        expect(parseShapes.some((re) => re.test(id))).toBe(true);
+      }
     });
   });
 
@@ -610,6 +656,33 @@ describe('customPromptManager', () => {
 
       expect(el('delete-prompt-__default__')).toBeNull();
     });
+
+    // PBI 2026-12-03-03: a rejected write must not look like a delete. The
+    // failure status appears instead, and the in-memory snapshot stays
+    // consistent with storage (the snapshot write moved after the await).
+    it('should show a failure status instead of a fake success when the write rejects', async () => {
+      mockShowConfirmDialog.mockResolvedValueOnce(true);
+      const { initCustomPromptManager } = await import('../customPromptManager.js');
+
+      const prompts = [createTestPrompt({ id: 'delete_fail_1' })];
+      const settings = { custom_prompts: prompts };
+      initCustomPromptManager(asSettings(settings));
+
+      mockSetAll.mockRejectedValueOnce(new Error('quota exceeded'));
+
+      el('delete-prompt-delete_fail_1').click();
+      await vi.waitFor(() => {
+        const statusDiv = el('promptStatus');
+        expect(statusDiv.textContent).toBe('Save error');
+        expect(statusDiv.className).toBe('status-message error');
+      });
+
+      // The success message never appears for a rejected write
+      expect(el('promptStatus').className).not.toContain('success');
+      // The snapshot must not diverge from storage on failure
+      expect(settings.custom_prompts).toHaveLength(1);
+      expect(settings.custom_prompts[0]!.id).toBe('delete_fail_1');
+    });
   });
 
   describe('handleActivatePrompt', () => {
@@ -687,6 +760,58 @@ describe('customPromptManager', () => {
       });
 
       expect(settings.custom_prompts).toHaveLength(1);
+      expect(settings.custom_prompts[0]!.isActive).toBe(true);
+    });
+
+    // PBI 2026-12-03-03: a rejected write must not look like an activation.
+    // The success display moved after the await (mirroring handleSavePrompt),
+    // so the failure path shows an error status instead, and the in-memory
+    // snapshot stays consistent with storage.
+    it('should show a failure status instead of a fake success when the write rejects', async () => {
+      const { initCustomPromptManager } = await import('../customPromptManager.js');
+
+      const prompts = [
+        createTestPrompt({ id: 'p1', name: 'Prompt 1', isActive: true }),
+        createTestPrompt({ id: 'p2', name: 'Prompt 2', isActive: false }),
+      ];
+      const settings = { custom_prompts: prompts };
+      initCustomPromptManager(asSettings(settings));
+
+      mockSetAll.mockRejectedValueOnce(new Error('quota exceeded'));
+
+      el('activate-prompt-p2').click();
+      await vi.waitFor(() => {
+        const statusDiv = el('promptStatus');
+        expect(statusDiv.textContent).toBe('Save error');
+        expect(statusDiv.className).toBe('status-message error');
+      });
+
+      // The success message never appears for a rejected write
+      expect(el('promptStatus').className).not.toContain('success');
+      // The snapshot must not diverge from storage on failure
+      expect(settings.custom_prompts[0]!.isActive).toBe(true);
+      expect(settings.custom_prompts[1]!.isActive).toBe(false);
+    });
+
+    it('should show a failure status instead of a fake success when activating the default rejects', async () => {
+      const { initCustomPromptManager } = await import('../customPromptManager.js');
+
+      const prompts = [createTestPrompt({ id: 'p1', isActive: true })];
+      const settings = { custom_prompts: prompts };
+      initCustomPromptManager(asSettings(settings));
+
+      mockSetAll.mockRejectedValueOnce(new Error('quota exceeded'));
+
+      el('activate-prompt-__default__').click();
+      await vi.waitFor(() => {
+        const statusDiv = el('promptStatus');
+        expect(statusDiv.textContent).toBe('Save error');
+        expect(statusDiv.className).toBe('status-message error');
+      });
+
+      // The success message never appears for a rejected write
+      expect(el('promptStatus').className).not.toContain('success');
+      // The snapshot must not diverge from storage on failure
       expect(settings.custom_prompts[0]!.isActive).toBe(true);
     });
   });
@@ -768,6 +893,27 @@ describe('customPromptManager', () => {
       // Verify the form is populated with copied values
       const nameInput = el('promptName') as HTMLInputElement;
       expect(nameInput.value).toBe('Original Prompt (Copy)');
+    });
+
+    // PBI 2026-12-03-03: the suffix resolves through getMessageOr. When the
+    // key has no translation, the legacy " (Copy)" fallback must apply
+    // byte-identically so unresolved locales keep the old visible result.
+    it('falls back to the legacy " (Copy)" suffix when the i18n key is missing', async () => {
+      const { getMessage } = await import('../../../utils/i18n.js');
+      const spy = vi.mocked(getMessage).mockReturnValue('');
+      try {
+        const { initCustomPromptManager } = await import('../customPromptManager.js');
+        const prompts = [
+          createTestPrompt({ id: 'dup_fallback', name: 'Original' }),
+        ];
+        initCustomPromptManager(asSettings({ custom_prompts: prompts }));
+
+        el('duplicate-prompt-dup_fallback').click();
+
+        expect(el('promptName').value).toBe('Original (Copy)');
+      } finally {
+        spy.mockRestore();
+      }
     });
   });
 

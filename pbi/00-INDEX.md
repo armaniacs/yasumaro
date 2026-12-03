@@ -968,6 +968,28 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
 
+### 2026-12-03 リファクタリング診断 round3 17 件完了 (yasumaro-refactor) ― 17件
+
+コードベース全体の診断 round3 (生候補 112 件 → 17 PBI) を 5 バッチ並列で実装し、`npm run validate` 1,401 ファイル / 19,656 テストで閉じた。全差分の adversarial review で critical / major 指摘ゼロ。実装時の診断訂正 (tranco キャストは load-bearing、structuredClone は意図的契約で KEEP、Layer SSOT 登録漏れの検出ほか) は台帳 [2026-12-03-00-backlog-refactor-round3.md](../dev-docs/archived/pbi/2026-12-03-00-backlog-refactor-round3.md) の実装記録に集約。
+
+- **2026-12-03-03-refactor-prompt-write-failure** (`b0794a3`): 削除・有効化の書き込み失敗を可視化し、スナップショット更新を書き込み成功後に移動。(Copy) 接尾辞を i18n 化、行ボタン id を幾何定数から派生。
+- **2026-12-03-04-refactor-remote-ai-async-errors** (`fbdf8af`): dedupe 後始末の unhandled rejection を解消し、testConnection 失敗 2 経路を pushFailure に統合 (field order 不変、Red テスト実証)。
+- **2026-12-03-05-refactor-pii-sanitizer-hotpath** (`a3e8bc5`): 統合正規表現をモジュールスコープで 1 回構築にし、二重 sort 死コード削除。連続呼び出し pin 3 件追加。
+- **2026-12-03-06-refactor-validators-dedup** (`85aaf52`): 同一検査列を 3 ヘルパーに統合、totalBytes spec / decodeGateway 共有化、マジック 64 を VALIDATOR_LIMITS へ。エラー文 byte-identical。
+- **2026-12-03-07-refactor-popup-record-ui** (`0ddf7b1`): ダイアログ show/close 構造とボタン復元尾を統合し、裸 catch 2 件に logWarn。
+- **2026-12-03-08-refactor-backup-diagnostics-dry** (`ba7e453`): SplitBackupInput の全フィールド再記述をやめ、decrypt ループ/gzip twins を統合、randomHexId 新設、診断パネルのマスク・行生成・常真 hints を整理 (表示不変)。
+- **2026-12-03-09-refactor-redundant-casts** (`db129b3`): 型が保証する冗長キャスト 6 クラスタを削除 (tranco :27-28 は load-bearing で維持)。
+- **2026-12-03-10-refactor-storage-cleanup** (`98ad0a1`): settingsMigration 831 行を 4 モジュール+66 行 facade へ分割 (非循環 pin)。structuredClone は意図的契約で KEEP。
+- **2026-12-03-11-refactor-background-dry** (`984f7ae`): passthrough shim 5 削除+テスト 29 assertion 移行、alarm/restore リテラル定数化。
+- **2026-12-03-12-refactor-dashboard-panels** (`d7bc7b3`): state 直代入を reducer 経由へ、bulk delete ポリシー共有化、formatShortTime 新設 (表示不変)。
+- **2026-12-03-13-refactor-content-offscreen-minor** (`44ccc8f`): FTS 語彙共有定数化 (lookbehind 差保持)、OffscreenResponse 重複メンバ除去、probe 報告共通化。
+- **2026-12-03-14-refactor-import-flow** (`0e80c47`): import 3 経路を runner に統合 (差分は認証 hook+2 ログラベル)。exportDownload 新設。
+- **2026-12-03-15-refactor-type-strengthening** (`5081965`): depsMethod keyof 化で typo をコンパイルエラー化、位置インデックス廃止、TrustDbKernel 二段キャスト除去。
+- **2026-12-03-16-refactor-trust-settings** (`385ee7c`): read/render/purge 分離 (戻り値契約 pin-first)、Enter ハンドラ・initialize boilerplate 統合。
+- **2026-12-03-17-refactor-message-router-orchestrator** (`f65c071`): 1 インスタンス 2 キー登録、URL gate 統合 (log shape 凍結)、mutex envelope 統合 (順序コメント移設)。
+- **2026-12-03-18-refactor-consent-key-ssot** (`8aef8a3`): consent キー列挙 3 箇所を SSOT 化 (pin-first、キー文字列不変)。
+- **2026-12-03-19-refactor-service-worker-wiring** (`0755a4b`): no-op 7 箇所を 2 定数へ統合。handleX は目標形のため不変、onRemoved 分離維持。
+
 ### 2026-11-26 残件 PBI 2 件（成果物検証仕上げ + フォーム抽出共通化）完了 ― 2件
 
 - **2026-11-24-03-release-artifact-provenance**: `v6.9.78` の chrome / firefox / edge 3 zip について `shasum -a 256 -c SHA256SUMS`（3/3 OK）と `gh attestation verify`（3/3 成功）をローカルで実測確認。`docs/RELEASE_VERIFICATION.md` を日英バイリンガル化し、`README.md`（方法4 / Option 4 / 文書一覧 / Documentation）、`docs/guides.html`、`dev-docs/DOCUMENTATION_GUIDE.md` へリンクを配線。`HANDOFF-GA.md` と `handoff/03` もアーカイブ。

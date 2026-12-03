@@ -93,6 +93,8 @@ const mockGetMessage = vi.fn((key: string) => {
     promptActivated: 'Prompt activated',
     promptDuplicated: 'Prompt copied to editor',
     confirmDeletePrompt: 'Are you sure you want to delete this prompt?',
+    // PBI 2026-12-03-03: the duplicate suffix resolves through getMessageOr
+    customPromptDuplicateSuffix: ' (Copy)',
   };
   return (key in messages ? (messages as any)[key] : key) as string;
 });
@@ -186,6 +188,8 @@ describe('customPromptManager - r3 remaining branches', () => {
         promptActivated: 'Prompt activated',
         promptDuplicated: 'Prompt copied to editor',
         confirmDeletePrompt: 'Are you sure you want to delete this prompt?',
+        // PBI 2026-12-03-03: the duplicate suffix resolves through getMessageOr
+        customPromptDuplicateSuffix: ' (Copy)',
       };
       return (key in messages ? (messages as any)[key] : key) as string;
     });
@@ -518,7 +522,9 @@ describe('customPromptManager - r3 remaining branches', () => {
   });
 
   it('covers promptDuplicated fallback when getMessage returns falsy', async () => {
-    mockGetMessage.mockImplementation((k: string) => (k === 'promptDuplicated' ? '' : k));
+    // PBI 2026-12-03-03: the suffix key resolves through getMessageOr too, so
+    // a falsy translation exercises its legacy " (Copy)" fallback here.
+    mockGetMessage.mockImplementation((k: string) => (k === 'promptDuplicated' || k === 'customPromptDuplicateSuffix' ? '' : k));
     const { initCustomPromptManager } = await import('../customPromptManager.js');
     initCustomPromptManager({ custom_prompts: [] } as any);
     document.getElementById('duplicate-prompt-__default__')!.click();

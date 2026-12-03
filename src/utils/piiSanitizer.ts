@@ -156,6 +156,36 @@ const PII_PATTERNS: PiiPattern[] = [
     }
 ];
 
+// 【パフォーマンス改善】: 全パターンを1つの正規表現に統合して1パスでスキャン
+// PII_PATTERNS は静的なため、統合正規表現はモジュールスコープで1度だけ構築する。
+// sanitizeRegex は全ログ書き込みと content パスのホットパスであり、
+// detectPii の毎呼び出しでの再構築コストを排除する。
+// 同じタイプのパターンを統合して名前付きグループの重複を避ける
+const typeGroups: string[] = [];
+const seenTypes = new Set<string>();
+for (const { type } of PII_PATTERNS) {
+    if (seenTypes.has(type)) continue;
+    seenTypes.add(type);
+    const patternsForType = PII_PATTERNS
+        .filter(p => p.type === type)
+        .map(p => `(?:${p.pattern.source})`);
+    typeGroups.push(`(?<${type}>${patternsForType.join('|')})`);
+}
+const COMBINED_SOURCE = typeGroups.join('|');
+
+// g フラグ付き統合正規表現（チャンク走査用）。
+// 【lastIndex 状態管理】モジュールスコープの1インスタンスを全呼び出しで
+// 使い回すため、detectPii はチャンク先頭で必ず lastIndex = 0 にリセット
+// すること。exec が null を返すと lastIndex は自動で 0 に戻るが、例外で
+// ループを中断した場合に備えた明示的リセットが使い回し安全の要である。
+const COMBINED_REGEX = new RegExp(COMBINED_SOURCE, 'g');
+
+// y（sticky）フラグ付きプローブ正規表現（原文上の真のマッチ長確定用）。
+// 【lastIndex 状態管理】sticky のため exec 結果は毎回明示的に設定する
+// lastIndex のみで決まり、前回呼び出しの状態に依存しない。detectPii が
+// 各 exec の直前に lastIndex を設定することで使い回しが安全になる。
+const PROBE_REGEX = new RegExp(`(?:${COMBINED_SOURCE})`, 'y');
+
 /**
  * 入力サイズを検証する
  * @param {string} text - 検証対象のテキスト
@@ -246,29 +276,20 @@ function validateInput(text: string, skipSizeLimit: boolean): SanitizeResult | n
 function detectPii(text: string, startTime: number, timeout: number): Replacement[] {
     const replacements: Replacement[] = [];
 
-    // 【パフォーマンス改善】: 全パターンを1つの正規表現に統合して1パスでスキャン
-    // 同じタイプのパターンを統合して名前付きグループの重複を避ける
-    const typeGroups: string[] = [];
-    const seenTypes = new Set<string>();
-    for (const { type } of PII_PATTERNS) {
-        if (seenTypes.has(type)) continue;
-        seenTypes.add(type);
-        const patternsForType = PII_PATTERNS
-            .filter(p => p.type === type)
-            .map(p => `(?:${p.pattern.source})`);
-        typeGroups.push(`(?<${type}>${patternsForType.join('|')})`);
-    }
-    const combinedSource = typeGroups.join('|');
-    const combinedRegex = new RegExp(combinedSource, 'g');
-    const probeRegex = new RegExp(`(?:${combinedSource})`, 'y');
+    // 【パフォーマンス改善】: 全パターンを統合した正規表現（モジュールスコープの
+    // COMBINED_REGEX / PROBE_REGEX）で1パススキャンする。PII_PATTERNS が静的な
+    // ため構築は import 時の1回だけで、走査はここでは行わない。
 
     let match: RegExpExecArray | null;
     let matchCount = 0;
     const step = SCAN_CHUNK_SIZE - SCAN_CHUNK_OVERLAP;
     for (let offset = 0; offset < text.length; offset += step) {
         const chunk = text.slice(offset, offset + SCAN_CHUNK_SIZE);
-        combinedRegex.lastIndex = 0;
-        while ((match = combinedRegex.exec(chunk)) !== null) {
+        // チャンク先頭で lastIndex を必ずリセットする（g フラグの状態を
+        // チャンク間・呼び出し間で持ち越さない。モジュールスコープの
+        // COMBINED_REGEX を使い回す安全の要）
+        COMBINED_REGEX.lastIndex = 0;
+        while ((match = COMBINED_REGEX.exec(chunk)) !== null) {
             // 前チャンクと重なる領域 [0, OVERLAP) に完全収録されるマッチは
             // 前チャンクで検出済みのため、カウント前にスキップする。
             // 長さ200未満のPIIは前チャンクに完全包含される（OVERLAP前提）ため
@@ -287,8 +308,11 @@ function detectPii(text: string, startTime: number, timeout: number): Replacemen
             // ためここではスキップする（重複カウントの排除）。
             // 真の長さが等しい場合は完全一致として数える。
             // 真の長さが200超の場合は残存リスク枠として切断形を数える。
-            probeRegex.lastIndex = offset + match.index;
-            const fullProbe = probeRegex.exec(text);
+            // sticky プローブは exec の直前に必ず lastIndex を明示設定する
+            // （前回 exec の状態に依存しない。モジュールスコープの
+            // PROBE_REGEX を使い回す安全の要）
+            PROBE_REGEX.lastIndex = offset + match.index;
+            const fullProbe = PROBE_REGEX.exec(text);
             if (fullProbe && fullProbe[0].length > match[0].length && fullProbe[0].length <= SCAN_CHUNK_OVERLAP) {
                 continue;
             }
@@ -376,15 +400,12 @@ function replacePii(
 
     // 文字列ベースの効率的な置換（インデックス降順で処理してインデックスのずれを防止）
     // これにより、split/joinオーバーヘッドを回避できる
-    resolvedReplacements.sort((a, b) => b.index - a.index); // 降順ソート（既にソート済みだが、念のため）
+    // （降順ソートは上のステップ2で1回実施済み。再ソートは不要）
     for (const r of resolvedReplacements) {
         processedText = processedText.substring(0, r.index) + r.mask + processedText.substring(r.index + r.length);
         finalMaskedItems.push({ type: r.type, original: r.original, index: r.index });
     }
     // 出現順（インデックス昇順）に並べ替えて返す
-    finalMaskedItems.sort((a, b) => (a.index || 0) - (b.index || 0));
-
-    // 3. 実際に置換された項目を出現順（インデックス昇順）に並べ替えて返す
     finalMaskedItems.sort((a, b) => (a.index || 0) - (b.index || 0));
 
     return { processedText, maskedItems: finalMaskedItems };

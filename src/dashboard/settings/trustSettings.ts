@@ -14,7 +14,7 @@ import type { TrancoTier, SafetyMode } from '../../utils/trustDb/trustDbSchema.j
 import { errorMessage } from '../../utils/errorUtils.js';
 import { StorageKeys } from '../../utils/storage/types.js';
 import { settingsRepository } from '../../utils/storage/SettingsRepository.js';
-import { getTrustDbAdmin } from '../../utils/trustDb/TrustDbAdmin.js';
+import { getTrustDbAdmin, type TrustDbAdmin } from '../../utils/trustDb/TrustDbAdmin.js';
 import { getTrancoUpdater } from '../../utils/trustDb/trancoUpdater.js';
 import { ErrorCode } from '../../utils/logger/types.js';
 import { logInfo, logError } from '../../utils/logger/api.js';
@@ -96,6 +96,8 @@ interface TrustDom {
     trustSettingsStatusDiv: HTMLElement | null;
     thresholdInput: HTMLInputElement | null;
     categoryTabs: NodeListOf<HTMLButtonElement> | null;
+    permissionSuggestSection: HTMLElement | null;
+    permissionSuggestList: HTMLElement | null;
 }
 
 export interface TrustSettingsController {
@@ -152,6 +154,8 @@ export function createTrustSettings(): TrustSettingsController {
             trustSettingsStatusDiv: document.getElementById('trustSettingsStatus') as HTMLElement | null,
             thresholdInput: document.getElementById('permissionThreshold') as HTMLInputElement | null,
             categoryTabs: document.querySelectorAll<HTMLButtonElement>('.category-tab'),
+            permissionSuggestSection: document.getElementById('permissionSuggestSection') as HTMLElement | null,
+            permissionSuggestList: document.getElementById('permissionSuggestList') as HTMLElement | null,
         };
     }
 
@@ -171,6 +175,37 @@ export function createTrustSettings(): TrustSettingsController {
         const statusDiv = dom?.trustSettingsStatusDiv;
         if (!statusDiv) return;
         showStatus(statusDiv, message, type);
+    }
+
+    /**
+     * Shared Enter-key handler for the panel's add inputs (jpAnchor /
+     * sensitive / whitelist, PBI 2026-12-03-16): preventDefault on Enter, then
+     * fire-and-forget. runQuietly stays the outermost shell so an unawaited
+     * rejection keeps its PBI 03 observation path (logError, not silence).
+     */
+    function wireAddOnEnter(input: HTMLInputElement, onEnter: () => Promise<void>): void {
+        listen(input, 'keypress', ((e: KeyboardEvent) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                runQuietly(onEnter);
+            }
+        }) as EventListener);
+    }
+
+    // ============================================================================
+    // TrustDbAdmin Access
+    // ============================================================================
+
+    /**
+     * Shared initializer for the add/remove functions (PBI 2026-12-03-16):
+     * resolve the admin and run initialize() before `fn` touches the DB.
+     * Replaces the `getTrustDbAdmin(); await db.initialize();` boilerplate
+     * that was copy-pasted across the 6 add/remove functions.
+     */
+    async function withTrustDb<T>(fn: (db: TrustDbAdmin) => Promise<T>): Promise<T> {
+        const db = getTrustDbAdmin();
+        await db.initialize();
+        return fn(db);
     }
 
     // ============================================================================
@@ -218,11 +253,14 @@ export function createTrustSettings(): TrustSettingsController {
         } else {
             lastUpdated = getMessageOr('trancoNotUpdated', 'Not updated') || 'Not updated';
         }
-        const tierObj: Record<TrancoTier | string, string> = {
+        const tierObj: Partial<Record<TrancoTier, string>> = {
             top1k: getMessageOr('trancoTierTop1k', 'Top 1,000'),
             top10k: getMessageOr('trancoTierTop10k', 'Top 10,000'),
             top100k: getMessageOr('trancoTierTop100k', 'Top 100,000')};
-        const tierLabel = tierObj[status.tier as TrancoTier] || status.tier || '';
+        // The stored tier is narrowed by the guard before the lookup (PBI
+        // 2026-12-03-15): an unknown string falls through to the raw-tier
+        // fallback, the same display the old `as TrancoTier` cast produced.
+        const tierLabel = (isTrancoTier(status.tier) ? tierObj[status.tier] : undefined) || status.tier || '';
 
         statusDiv.textContent = getMessageWithSubstitutions(getPluralKey('trancoStatusFormat', count), { count, tier: tierLabel, lastUpdated }, `Domains: ${count} | Tier: ${tierLabel} | Last updated: ${lastUpdated}`);
         statusDiv.className = 'status-message';
@@ -257,27 +295,25 @@ export function createTrustSettings(): TrustSettingsController {
     }
 
     async function addJpAnchorTld(tld: string): Promise<void> {
-        const db = getTrustDbAdmin();
-        await db.initialize();
+        await withTrustDb(async (db) => {
+            const result = await db.addJpAnchorTld(tld);
 
-        const result = await db.addJpAnchorTld(tld);
+            if (!result.success) {
+                trustStatus(getMessageOr(result.error ?? '', result.error || 'Error'), 'error');
+                return;
+            }
 
-        if (!result.success) {
-            trustStatus(getMessageOr(result.error ?? '', result.error || 'Error'), 'error');
-            return;
-        }
-
-        renderJpAnchorList(db.getJpAnchorTlds());
-        if (dom?.jpAnchorAddInput) dom.jpAnchorAddInput.value = '';
-        trustStatus(getMessageOr('jpAnchorAdded', 'TLD added'), 'success');
+            renderJpAnchorList(db.getJpAnchorTlds());
+            if (dom?.jpAnchorAddInput) dom.jpAnchorAddInput.value = '';
+            trustStatus(getMessageOr('jpAnchorAdded', 'TLD added'), 'success');
+        });
     }
 
     async function removeJpAnchorTld(tld: string): Promise<void> {
-        const db = getTrustDbAdmin();
-        await db.initialize();
-
-        await db.removeJpAnchorTld(tld);
-        renderJpAnchorList(db.getJpAnchorTlds());
+        await withTrustDb(async (db) => {
+            await db.removeJpAnchorTld(tld);
+            renderJpAnchorList(db.getJpAnchorTlds());
+        });
     }
 
     // ============================================================================
@@ -313,29 +349,27 @@ export function createTrustSettings(): TrustSettingsController {
     }
 
     async function addSensitiveDomain(domain: string, category: TrustCategory): Promise<void> {
-        const db = getTrustDbAdmin();
-        await db.initialize();
+        await withTrustDb(async (db) => {
+            const result = await db.addSensitiveDomain(domain, category);
 
-        const result = await db.addSensitiveDomain(domain, category);
+            if (!result.success) {
+                trustStatus(getMessageOr(result.error ?? '', result.error || 'Error'), 'error');
+                return;
+            }
 
-        if (!result.success) {
-            trustStatus(getMessageOr(result.error ?? '', result.error || 'Error'), 'error');
-            return;
-        }
-
-        if (category === currentCategory) {
-            renderSensitiveList(db.getSensitiveDomains(category));
-        }
-        if (dom?.sensitiveAddInput) dom.sensitiveAddInput.value = '';
-        trustStatus(getMessageOr('sensitiveAdded', 'Domain added'), 'success');
+            if (category === currentCategory) {
+                renderSensitiveList(db.getSensitiveDomains(category));
+            }
+            if (dom?.sensitiveAddInput) dom.sensitiveAddInput.value = '';
+            trustStatus(getMessageOr('sensitiveAdded', 'Domain added'), 'success');
+        });
     }
 
     async function removeSensitiveDomain(domain: string, category: TrustCategory): Promise<void> {
-        const db = getTrustDbAdmin();
-        await db.initialize();
-
-        await db.removeSensitiveDomain(domain);
-        renderSensitiveList(db.getSensitiveDomains(category));
+        await withTrustDb(async (db) => {
+            await db.removeSensitiveDomain(domain);
+            renderSensitiveList(db.getSensitiveDomains(category));
+        });
     }
 
     // ============================================================================
@@ -343,19 +377,18 @@ export function createTrustSettings(): TrustSettingsController {
     // ============================================================================
 
     async function addWhitelistDomain(domain: string): Promise<void> {
-        const db = getTrustDbAdmin();
-        await db.initialize();
+        await withTrustDb(async (db) => {
+            const result = await db.addToWhitelist(domain);
 
-        const result = await db.addToWhitelist(domain);
+            if (!result.success) {
+                trustStatus(getMessageOr(result.error ?? '', result.error || 'Error'), 'error');
+                return;
+            }
 
-        if (!result.success) {
-            trustStatus(getMessageOr(result.error ?? '', result.error || 'Error'), 'error');
-            return;
-        }
-
-        renderWhitelistList(db.getWhitelist());
-        if (dom?.whitelistAddInput) dom.whitelistAddInput.value = '';
-        trustStatus(getMessageOr('whitelistAdded', 'Domain added'), 'success');
+            renderWhitelistList(db.getWhitelist());
+            if (dom?.whitelistAddInput) dom.whitelistAddInput.value = '';
+            trustStatus(getMessageOr('whitelistAdded', 'Domain added'), 'success');
+        });
     }
 
     function renderWhitelistList(domains: string[]): void {
@@ -363,11 +396,10 @@ export function createTrustSettings(): TrustSettingsController {
     }
 
     async function removeWhitelistDomain(domain: string): Promise<void> {
-        const db = getTrustDbAdmin();
-        await db.initialize();
-
-        await db.removeFromWhitelist(domain);
-        renderWhitelistList(db.getWhitelist());
+        await withTrustDb(async (db) => {
+            await db.removeFromWhitelist(domain);
+            renderWhitelistList(db.getWhitelist());
+        });
     }
 
     // ============================================================================
@@ -577,12 +609,7 @@ export function createTrustSettings(): TrustSettingsController {
 
         // JP-Anchor Enter key
         if (jpAnchorAddInput) {
-            listen(jpAnchorAddInput, 'keypress', ((e: KeyboardEvent) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    runQuietly(() => addJpAnchorTld(jpAnchorAddInput.value.trim()));
-                }
-            }) as EventListener);
+            wireAddOnEnter(jpAnchorAddInput, () => addJpAnchorTld(jpAnchorAddInput.value.trim()));
         }
 
         // Category tabs
@@ -603,14 +630,11 @@ export function createTrustSettings(): TrustSettingsController {
 
         // Sensitive Domain Enter key
         if (sensitiveAddInput) {
-            listen(sensitiveAddInput, 'keypress', ((e: KeyboardEvent) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    if (sensitiveCategorySelect) {
-                        runQuietly(() => addSensitiveDomain(sensitiveAddInput.value.trim(), asTrustCategory(sensitiveCategorySelect.value)));
-                    }
+            wireAddOnEnter(sensitiveAddInput, async () => {
+                if (sensitiveCategorySelect) {
+                    await addSensitiveDomain(sensitiveAddInput.value.trim(), asTrustCategory(sensitiveCategorySelect.value));
                 }
-            }) as EventListener);
+            });
         }
 
         // Whitelist Add button
@@ -622,12 +646,7 @@ export function createTrustSettings(): TrustSettingsController {
 
         // Whitelist Enter key
         if (whitelistAddInput) {
-            listen(whitelistAddInput, 'keypress', ((e: KeyboardEvent) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    runQuietly(() => addWhitelistDomain(whitelistAddInput.value.trim()));
-                }
-            }) as EventListener);
+            wireAddOnEnter(whitelistAddInput, () => addWhitelistDomain(whitelistAddInput.value.trim()));
         }
 
         // Save Settings button
@@ -705,22 +724,32 @@ export function createTrustSettings(): TrustSettingsController {
 
     /**
      * 許可を検討するサイトリストを描画
-     * @returns 描画されたエントリの配列
+     * read (denied 取得) → render (行生成) → purge (許可済み denied の削除) の
+     * 3 段に分かれている。描画ループは storage 書き込みを行わず、purge は描画
+     * 後にまとめて実行する (PBI 2026-12-03-16)。
+     * @returns 描画されたエントリの配列。purge 済み行 (既に許可済みホスト) も
+     *          含む ― dismissAllPermissions がこの配列で recordDomainDismissal
+     *          を回すため、分離前と同一の契約を凍結している。
      */
     async function renderPermissionSuggestList(): Promise<TrustPermissionSuggestEntry[]> {
-        const thresholdInput = document.getElementById('permissionThreshold') as HTMLInputElement;
-        const section = document.getElementById('permissionSuggestSection');
-        const list = document.getElementById('permissionSuggestList');
+        // Resolve on first use so direct calls work without init(); the import
+        // itself still never touches `document`.
+        if (!dom?.permissionSuggestSection || !dom?.permissionSuggestList) resolveTrustDomElements();
+        const { thresholdInput, permissionSuggestSection: section, permissionSuggestList: list } = dom ?? {};
         if (!section || !list) {
             return [];
         }
 
-        const rawThreshold = thresholdInput ? parseInt(thresholdInput.value, 10) : 3;
-        const threshold = Number.isNaN(rawThreshold) ? 3 : rawThreshold;
+        // read: denied_domains から閾値超過エントリを取得
+        const rawThreshold = thresholdInput ? parseInt(thresholdInput.value, 10) : DEFAULT_THRESHOLD;
+        const threshold = Number.isNaN(rawThreshold) ? DEFAULT_THRESHOLD : rawThreshold;
         const { getFrequentDeniedDomains, removeDeniedDomain, isHostPermitted } =
             await import('../../utils/permissionManager.js');
 
         const denied = await getFrequentDeniedDomains(threshold);
+
+        // render: 行生成。storage 書き込みは含まない。既に許可済みホストは
+        // ボタンなしの行として表示し (分離前と同一)、purge 対象として積む。
         if (denied.length > 0) {
             section.classList.remove('hidden');
         } else {
@@ -730,6 +759,7 @@ export function createTrustSettings(): TrustSettingsController {
         ensurePermissionSuggestDelegation(list);
 
         const entries: TrustPermissionSuggestEntry[] = [];
+        const permittedDomains: string[] = [];
         for (const { domain, count } of denied) {
             entries.push({ domain, count });
 
@@ -755,11 +785,16 @@ export function createTrustSettings(): TrustSettingsController {
                 row.appendChild(allowBtn);
                 row.appendChild(dismissBtn);
             } else {
-                // 既に許可済みならdenied_domainsから削除
-                await removeDeniedDomain(domain);
+                // 既に許可済み: 行は空のまま表示する (span は分離前から未 append)。
+                permittedDomains.push(domain);
             }
 
             list.appendChild(row);
+        }
+
+        // purge: 許可済みホストを denied_domains から削除 (描画後にまとめて)。
+        for (const domain of permittedDomains) {
+            await removeDeniedDomain(domain);
         }
 
         return entries;
@@ -793,6 +828,14 @@ const TIER_TO_SAFETY_MODE: Record<TrancoTier, SafetyMode> = {
     top10k: 'balanced',
     top100k: 'relaxed'
 };
+
+/**
+ * Permission-suggest threshold used when the threshold input is missing or
+ * holds an unparseable value. Single source of the default 3 (PBI
+ * 2026-12-03-16); the 1..50 change-listener boundary is a separate rule and
+ * stays on the listener itself.
+ */
+const DEFAULT_THRESHOLD = 3;
 
 /**
  * The instance the module-level functions below delegate to. One per page is

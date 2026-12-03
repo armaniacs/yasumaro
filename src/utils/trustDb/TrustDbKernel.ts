@@ -20,17 +20,34 @@ import { repairTrustDatabase } from './trustDbRepair.js';
 import { ManagedCollections } from './ManagedCollections.js';
 import { TrustPolicy } from './TrustPolicy.js';
 import { StorageKeys } from '../storage/types.js';
+// Static import (PBI 2026-12-03-10): the header documented "static import"
+// while the default reader still ran `await import('./SettingsRepository.js')`
+// on every read/write with no WHY comment. There is no runtime cycle:
+// storage/types.ts references trustDb only as a type import, so
+// trustDb -> SettingsRepository -> storage/* never loops back at runtime.
+import { settingsRepository } from '../storage/SettingsRepository.js';
 
 const STORAGE_KEY = StorageKeys.TRUST_DB;
 const JP_ANCHOR_TLDS_PRESET = [...JP_ANCHOR_TLDS] as readonly string[];
 const SENSITIVE_DOMAINS_PRESETS = PRESETS;
 
+/**
+ * Narrow settings seam for the Trust DB (PBI 2026-12-03-15): the kernel needs
+ * only whole-snapshot reads and writes, so the port is the Record-level
+ * contract the injected test fixtures already implement. The default adapter
+ * in the constructor bridges this port to SettingsRepository cast-free:
+ * Settings is a type alias and carries an implicit index signature, so it
+ * flows to Record<string, unknown>, and Partial<Settings> accepts the Record
+ * back, so neither direction needs the former `as unknown as` bridge.
+ */
+export interface TrustDbSettingsPort {
+  getAll(): Promise<Record<string, unknown>>;
+  setAll(items: Record<string, unknown>): Promise<void>;
+}
+
 export interface TrustDbKernelOptions {
   /** For testing: inject alternative settings reader */
-  settingsReader?: {
-    getAll(): Promise<Record<string, unknown>>;
-    setAll(items: Record<string, unknown>): Promise<void>;
-  };
+  settingsReader?: TrustDbSettingsPort;
   /** Retry wait between init attempts. Defaults to setTimeout-backed wait. */
   sleep?: SleepFn;
   /** Retry wait between CAS attempts in save(). Defaults to setTimeout-backed wait. */
@@ -63,26 +80,26 @@ export class TrustDbKernel {
   private readonly policy: TrustPolicy;
   private readonly trustDbVersion: TrustDbVersion;
 
-  private readonly settingsReader: {
-    getAll(): Promise<Record<string, unknown>>;
-    setAll(items: Record<string, unknown>): Promise<void>;
-  };
+  private readonly settingsReader: TrustDbSettingsPort;
   private readonly sleep: SleepFn;
   private readonly casRetrySleep: SleepFn;
 
   constructor(opts?: TrustDbKernelOptions) {
-    const defaultReader = {
-      getAll: async (): Promise<Record<string, unknown>> => {
+    // Default adapter over SettingsRepository (PBI 2026-12-03-15): Settings is
+    // a type alias with an implicit index signature, so getAll's snapshot
+    // assigns to the port's Record contract and setAll's Partial<Settings>
+    // accepts the Record back. The two former `as unknown as` casts bridged
+    // no actual type gap.
+    const defaultReader: TrustDbSettingsPort = {
+      getAll: async () => {
         try {
-          const { settingsRepository } = await import('../storage/SettingsRepository.js');
-          return (await settingsRepository.getAll()) as unknown as Record<string, unknown>;
+          return await settingsRepository.getAll();
         } catch {
           return {};
         }
       },
-      setAll: async (items: Record<string, unknown>): Promise<void> => {
-        const { settingsRepository } = await import('../storage/SettingsRepository.js');
-        await settingsRepository.setAll(items as unknown as Parameters<typeof settingsRepository.setAll>[0]);
+      setAll: async (items) => {
+        await settingsRepository.setAll(items);
       },
     };
     this.settingsReader = opts?.settingsReader ?? defaultReader;
@@ -139,7 +156,10 @@ export class TrustDbKernel {
       const savedDb = result[STORAGE_KEY] as TrustDatabase | undefined;
 
       if (savedDb) {
-        const repaired = repairTrustDatabase(savedDb as unknown as Record<string, unknown>) as unknown as TrustDatabase;
+        // Generic repair (PBI 2026-12-03-15): the repair function now keeps
+        // the caller's type, so the corrupted-DB entry needs no Record
+        // round-trip casts, and the repaired output is TrustDatabase again.
+        const repaired = repairTrustDatabase(savedDb);
         let wasRepaired = JSON.stringify(savedDb) !== JSON.stringify(repaired);
         this.state.database = repaired;
         let bloomRebuilt = false;
@@ -147,11 +167,11 @@ export class TrustDbKernel {
           if (!repaired.bloomFilter || typeof repaired.bloomFilter !== 'object') {
             throw new Error('Missing bloomFilter');
           }
-          this.state.bloomFilter = bloomFilterFromData(repaired.bloomFilter as unknown as Parameters<typeof bloomFilterFromData>[0]);
+          this.state.bloomFilter = bloomFilterFromData(repaired.bloomFilter);
         } catch {
           const rebuiltData = await this.policy.createBloomFilterFromPresets();
           this.state.bloomFilter = bloomFilterFromData(rebuiltData);
-          (this.state.database as unknown as Record<string, unknown>).bloomFilter = rebuiltData;
+          this.state.database.bloomFilter = rebuiltData;
           bloomRebuilt = true;
         }
         wasRepaired = wasRepaired || bloomRebuilt;
@@ -374,7 +394,7 @@ export class TrustDbKernel {
     await this.settingsReader.setAll({
       [StorageKeys.TRANCO_VERSION]: version,
       [StorageKeys.TRANCO_DOMAINS]: domains,
-    } as unknown as Record<string, unknown>);
+    });
     logInfo('Tranco version updated', { version, domainCount: domains.length }, 'TrustDb');
   }
   async checkTrancoUpdate(): Promise<{ hasUpdate: boolean; oldVersion: string | null; newVersion: string }> {

@@ -104,6 +104,14 @@ const LAYER1_FILES = [
   'src/utils/storage/masterPasswordLifecycle.ts',
   'src/utils/storage/anonymousSecretEnvelope.ts',
   'src/utils/storage/apiKeyReencryption.ts',
+  // Settings migration cluster split (PBI 2026-12-03-10): the facade keeps the
+  // public surface; the siblings hold the moved responsibilities (state is the
+  // pure core).
+  'src/utils/storage/settingsMigration.ts',
+  'src/utils/storage/settingsMigrationState.ts',
+  'src/utils/storage/settingsMigrationRunner.ts',
+  'src/utils/storage/apiKeyMigration.ts',
+  'src/utils/storage/providerLoopbackMigration.ts',
   'src/utils/storage/savedUrlRepository.ts',
   'src/utils/storage/domainFilterCache.ts',
   'src/utils/storage/privacyConsent.ts',
@@ -124,6 +132,10 @@ const LAYER1_FILES = [
   'src/utils/copyMarkdownButton.ts',
   'src/utils/pendingRowRenderer.ts',
   'src/utils/pendingRowActions.ts',
+  // Export download helpers split out of settingsExportImport.ts: shared
+  // pad-start timestamped filename + Blob anchor-click download (PBI
+  // 2026-12-03-14). DOM side effects, import-free otherwise.
+  'src/utils/exportDownload.ts',
   'src/utils/storage/trancoConsent.ts',
   'src/utils/storage/providerAllowlist.ts',
   'src/utils/storage/providerDefaultBaseUrls.ts',

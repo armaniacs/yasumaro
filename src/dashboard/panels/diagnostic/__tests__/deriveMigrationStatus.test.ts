@@ -151,11 +151,28 @@ describe('deriveMigrationStatus', () => {
     expect(status.hints).toContain('legacyStillPresent');
   });
 
-  it('always includes the two static explanatory hints', () => {
+  it('holds only conditional hints: an all-done state has no static explanatory hints', () => {
+    // PBI 2026-12-03-08: the sandbox-path and IDB-fallback notes render
+    // unconditionally in renderMigrationSection and are no longer hints —
+    // they used to sit in every hints array, making the renderer's
+    // status.hints.includes checks always-true dead conditions.
     const status = deriveMigrationStatus(sqlite());
 
-    expect(status.hints).toContain('noAbsolutePath');
-    expect(status.hints).toContain('idbExplanation');
+    expect(status.hints).toEqual([]);
+  });
+
+  it('hints stay conditional: checking adds opfsCheckingStale, done+legacy adds legacyStillPresent', () => {
+    const checking = deriveMigrationStatus(sqlite({
+      opfsMigrationV2Done: false,
+      opfsMigrationV2LastAttemptedAt: null,
+    }));
+    expect(checking.hints).toEqual(['opfsCheckingStale']);
+
+    const legacyPresent = deriveMigrationStatus(sqlite({
+      idbMigrationV2Done: true,
+      idbLegacyDbName: 'idb-batch-atomic',
+    }));
+    expect(legacyPresent.hints).toEqual(['legacyStillPresent']);
   });
 
   it('resolves opfs displayState to done when the migration flag is set', () => {

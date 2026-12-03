@@ -115,18 +115,29 @@ export class OfflineNetworkQueue {
     return ok;
   }
 
+  /**
+   * Shared expiry pass for dequeue/peek (PBI 2026-12-03-11): TTL/retry
+   * filtering lives only in PersistentRetryQueue.filterExpiredAndOverRetry
+   * (so flush()/flushBatch() and this facade never diverge on expiry policy)
+   * and the dropped count is logged here, once. The take-vs-keep differences
+   * (shift vs [0], returned list, non-persisted guards and their log wording)
+   * stay explicit in each method.
+   */
+  private expireWithDroppedLog(jobs: OfflineJob[]): { kept: OfflineJob[]; dropped: OfflineJob[] } {
+    const { kept, dropped } = this.port.filterExpiredAndOverRetry(jobs);
+    if (dropped.length > 0) {
+      addLog(LogType.INFO, 'OfflineNetworkQueue: dropped expired jobs', { count: dropped.length });
+    }
+    return { kept, dropped };
+  }
+
   async dequeue(): Promise<OfflineJob | null> {
     // PBI 2026-09-12-08: route through the queue lock — the old direct
     // load→filter→save raced an in-flight flush (the exact VULN-056
     // interleave the lock exists for).
     let job: OfflineJob | null = null;
     const persisted = await this.port.mutate((jobs) => {
-      // TTL/retry filtering lives only in PersistentRetryQueue.filterExpiredAndOverRetry
-      // so flush()/flushBatch() and this facade never diverge on expiry policy.
-      const { kept, dropped } = this.port.filterExpiredAndOverRetry(jobs);
-      if (dropped.length > 0) {
-        addLog(LogType.INFO, 'OfflineNetworkQueue: dropped expired jobs', { count: dropped.length });
-      }
+      const { kept } = this.expireWithDroppedLog(jobs);
       if (kept.length === 0) return [];
       job = kept.shift()!;
       return kept;
@@ -183,10 +194,7 @@ export class OfflineNetworkQueue {
   async peek(): Promise<OfflineJob | null> {
     let first: OfflineJob | null = null;
     const persisted = await this.port.mutate((jobs) => {
-      const { kept, dropped } = this.port.filterExpiredAndOverRetry(jobs);
-      if (dropped.length > 0) {
-        addLog(LogType.INFO, 'OfflineNetworkQueue: dropped expired jobs', { count: dropped.length });
-      }
+      const { kept, dropped } = this.expireWithDroppedLog(jobs);
       first = kept[0] ?? null;
       // Pure read when expiry changed nothing — keep the stored list as-is.
       return dropped.length > 0 ? kept : jobs;

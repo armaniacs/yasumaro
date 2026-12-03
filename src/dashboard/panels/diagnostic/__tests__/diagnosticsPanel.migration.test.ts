@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { diagnosticsCollector, type DiagnosticsSnapshot } from '../DiagnosticsCollector.js';
 import { createDiagnosticsPanel } from '../diagnosticsPanel.js';
+import { getMessageOr } from '../../../../utils/i18n.js';
 import type { PanelLifecycle } from '../../types.js';
 
 vi.mock('../DiagnosticsCollector.js', () => ({
@@ -194,5 +195,74 @@ describe('diagnosticsPanel — legacy migration status', () => {
     expect(migrationStats?.textContent).toContain('OPFS');
     expect(migrationStats?.textContent).toContain('123');
     expect(migrationStats?.textContent).toContain('42.0 KB');
+  });
+
+  // PBI 2026-12-03-08: the two static explanatory notes are pinned here before
+  // the always-true hint checks are removed, so the refactor can be judged by
+  // DOM equivalence: same elements, same classes, same order in the section.
+  // Expected text is read through getMessageOr itself, so the pin holds
+  // whichever string the environment resolves (locale bundle or fallback).
+  describe('static explanatory notes (pinned DOM output)', () => {
+    function helpNotes(migrationStats: Element | null): HTMLParagraphElement[] {
+      return Array.from(migrationStats?.querySelectorAll('p.help-text') ?? []) as HTMLParagraphElement[];
+    }
+
+    function expectedStaticNotes(): string[] {
+      return [
+        getMessageOr('diagMigrationNoAbsolutePath', 'sandbox note missing'),
+        getMessageOr('diagMigrationIdbExplanation', 'idb note missing'),
+      ];
+    }
+
+    async function renderMigrationWith(overrides: Partial<DiagnosticsSnapshot> = {}): Promise<Element | null> {
+      vi.mocked(diagnosticsCollector).collect.mockResolvedValue({ ...baseSnapshot(), ...overrides });
+      await panel.mount(container);
+      await panel.load?.();
+      return container.querySelector('#diagMigrationStats');
+    }
+
+    it('renders exactly the sandbox note and the IDB note as p.help-text, in that order', async () => {
+      const notes = helpNotes(await renderMigrationWith());
+
+      expect(notes.map((n) => n.textContent)).toEqual(expectedStaticNotes());
+      for (const note of notes) {
+        expect(note.tagName).toBe('P');
+        expect(note.className).toBe('help-text');
+      }
+    });
+
+    it('renders both notes regardless of the migration state (they are static, not state-derived)', async () => {
+      const legacyPresentNote = getMessageOr('diagMigrationLegacyStillPresent', 'legacy note missing');
+      for (const [sqliteOverrides, conditionalNotes] of [
+        [{ opfsMigrationV2Done: false, opfsMigrationV2LastAttemptedAt: null }, []],
+        [{ opfsMigrationV2Done: false, opfsMigrationV2LastAttemptedAt: '2026-08-29T00:00:00.000Z' }, []],
+        [{ idbMigrationV2Done: false, idbLegacyDbName: null }, []],
+        [{ idbMigrationV2Done: true, idbLegacyDbName: 'idb-batch-atomic' }, [legacyPresentNote]],
+      ] as Array<[Partial<NonNullable<DiagnosticsSnapshot['sqlite']>>, string[]]>) {
+        const notes = helpNotes(await renderMigrationWith({
+          sqlite: {
+            ...baseSnapshot().sqlite,
+            ...sqliteOverrides,
+          } as NonNullable<DiagnosticsSnapshot['sqlite']>,
+        }));
+
+        expect(notes.map((n) => n.textContent)).toEqual([...expectedStaticNotes(), ...conditionalNotes]);
+      }
+    });
+
+    it('places both notes before the conditional stale-checking hint', async () => {
+      const snapshot = baseSnapshot({
+        opfsMigrationV2Done: false,
+        opfsMigrationV2LastAttemptedAt: null,
+      });
+      snapshot.storage = { bytesUsedKb: '1', savedUrls: '3' };
+
+      const notes = helpNotes(await renderMigrationWith(snapshot));
+
+      expect(notes.map((n) => n.textContent)).toEqual([
+        ...expectedStaticNotes(),
+        getMessageOr('diagMigrationCheckingStaleHint', 'stale hint missing'),
+      ]);
+    });
   });
 });

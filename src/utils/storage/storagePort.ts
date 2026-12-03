@@ -116,10 +116,10 @@ export class ChromeStoragePort implements StoragePort {
   async getBytesInUse(keys?: string | string[] | null): Promise<number> {
     try {
       if (typeof chrome !== 'undefined' && chrome.storage?.local?.getBytesInUse) {
-        if (keys === null || keys === undefined) return await chrome.storage.local.getBytesInUse(null as unknown as string);
+        if (keys === null || keys === undefined) return await chrome.storage.local.getBytesInUse(null);
         if (typeof keys === 'string') return await chrome.storage.local.getBytesInUse(keys);
         if (Array.isArray(keys)) return await chrome.storage.local.getBytesInUse(keys);
-        return await chrome.storage.local.getBytesInUse(null as unknown as string);
+        return await chrome.storage.local.getBytesInUse(null);
       }
     } catch {
       // fallback to 0 in test env

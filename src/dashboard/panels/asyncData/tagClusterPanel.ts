@@ -153,8 +153,9 @@ export function createTagClusterPanel(): PanelLifecycle {
     id: 'panel-tag-cluster',
     category: 'async-data',
     mount(container) {
-      // WHY: `querySelector` returns `Element | null`; cast needed for SVG-specific API access
-      svg = container.querySelector('#tagClusterSvg') as unknown as SVGSVGElement | null;
+      // WHY: `querySelector<SVGSVGElement>` types the node at the source (no
+      // cast); the null case is kept and handled by downstream guards.
+      svg = container.querySelector<SVGSVGElement>('#tagClusterSvg');
       notices.register('empty', container.querySelector('#tagClusterEmptyState'), {
         i18nKey: 'tagClusterEmptyState',
         fallbackText: 'No tagged history yet.',

@@ -41,6 +41,13 @@ export function toFailure(result: { success: false; error: SqliteError }): { suc
  * toFailure -> project. Adapters normalize their descriptor row into the
  * narrow shape and resolve the deps method (with their own error prefix);
  * layer policies stay in the adapters.
+ *
+ * `invoke` is declared with `never` rest params (PBI 2026-12-03-15): a
+ * depsMethod-keyed deps union is assignable to a never-rest signature, so the
+ * handlers hand the descriptor's own method over cast-free. The single
+ * `as never[]` below is the one arity-erasure point: depsArgs is typed
+ * `unknown[]` at the descriptor level, and the row that owns depsMethod also
+ * owns the args it builds for that method.
  */
 export interface TableDrivenDescriptor {
   validate: (raw: Record<string, unknown>) => string | null;
@@ -50,12 +57,12 @@ export interface TableDrivenDescriptor {
 export async function runTableDriven(
   descriptor: TableDrivenDescriptor,
   raw: Record<string, unknown>,
-  invoke: (...args: unknown[]) => Promise<DepsResult<unknown>>,
+  invoke: (...args: never[]) => Promise<DepsResult<unknown>>,
   project: (data: unknown) => Record<string, unknown>,
 ): Promise<unknown> {
   const invalid = descriptor.validate(raw);
   if (invalid !== null) return { success: false, error: invalid };
-  const result = await invoke(...descriptor.depsArgs(raw));
+  const result = await invoke(...(descriptor.depsArgs(raw) as never[]));
   if (!result.success) return toFailure(result);
   return { success: true, ...project(result.data) };
 }
@@ -267,9 +274,10 @@ export function createSqliteClientDeps(
     // Deliberately not a result union: getStatus() reports initialization failure
     // inside its success value so the diagnostics panel can display it.
     getStatus: () => sqliteClient.getStatus(),
-    purgeOldRecords: (days?: number, max?: number) => sqliteClient.maintain({ type: 'purgeOldRecords', retentionDays: days, maxRecords: max } as { type: 'purgeOldRecords', retentionDays?: number, maxRecords: number }),
-     purgeContent: (days?: number, max?: number, includeStarred?: boolean) =>
-      sqliteClient.maintain({ type: 'purgeContent', retentionDays: days, maxRecords: max, includeStarred } as { type: 'purgeContent', retentionDays?: number, maxRecords?: number, includeStarred: boolean }),
+    purgeOldRecords: (days?: number, max?: number) =>
+      sqliteClient.maintain({ type: 'purgeOldRecords', retentionDays: days, maxRecords: max }),
+    purgeContent: (days?: number, max?: number, includeStarred?: boolean) =>
+      sqliteClient.maintain({ type: 'purgeContent', retentionDays: days, maxRecords: max, includeStarred }),
      backupDb: () => sqliteClient.maintain({ type: 'backup' }),
     // Archive group (PBI 2026-09-06-02): client-backed — the work happens in
     // the offscreen document / OPFS worker where the staging registry lives.

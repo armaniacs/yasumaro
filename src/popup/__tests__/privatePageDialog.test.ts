@@ -810,6 +810,60 @@ describe('privatePageDialog', () => {
         releaseSpy.mockRestore();
       }
     });
+
+    it('button handlers close first, then release (closeDialogAndRelease order)', async () => {
+      const mod = await import('../privatePageDialog.js');
+      mod.wireDialogButtons();
+      const focusTrapManager = await freshTrapManager();
+      mod.showPrivatePageDialog('https://example.com/private', 'auth_required', 'Basic Auth');
+      const dialog = document.getElementById('private-page-dialog') as HTMLDialogElement;
+      expect(dialog.open).toBe(true);
+
+      // The helper closes while the trap is still held: the explicit release
+      // runs after close() (and the polyfilled 'close' event releases inside
+      // close()), but a release must never precede the close.
+      let releaseCalls = 0;
+      let releasesBeforeClose = -1;
+      const origRelease = focusTrapManager.release.bind(focusTrapManager);
+      const releaseSpy = vi.spyOn(focusTrapManager, 'release').mockImplementation((trapId: string) => {
+        releaseCalls += 1;
+        origRelease(trapId);
+      });
+      const origClose = dialog.close.bind(dialog);
+      const closeSpy = vi.spyOn(dialog, 'close').mockImplementation(() => {
+        releasesBeforeClose = releaseCalls;
+        origClose();
+      });
+      try {
+        document.getElementById('dialog-cancel')!.click();
+        expect(dialog.open).toBe(false);
+        expect(releasesBeforeClose).toBe(0);
+        expect(releaseCalls).toBeGreaterThanOrEqual(1);
+        expect(trapCountFor(focusTrapManager, 'private-page-dialog')).toBe(0);
+      } finally {
+        closeSpy.mockRestore();
+        releaseSpy.mockRestore();
+      }
+    });
+
+    it('interleaved dialogs keep separate trap state', async () => {
+      const mod = await import('../privatePageDialog.js');
+      mod.wireDialogButtons();
+      const focusTrapManager = await freshTrapManager();
+      mod.showPrivatePageDialog('https://example.com/a', 'reason', 'header');
+      mod.showRecordingFailedDialog('https://example.com/b', 'Network error');
+      expect(trapCountFor(focusTrapManager, 'private-page-dialog')).toBe(1);
+      expect(trapCountFor(focusTrapManager, 'recording-failed-dialog')).toBe(1);
+
+      // Closing one dialog must not release the other's trap: the trap-id
+      // state is per-dialog even though both go through the shared showDialog.
+      document.getElementById('dialog-cancel')!.click();
+      expect(trapCountFor(focusTrapManager, 'private-page-dialog')).toBe(0);
+      expect(trapCountFor(focusTrapManager, 'recording-failed-dialog')).toBe(1);
+
+      document.getElementById('recording-failed-dismiss')!.click();
+      expect(trapCountFor(focusTrapManager, 'recording-failed-dialog')).toBe(0);
+    });
   });
 });
 

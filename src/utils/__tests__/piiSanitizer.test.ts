@@ -871,4 +871,65 @@ describe('piiSanitizer', () => {
       expect(result.maskedItems.map(i => i.type)).toEqual(['bankAccount']);
     });
   });
+
+  describe('sanitizeRegex - 連続呼び出しの状態管理（モジュールスコープ正規表現の pin）', () => {
+    test('returns identical results when the same text is sanitized repeatedly', async () => {
+      // 【テスト目的】: 同一テキストへの複数回呼び出しで結果が安定することの確認
+      // 【テスト内容】: g/y フラグ付き正規表現の lastIndex が呼び出し間で漏出しても、
+      //                 この特性テストが失敗として検出する（2 回目以降の検出漏れの pin）
+      // 【期待される動作】: 毎回同一のマスク結果・マスク項目が返る
+      const text = 'メール: user@example.com, 電話: 090-1234-5678';
+
+      const first = await sanitizeRegex(text) as SanitizeResult;
+      const second = await sanitizeRegex(text) as SanitizeResult;
+      const third = await sanitizeRegex(text) as SanitizeResult;
+
+      expect(first.text).toBe('メール: [MASKED:email], 電話: [MASKED:phoneJp]');
+      expect(first.maskedItems.map(i => i.type)).toEqual(['email', 'phoneJp']);
+      expect(second).toEqual(first);
+      expect(third).toEqual(first);
+    });
+
+    test('keeps detecting PII when match and no-match inputs alternate', async () => {
+      // 【テスト目的】: マッチあり → なし → あり → なし の交互呼び出しで検出が
+      //                 消失しないことの確認
+      // 【テスト内容】: 前呼び出しの走査で exec が中断した位置に lastIndex が
+      //                 残っていても、次呼び出しのチャンク先頭でリセットされることを pin
+      // 【期待される動作】: 呼び出し順序によらず、同じ入力には同じ結果が返る
+      const withPii = '連絡先: user@example.com, 電話: 090-1234-5678';
+      const withoutPii = '個人情報を含まない平文テキストです。';
+
+      const first = await sanitizeRegex(withPii) as SanitizeResult;
+      const second = await sanitizeRegex(withoutPii) as SanitizeResult;
+      const third = await sanitizeRegex(withPii) as SanitizeResult;
+      const fourth = await sanitizeRegex(withoutPii) as SanitizeResult;
+
+      expect(first.text).toBe('連絡先: [MASKED:email], 電話: [MASKED:phoneJp]');
+      expect(first.maskedItems.map(i => i.type)).toEqual(['email', 'phoneJp']);
+      expect(second.text).toBe(withoutPii);
+      expect(second.maskedItems).toEqual([]);
+      expect(third).toEqual(first);
+      expect(fourth).toEqual(second);
+    });
+
+    test('returns stable results for repeated chunk-spanning input', async () => {
+      // 【テスト目的】: チャンク境界（400字刻み・重なり200字）を跨ぐPIIを含む長文を
+      //                 連続呼び出ししても結果が不変であることの確認
+      // 【テスト内容】: チャンクごとの lastIndex=0 リセット漏れがあれば 2 回目以降の
+      //                 検出が消えるため、このテストが失敗として検出する
+      // 【期待される動作】: 3 回の走査で同一のマスク結果
+      const text = 'a'.repeat(190) + ' user@example.com' + 'b'.repeat(400) +
+        ' 電話: 090-1234-5678 ' + 'c'.repeat(300);
+
+      const first = await sanitizeRegex(text) as SanitizeResult;
+      const second = await sanitizeRegex(text) as SanitizeResult;
+      const third = await sanitizeRegex(text) as SanitizeResult;
+
+      expect(first.text).not.toContain('user@example.com');
+      expect(first.text).not.toContain('090-1234-5678');
+      expect(first.maskedItems.map(i => i.type)).toEqual(['email', 'phoneJp']);
+      expect(second).toEqual(first);
+      expect(third).toEqual(first);
+    });
+  });
 });

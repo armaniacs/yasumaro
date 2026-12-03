@@ -365,7 +365,6 @@ export type OffscreenResponse =
   | OffscreenToggleStarResponse
   | OffscreenStatusResponse
   | OffscreenBinaryResponse
-  | OffscreenWriteResponse
   | OffscreenRestoreBeginResponse
   | OffscreenRestoreAppendResponse
   | OffscreenRestoreAbortResponse

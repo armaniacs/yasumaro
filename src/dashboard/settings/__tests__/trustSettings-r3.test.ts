@@ -592,8 +592,9 @@ describe('trustSettings-r3: cover remaining branches', () => {
     `;
     mockGetFrequentDeniedDomains.mockResolvedValueOnce([{ domain: 'fallback.com', count: 3 }] as any);
     mockIsHostPermitted.mockResolvedValueOnce(false);
-    // thresholdInput missing at call time -> inside renderPermissionSuggestList it does getElementById again
-    // So create a module where thresholdInput const was captured as null at import (no input), then call render
+    // thresholdInput missing at call time -> first-use DOM resolution fills the
+    // instance dom bundle without it, so the named default (DEFAULT_THRESHOLD)
+    // applies (PBI 2026-12-03-16).
     vi.resetModules();
     document.body.innerHTML = `<div id="permissionSuggestSection"></div><div id="permissionSuggestList"></div>`;
     const mod = await import('../trustSettings.js');
@@ -687,5 +688,89 @@ describe('trustSettings-r3: cover remaining branches', () => {
     input.dispatchEvent(new Event('change'));
     await drainMacrotask();
     expect(chrome.storage.local.set).not.toHaveBeenCalled();
+  });
+
+  // =========================================================================
+  // PBI 2026-12-03-16: render / purge / read separation contract pins
+  // =========================================================================
+  // Frozen BEFORE the read → render → purge split. The current contract:
+  // (a) the returned array contains every rendered entry, INCLUDING the
+  // already-permitted host whose denied_domains record is purged
+  // (dismissAllPermissions feeds the array to recordDomainDismissal, so
+  // dropping purged rows would change dismiss records), and (b) the display
+  // shows the permitted host as a row with no allow/dismiss buttons.
+
+  describe('permission suggest contract pins (PBI 2026-12-03-16)', () => {
+    it('renders 3 records with the permitted host as a buttonless row and returns all entries incl. the purged one', async () => {
+      mockGetFrequentDeniedDomains.mockResolvedValueOnce([
+        { domain: 'permitted.com', count: 9 },
+        { domain: 'blocked.com', count: 5 },
+        { domain: 'also-blocked.com', count: 4 },
+      ] as any);
+      // Per-call permission answers: only the first row (permitted.com) is
+      // already permitted; the other two keep their allow/dismiss buttons.
+      mockIsHostPermitted
+        .mockResolvedValueOnce(true)
+        .mockResolvedValueOnce(false)
+        .mockResolvedValueOnce(false);
+
+      setupFullDOM();
+      const { renderPermissionSuggestList } = await import('../trustSettings.js');
+      const result = await renderPermissionSuggestList();
+
+      // Return-value contract: every rendered entry is returned, including
+      // the row purged from denied_domains, in denied order.
+      expect(result).toEqual([
+        { domain: 'permitted.com', count: 9 },
+        { domain: 'blocked.com', count: 5 },
+        { domain: 'also-blocked.com', count: 4 },
+      ]);
+
+      // Display: 3 rows in denied order; the already-permitted host has no
+      // allow/dismiss buttons.
+      const rows = Array.from(document.querySelectorAll('.permission-suggest-row')) as HTMLElement[];
+      expect(rows.map(r => r.dataset.domain)).toEqual(['permitted.com', 'blocked.com', 'also-blocked.com']);
+      const permittedRow = rows[0]!;
+      expect(permittedRow.querySelector('.permission-suggest-allow')).toBeNull();
+      expect(permittedRow.querySelector('.permission-suggest-dismiss')).toBeNull();
+
+      const blockedRow = rows[1]!;
+      expect(blockedRow.querySelector('.permission-suggest-allow')).not.toBeNull();
+      expect(blockedRow.querySelector('.permission-suggest-dismiss')).not.toBeNull();
+      const span = blockedRow.querySelector('span')!;
+      expect(span.textContent).toBe('blocked.com — 5 visits');
+
+      // Purge still happens, and only for the permitted host.
+      expect(mockRemoveDeniedDomain).toHaveBeenCalledTimes(1);
+      expect(mockRemoveDeniedDomain).toHaveBeenCalledWith('permitted.com');
+    });
+
+    it('dismissAllPermissions records dismissal for every returned row, including already-permitted (purged) rows', async () => {
+      mockGetFrequentDeniedDomains
+        .mockResolvedValueOnce([
+          { domain: 'permitted.com', count: 9 },
+          { domain: 'blocked.com', count: 5 },
+        ] as any)
+        .mockResolvedValueOnce([{ domain: 'blocked.com', count: 5 }] as any);
+      // First render: only the first row (permitted.com) is already permitted.
+      // Later calls fall back to the beforeEach default (false).
+      mockIsHostPermitted.mockResolvedValueOnce(true);
+
+      setupFullDOM();
+      const dismissBtn = document.getElementById('dismissAllPermissions') as HTMLButtonElement;
+
+      const { init } = await import('../trustSettings.js');
+      init();
+      dismissBtn.click();
+
+      await vi.waitFor(
+        () => expect(mockRecordDomainDismissal).toHaveBeenCalledWith('blocked.com'),
+        { interval: 1 }
+      );
+      // The purged row stays part of the returned contract: its dismissal is
+      // recorded exactly as before the separation.
+      expect(mockRecordDomainDismissal).toHaveBeenCalledWith('permitted.com');
+      expect(mockRecordDomainDismissal).toHaveBeenCalledTimes(2);
+    });
   });
 });

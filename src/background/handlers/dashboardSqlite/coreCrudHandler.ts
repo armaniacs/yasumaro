@@ -4,7 +4,7 @@ import { errorMessage } from '../../../utils/errorUtils.js';
 import { StorageKeys } from '../../../utils/storage/types.js';
 import type { BrowsingLogEntry } from '../../../utils/sqlite-types.js';
 import type { DashboardSqliteRequest, DashboardSqliteSubtype } from '../../../messaging/dashboardSqliteProtocol.js';
-import type { CoreCrudDeps, DepsResult } from './deps.js';
+import type { CoreCrudDeps } from './deps.js';
 import { runTableDriven, toFailure, DASHBOARD_MUTABLE_SUBSET, MAX_APPEND_IDS } from './deps.js';
 import { validateUpdateChanges } from '../../../messaging/validators.js';
 import { SQLITE_WIRE_DESCRIPTORS, type SqliteWireDescriptor, type SqliteDashboardHop } from '../../../messaging/sqliteWireTable.js';
@@ -12,10 +12,14 @@ import { SQLITE_WIRE_DESCRIPTORS, type SqliteWireDescriptor, type SqliteDashboar
 /**
  * Rows the coreCrud group drives from the wire table. The Required<>
  * forces every driven row to carry the full dashboard block (validate /
- * depsArgs / projectDeps) — a row that drops one fails here instead of
- * throwing at request time.
+ * depsArgs / projectDeps), and depsMethod is pinned to the CoreCrudDeps
+ * members a wire row may drive — a typo'd or group-foreign method fails
+ * this declaration instead of throwing at request time (PBI 2026-12-03-15).
  */
-type DrivenRow = SqliteWireDescriptor & { dashboard: Required<SqliteDashboardHop<unknown>> };
+type DrivenRow = SqliteWireDescriptor & {
+  depsMethod: Extract<SqliteWireDescriptor['depsMethod'], keyof CoreCrudDeps>;
+  dashboard: Required<SqliteDashboardHop<unknown>>;
+};
 const CORE_CRUD_WIRE = {
   toggleStar: SQLITE_WIRE_DESCRIPTORS.toggleStar,
   delete: SQLITE_WIRE_DESCRIPTORS.delete,
@@ -27,10 +31,8 @@ export async function runCoreCrud(
   payload: DashboardSqliteRequest,
   deps: CoreCrudDeps,
 ): Promise<unknown> {
-  const raw = payload as unknown as Record<string, unknown>;
-  const invoke = (deps as unknown as Record<string, (...args: unknown[]) => Promise<DepsResult<unknown>>>)[descriptor.depsMethod as string];
-  if (typeof invoke !== 'function') return { success: false, error: `Unknown coreCrud deps method: ${String(descriptor.depsMethod)}` };
-  return runTableDriven(descriptor.dashboard, raw, invoke, descriptor.dashboard.projectDeps);
+  const invoke = deps[descriptor.depsMethod];
+  return runTableDriven(descriptor.dashboard, payload, invoke, descriptor.dashboard.projectDeps);
 }
 
 /**

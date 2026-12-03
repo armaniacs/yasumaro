@@ -1,7 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { RemoteAIService } from '../RemoteAIService.js';
+import { type AiProviderTestResult } from '../AIService.js';
 import { AIProviderStrategy } from '../providers/index.js';
 import { createProviderStrategy } from '../providerCatalog.js';
+import { type ProviderBreakerLike } from '../providerBreaker.js';
 import type { Settings } from '../../../utils/storage/types.js';
 import { recordAuditLog } from '../../../utils/auditLog.js';
 import type { SettingsReader } from '../../../utils/storage/SettingsRepository.js';
@@ -251,6 +253,51 @@ describe('RemoteAIService', () => {
     expect(callCount).toBe(2);
   });
 
+  // PBI 2026-12-03-04: the dedupe cleanup derives a promise from
+  // requestPromise via .finally(). When the shared request rejects, that
+  // derived promise must not become an unhandled rejection — the rejection
+  // belongs to the real caller, the cleanup chain is a documented discard.
+  it('does not leave an unhandled rejection when the deduped summary request rejects', async () => {
+    const url = 'https://example.com/unhandled-rejection-test';
+    // Only a breaker seam can make the whole requestPromise reject (provider
+    // errors are caught into failure results), so a rejecting breaker is the
+    // direct driver of the dedupe chain's rejection path.
+    const breaker: ProviderBreakerLike = {
+      shouldAttempt: vi.fn().mockRejectedValue(new Error('breaker crashed')),
+      cooldown: vi.fn().mockResolvedValue(null),
+      recordSuccess: vi.fn().mockResolvedValue(undefined),
+      recordFailure: vi.fn().mockResolvedValue(undefined),
+      clearAll: vi.fn().mockResolvedValue(undefined),
+    };
+    const service = new RemoteAIService({
+      repo: makeRepo({
+        ai_provider_priority_list: [{ provider: 'test' }],
+        summary_min_length: 0,
+      }),
+      createStrategy: dispatch({ test: () => makeProvider('ok') }),
+      breaker,
+    });
+
+    const unhandled = vi.fn();
+    const onUnhandled = (reason: unknown): void => {
+      unhandled(reason);
+    };
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      // The rejection contract is unchanged: the real caller still receives it.
+      await expect(service.generateSummary('content', { url })).rejects.toThrow('breaker crashed');
+      // The dead dedupe entry is cleaned up, so a retry is not deduped into it.
+      await expect(service.generateSummary('content', { url })).rejects.toThrow('breaker crashed');
+      expect(breaker.shouldAttempt).toHaveBeenCalledTimes(2);
+      // Give any leaked derived promise a macrotask boundary to fire in.
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(unhandled).not.toHaveBeenCalled();
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
+
   it('testConnection returns an error for an unknown provider', async () => {
     const service = createService([{ provider: 'unknown' }]);
 
@@ -272,6 +319,56 @@ describe('RemoteAIService', () => {
 
     expect(result.success).toBe(false);
     expect(result.providers[0]?.message).toContain('Connection test internal error');
+  });
+
+  // PBI 2026-12-03-04: both testConnection throw paths spell their failure
+  // entry through one pushFailure helper — this table pins that the two
+  // entries stay identical in content AND field order.
+  it('pushes the same failure entry shape from both testConnection throw paths', async () => {
+    const cases: Array<{ name: string; fakes: FakeMap }> = [
+      {
+        name: 'createStrategy throws (generic failure)',
+        fakes: {
+          gemini: () => {
+            throw new Error('boom');
+          },
+        },
+      },
+      {
+        name: 'providerInstance.testConnection throws',
+        fakes: {
+          gemini: () =>
+            ({
+              generateSummary: vi.fn(),
+              testConnection: vi.fn().mockRejectedValue(new Error('boom')),
+            }) as unknown as AIProviderStrategy,
+        },
+      },
+    ];
+
+    const entries: AiProviderTestResult[] = [];
+    for (const testCase of cases) {
+      const service = createService([{ provider: 'gemini', model: 'gemini-2.5-flash' }], testCase.fakes);
+      const result = await service.testConnection();
+      entries.push(result.providers[0]!);
+    }
+
+    const [fromCreateThrow, fromProbeThrow] = entries;
+    const withoutElapsed = (entry: AiProviderTestResult): Partial<AiProviderTestResult> => {
+      const copy: Partial<AiProviderTestResult> = { ...entry };
+      delete copy.elapsedMs;
+      return copy;
+    };
+
+    // Same content (elapsedMs is the only wall-clock difference)...
+    expect(withoutElapsed(fromProbeThrow!)).toEqual(withoutElapsed(fromCreateThrow!));
+    // ...same field order, with the model spread landing last on both paths.
+    expect(Object.keys(fromCreateThrow!)).toEqual(['provider', 'success', 'message', 'elapsedMs', 'debug', 'model']);
+    expect(Object.keys(fromProbeThrow!)).toEqual(Object.keys(fromCreateThrow!));
+    // ...and the documented values.
+    expect(fromCreateThrow!.debug).toEqual({ error: 'boom' });
+    expect(fromCreateThrow!.model).toBe('gemini-2.5-flash');
+    expect(fromCreateThrow!.elapsedMs).toBeGreaterThanOrEqual(0);
   });
 
   it('testConnection includes a non-negative elapsedMs in each provider result', async () => {
@@ -492,6 +589,45 @@ describe('RemoteAIService', () => {
       model: 'gemini-3.1-flash-lite',
       index: 0,
       total: 1,
+    });
+  });
+
+  // PBI 2026-12-03-04: the settings-side model read goes through
+  // AiModelKey.readModel, which treats unset and empty-string as unset. This
+  // pins that the single spelling keeps those semantics (no model key leaks
+  // into progress or provider results).
+  it('treats an empty-string or unset configured model as no model (readModel semantics)', async () => {
+    const onProgress = vi.fn();
+
+    const emptyService = new RemoteAIService({
+      repo: makeRepo({
+        ai_provider_priority_list: [{ provider: 'gemini' }],
+        gemini_model: '',
+      }),
+      createStrategy: dispatch({ gemini: () => makeProvider('ok') }),
+    });
+    const emptyResult = await emptyService.testConnection(onProgress);
+    expect(onProgress.mock.calls[0]?.[0]).toStrictEqual({ provider: 'gemini', index: 0, total: 1 });
+    expect(emptyResult.providers[0]).toEqual({
+      provider: 'gemini',
+      success: true,
+      message: 'ok',
+      elapsedMs: expect.any(Number),
+    });
+
+    const unsetService = new RemoteAIService({
+      repo: makeRepo({
+        ai_provider_priority_list: [{ provider: 'gemini' }],
+      }),
+      createStrategy: dispatch({ gemini: () => makeProvider('ok') }),
+    });
+    const unsetResult = await unsetService.testConnection(onProgress);
+    expect(onProgress.mock.calls[1]?.[0]).toStrictEqual({ provider: 'gemini', index: 0, total: 1 });
+    expect(unsetResult.providers[0]).toEqual({
+      provider: 'gemini',
+      success: true,
+      message: 'ok',
+      elapsedMs: expect.any(Number),
     });
   });
 

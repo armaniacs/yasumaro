@@ -275,6 +275,17 @@ const runDeferredStartupMigrations: () => Promise<void> = deferredMigrationRunne
 // Degraded: without the router every handler is undefined and its callers
 // existence-check it (the context-menu wrapper returns early; the message
 // handler answers with an explicit degraded error below).
+//
+// PBI 2026-12-03-19 decision (accessor bundling: NOT adopted): these lines
+// already are the target 1-line alias shape - a stable named export bound to
+// the router's observable accessor. ES named exports are static, so a bundled
+// `handlers` table cannot remove a line: the 19 export names are pinned by the
+// 292 handle references in service-worker.test.ts and by the context-menu
+// path, so bundling would only add a 19-entry table beside them, double this
+// section, and raise the per-new-handler edit count from one line to two.
+// The TYPE literal (and the typo risk it carries) must appear somewhere
+// either way, and every export's existence is pinned by the suite's
+// `typeof ... toBe('function')` checks.
 export const handleValidVisit = messageRouter?.getHandler('VALID_VISIT');
 export const handleFetchUrl = messageRouter?.getHandler('FETCH_URL');
 export const handleManualRecord = messageRouter?.getHandler('MANUAL_RECORD');
@@ -305,6 +316,21 @@ const handleManualRecordForContextMenu = async (
 };
 
 // ============================================================================
+// Degraded no-op fallbacks (PBI 2026-12-03-19)
+// ============================================================================
+// The event-handler exports below bind `_handlers?.method ?? <fallback>` so
+// listener registration never receives undefined. The two fallback shapes are
+// named once here instead of repeating the inline literal at every site:
+// - noopAsyncHandler keeps the async exports awaitable (a fresh Promise<void>
+//   per call, resolving to undefined);
+// - noopSyncHandler keeps handleNotificationClicked's synchronous void
+//   contract - a promise return would change the caller-visible value and the
+//   unhandled-rejection surface, so the sync shape must not merge into the
+//   async one.
+const noopAsyncHandler = async (): Promise<void> => {};
+const noopSyncHandler = (): void => {};
+
+// ============================================================================
 // Tab Event Handlers
 // ============================================================================
 // Degraded: without the tab cache (or its badge-tab restore collaborator) no
@@ -319,9 +345,9 @@ const _tabHandlers = tabCache !== undefined && autoSavedBadgeTabs !== undefined
     isRecordingAllowed: () => hasPrivacyConsent(),
   })
   : undefined;
-export const handleTabRemoved: (tabId: number) => Promise<void> = _tabHandlers?.handleTabRemoved ?? (async (): Promise<void> => {});
-export const handleTabActivated: (activeInfo: { tabId: number }) => Promise<void> = _tabHandlers?.handleTabActivated ?? (async (): Promise<void> => {});
-export const handleTabUpdated: (tabId: number, changeInfo: { status?: string }, tab: { url?: string }) => Promise<void> = _tabHandlers?.handleTabUpdated ?? (async (): Promise<void> => {});
+export const handleTabRemoved: (tabId: number) => Promise<void> = _tabHandlers?.handleTabRemoved ?? noopAsyncHandler;
+export const handleTabActivated: (activeInfo: { tabId: number }) => Promise<void> = _tabHandlers?.handleTabActivated ?? noopAsyncHandler;
+export const handleTabUpdated: (tabId: number, changeInfo: { status?: string }, tab: { url?: string }) => Promise<void> = _tabHandlers?.handleTabUpdated ?? noopAsyncHandler;
 
 // ============================================================================
 // Lifecycle Handlers
@@ -331,8 +357,8 @@ export const handleTabUpdated: (tabId: number, changeInfo: { status?: string }, 
 const _lifecycleHandlers = rateLimiter !== undefined && sqliteClient !== undefined
   ? createLifecycleHandlers({ isCacheInitialized, rateLimiter, sqliteClient, recordingCache: services.recordingCache ?? null })
   : undefined;
-export const handleInstalled: (details: chrome.runtime.InstalledDetails) => Promise<void> = _lifecycleHandlers?.handleInstalled ?? (async (): Promise<void> => {});
-export const handleStartup: () => Promise<void> = _lifecycleHandlers?.handleStartup ?? (async (): Promise<void> => {});
+export const handleInstalled: (details: chrome.runtime.InstalledDetails) => Promise<void> = _lifecycleHandlers?.handleInstalled ?? noopAsyncHandler;
+export const handleStartup: () => Promise<void> = _lifecycleHandlers?.handleStartup ?? noopAsyncHandler;
 
 // ============================================================================
 // Notification Handlers
@@ -352,8 +378,8 @@ const _notificationHandlers = recordingPipeline !== undefined && recordingAdmiss
     admit: (kind) => recordingAdmission.admit(kind, NOTIFICATION_SENDER),
   })
   : undefined;
-export const handleNotificationButtonClicked: (notificationId: string, buttonIndex: number) => Promise<void> = _notificationHandlers?.onButtonClicked ?? (async (): Promise<void> => {});
-export const handleNotificationClicked: (notificationId: string) => void = _notificationHandlers?.onClicked ?? ((): void => {});
+export const handleNotificationButtonClicked: (notificationId: string, buttonIndex: number) => Promise<void> = _notificationHandlers?.onButtonClicked ?? noopAsyncHandler;
+export const handleNotificationClicked: (notificationId: string) => void = _notificationHandlers?.onClicked ?? noopSyncHandler;
 
 // ============================================================================
 // Session Reminder Notification Handlers (PBI 2026-10-22-04 O2/O4)
@@ -537,6 +563,16 @@ if (typeof globalThis.chrome !== 'undefined' && chrome.tabs?.onRemoved) {
     // The map is now supplied from the VALID_VISIT handler, the only surface
     // that sees a URL; the consent gate and the reload/fragment judgment stay
     // inside navTrailTracker.
+    //
+    // PBI 2026-12-03-19 decision (second onRemoved registration: kept
+    // separate): this listener and the guarded handleTabRemoved above are two
+    // registrations for one tab-removal concern, but merging them into one
+    // guarded listener would funnel a nav-trail-clear failure through the
+    // guard's 'Listener failed' catch (INTERNAL_ERROR) instead of its own
+    // STORAGE_WRITE_FAILURE log below - and both logs are frozen by this PBI.
+    // Chrome invokes separate listeners independently when one throws, so
+    // keeping them apart preserves the exact failure isolation and the pinned
+    // registration order (prune first, trail clear second).
     chrome.tabs.onRemoved.addListener((tabId) => {
       void onTabRemoved(tabId).catch(async (error: unknown) => {
         await logError('Failed to clear nav trail for closed tab', {

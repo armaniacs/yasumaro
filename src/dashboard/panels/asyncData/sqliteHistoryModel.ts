@@ -21,11 +21,10 @@ import type { UnifiedHistoryQueryResult, UnifiedHistoryQueryData, BrowsingLogEnt
 import {
   getSqliteStatus,
   toggleStar,
-  deleteLog,
   appendToLogs,
 } from '../../dashboardSqliteService.js';
 import { isServiceError } from '../../dashboardSqliteService.js';
-import { removeSavedUrl } from '../../../utils/storageUrls.js';
+import { deleteLogWithLegacyCleanup } from '../../dashboardDeletePolicy.js';
 import { pickDefined } from '../../../utils/objectUtils.js';
 import { retryWithExponentialBackoff } from '../../utils/retry.js';
 import { errorMessage } from '../../../utils/errorUtils.js';
@@ -132,7 +131,15 @@ export type SqliteHistoryAction =
   | { type: 'selectAll'; checked: boolean }
   | { type: 'clearSelection' }
   | { type: 'appendSuccess' }
-  | { type: 'setFallbackMode' };
+  | { type: 'setFallbackMode' }
+  // PBI 2026-12-03-12: the remaining three state owners. loadSettled is
+  // fetchData's finally path (clear the spinner without touching the last
+  // committed outcome); sortRestore is the persisted-sort read on navigation
+  // (sortChange's fields WITHOUT its page reset); resetForFreshLoad is the
+  // per-visit filter reset (initial state, keeping only the sort choice).
+  | { type: 'loadSettled' }
+  | { type: 'sortRestore'; sortBy: 'created_at' | 'relevance'; sortDir: 'ASC' | 'DESC' }
+  | { type: 'resetForFreshLoad' };
 
 function clearTagFilterState(state: SqliteHistoryState): SqliteHistoryState {
   const hadFallback = state.pendingTagFallback !== null;
@@ -322,6 +329,24 @@ export function historyStateReducer(
 
     case 'setFallbackMode':
       return { ...state, fallbackMode: true };
+
+    case 'loadSettled':
+      // fetchData's finally path (PBI 2026-12-03-12): clear the spinner while
+      // keeping whatever the settled outcome committed (success rows or a
+      // loadFailure error). Deliberately no other field changes.
+      return { ...state, loading: false };
+
+    case 'sortRestore':
+      // Persisted-sort restore on navigation: same fields as sortChange but
+      // WITHOUT the currentPage reset — restoring a saved sort must not drop
+      // the page the navigation chain is about to fetch.
+      return { ...state, sortBy: action.sortBy, sortDir: action.sortDir };
+
+    case 'resetForFreshLoad':
+      // Fresh panel load: drop every filter back to the initial state, keeping
+      // only the user's persisted sort choice (the former resetFiltersForFreshLoad
+      // spread is preserved verbatim here so the reducer owns the policy).
+      return { ...createInitialHistoryState(), sortBy: state.sortBy, sortDir: state.sortDir };
   }
 }
 
@@ -734,14 +759,25 @@ export function createSqliteHistoryModel(deps: SqliteHistoryModelDeps = {}): Sql
   const pendingSource = deps.pendingPages ?? createChromePendingPagesSource();
   let stopPendingSource: (() => void) | null = null;
 
-  function notifyPending(): void {
-    for (const l of [...pendingListeners]) {
+  /**
+   * Shared notify loop (PBI 2026-12-03-12): iterate a SNAPSHOT of the set so
+   * a listener that subscribes/unsubscribes mid-notify cannot change who is
+   * visited in this pass, and one bad listener can never break the rest —
+   * listener exceptions are bugs, so they stay visible via the log seam.
+   * Both listener sets (state + pending pages) run this single policy.
+   */
+  function notifySet(set: ReadonlySet<() => void>, label: string): void {
+    for (const listener of [...set]) {
       try {
-        l();
+        listener();
       } catch (error: unknown) {
-        void logError('sqliteHistoryModel: pending subscriber threw during notify', { error: errorMessage(error) }, ErrorCode.INTERNAL_ERROR, 'sqliteHistoryModel');
+        void logError(`sqliteHistoryModel: ${label} threw during notify`, { error: errorMessage(error) }, ErrorCode.INTERNAL_ERROR, 'sqliteHistoryModel');
       }
     }
+  }
+
+  function notifyPending(): void {
+    notifySet(pendingListeners, 'pending subscriber');
   }
 
   async function loadPendingPages(): Promise<void> {
@@ -770,15 +806,7 @@ export function createSqliteHistoryModel(deps: SqliteHistoryModelDeps = {}): Sql
   }
 
   function notify(): void {
-    for (const l of listeners) {
-      try {
-        l();
-      } catch (error: unknown) {
-        // Observer rule: one bad listener must not break the rest. Listener
-        // exceptions are bugs, so keep them visible via the seam (was silent).
-        void logError('sqliteHistoryModel: subscriber threw during notify', { error: errorMessage(error) }, ErrorCode.INTERNAL_ERROR, 'sqliteHistoryModel');
-      }
-    }
+    notifySet(listeners, 'subscriber');
   }
 
   function dispatch(action: SqliteHistoryAction): void {
@@ -845,11 +873,31 @@ export function createSqliteHistoryModel(deps: SqliteHistoryModelDeps = {}): Sql
       if (!guard.isCurrent(generation)) return;
       dispatch({ type: 'loadFailure', error: `Error: ${errorMessage(err)}` });
     } finally {
+      // PBI 2026-12-03-12: the settled transition goes through the reducer
+      // like every other one — no direct state assignment here. The generation
+      // guard stays: a stale generation's completion must not drop loading.
       if (guard.isCurrent(generation)) {
-        state = { ...state, loading: false };
+        dispatch({ type: 'loadSettled' });
         notify();
       }
     }
+  }
+
+  /**
+   * Shared fetch builder for the current listing condition (PBI 2026-12-03-12,
+   * replaces the three hand-written search-vs-dateRange branches): an active
+   * search wins, the selected date range is the fallback. Callers pass their
+   * own page (omitted = fetchData's default). `trimSearch` keeps the one
+   * variant that passed the trimmed term (activateWithDomain) byte-identical
+   * instead of flattening it to the raw-query spelling of the other two sites.
+   */
+  function fetchByCurrentCondition(options: { page?: number; trimSearch?: boolean } = {}): Promise<void> {
+    const page = pickDefined({ page: options.page });
+    if (state.searchQuery.trim()) {
+      const search = options.trimSearch === true ? state.searchQuery.trim() : state.searchQuery;
+      return fetchData({ search, ...page });
+    }
+    return fetchData({ ...dateRangeFromSelected(), ...page });
   }
 
   function reloadCurrent(): void {
@@ -859,11 +907,7 @@ export function createSqliteHistoryModel(deps: SqliteHistoryModelDeps = {}): Sql
       notify();
       return;
     }
-    if (state.searchQuery.trim()) {
-      void fetchData({ search: state.searchQuery, page: state.currentPage });
-    } else {
-      void fetchData({ ...dateRangeFromSelected(), page: state.currentPage });
-    }
+    void fetchByCurrentCondition({ page: state.currentPage });
   }
 
   async function checkFallbackStatus(): Promise<void> {
@@ -873,8 +917,11 @@ export function createSqliteHistoryModel(deps: SqliteHistoryModelDeps = {}): Sql
         dispatch({ type: 'setFallbackMode' });
         notify();
       }
-    } catch {
-      // Ignore
+    } catch (error) {
+      // A failed status probe must not fail navigation (UI output unchanged),
+      // but the swallow is now visible via the same log seam the rest of this
+      // file uses (PBI 2026-12-03-12; was a bare catch-ignore).
+      void logError('sqliteHistoryModel: fallback status probe failed', { error: errorMessage(error) }, ErrorCode.INTERNAL_ERROR, 'sqliteHistoryModel');
     }
   }
 
@@ -915,15 +962,19 @@ export function createSqliteHistoryModel(deps: SqliteHistoryModelDeps = {}): Sql
     leaveCollectionMode();
     pendingInit = { searchDomain: query };
     dispatch({ type: 'domainSearchInitiated', query });
+    // Search-only variant (PBI 2026-12-03-12): no dateRange fallback here —
+    // without an active search the navigation's retry chain below fetches the
+    // list, and it passed the trimmed term where the other two sites passed
+    // the raw query, so the variant semantics stay pinned via `trimSearch`.
     if (state.searchQuery.trim()) {
-      void fetchData({ search: state.searchQuery.trim() });
+      void fetchByCurrentCondition({ trimSearch: true });
     }
   }
 
   async function loadPersistedSortIntoState(): Promise<void> {
     const persistedSort = await sortPersistence.load();
     if (persistedSort) {
-      state = { ...state, sortBy: persistedSort.sortBy, sortDir: persistedSort.sortDir };
+      dispatch({ type: 'sortRestore', sortBy: persistedSort.sortBy, sortDir: persistedSort.sortDir });
     }
   }
 
@@ -957,8 +1008,7 @@ export function createSqliteHistoryModel(deps: SqliteHistoryModelDeps = {}): Sql
   function resetFiltersForFreshLoad(): void {
     invalidateCache();
     leaveCollectionMode();
-    const { sortBy, sortDir } = state;
-    state = { ...createInitialHistoryState(), sortBy, sortDir };
+    dispatch({ type: 'resetForFreshLoad' });
   }
 
   // Navigation entry point (PBI-14): folds the init 3-branch
@@ -1029,23 +1079,12 @@ export function createSqliteHistoryModel(deps: SqliteHistoryModelDeps = {}): Sql
   }
 
   // Single-row delete core shared by deleteEntry and deleteSelectedEntries:
-  // storage delete + legacy URL cleanup only, no dispatch/notify (callers
-  // funnel those through mutateWithInvalidation). Returns the error or null.
+  // now the shared dashboardDeletePolicy core (PBI 2026-12-03-12) so the
+  // researchSessionsPanel bulk loop runs the identical contract. Storage
+  // delete + legacy URL cleanup only, no dispatch/notify (callers funnel
+  // those through mutateWithInvalidation). Returns the error or null.
   async function deleteSingleEntry(id: number, url?: string): Promise<string | null> {
-    const result = await deleteLog(id);
-    if (isServiceError(result)) {
-      return result.error;
-    }
-    if (url) {
-      try {
-        await removeSavedUrl(url);
-      } catch (error) {
-        // Legacy cleanup is best-effort (SQLite row is already gone); the
-        // failure stays visible via the structured-log seam instead of console.
-        void logError('Failed to remove legacy history entry', { error: errorMessage(error) }, ErrorCode.STORAGE_WRITE_FAILURE, 'sqliteHistoryModel');
-      }
-    }
-    return null;
+    return deleteLogWithLegacyCleanup(id, url);
   }
 
   async function toggleStarImpl(id: number): Promise<void> {
@@ -1236,11 +1275,7 @@ export function createSqliteHistoryModel(deps: SqliteHistoryModelDeps = {}): Sql
     }
     dispatch({ type: 'sortChange', sortBy, sortDir });
     schedulePersistSort(sortBy, sortDir);
-    if (state.searchQuery.trim()) {
-      await fetchData({ search: state.searchQuery, page: 0 });
-    } else {
-      await fetchData({ ...dateRangeFromSelected(), page: 0 });
-    }
+    await fetchByCurrentCondition({ page: 0 });
   }
 
   function filterByTag(tag: string): void {
@@ -1334,8 +1369,5 @@ export function createSqliteHistoryModel(deps: SqliteHistoryModelDeps = {}): Sql
     clearEntrySelection,
   };
 }
-
-// Alias for Panel import convenience
-export const createHistoryModel = createSqliteHistoryModel;
 
 export { persistSort };

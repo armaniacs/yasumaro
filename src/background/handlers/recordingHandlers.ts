@@ -188,6 +188,28 @@ export function createValidVisitHandler(deps: ValidVisitHandlerDeps) {
 /** SPA host whose client render defeats server-side content fetch — skip the fetch when forced (was an inline literal). */
 const GOOGLE_SITES_HOST = 'sites.google.com';
 
+/**
+ * VULN-004: the insecure-URL scheme gate shared by the manual/preview and
+ * save handlers (PBI 2026-12-03-17). One copy of the `isSecureUrl` check, the
+ * logWarn call, and the byte-identical
+ * `{ success: false, error: 'Insecure URL protocol not allowed' }` response.
+ * The log label and the log data shape are frozen per surface — manual/preview
+ * carries `{ url, type }`, save carries `{ url }` (messageHandlers-recordSecurity
+ * pins both) — so they travel as arguments instead of being re-decided here.
+ * Returns true when the URL was rejected; the caller must then return.
+ */
+async function rejectInsecureRecordUrl(
+  url: string,
+  logLabel: string,
+  logData: Record<string, unknown>,
+  sendResponse: (response?: unknown) => void,
+): Promise<boolean> {
+  if (isSecureUrl(url)) return false;
+  await logWarn(logLabel, logData, undefined, 'service-worker');
+  sendResponse({ success: false, error: 'Insecure URL protocol not allowed' });
+  return true;
+}
+
 export function createManualRecordHandler(deps: ManualRecordHandlerDeps) {
   return async (
     message: ManualRecordMessage | PreviewRecordMessage,
@@ -206,18 +228,14 @@ export function createManualRecordHandler(deps: ManualRecordHandlerDeps) {
     let content = message.payload.content;
     const skipAi = message.type === 'MANUAL_RECORD' ? message.payload.skipAi : false;
 
-    if (!isSecureUrl(message.payload.url)) {
-      await logWarn(
-        'Blocked MANUAL_RECORD with insecure URL',
-        { url: message.payload.url, type: message.type },
-        undefined,
-        'service-worker',
-      );
-      sendResponse({ success: false, error: 'Insecure URL protocol not allowed' });
-      return;
-    }
+    if (await rejectInsecureRecordUrl(
+      message.payload.url,
+      'Blocked MANUAL_RECORD with insecure URL',
+      { url: message.payload.url, type: message.type },
+      sendResponse,
+    )) return;
 
-    const autoContentFetchEnabled = settings[StorageKeys.AUTO_CONTENT_FETCH_ENABLED] as boolean;
+    const autoContentFetchEnabled = settings[StorageKeys.AUTO_CONTENT_FETCH_ENABLED];
     const sanitizedUrl = sanitizeUrlForLogging(message.payload.url);
 
     const isGoogleSites = message.payload.url.includes(GOOGLE_SITES_HOST);
@@ -285,17 +303,15 @@ export function createSaveRecordHandler(deps: SaveRecordHandlerDeps) {
     }
     const { settings } = admitted;
 
-    // VULN-004 fix: validate URL scheme before processing (same as MANUAL_RECORD)
-    if (!isSecureUrl(message.payload.url)) {
-      await logWarn(
-        'Blocked SAVE_RECORD with insecure URL',
-        { url: message.payload.url },
-        undefined,
-        'service-worker',
-      );
-      sendResponse({ success: false, error: 'Insecure URL protocol not allowed' });
-      return;
-    }
+    // VULN-004 fix: validate URL scheme before processing (same as MANUAL_RECORD —
+    // the shared gate helper keeps the response identical; the save log data
+    // shape stays `{ url }` without the manual path's `type` field).
+    if (await rejectInsecureRecordUrl(
+      message.payload.url,
+      'Blocked SAVE_RECORD with insecure URL',
+      { url: message.payload.url },
+      sendResponse,
+    )) return;
 
     const pipeline = deps.recordingPipeline;
 

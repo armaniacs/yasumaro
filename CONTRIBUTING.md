@@ -473,7 +473,7 @@ feat(domainFilter): uBlock形式のフィルターインポート機能
 
 GitHub Release を作成する際は、`CHANGELOG.md` の該当セクションをリリースノートとして使用し、冒頭には `docs/RELEASE_POLICY.md` 記載の Yasumaro ブランド案内を含めてください。
 
-Rust 製 CLI(`cli/`)は Beta の間 crates.io へ公開しません(`cli/Cargo.toml` の `publish = false`)。それでも `cli/Cargo.toml` の版は `package.json` と一致させてください。公開を再開するときは `publish = false` を外し、`scripts/publish/cargo.mjs` を実行するステップを `release.yml` に戻します(secrets の `CARGO_REGISTRY_TOKEN` を使います)。
+Rust 製 CLI(`cli/`)は Beta の間 crates.io へ公開しません(`cli/Cargo.toml` の `publish = false`)。それでも `cli/Cargo.toml` と `cli/Cargo.lock` の版は `package.json` と一致させてください(`node scripts/sync-version.mjs` が両方を同期します。`docs/index.html` のバージョンバッジ表記のみ手動更新です)。公開を再開するときは `publish = false` を外し、`scripts/publish/cargo.mjs` を実行するステップを `release.yml` に戻します(secrets の `CARGO_REGISTRY_TOKEN` を使います)。
 
 ストアへのアップロードは 3 チャネル(CWS / Edge Add-ons / AMO)が独立して動きます。失敗時の再実行は各チャネルの冪等性が前提です。CWS は同版再アップロードを成功扱いにしますが(`scripts/publish/cws.mjs`)、**AMO は同版再提出を `Conflict` で拒否するため、リリースジョブの再実行は AMO ステップを赤のままにします**(AMO 自体の提出は済んでいるので実害なし)。Edge Add-ons の publish は、ストア側で別の提出が処理中のとき `InProgressSubmission` で失敗することがあります(スクリプトは 60 秒間隔で最大 3 回リトライします)。zip のアップロード自体は成功しており下書きは Partner Center に登録済みのため、2026-11-29 以降の方針として、この場合は再実行せず **Edge Partner Center から後日手動で publish します**。
 
@@ -946,7 +946,7 @@ Include for bug reports:
 
 When creating a GitHub Release, use the corresponding section in `CHANGELOG.md` as the release notes and include the Yasumaro brand notice from `docs/RELEASE_POLICY.md` at the top.
 
-The Rust CLI (`cli/`) is not published to crates.io during Beta (`publish = false` in `cli/Cargo.toml`). Still keep `cli/Cargo.toml` in sync with `package.json`. To re-enable publishing, remove `publish = false` and restore the `release.yml` step that runs `scripts/publish/cargo.mjs` (it uses the `CARGO_REGISTRY_TOKEN` repository secret).
+The Rust CLI (`cli/`) is not published to crates.io during Beta (`publish = false` in `cli/Cargo.toml`). Still keep `cli/Cargo.toml` and `cli/Cargo.lock` in sync with `package.json` (`node scripts/sync-version.mjs` syncs both; only the version-badge fallback in `docs/index.html` is a manual edit). To re-enable publishing, remove `publish = false` and restore the `release.yml` step that runs `scripts/publish/cargo.mjs` (it uses the `CARGO_REGISTRY_TOKEN` repository secret).
 
 Store uploads run through three independent channels (CWS / Edge Add-ons / AMO), and re-running a failed release assumes each channel is idempotent. CWS treats a same-version re-upload as success (`scripts/publish/cws.mjs`), but **AMO rejects a same-version re-submission with `Conflict`, so re-running the release job leaves the AMO step red** (harmless in practice: the original submission is already under review). The Edge Add-ons publish step can fail with `InProgressSubmission` while the store still processes another submission (the script retries up to 3 times, 60 s apart). The zip upload itself has already succeeded and the draft is on Partner Center, so per the policy set on 2026-11-29, do not re-run in that case: **publish the pending version manually from Edge Partner Center later.**
 

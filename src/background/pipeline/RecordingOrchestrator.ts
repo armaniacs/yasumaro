@@ -202,31 +202,10 @@ export class RecordingOrchestrator {
       return this.recordWithRecoveryClaim(data, { ...opts, acquireRecoveryClaim: false });
     }
     if (data.previewOnly) return this.preview(data, opts);
-    // PBI 2026-11-08-07(1): settings must be read AFTER the per-URL mutex is
-    // acquired, not before waiting on it. A recording queued behind another
-    // run of the same URL would otherwise execute with a pre-wait snapshot —
-    // e.g. a consent granted at intake but withdrawn mid-wait would still be
-    // recorded. An explicitly passed `settings` stays caller-owned (the
-    // manual/preview surface resolved it and must not race a cache refresh).
-    //
-    // PBI 2026-11-12-01: settings re-read alone cannot observe that
-    // withdrawal — consent lives outside the Settings blob. Both branches
-    // below re-read `isConsentGranted` immediately after acquiring the mutex
-    // and refuse with `privacy_consent_required` before any step or sink runs.
-    if (opts.settings !== undefined) {
-      const settings = opts.settings;
-      return this.mutexMap.runExclusive(data.url, async () => {
-        const refused = await this.checkRecordingConsent(data);
-        if (refused) return refused;
-        return this.executeInternal(data, settings);
-      });
-    }
-    return this.mutexMap.runExclusive(data.url, async () => {
-      const refused = await this.checkRecordingConsent(data);
-      if (refused) return refused;
-      const freshSettings = await this.getSettingsWithCache();
-      return this.executeInternal(data, freshSettings);
-    });
+    // mutex → consent → freshness order rationale lives on runUnderUrlLock
+    // below (PBI 2026-11-08-07(1) / 2026-11-12-01) — one copy for record
+    // and preview (PBI 2026-12-03-17).
+    return this.runUnderUrlLock(data, opts);
   }
 
   /**
@@ -246,6 +225,43 @@ export class RecordingOrchestrator {
       title: data.title,
       url: data.url,
     };
+  }
+
+  /**
+   * PBI 2026-12-03-17: the mutex envelope `record()` and `preview()` share —
+   * per-URL mutex → post-mutex consent re-read → settings resolution →
+   * executeInternal. `preview()` passes its `previewOnly`-stamped effective
+   * data, so the envelope is byte-identical for both surfaces.
+   *
+   * ORDER IS LOAD-BEARING — do not hoist either read above the mutex:
+   *
+   * PBI 2026-11-08-07(1): settings must be read AFTER the per-URL mutex is
+   * acquired, not before waiting on it. A recording queued behind another
+   * run of the same URL would otherwise execute with a pre-wait snapshot —
+   * e.g. a consent granted at intake but withdrawn mid-wait would still be
+   * recorded. An explicitly passed `settings` stays caller-owned (the
+   * manual/preview surface resolved it and must not race a cache refresh).
+   *
+   * PBI 2026-11-12-01: settings re-read alone cannot observe that
+   * withdrawal — consent lives outside the Settings blob. Both branches
+   * below re-read `isConsentGranted` immediately after acquiring the mutex
+   * and refuse with `privacy_consent_required` before any step or sink runs.
+   */
+  private async runUnderUrlLock(data: RecordingData, opts: RecordOptions): Promise<RecordingResult> {
+    if (opts.settings !== undefined) {
+      const settings = opts.settings;
+      return this.mutexMap.runExclusive(data.url, async () => {
+        const refused = await this.checkRecordingConsent(data);
+        if (refused) return refused;
+        return this.executeInternal(data, settings);
+      });
+    }
+    return this.mutexMap.runExclusive(data.url, async () => {
+      const refused = await this.checkRecordingConsent(data);
+      if (refused) return refused;
+      const freshSettings = await this.getSettingsWithCache();
+      return this.executeInternal(data, freshSettings);
+    });
   }
 
   /**
@@ -284,24 +300,10 @@ export class RecordingOrchestrator {
   /** Preview path: short-circuit after privacyPipeline (previewBreakpoint) */
   async preview(data: RecordingData, opts: RecordOptions = {}): Promise<RecordingResult> {
     const effectiveData = { ...data, previewOnly: true };
-    // Same post-wait freshness as record(): preview shares the per-URL mutex
-    // and must not render under a pre-wait consent snapshot either.
-    // PBI 2026-11-12-01: same post-mutex consent re-read as record() — a
-    // mid-wait withdrawal refuses the preview with privacy_consent_required.
-    if (opts.settings !== undefined) {
-      const settings = opts.settings;
-      return this.mutexMap.runExclusive(effectiveData.url, async () => {
-        const refused = await this.checkRecordingConsent(effectiveData);
-        if (refused) return refused;
-        return this.executeInternal(effectiveData, settings);
-      });
-    }
-    return this.mutexMap.runExclusive(effectiveData.url, async () => {
-      const refused = await this.checkRecordingConsent(effectiveData);
-      if (refused) return refused;
-      const freshSettings = await this.getSettingsWithCache();
-      return this.executeInternal(effectiveData, freshSettings);
-    });
+    // The mutex → consent → freshness order (and its PBI 2026-11-08 /
+    // 2026-11-12 rationale) lives once on runUnderUrlLock — preview shares
+    // the same per-URL lock and the same post-wait consent re-read as record().
+    return this.runUnderUrlLock(effectiveData, opts);
   }
 
   /**

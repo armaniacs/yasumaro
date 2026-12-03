@@ -34,11 +34,12 @@ export type RestoreSessionHandlerDeps = RestoreSessionDeps;
 
 export function createRestoreSessionHandler(deps: RestoreSessionHandlerDeps) {
   return async (payload: DashboardSqliteRequest): Promise<unknown> => {
-    const raw = payload as unknown as Record<string, unknown>;
     // The spec table is the only validation truth (same discipline as the
     // archive handler entry): a direct call without the envelope gate still
-    // rejects before deps.
-    const invalid = evaluateSubtypeSpec(payload.subtype, raw);
+    // rejects before deps. The typed request passes to the interpreter
+    // directly (PBI 2026-12-03-15): its union members carry an implicit
+    // string index signature, so no Record cast is needed.
+    const invalid = evaluateSubtypeSpec(payload.subtype, payload);
     if (invalid !== null) {
       return { success: false, error: invalid };
     }

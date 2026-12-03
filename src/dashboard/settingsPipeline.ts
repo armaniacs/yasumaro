@@ -11,7 +11,7 @@ import { StorageKeys } from '../utils/storage/types.js';
 import { saveSettingsAndRefreshDomainFilterCache } from '../utils/storage/domainFilterCache.js';
 import { extractSettingsFromInputs, extractLocalMarkdownExportTiming, isProviderConnectionField, type ValidationSchema } from '../utils/settingsFormBinding.js';
 import { GENERAL_SETTINGS_SCHEMA } from '../utils/settingsSchemas.js';
-import { GENERAL_SETTINGS_FIELDS } from './settings/fieldDescriptor.js';
+import { GENERAL_SETTINGS_FIELDS, getDescriptorByElementId } from './settings/fieldDescriptor.js';
 import { renderPriorityWarnings } from './aiProviderB/priorityListView.js';
 import { collectCurrentProviderPrioritySlots, isBPriorityListActive } from './providerPrioritySlots.js';
 import { clearAllFieldErrors, validateAllFields, setFieldError, ErrorPair } from './settings/fieldValidation.js';
@@ -26,8 +26,7 @@ import { showStatus } from '../utils/ui/settingsUiHelper.js';
 /**
  * General settings validation schema — derived from the descriptor table
  * (settings/fieldDescriptor.ts), which is the single source of truth for the
- * 7 element/error IDs that were previously hardcoded here. Order is positional:
- * saveDashboardSettings indexes pairs[0] and pairs[2] below. The same table also
+ * 7 element/error IDs that were previously hardcoded here. The same table also
  * drives fieldValidation's validation sweep, so the clear targets here cannot
  * drift from the fields that raise them.
  */
@@ -156,9 +155,16 @@ export async function saveDashboardSettings(options: SaveSettingsOptions = {}): 
   } = options;
 
   const pairs = resolveValidationPairs(GENERAL_SETTINGS_VALIDATION_FIELDS);
-  const getElement = (index: number): HTMLInputElement | null => pairs[index]?.[0] ?? null;
-  const protocolInput = getElement(0);
-  const obsidianHostInput = getElement(2);
+  // Guard inputs resolve through the descriptor table by elementId, not by
+  // position (PBI 2026-12-03-15): reordering GENERAL_SETTINGS_FIELDS can no
+  // longer feed the HTTP/loopback guard a different field. A missing row
+  // degrades to a null input — the same no-input path the indexed lookup had.
+  const inputFor = (elementId: string): HTMLInputElement | null => {
+    const descriptor = getDescriptorByElementId(elementId);
+    return descriptor ? (document.getElementById(descriptor.elementId) as HTMLInputElement | null) : null;
+  };
+  const protocolInput = inputFor('protocol');
+  const obsidianHostInput = inputFor('obsidianHost');
 
   const errorPairs: ErrorPair[] = [
     ...pairs,

@@ -25,6 +25,23 @@ import {
 } from '../../../utils/aiLimits.js';
 import { StorageKeys } from '../../../utils/storage/types.js';
 import { sanitizePathComponent, resolveDailyNoteFilename } from '../../../utils/dailyNotePathBuilder.js';
+import type { FieldDescriptor, ValidationContext } from '../fieldDescriptor.js';
+
+/**
+ * Test driver for one descriptor row (PBI 2026-12-03-15): it takes the same
+ * widened view the DOM glue uses (FieldDescriptor<unknown> in
+ * fieldValidation.ts), because TS cannot correlate a union member's parse
+ * output with its own validate parameter at a call site. The row-level pin
+ * itself lives where the rows are declared: a validate parameter that does
+ * not match its row's parse output is a compile error in the table.
+ */
+function validateParsed(
+  d: FieldDescriptor<unknown> | undefined,
+  raw: string,
+  ctx?: ValidationContext,
+): string | null | undefined {
+  return d && d.validate(d.parse(raw), ctx);
+}
 
 describe('GENERAL_SETTINGS_FIELDS shape (DOM ids / storage keys are pinned)', () => {
   it('holds the legacy general-settings rows plus the daily-note rows in pipeline order', () => {
@@ -75,8 +92,8 @@ describe('GENERAL_SETTINGS_FIELDS shape (DOM ids / storage keys are pinned)', ()
       dailyFilename: 'YYYY-MM-DD-Yasumaro',
     };
     for (const d of GENERAL_SETTINGS_FIELDS) {
-      expect(() => d.validate(d.parse(raws[d.elementId] ?? ''))).not.toThrow();
-      expect(d.validate(d.parse(raws[d.elementId] ?? ''))).toBeNull();
+      expect(() => validateParsed(d, raws[d.elementId] ?? '')).not.toThrow();
+      expect(validateParsed(d, raws[d.elementId] ?? '')).toBeNull();
     }
   });
 
@@ -100,12 +117,12 @@ describe('GENERAL_SETTINGS_FIELDS shape (DOM ids / storage keys are pinned)', ()
     // maxTokens reads the provider cap from the context, the host check owns the
     // whole endpoint shape; both stay one row instead of a new table shape.
     const tokens = getDescriptorByElementId('maxTokensPerPrompt');
-    expect(tokens?.validate(tokens.parse('10000'), { providerId: 'gemini' })).toBe('error_max_tokens_range');
-    expect(tokens?.validate(tokens.parse('10000'), { providerId: '' })).toBeNull();
+    expect(validateParsed(tokens, '10000', { providerId: 'gemini' })).toBe('error_max_tokens_range');
+    expect(validateParsed(tokens, '10000', { providerId: '' })).toBeNull();
 
     const host = getDescriptorByElementId('obsidianHost');
-    expect(host?.validate(host.parse('127.0.0.1@evil.com'))).toBe('obsidianHostError');
-    expect(host?.validate(host.parse('::1'))).toBeNull();
+    expect(validateParsed(host, '127.0.0.1@evil.com')).toBe('obsidianHostError');
+    expect(validateParsed(host, '::1')).toBeNull();
   });
 });
 
@@ -180,13 +197,13 @@ describe('other validators preserve legacy UI decisions', () => {
 describe('daily filename row delegates to the filename resolver predicate (PBI 2026-12-03-02)', () => {
   it('accepts empty and token templates; rejects separators, traversal, and encoded traversal', () => {
     const dailyFilename = getDescriptorByElementId('dailyFilename');
-    expect(dailyFilename?.validate(dailyFilename.parse(''))).toBeNull();
-    expect(dailyFilename?.validate(dailyFilename.parse('YYYY-MM-DD-Yasumaro'))).toBeNull();
-    expect(dailyFilename?.validate(dailyFilename.parse('YYYY-MM-DD.md'))).toBeNull();
-    expect(dailyFilename?.validate(dailyFilename.parse('a/b'))).toBe('dailyFilenameError');
-    expect(dailyFilename?.validate(dailyFilename.parse('../x'))).toBe('dailyFilenameError');
-    expect(dailyFilename?.validate(dailyFilename.parse('%2e%2e'))).toBe('dailyFilenameError');
-    expect(dailyFilename?.validate(dailyFilename.parse('http://x'))).toBe('dailyFilenameError');
+    expect(validateParsed(dailyFilename, '')).toBeNull();
+    expect(validateParsed(dailyFilename, 'YYYY-MM-DD-Yasumaro')).toBeNull();
+    expect(validateParsed(dailyFilename, 'YYYY-MM-DD.md')).toBeNull();
+    expect(validateParsed(dailyFilename, 'a/b')).toBe('dailyFilenameError');
+    expect(validateParsed(dailyFilename, '../x')).toBe('dailyFilenameError');
+    expect(validateParsed(dailyFilename, '%2e%2e')).toBe('dailyFilenameError');
+    expect(validateParsed(dailyFilename, 'http://x')).toBe('dailyFilenameError');
   });
 
   it('never diverges from resolveDailyNoteFilename (保存は通るが記録で失敗 を防ぐ)', () => {
@@ -196,7 +213,7 @@ describe('daily filename row delegates to the filename resolver predicate (PBI 2
       'http://x', '.hidden', 'my..dir', '   ',
     ];
     for (const sample of samples) {
-      const decision = dailyFilename?.validate(dailyFilename.parse(sample));
+      const decision = validateParsed(dailyFilename, sample);
       let threw = false;
       try {
         resolveDailyNoteFilename(sample, new Date(2026, 1, 4));
@@ -213,13 +230,13 @@ describe('daily filename row delegates to the filename resolver predicate (PBI 2
 describe('daily path row delegates to the runtime sanitizer predicate (PBI 2026-12-03-01)', () => {
   it('accepts placeholders, empty values, and inner dots; rejects traversal and encoded traversal', () => {
     const dailyPath = getDescriptorByElementId('dailyPath');
-    expect(dailyPath?.validate(dailyPath.parse('raw/YYYY-MM'))).toBeNull();
-    expect(dailyPath?.validate(dailyPath.parse('092.Daily'))).toBeNull();
-    expect(dailyPath?.validate(dailyPath.parse(''))).toBeNull();
-    expect(dailyPath?.validate(dailyPath.parse('.hidden'))).toBeNull();
-    expect(dailyPath?.validate(dailyPath.parse('../Notes'))).toBe('dailyPathError');
-    expect(dailyPath?.validate(dailyPath.parse('%2e%2e/%2f'))).toBe('dailyPathError');
-    expect(dailyPath?.validate(dailyPath.parse('http://x'))).toBe('dailyPathError');
+    expect(validateParsed(dailyPath, 'raw/YYYY-MM')).toBeNull();
+    expect(validateParsed(dailyPath, '092.Daily')).toBeNull();
+    expect(validateParsed(dailyPath, '')).toBeNull();
+    expect(validateParsed(dailyPath, '.hidden')).toBeNull();
+    expect(validateParsed(dailyPath, '../Notes')).toBe('dailyPathError');
+    expect(validateParsed(dailyPath, '%2e%2e/%2f')).toBe('dailyPathError');
+    expect(validateParsed(dailyPath, 'http://x')).toBe('dailyPathError');
   });
 
   it('never diverges from sanitizePathComponent (保存は通るが記録で失敗 を防ぐ)', () => {
@@ -230,7 +247,7 @@ describe('daily path row delegates to the runtime sanitizer predicate (PBI 2026-
       '%252e%252e', 'a/..', 'a/./b', 'http://x', '/abs', '\\abs', 'path%zz', 'a/b',
     ];
     for (const sample of samples) {
-      const decision = dailyPath?.validate(dailyPath.parse(sample));
+      const decision = validateParsed(dailyPath, sample);
       let threw = false;
       try {
         sanitizePathComponent(sample);

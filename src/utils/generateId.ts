@@ -25,6 +25,8 @@
  * in their own error handling (logger's addLog does).
  */
 
+import { randomHexId } from './crypto/primitives.js';
+
 /**
  * True when a cryptographically secure random source exists in this context.
  * randomUUID and getRandomValues are checked separately: either alone is
@@ -41,7 +43,7 @@ export function generateId(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
     return crypto.randomUUID();
   }
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+  // PBI 2026-12-03-08: the fallback was byte-identical to the expression now
+  // shared as randomHexId; the randomUUID-first preference is unchanged.
+  return randomHexId(16);
 }

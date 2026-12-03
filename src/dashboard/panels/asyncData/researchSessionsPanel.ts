@@ -48,8 +48,7 @@ import { type PanelLifecycle } from '../types.js';
 import { logError } from '../../../utils/logger/api.js';
 import { ErrorCode } from '../../../utils/logger/types.js';
 import { errorMessage } from '../../../utils/errorUtils.js';
-import { deleteLog, isServiceError } from '../../dashboardSqliteService.js';
-import { removeSavedUrl } from '../../../utils/storageUrls.js';
+import { deleteLogWithLegacyCleanup } from '../../dashboardDeletePolicy.js';
 import {
   expandSelectedIds,
   summarizeSelection,
@@ -59,7 +58,7 @@ import {
   buildSessionToCollectionQuery,
 } from './sessionToCollection.js';
 import { requestHistoryHandoff } from './historyHandoff.js';
-import { formatLocaleDateTime, formatMediumDateTime } from '../../../utils/localeUtils.js';
+import { formatLocaleDateTime, formatMediumDateTime, formatShortTime } from '../../../utils/localeUtils.js';
 
 /** Toggle hooks for the selection checkboxes (PBI-02). Task 3 wires the
  *  panel-local selection state below. */
@@ -88,10 +87,9 @@ function populateRecord(
   li.prepend(pageCheck);
 
   const time = document.createElement('time');
-  time.textContent = new Date(record.created_at).toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  // Time-only display through the shared locale seam (PBI 2026-12-03-12);
+  // byte-identical to the former inline toLocaleTimeString expression.
+  time.textContent = formatShortTime(record.created_at);
   li.appendChild(time);
 
   const label = record.title || record.url;
@@ -388,9 +386,10 @@ export function createResearchSessionsPanel(): PanelLifecycle {
     if (deleteConfirm) deleteConfirm.hidden = false;
   }
 
-  // Step 2: execute through the existing delete path only (deleteLog +
-  // removeSavedUrl, same as sqliteHistoryModel). First-failure-stops like
-  // history, then refetch so the remaining pages regroup.
+  // Step 2: execute through the shared delete policy core (PBI 2026-12-03-12;
+  // deleteLog + best-effort removeSavedUrl, the exact contract the history
+  // model runs). First-failure-stops like history, then refetch so the
+  // remaining pages regroup.
   async function handleDeleteSelectedConfirm(): Promise<void> {
     const ids = [...selectedIds];
     if (ids.length === 0) return;
@@ -402,14 +401,10 @@ export function createResearchSessionsPanel(): PanelLifecycle {
       if (selectedIds.has(row.id) && row.url) urlById.set(row.id, row.url);
     }
     for (const id of ids) {
-      const result = await deleteLog(id);
-      if (isServiceError(result)) {
-        error = result.error;
+      const failure = await deleteLogWithLegacyCleanup(id, urlById.get(id));
+      if (failure !== null) {
+        error = failure;
         break; // 先行失敗で停止（履歴と同一政策）
-      }
-      const url = urlById.get(id);
-      if (url) {
-        try { await removeSavedUrl(url); } catch { /* best-effort（履歴と同一） */ }
       }
       deletedCount += 1;
     }

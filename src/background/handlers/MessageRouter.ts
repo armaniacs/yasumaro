@@ -207,6 +207,20 @@ export class MessageRouter {
     // per-handler admit adapter, so each handler receives only its own gates.
     const admit: RecordingAdmit = (kind, sender) => deps.recordingAdmission.admit(kind, sender);
 
+    // PBI 2026-12-03-17: MANUAL_RECORD and PREVIEW_RECORD share ONE handler
+    // instance. The factory is stateless — the manual/preview branch is
+    // message.type itself (skipAi in recordingHandlers.ts, previewOnly in its
+    // record request) — so the same instance under both keys is
+    // byte-identical to the previous two factory calls. The registration pin
+    // in MessageRouter.test.ts holds this shared reference; if per-key state
+    // is ever needed, that pin is the detection point.
+    const manualRecordHandler = createManualRecordHandler({
+      admit,
+      fetchContent: deps.fetchManualContent,
+      recordingPipeline: deps.recordingPipeline,
+      setUrlContent: deps.setUrlContent,
+    });
+
     const handlers: Record<string, MessageHandler> = {
       VALID_VISIT: createValidVisitHandler({
         admit,
@@ -217,18 +231,8 @@ export class MessageRouter {
         hasBadgeTab: (tabId) => deps.autoSavedBadgeTabs.has(tabId),
       }),
       FETCH_URL: createFetchUrlHandler({ getSettings: fetchUrlPick.getSettings, buildAllowedUrls: fetchUrlPick.buildAllowedUrls }),
-      MANUAL_RECORD: createManualRecordHandler({
-        admit,
-        fetchContent: deps.fetchManualContent,
-        recordingPipeline: deps.recordingPipeline,
-        setUrlContent: deps.setUrlContent,
-      }),
-      PREVIEW_RECORD: createManualRecordHandler({
-        admit,
-        fetchContent: deps.fetchManualContent,
-        recordingPipeline: deps.recordingPipeline,
-        setUrlContent: deps.setUrlContent,
-      }),
+      MANUAL_RECORD: manualRecordHandler,
+      PREVIEW_RECORD: manualRecordHandler,
       SAVE_RECORD: createSaveRecordHandler({
         admit,
         recordingPipeline: deps.recordingPipeline,
