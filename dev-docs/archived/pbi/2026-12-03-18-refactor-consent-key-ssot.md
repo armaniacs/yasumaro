@@ -108,3 +108,10 @@ Scenario: migration の top-level 許可は現状と同一
 - [ ] 既存テスト全通過 (settingsExportImport-consent / settingsMigration 系)
 - [ ] npm run validate が緑
 - [ ] ドキュメント更新済み (check-docs-chars 緑)
+
+## 実装記録 (2026-12-03 round3 アーカイブ時)
+
+- 実装コミット: `8aef8a3`。実装は診断サブエージェントから分離した実装サブエージェントが PBI を SSOT として実行し、スコープ検証 (PBI 指定テスト群+type-check+type-check:test:baseline) を全て緑で通過。
+- 判定・逸脱: 派生名は CONSENT_PROMOTE_KEYS (_VERSION を除く理由を SSOT に文書化)。raw-owned-keys-audit-pin のソースパーサを spread 1 段解決に拡張。
+- ドキュメント更新: 利用者向けの変更は CHANGELOG.md の [Unreleased] に記録済み。個別仕様書の更新は不要と判断。
+- 最終検証: `npm run validate` exit 0 (1,401 ファイル / 19,656 テスト)。全差分の adversarial review で critical / major 指摘ゼロ (minor 3 件は意図済み挙動の文書化)。

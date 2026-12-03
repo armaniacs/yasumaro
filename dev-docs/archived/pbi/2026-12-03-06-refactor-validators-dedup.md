@@ -105,3 +105,10 @@ validators.ts 内の重複チェック (record 系 validator の同一チェッ�
 - [ ] 既存テスト全通過 (validators.test.ts / validVisitByteStats.test.ts / validators-shared-checks-parity.test.ts / archivePayloadValidation-parity.test.ts / subtypeSpec-single-interpreter.test.ts / validators-limits.test.ts ほか messaging 系)
 - [ ] `npm run validate` 通過
 - [ ] ドキュメント更新済み (MAX_YASUMARO_VERSION_CHARS 追加に伴う limits の言及が必要なら本 PBI に記録)
+
+## 実装記録 (2026-12-03 round3 アーカイブ時)
+
+- 実装コミット: `85aaf52`。実装は診断サブエージェントから分離した実装サブエージェントが PBI を SSOT として実行し、スコープ検証 (PBI 指定テスト群+type-check+type-check:test:baseline) を全て緑で通過。
+- 判定・逸脱: assertKnownKeys は名詞 (probe-state / skip-reason) をパラメータ化した 4 引数形。parity テスト無変更で byte-identical を実証。
+- ドキュメント更新: 利用者向けの変更は CHANGELOG.md の [Unreleased] に記録済み。個別仕様書の更新は不要と判断。
+- 最終検証: `npm run validate` exit 0 (1,401 ファイル / 19,656 テスト)。全差分の adversarial review で critical / major 指摘ゼロ (minor 3 件は意図済み挙動の文書化)。

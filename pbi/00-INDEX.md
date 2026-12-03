@@ -14,30 +14,6 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
-### 2026-12-03 リファクタリング診断 round3 (yasumaro-refactor、17件) ― ⬜ 未着手 🔧非機能追加 RICE順: 03(12.0) = 04(12.0) → 05(10.8) → 06(9.3) → 07(8.0) = 08(8.0) = 09(8.0) → 10(7.2) → 11(6.7) → 12(6.3) → 13(6.0) → 14(5.8) → 15(5.4) = 16(5.4) → 17(5.0) → 18(3.6) → 19(2.0)
-
-コードベース全体のリファクタリング診断 (round3)。領域別サブエージェント 4 体 (background 25 / dashboard 38 / utils 32 / messaging+offscreen+popup+content 17) と横断 grep で生候補 112 件を収集し、要所検証 10 点 (誤指摘ゼロ) を経て 17 PBI に統合。診断は読み取り専用で、実装は後続ラウンドで実施。RICE 詳細・依存グラフ (14→18 の同ファイル順序、15/16 の trustSettings 順序)・対象外リスト・飽和根拠は [2026-12-03-00-backlog-refactor-round3.md](2026-12-03-00-backlog-refactor-round3.md) を参照。ブランチ: refactor/diagnosis-2026-12-03。
-
-| NN | PBI | 種別 | RICE | SP | 備考 |
-|---|---|---|---:|---:|---|
-| ⬜ 03 | [2026-12-03-03-refactor-prompt-write-failure.md](2026-12-03-03-refactor-prompt-write-failure.md) | 🔧非機能追加 | 12.0 | 2 | 未着手。customPromptManager の削除・有効化書き込み失敗が無応答 (try/catch なし) + スナップショット先行変更 + (Copy) i18n |
-| ⬜ 04 | [2026-12-03-04-refactor-remote-ai-async-errors.md](2026-12-03-04-refactor-remote-ai-async-errors.md) | 🔧非機能追加 | 12.0 | 1 | 未着手。RemoteAIService の finally 派生 Promise が unhandled rejection になる (SW 実害、trivial fix) + testConnection 失敗パス統合 |
-| ⬜ 05 | [2026-12-03-05-refactor-pii-sanitizer-hotpath.md](2026-12-03-05-refactor-pii-sanitizer-hotpath.md) | 🔧非機能追加 | 10.8 | 1 | 未着手。sanitizeRegex の静的正規表現を毎回再構築 (ホットパス) + 二重 sort 死コード 2 箇所 |
-| ⬜ 06 | [2026-12-03-06-refactor-validators-dedup.md](2026-12-03-06-refactor-validators-dedup.md) | 🔧非機能追加 | 9.3 | 3 | 未着手。validators.ts の検証シーケンス重複 4 箇所 + sqliteWireTable の decodeGateway 重複。エラーメッセージ byte-identical 制約 (文字列が完全一致する subset のみ抽出) |
-| ⬜ 07 | [2026-12-03-07-refactor-popup-record-ui.md](2026-12-03-07-refactor-popup-record-ui.md) | 🔧非機能追加 | 8.0 | 3 | 未着手。privatePageDialog show 構造重複 + 裸 catch 2 件 (障害不可視) を logWarn 寄せ |
-| ⬜ 08 | [2026-12-03-08-refactor-backup-diagnostics-dry.md](2026-12-03-08-refactor-backup-diagnostics-dry.md) | 🔧非機能追加 | 8.0 | 2 | 未着手。SplitBackupInput への全フィールド再記述 (将来の payload 追加で split 経路だけ落ちる) + decrypt ループ/gzip twins 統合 |
-| ⬜ 09 | [2026-12-03-09-refactor-redundant-casts.md](2026-12-03-09-refactor-redundant-casts.md) | 🔧非機能追加 | 8.0 | 2 | 未着手。Settings 型が既に保証するキーの as boolean/as number と二段キャスト 6 箇所を削除 |
-| ⬜ 10 | [2026-12-03-10-refactor-storage-cleanup.md](2026-12-03-10-refactor-storage-cleanup.md) | 🔧非機能追加 | 7.2 | 3 | 未着手。settingsMigration 831 行の SRP 分割 (encryptionSession 分割の前例) + マジック文字列・死変数・誤位置 JSDoc 整理 |
-| ⬜ 11 | [2026-12-03-11-refactor-background-dry.md](2026-12-03-11-refactor-background-dry.md) | 🔧非機能追加 | 6.7 | 3 | 未着手。obsidianClient passthrough shim 4 メソッド削除 + threshold/alarm リテラル定数化 + tabCache/offlineNetworkQueue DRY |
-| ⬜ 12 | [2026-12-03-12-refactor-dashboard-panels.md](2026-12-03-12-refactor-dashboard-panels.md) | 🔧非機能追加 | 6.3 | 4 | 未着手。sqliteHistoryModel の finally が reducer を迂回 + bulk delete ポリシー重複 (コメント自認) の共有化 |
-| ⬜ 13 | [2026-12-03-13-refactor-content-offscreen-minor.md](2026-12-03-13-refactor-content-offscreen-minor.md) | 🔧非機能追加 | 6.0 | 2 | 未着手。OffscreenResponse 重複メンバ・孤立コメント・checkVisitConditions 重複・FTS 語彙共有定数化 |
-| ⬜ 14 | [2026-12-03-14-refactor-import-flow.md](2026-12-03-14-refactor-import-flow.md) | 🔧非機能追加 | 5.8 | 5 | 未着手。settingsExportImport の import flow 3 重複統合 (runImportPipeline 非統合の設計判断は尊重)。18 (consent SSOT) に先行 |
-| ⬜ 15 | [2026-12-03-15-refactor-type-strengthening.md](2026-12-03-15-refactor-type-strengthening.md) | 🔧非機能追加 | 5.4 | 3 | 未着手。depsMethod 文字列を keyof 型化、settingsPipeline 位置インデックス廃止、TrustDbKernel 二段キャスト 6 箇所の seam 型化 |
-| ⬜ 16 | [2026-12-03-16-refactor-trust-settings.md](2026-12-03-16-refactor-trust-settings.md) | 🔧非機能追加 | 5.4 | 3 | 未着手。render 中 storage 書き込みの分離 (render/read/purge 融合) + Enter ハンドラ 3 重複・db.initialize boilerplate 6 箇所 |
-| ⬜ 17 | [2026-12-03-17-refactor-message-router-orchestrator.md](2026-12-03-17-refactor-message-router-orchestrator.md) | 🔧非機能追加 | 5.0 | 2 | 未着手。MANUAL/PREVIEW の byte-identical 二重登録解消 + isSecureUrl gate 重複 + Orchestrator mutex envelope 統合 |
-| ⬜ 18 | [2026-12-03-18-refactor-consent-key-ssot.md](2026-12-03-18-refactor-consent-key-ssot.md) | 🔧非機能追加 | 3.6 | 2 | 未着手。手管理 consent キーリスト 3 件の SSOT 化 (storage key 自体は触らない)。14 の後に実施推奨 |
-| ⬜ 19 | [2026-12-03-19-refactor-service-worker-wiring.md](2026-12-03-19-refactor-service-worker-wiring.md) | 🔧非機能追加 | 2.0 | 3 | 未着手。handleX boilerplate 28 行 (テスト 292 参照の移行が本体) + no-op フォールバック 7 箇所 (async 6 + sync 1) + 二重 onRemoved |
-
 ### 2026-12-03 Daily Note パスの堅牢化とファイル名テンプレート (issue #226) issue226 (2件) ― 🔶 部分実装 ✨機能追加 🔧非機能追加
 
 GitHub issue #226 (Obsidian デイリーノートのファイル名カスタマイズ、2026-11-28) の評価対話 (2026-12-03) から起票した 2 件。フォルダ欄は YYYY/MM/DD プレースホルダー対応済みで、非対応の正体は ENDPOINTS.dailyNote の buildDailyNotePath('') ハードコード (obsidianClient.ts:93)。対話で確定した方針: 設定は 2 欄分離 (Obsidian 本家 Daily Notes と同構造) で既存欄のセマンティクスは凍結、記法は既存トークン (YYYY/MM/DD) の再利用のみ、拡張子なしなら .md を自動付与、そして「危険な文字列はそもそも設定できない」(保存時バリデーション + サニタイザのデコード後再検査)。01 (バリデーション+堅牢化) が 02 (ファイル名テンプレート+プレビュー+プリセット) の前提で、台帳の dailyNotePath %2e%2e 項目 (2026-09-05-00-backlog-future.md:83) は 01 で解消する。
@@ -991,6 +967,28 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
+
+### 2026-12-03 リファクタリング診断 round3 17 件完了 (yasumaro-refactor) ― 17件
+
+コードベース全体の診断 round3 (生候補 112 件 → 17 PBI) を 5 バッチ並列で実装し、`npm run validate` 1,401 ファイル / 19,656 テストで閉じた。全差分の adversarial review で critical / major 指摘ゼロ。実装時の診断訂正 (tranco キャストは load-bearing、structuredClone は意図的契約で KEEP、Layer SSOT 登録漏れの検出ほか) は台帳 [2026-12-03-00-backlog-refactor-round3.md](../dev-docs/archived/pbi/2026-12-03-00-backlog-refactor-round3.md) の実装記録に集約。
+
+- **2026-12-03-03-refactor-prompt-write-failure** (`b0794a3`): 削除・有効化の書き込み失敗を可視化し、スナップショット更新を書き込み成功後に移動。(Copy) 接尾辞を i18n 化、行ボタン id を幾何定数から派生。
+- **2026-12-03-04-refactor-remote-ai-async-errors** (`fbdf8af`): dedupe 後始末の unhandled rejection を解消し、testConnection 失敗 2 経路を pushFailure に統合 (field order 不変、Red テスト実証)。
+- **2026-12-03-05-refactor-pii-sanitizer-hotpath** (`a3e8bc5`): 統合正規表現をモジュールスコープで 1 回構築にし、二重 sort 死コード削除。連続呼び出し pin 3 件追加。
+- **2026-12-03-06-refactor-validators-dedup** (`85aaf52`): 同一検査列を 3 ヘルパーに統合、totalBytes spec / decodeGateway 共有化、マジック 64 を VALIDATOR_LIMITS へ。エラー文 byte-identical。
+- **2026-12-03-07-refactor-popup-record-ui** (`0ddf7b1`): ダイアログ show/close 構造とボタン復元尾を統合し、裸 catch 2 件に logWarn。
+- **2026-12-03-08-refactor-backup-diagnostics-dry** (`ba7e453`): SplitBackupInput の全フィールド再記述をやめ、decrypt ループ/gzip twins を統合、randomHexId 新設、診断パネルのマスク・行生成・常真 hints を整理 (表示不変)。
+- **2026-12-03-09-refactor-redundant-casts** (`db129b3`): 型が保証する冗長キャスト 6 クラスタを削除 (tranco :27-28 は load-bearing で維持)。
+- **2026-12-03-10-refactor-storage-cleanup** (`98ad0a1`): settingsMigration 831 行を 4 モジュール+66 行 facade へ分割 (非循環 pin)。structuredClone は意図的契約で KEEP。
+- **2026-12-03-11-refactor-background-dry** (`984f7ae`): passthrough shim 5 削除+テスト 29 assertion 移行、alarm/restore リテラル定数化。
+- **2026-12-03-12-refactor-dashboard-panels** (`d7bc7b3`): state 直代入を reducer 経由へ、bulk delete ポリシー共有化、formatShortTime 新設 (表示不変)。
+- **2026-12-03-13-refactor-content-offscreen-minor** (`44ccc8f`): FTS 語彙共有定数化 (lookbehind 差保持)、OffscreenResponse 重複メンバ除去、probe 報告共通化。
+- **2026-12-03-14-refactor-import-flow** (`0e80c47`): import 3 経路を runner に統合 (差分は認証 hook+2 ログラベル)。exportDownload 新設。
+- **2026-12-03-15-refactor-type-strengthening** (`5081965`): depsMethod keyof 化で typo をコンパイルエラー化、位置インデックス廃止、TrustDbKernel 二段キャスト除去。
+- **2026-12-03-16-refactor-trust-settings** (`385ee7c`): read/render/purge 分離 (戻り値契約 pin-first)、Enter ハンドラ・initialize boilerplate 統合。
+- **2026-12-03-17-refactor-message-router-orchestrator** (`f65c071`): 1 インスタンス 2 キー登録、URL gate 統合 (log shape 凍結)、mutex envelope 統合 (順序コメント移設)。
+- **2026-12-03-18-refactor-consent-key-ssot** (`8aef8a3`): consent キー列挙 3 箇所を SSOT 化 (pin-first、キー文字列不変)。
+- **2026-12-03-19-refactor-service-worker-wiring** (`0755a4b`): no-op 7 箇所を 2 定数へ統合。handleX は目標形のため不変、onRemoved 分離維持。
 
 ### 2026-11-26 残件 PBI 2 件（成果物検証仕上げ + フォーム抽出共通化）完了 ― 2件
 

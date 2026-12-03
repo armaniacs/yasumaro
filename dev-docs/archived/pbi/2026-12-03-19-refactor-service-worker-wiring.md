@@ -106,3 +106,10 @@ Scenario: onRemoved の 2 登録の順序と挙動は変わらない
 - [ ] 既存テスト全通過 (service-worker / service-worker-startup / service-worker-message-validation / navTrail 系)
 - [ ] npm run validate が緑
 - [ ] ドキュメント更新済み (check-docs-chars 緑)
+
+## 実装記録 (2026-12-03 round3 アーカイブ時)
+
+- 実装コミット: `0755a4b`。実装は診断サブエージェントから分離した実装サブエージェントが PBI を SSOT として実行し、スコープ検証 (PBI 指定テスト群+type-check+type-check:test:baseline) を全て緑で通過。
+- 判定・逸脱: accessor bundling は不採用 (19 export が既に目標の 1 行 alias 形状、テスト 292 参照は 0 行変更で生存)。onRemoved はエラー分類差のため分離維持。
+- ドキュメント更新: 利用者向けの変更は CHANGELOG.md の [Unreleased] に記録済み。個別仕様書の更新は不要と判断。
+- 最終検証: `npm run validate` exit 0 (1,401 ファイル / 19,656 テスト)。全差分の adversarial review で critical / major 指摘ゼロ (minor 3 件は意図済み挙動の文書化)。

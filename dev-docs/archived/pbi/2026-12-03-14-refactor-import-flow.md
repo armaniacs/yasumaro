@@ -114,3 +114,10 @@ import flow の手書き 3 重複は、新しい経路が増えたときや防�
 - [ ] 挙動不変の確認 (エラーコード・ログ文言・監査ログ・ファイル名の pin テストが無修正で通る)
 - [ ] PBI 2026-10-16-01 の non-merge 理由が保持されていることを diff とコメントで確認
 - [ ] ドキュメント更新の要否を確認
+
+## 実装記録 (2026-12-03 round3 アーカイブ時)
+
+- 実装コミット: `0e80c47`。実装は診断サブエージェントから分離した実装サブエージェントが PBI を SSOT として実行し、スコープ検証 (PBI 指定テスト群+type-check+type-check:test:baseline) を全て緑で通過。
+- 判定・逸脱: runImportPipeline 非統合の設計判断 (2026-10-16-01) を runner の JSDoc に明記。saveJsonToFile は ssot pin を先に移行してから exportDownload へ移設。
+- ドキュメント更新: 利用者向けの変更は CHANGELOG.md の [Unreleased] に記録済み。個別仕様書の更新は不要と判断。
+- 最終検証: `npm run validate` exit 0 (1,401 ファイル / 19,656 テスト)。全差分の adversarial review で critical / major 指摘ゼロ (minor 3 件は意図済み挙動の文書化)。

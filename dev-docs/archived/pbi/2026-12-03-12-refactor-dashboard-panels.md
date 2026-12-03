@@ -110,3 +110,10 @@ sqliteHistoryModel.ts の 5 か所 (finally 直代入、notify 二重化、fetch
 - [ ] 現状と問題の 7 項目が全て解消 (state 直代入ゼロ、notify 重複ゼロ、分岐 3 重複ゼロ、別名削除)
 - [ ] 挙動不変の確認 (通知文言・UI 表示・失敗通知カウントの pin テストが無修正で通る)
 - [ ] ドキュメント更新の要否を確認
+
+## 実装記録 (2026-12-03 round3 アーカイブ時)
+
+- 実装コミット: `d7bc7b3`。実装は診断サブエージェントから分離した実装サブエージェントが PBI を SSOT として実行し、スコープ検証 (PBI 指定テスト群+type-check+type-check:test:baseline) を全て緑で通過。
+- 判定・逸脱: formatShortTime を新設 (時刻のみ、元式バイト等価)。ja-JP の統一は PBI のとおり範囲外。
+- ドキュメント更新: 利用者向けの変更は CHANGELOG.md の [Unreleased] に記録済み。個別仕様書の更新は不要と判断。
+- 最終検証: `npm run validate` exit 0 (1,401 ファイル / 19,656 テスト)。全差分の adversarial review で critical / major 指摘ゼロ (minor 3 件は意図済み挙動の文書化)。

@@ -105,3 +105,10 @@ OffscreenResponse union の重複メンバ削除、sqliteQueryBuilder の 2 つ�
 - [ ] 現状と問題の 5 項目が全て解消
 - [ ] 挙動不変の確認 (SQL golden が無修正で通る、polling / lateRescan / idleScheduler テストが無修正で通る)
 - [ ] ドキュメント更新の要否を確認
+
+## 実装記録 (2026-12-03 round3 アーカイブ時)
+
+- 実装コミット: `44ccc8f`。実装は診断サブエージェントから分離した実装サブエージェントが PBI を SSOT として実行し、スコープ検証 (PBI 指定テスト群+type-check+type-check:test:baseline) を全て緑で通過。
+- 判定・逸脱: OffscreenResponse 消費者 11 ファイルは type-check で確認 (union collapse は type-level no-op)。FTS 語彙は共有定数化し regex 本体は統合しない。
+- ドキュメント更新: 利用者向けの変更は CHANGELOG.md の [Unreleased] に記録済み。個別仕様書の更新は不要と判断。
+- 最終検証: `npm run validate` exit 0 (1,401 ファイル / 19,656 テスト)。全差分の adversarial review で critical / major 指摘ゼロ (minor 3 件は意図済み挙動の文書化)。

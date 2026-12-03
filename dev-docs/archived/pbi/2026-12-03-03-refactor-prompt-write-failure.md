@@ -104,3 +104,10 @@ customPromptManager.ts の delete / activate ハンドラに save ハンドラ�
 - [ ] 既存テスト全通過 (customPromptManager.test.ts / customPromptManager-r2.test.ts / customPromptManager-r3.test.ts / customPromptManager-provider-guard.test.ts)
 - [ ] `npm run validate` 通過
 - [ ] ドキュメント更新済み (i18n キー追加に伴う docs/i18n-guide.md の言及が必要なら本 PBI に記録)
+
+## 実装記録 (2026-12-03 round3 アーカイブ時)
+
+- 実装コミット: `b0794a3`。実装は診断サブエージェントから分離した実装サブエージェントが PBI を SSOT として実行し、スコープ検証 (PBI 指定テスト群+type-check+type-check:test:baseline) を全て緑で通過。
+- 判定・逸脱: 失敗表示キーは既存 saveError を流用 (save と同一形のため)。検証: customPromptManager 系 4 ファイル 126 テスト+check-i18n 緑。
+- ドキュメント更新: 利用者向けの変更は CHANGELOG.md の [Unreleased] に記録済み。個別仕様書の更新は不要と判断。
+- 最終検証: `npm run validate` exit 0 (1,401 ファイル / 19,656 テスト)。全差分の adversarial review で critical / major 指摘ゼロ (minor 3 件は意図済み挙動の文書化)。

@@ -129,3 +129,10 @@ settingsMigration は「移行ステートマシン」「キー暗号フォー�
 - [ ] structuredClone の意図検証結果と判断が本 PBI に記録されている
 - [ ] 死にコード（_linkCount、collectElementsDeep）が解消され、pin テストも整合している
 - [ ] storage key 構造に変更がないことを raw-owned-keys-audit-pin などの契約 pin で確認済み
+
+## 実装記録 (2026-12-03 round3 アーカイブ時)
+
+- 実装コミット: `98ad0a1`。実装は診断サブエージェントから分離した実装サブエージェントが PBI を SSOT として実行し、スコープ検証 (PBI 指定テスト群+type-check+type-check:test:baseline) を全て緑で通過。
+- 判定・逸脱: structuredClone は CAS 偽一致防止の意図的 fail-fast 契約 (DataCloneError 分岐の pin テストあり) と検証し KEEP+WHY コメント。facade 方式で旧 import 経路を維持。Layer SSOT 登録は da1a0e0。
+- ドキュメント更新: 利用者向けの変更は CHANGELOG.md の [Unreleased] に記録済み。個別仕様書の更新は不要と判断。
+- 最終検証: `npm run validate` exit 0 (1,401 ファイル / 19,656 テスト)。全差分の adversarial review で critical / major 指摘ゼロ (minor 3 件は意図済み挙動の文書化)。

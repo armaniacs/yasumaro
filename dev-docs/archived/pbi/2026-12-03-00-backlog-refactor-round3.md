@@ -74,3 +74,33 @@
 
 - PBI 17 件: pbi/2026-12-03-03-refactor-prompt-write-failure.md 〜 pbi/2026-12-03-19-refactor-service-worker-wiring.md
 - 本台帳と pbi/00-INDEX.md の round3 セクション
+
+## 実装記録 (2026-12-03 アーカイブ時)
+
+### 実装
+
+- 17 件すべて実装完了。バッチ並列 (1: 03/04/05 → 2: 06/07/08/09 → 3: 10/11/12/13 → 4: 14/15 → 16 → 5: 17/18/19) で実装サブエージェントが PBI を SSOT として実行し、バッチ境界ごとに validate ゲート。
+- 実装コミット: 03=`b0794a3` / 04=`fbdf8af` / 05=`a3e8bc5` / 06=`85aaf52` / 07=`0ddf7b1` / 08=`ba7e453` / 09=`db129b3` / 10=`98ad0a1` / 11=`984f7ae` / 12=`d7bc7b3` / 13=`44ccc8f` / 14=`0e80c47` / 15=`5081965` / 16=`385ee7c` / 17=`f65c071` / 18=`8aef8a3` / 19=`0755a4b`
+- 最終検証: `npm run validate` exit 0 (1,401 ファイル / 19,656 テスト)。全 17 PBI の DoD チェックボックスを完了へ更新。
+
+### 依存順序の実績
+
+- 計画どおり 14 (import flow) → 18 (consent SSOT)、15 (型強化) → 16 (trustSettings) の順で消化。18 は PBI 14/10 によるファイル移動後にシンボル名で再位置特定して実施。
+
+### 実装時の診断訂正 (診断側の誤りが実装で判明したもの)
+
+- trancoNotification.ts :27-28 のキャストは削除すると TS2322 で落ちる undefined と null の境界調整 (load-bearing) で、診断の「完全一致の冗長」は誤り → 維持 (PBI 09)
+- canonicalStringify の structuredClone は mutation guard でも freeze でもなく、`structuredClone` 拒否値が CAS の偽一致を防ぐ compare 側契約 (pin テストあり) → KEEP+WHY コメント (PBI 10、保留候補として記載していたもの)
+- settingsMigration の本番呼び出し元は診断の「SettingsRepository + tests (6 files)」に対し実態は 5 ファイル+約 25 テストファイル → facade 再輸出方式に (PBI 10)
+- 旧 settingsMigration.ts 自体が `@layer` 宣言なしで Layer SSOT 未登録だった → 分割時に宣言を付けたことで lint:layers-docs ゲートが検出し、SSOT 双方に登録 (da1a0e0)
+
+### 検証の外側で確認された周辺事実
+
+- 全差分の adversarial review (main...HEAD、src/ 全ファイル読了) で critical / major 指摘ゼロ。minor 3 件はいずれも意図済み (dashboardDeletePolicy のログ源属性、bulk delete のサイレント ignore のログ化、notify の snapshot 化)
+- PBI 19 の handleX 19 行は既に目標の 1 行 alias 形状だったため accessor bundling は不採用、テスト 292 参照は 0 行変更で生存
+- PBI 19 の onRemoved 2 リスナーはエラー分類差 (INTERNAL_ERROR vs STORAGE_WRITE_FAILURE) を理由に分離維持
+- 本番コードの `as unknown as` 104 箇所のうち主要部分を PBI 09/10/15 が解消。残存分は環境ゲート文書化付き (対象外リストどおり)
+
+### アーカイブ
+
+- PBI 17 件+本台帳を dev-docs/archived/pbi/ へ移動。pbi/00-INDEX.md の round3 セクションをアーカイブ履歴へ移設。
