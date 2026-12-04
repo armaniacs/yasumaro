@@ -14,6 +14,32 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
+### 2026-12-05 大局的コードレビュー round4 (11件) ― ⬜ 未着手 🔧非機能追加
+
+2026-12-05 の大局的コードレビュー (holistic-code-review、4 観点並列調査 + 全証拠再検証) で確定した改善テーマの PBI セット。診断の主眼は「round3 でコードの重複は大きく減った。残る主峰は宣言 (docs/コメント) と実装・検査の乖離」: 層ルールが dashboard → background 方向で機械検査されず webhookExport が実行時逸脱として固定化、設定キー・プロバイダ追加の接触面が文書宣言 (10 箇所 / 39 ファイル) より大きく文書は削除済みファイルを指したまま、防御機構自体 (MessageRouter validator、raw-keys audit pin) が fail-open。RICE 採点表・依存関係・様子見リストは [2026-12-05-00-backlog-holistic-review.md](2026-12-05-00-backlog-holistic-review.md) を参照。
+
+| NN | PBI | 元テーマ | RICE | SP | 備考 |
+|---|---|---|---:|---:|---|
+| ⬜ 01 | [2026-12-05-01-fix-messagerouter-validator-pin.md](2026-12-05-01-fix-messagerouter-validator-pin.md) | テーマ3 前半 | 1.60 | 3 | validator 網羅 pin + fail-closed dispatch 化。過去 2 件の同型事故の再発防止。TEST_AI の NO_PAYLOAD_TYPES drift 整合込み |
+| ⬜ 02 | [2026-12-05-02-fix-raw-keys-audit-alias-detection.md](2026-12-05-02-fix-raw-keys-audit-alias-detection.md) | テーマ3 後半 | 1.20 | 2 | audit pin のレシーバ alias バイパス検出の最小強化。AST 化はスコープ外 |
+| ⬜ 03 | [2026-12-05-03-refactor-webhook-export-neutral-layer.md](2026-12-05-03-refactor-webhook-export-neutral-layer.md) | テーマ1a | 0.96 | 5 | webhookExport 共有部 (settings/history/crypto) を utils へ移設。resend が dashboard コンテキストで privacy 判定をスキップする構造の解消 (04 の前提) |
+| ⬜ 04 | [2026-12-05-04-fix-dashboard-background-layer-gate.md](2026-12-05-04-fix-dashboard-background-layer-gate.md) | テーマ1b | 1.20 | 3 | dashboard → background の機械ゲート (layer-boundary.test.ts 同型)。依存: 03 完了後 |
+| ⬜ 05 | [2026-12-05-05-refactor-dead-url-path-helpers.md](2026-12-05-05-refactor-dead-url-path-helpers.md) | Quick Win | 1.00 | 1 | 本番呼び出しゼロの sanitizePathForUrl / encodePathForUrl 削除 |
+| ⬜ 06 | [2026-12-05-06-refactor-settings-export-classification-ssot.md](2026-12-05-06-refactor-settings-export-classification-ssot.md) | テーマ2a | 0.96 | 5 | 設定 export 分類タグの SSOT 化 (additive/required/sensitive/non-restorable) + DEFAULT_SETTINGS 網羅 pin。既存キーの分類は 1 つも動かさない |
+| ⬜ 07 | [2026-12-05-07-refactor-provider-addition-surface.md](2026-12-05-07-refactor-provider-addition-surface.md) | テーマ2b | 0.80 | 3 | PROVIDER_MAX_TOKENS の catalog 派生化 + CONTRIBUTING.md 手順修正 (削除済み settingsStore.ts 参照の除去) |
+| ⬜ 08 | [2026-12-05-08-refactor-staging-registry-factory.md](2026-12-05-08-refactor-staging-registry-factory.md) | テーマ4 | 0.64 | 5 | opfsWorker 配下 staging レジストリ双子実装 (archiveStaging/restoreStaging) の共通ファクトリ化。セキュリティ不変条件修正の二重適用を解消 |
+| ⬜ 09 | [2026-12-05-09-refactor-sqlite-result-vocabulary-home.md](2026-12-05-09-refactor-sqlite-result-vocabulary-home.md) | Quick Win | 0.40 | 2 | SqliteResult/CallResult の語彙 home を messaging 層へ移設 (ByteStatsFields 前例) |
+| ⬜ 10 | [2026-12-05-10-refactor-concurrency-tier-registry.md](2026-12-05-10-refactor-concurrency-tier-registry.md) | テーマ5 | 0.30 | 5 | 永続カウンタの同時実行 tier 表 SSOT 化 (宣言と検査のみ、既存実装は不変) |
+| ⬜ 11 | [2026-12-05-11-refactor-panel-micro-infra.md](2026-12-05-11-refactor-panel-micro-infra.md) | Quick Win | 0.27 | 3 | asyncData パネルの queryById/renderAlert/translatePanelError 統合 + エラー翻訳ドリフトの解消 |
+
+### 2026-12-04 ローカル Markdown 書き出しフォルダの保存時バリデーション (1件) ― 🔶 部分実装 🔧非機能追加
+
+2026-12-04 のユーザー指摘 (書き出しフォルダに `../Yasumaro` を入れるとどうなるか) から起票した 1 件。保存時バリデーションが存在せず、実行時に `resolveSafeExportDir` が `..` を検出して**無音で既定フォルダにフォールバック**する不整合 (保存は通るのに書き出しは別場所) を、デイリーノート堅牢化 (PBI 2026-12-03-01) と同型の保存時バリデーションで構造的に排除する。セキュリティ問題ではない (Chrome downloads API が `..`・絶対パスを拒否するためダウンロードフォルダ外には出られない)。絶対パス受付はサンドボックス制約により不可能。付随して `v1.2` 等の「保存できたが実際には無音フォールバックしていた」値も保存拒否に統一 (仕様変更として CHANGELOG 記載)。
+
+| NN | PBI | 種別 | RICE | SP | 備考 |
+|---|---|---|---:|---:|---|
+| 🔶 01 | [2026-12-04-01-fix-export-folder-save-validation.md](2026-12-04-01-fix-export-folder-save-validation.md) | 🔧非機能追加 | 1.6 | 3 | 実装済み (ブランチ feat/export-folder-save-validation、コミット 9dbd4fa。validate / check-i18n / build 全緑)。fieldDescriptor 行追加 + SSOT 述語 (pathSanitizer.isSafeExportDir) 新設 + HTML エラー要素 + ja/en i18n + import 経路の該当キー除外。実行時フォールバックは多層防御として維持。残: PR マージ後の実環境での保存・書き出し確認とアーカイブ |
+
 ### 2026-12-03 Daily Note パスの堅牢化とファイル名テンプレート (issue #226) issue226 (2件) ― 🔶 部分実装 ✨機能追加 🔧非機能追加
 
 GitHub issue #226 (Obsidian デイリーノートのファイル名カスタマイズ、2026-11-28) の評価対話 (2026-12-03) から起票した 2 件。フォルダ欄は YYYY/MM/DD プレースホルダー対応済みで、非対応の正体は ENDPOINTS.dailyNote の buildDailyNotePath('') ハードコード (obsidianClient.ts:93)。対話で確定した方針: 設定は 2 欄分離 (Obsidian 本家 Daily Notes と同構造) で既存欄のセマンティクスは凍結、記法は既存トークン (YYYY/MM/DD) の再利用のみ、拡張子なしなら .md を自動付与、そして「危険な文字列はそもそも設定できない」(保存時バリデーション + サニタイザのデコード後再検査)。01 (バリデーション+堅牢化) が 02 (ファイル名テンプレート+プレビュー+プリセット) の前提で、台帳の dailyNotePath %2e%2e 項目 (2026-09-05-00-backlog-future.md:83) は 01 で解消する。
