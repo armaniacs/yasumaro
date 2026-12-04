@@ -59,6 +59,13 @@ describe('mapRegenerateError (CRITICAL: raw handler strings are never rendered)'
   it('passes Error-prefixed strings through unchanged', () => {
     expect(mapRegenerateError('Error: boom', false)).toBe('Error: boom');
   });
+
+  it('falls back to the generic message for the space-less Error prefix (PBI 2026-12-05-11)', () => {
+    // Drift unification: the shared predicate matches only 'Error: ' (with
+    // the space, the shape of Error#toString()). 'Error:foo' therefore goes
+    // to the generic key instead of passing through raw.
+    expect(mapRegenerateError('Error:foo', false)).toBe('Failed to regenerate the AI summary.');
+  });
 });
 
 describe('mapRegenerateError — rate-limit matching (review fix)', () => {

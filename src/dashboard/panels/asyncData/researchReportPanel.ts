@@ -1,4 +1,3 @@
-import { errorMessage } from '../../../utils/errorUtils.js';
 import { type PanelLifecycle } from '../types.js';
 import {
   createResearchReportPanelActions,
@@ -6,6 +5,7 @@ import {
 } from './researchReportPanelView.js';
 import { getSavedCollections } from '../../../utils/storage/savedCollectionsRepository.js';
 import type { SavedCollection } from '../../../utils/storage/savedCollections.js';
+import { clearAlert, renderAlert } from './panelDomHelpers.js';
 
 /**
  * researchReportPanel.ts (PBI 2026-11-01-03)
@@ -28,23 +28,12 @@ import type { SavedCollection } from '../../../utils/storage/savedCollections.js
 /** Placeholder id inside this panel's static section (the history shell keeps its own). */
 export const RESEARCH_REPORT_PANEL_REGION_ID = 'research-report-panel-region';
 
+/** CSS class of the transient load-failure alert (pinned by researchReportPanel.test.ts). */
+const LOAD_ERROR_CLASS = 'research-report-load-error';
+
 export function createResearchReportPanel(): PanelLifecycle {
   let container: HTMLElement | null = null;
   let savedCollections: Record<string, SavedCollection> = {};
-
-  function clearLoadError(): void {
-    container?.querySelector('.research-report-load-error')?.remove();
-  }
-
-  function renderLoadError(error: unknown): void {
-    if (!container) return;
-    clearLoadError();
-    const alert = document.createElement('div');
-    alert.className = 'research-report-load-error';
-    alert.setAttribute('role', 'alert');
-    alert.textContent = errorMessage(error);
-    container.appendChild(alert);
-  }
 
   function renderReport(): void {
     if (!container) return;
@@ -66,11 +55,11 @@ export function createResearchReportPanel(): PanelLifecycle {
       // still resolves, so the history panel and the registry banner stay
       // out of it. (The repository itself degrades to {} on a read failure;
       // this catch covers unexpected throws around it.)
-      if (container === target) renderLoadError(error);
+      if (container === target) renderAlert(container, LOAD_ERROR_CLASS, error);
       return;
     }
     if (container === target) {
-      clearLoadError();
+      clearAlert(container, LOAD_ERROR_CLASS);
       renderReport();
     }
   }

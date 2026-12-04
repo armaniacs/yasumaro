@@ -9,6 +9,7 @@ import { buildSelectOptionsHtml } from './collectionSelectBuilder.js';
 import { SQLITE_HISTORY_IDS } from './sqliteHistoryIds.js';
 import type { SqliteHistoryState } from './sqliteHistoryPanelState.js';
 import type { SqliteHistoryViewCallbacks } from './sqliteHistoryPanelView.js';
+import { queryById } from './panelDomHelpers.js';
 
 // ---------------------------------------------------------------------------
 // Chrome wiring (PBI 2026-11-07-13) — calendar/sort build + wire, moved
@@ -18,11 +19,9 @@ import type { SqliteHistoryViewCallbacks } from './sqliteHistoryPanelView.js';
 // wrapper over `formatLocalDate`; this module uses the utils SSOT directly.
 // `SQLITE_HISTORY_IDS` is owned by `./sqliteHistoryIds.js`, so this module
 // never value-imports the View (PBI 2026-11-11-02).
+// `queryById` (PBI 2026-12-05-11) is no longer a private copy here: it lives
+// in the shared panelDomHelpers.js.
 // ---------------------------------------------------------------------------
-
-function queryById<T extends Element>(root: ParentNode, id: string): T | null {
-  return root.querySelector(`#${id}`) as T | null;
-}
 
 export function sortSelectValue(sortBy: SqliteHistoryState['sortBy'], sortDir: SqliteHistoryState['sortDir']): string {
   return `${sortBy}:${sortDir}`;

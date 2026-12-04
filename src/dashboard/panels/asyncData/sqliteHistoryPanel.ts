@@ -32,6 +32,7 @@ import {
 import type { SqliteHistoryViewCallbacks } from './sqliteHistoryPanelView.js';
 import type { PendingRowActions } from '../../../utils/pendingRowActions.js';
 import { buildHistoryHandoffQuery, requestHistoryHandoff } from './historyHandoff.js';
+import { translatePanelError } from './panelErrorTranslation.js';
 
 export { formatDiagnosticMetadataHtml };
 
@@ -75,7 +76,7 @@ export function createSqliteHistoryPanel(deps: SqliteHistoryModelDeps = {}): Pan
   /** Translate a loadFailure error: an i18n key (from the model) or a raw "Error: ..." string. */
   function translateHistoryError(error: string | null): string {
     if (!error) return '';
-    return error.startsWith('Error: ') ? error : t(error);
+    return translatePanelError(error);
   }
 
   async function handleDelete(id: number): Promise<void> {

@@ -29,6 +29,7 @@ import type { ClauseStorageQuery } from './collectionScopeResolver.js';
 import { localDayRangeFromDateString } from '../../../utils/localDate.js';
 import { queryHistory, isServiceError } from './sqliteHistoryQuery.js';
 import { pickDefined } from '../../../utils/objectUtils.js';
+import { clearAlert, renderAlert } from './panelDomHelpers.js';
 
 /**
  * savedCollectionsPanel.ts (PBI 2026-11-01-01; Task 2: clause-editor wiring)
@@ -66,6 +67,11 @@ async function countForClauseHistory(query: ClauseStorageQuery): Promise<number>
 export const SAVED_COLLECTIONS_PANEL_REGION_ID = 'saved-collections-panel-region';
 export const SAVED_COLLECTIONS_EDITOR_REGION_ID = 'saved-collections-editor-region';
 
+/** CSS class of the transient load-failure alert (pinned by savedCollectionsPanel.test.ts). */
+const LOAD_ERROR_CLASS = 'saved-collections-load-error';
+/** CSS class of the transient preview-failure alert (pinned by savedCollectionsPanel.test.ts). */
+const PREVIEW_ERROR_CLASS = 'saved-collections-preview-error';
+
 const CONDITION_LABELS: CollectionQueryLabels = {
   search: t('savedCollectionCondSearch'),
   tag: t('savedCollectionCondTag'),
@@ -95,34 +101,6 @@ export function createSavedCollectionsPanel(deps?: SavedCollectionsPanelDeps): P
     if (!(draftEl instanceof HTMLElement)) return;
     const summary = describeCollectionQueryV2(editor.toSavedQuery(), CONDITION_LABELS);
     draftEl.textContent = summary !== '' ? summary : t('savedCollectionNoCondition');
-  }
-
-  function clearLoadError(): void {
-    container?.querySelector('.saved-collections-load-error')?.remove();
-  }
-
-  function renderLoadError(error: unknown): void {
-    if (!container) return;
-    clearLoadError();
-    const alert = document.createElement('div');
-    alert.className = 'saved-collections-load-error';
-    alert.setAttribute('role', 'alert');
-    alert.textContent = errorMessage(error);
-    container.appendChild(alert);
-  }
-
-  function clearPreviewError(): void {
-    container?.querySelector('.saved-collections-preview-error')?.remove();
-  }
-
-  function renderPreviewError(error: unknown): void {
-    if (!container) return;
-    clearPreviewError();
-    const alert = document.createElement('div');
-    alert.className = 'saved-collections-preview-error';
-    alert.setAttribute('role', 'alert');
-    alert.textContent = errorMessage(error);
-    container.appendChild(alert);
   }
 
   function toStorageQueries(): ClauseStorageQuery[] {
@@ -158,11 +136,11 @@ export function createSavedCollectionsPanel(deps?: SavedCollectionsPanelDeps): P
       preview = await previewClauseCounts(toStorageQueries(), editor.getOp(), { countForClause });
     } catch (error) {
       if (generation !== previewGeneration || container !== target) return;
-      renderPreviewError(error);
+      renderAlert(container, PREVIEW_ERROR_CLASS, error);
       return;
     }
     if (generation !== previewGeneration || container !== target) return;
-    clearPreviewError();
+    clearAlert(container, PREVIEW_ERROR_CLASS);
     paintPreview(target, preview);
   }
 
@@ -251,11 +229,11 @@ export function createSavedCollectionsPanel(deps?: SavedCollectionsPanelDeps): P
       savedCollections = loaded.collections;
       savedTagRules = loaded.rules;
       if (container === target) {
-        clearLoadError();
+        clearAlert(container, LOAD_ERROR_CLASS);
         renderSaved();
       }
     } catch (error) {
-      if (container === target) renderLoadError(error);
+      if (container === target) renderAlert(container, LOAD_ERROR_CLASS, error);
     }
   }
 

@@ -3,6 +3,7 @@ import { PENDING_RECORD_TIMEOUT_ERROR } from '../../../messaging/pendingRecordGa
 import { REGENERATE_TIMEOUT_ERROR } from '../../../messaging/regenerateSummaryGateway.js';
 import type { SendFailure } from '../../../messaging/sendWithPolicy.js';
 import type { RegenerateSummaryResponse } from '../../../messaging/types.js';
+import { isRawErrorText } from './panelErrorTranslation.js';
 
 /** Single slot failure row shown in the error detail trail. */
 export interface SlotFailureRecord {
@@ -56,7 +57,8 @@ export function formatRegenerateErrorDetail(
  * 2026-09-22-04). Exported as a pure module-level function so unit tests can
  * pin the matrix directly; raw handler strings are never rendered — unknown
  * sentinels collapse to the generic key and Error-prefixed strings pass
- * through unchanged (same contract as translateHistoryError).
+ * through unchanged (same contract as translateHistoryError; the prefix
+ * check is the shared `isRawErrorText` predicate, PBI 2026-12-05-11).
  */
 export function mapRegenerateError(
   error: string | undefined,
@@ -87,7 +89,7 @@ export function mapRegenerateError(
     }
     return t('historyRegenerateErrorAi');
   }
-  if (error.startsWith('Error:')) return error;
+  if (isRawErrorText(error)) return error;
   return t('historyRegenerateError');
 }
 

@@ -1,5 +1,3 @@
-import { tOrKey as t } from '../../../utils/i18n.js';
-import { errorMessage } from '../../../utils/errorUtils.js';
 import { type PanelLifecycle } from '../types.js';
 import {
   createAskHistoryActions,
@@ -7,6 +5,8 @@ import {
 } from './askHistoryPanelView.js';
 import { getSavedCollections } from '../../../utils/storage/savedCollectionsRepository.js';
 import type { SavedCollection } from '../../../utils/storage/savedCollections.js';
+import { clearAlert, renderAlert } from './panelDomHelpers.js';
+import { translatePanelError } from './panelErrorTranslation.js';
 
 /**
  * askHistoryPanel.ts (PBI 2026-11-01-02)
@@ -27,28 +27,12 @@ import type { SavedCollection } from '../../../utils/storage/savedCollections.js
 /** Placeholder id inside this panel's static section (the history shell keeps its own). */
 export const ASK_HISTORY_PANEL_REGION_ID = 'ask-history-panel-region';
 
+/** CSS class of the transient load-failure alert (pinned by askHistoryPanel.test.ts). */
+const LOAD_ERROR_CLASS = 'ask-history-load-error';
+
 export function createAskHistoryPanel(): PanelLifecycle {
   let container: HTMLElement | null = null;
   let savedCollections: Record<string, SavedCollection> = {};
-
-  /** Same translation as the history panel: i18n keys pass through t(), raw errors stay raw. */
-  function translatePanelError(error: string): string {
-    return error.startsWith('Error: ') ? error : t(error);
-  }
-
-  function clearLoadError(): void {
-    container?.querySelector('.ask-history-load-error')?.remove();
-  }
-
-  function renderLoadError(error: unknown): void {
-    if (!container) return;
-    clearLoadError();
-    const alert = document.createElement('div');
-    alert.className = 'ask-history-load-error';
-    alert.setAttribute('role', 'alert');
-    alert.textContent = errorMessage(error);
-    container.appendChild(alert);
-  }
 
   function renderAsk(): void {
     if (!container) return;
@@ -70,11 +54,11 @@ export function createAskHistoryPanel(): PanelLifecycle {
       // still resolves, so the history panel and the registry banner stay
       // out of it. (The repository itself degrades to {} on a read failure;
       // this catch covers unexpected throws around it.)
-      if (container === target) renderLoadError(error);
+      if (container === target) renderAlert(container, LOAD_ERROR_CLASS, error);
       return;
     }
     if (container === target) {
-      clearLoadError();
+      clearAlert(container, LOAD_ERROR_CLASS);
       renderAsk();
     }
   }

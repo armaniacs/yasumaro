@@ -37,6 +37,7 @@ import {
   wireCalendarNav,
   wireSortControl,
 } from './sqliteHistoryChromeWiring.js';
+import { queryById } from './panelDomHelpers.js';
 export {
   showDeleteConfirm,
   hideDeleteConfirm,
@@ -403,10 +404,6 @@ export function render(
   } else {
     renderFull(container, state, callbacks);
   }
-}
-
-function queryById<T extends Element>(root: ParentNode, id: string): T | null {
-  return root.querySelector(`#${id}`) as T | null;
 }
 
 export function toggleContentArea(root: ParentNode, controlsId: string): void {

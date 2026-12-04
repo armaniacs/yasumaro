@@ -1,16 +1,14 @@
 import { tOrKey as t } from '../../../utils/i18n.js';
 import { SQLITE_HISTORY_IDS } from './sqliteHistoryIds.js';
+import { queryById } from './panelDomHelpers.js';
 
 // ---------------------------------------------------------------------------
 // Confirm dialogs (PBI 2026-11-07-13) — function-moved verbatim from
 // sqliteHistoryPanelView.ts. The View re-exports every name below so existing
 // importers (sqliteHistoryPanel.ts, tests) keep working; new code should
-// import from this module directly.
+// import from this module directly. `queryById` (PBI 2026-12-05-11) is no
+// longer a private copy here: it lives in the shared panelDomHelpers.js.
 // ---------------------------------------------------------------------------
-
-function queryById<T extends Element>(root: ParentNode, id: string): T | null {
-  return root.querySelector(`#${id}`) as T | null;
-}
 
 /**
  * Inline two-step delete confirm living inside the bulk bar, next to the
