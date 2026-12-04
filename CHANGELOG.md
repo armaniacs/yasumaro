@@ -2,6 +2,24 @@
 
 本拡張機能の注目すべき変更をこのファイルに記録する。バージョニングポリシー・ブランド案内・リリース頻度の指針は [docs/RELEASE_POLICY.md](docs/RELEASE_POLICY.md) を参照。
 
+## [Unreleased]
+
+### 変更
+
+- Service Worker のメッセージ dispatch を fail-closed 化(validator 未登録のメッセージ型は payload 検査を飛ばして handler に届く fail-open だったため、GENERATE_REVIEW_SUMMARY / LOG_FORWARD で実際に未検査 payload が handler に届く同型事故が起きていた(PBI 2026-10-21-02)。今後は validator 未登録かつ payload を持たない型(NO_PAYLOAD_TYPES)にも例外テーブル(PAUSE_RECORDING のみ、理由付き)にも載っていない型のメッセージは、handler 実行前に `success: false` で拒否される。誤形式メッセージへの応答が変わる意図的な仕様変更で、現行の全型は従来どおり処理される)
+- handlers と validator 登録の対応を pin する整合性テストを追加(handler を追加して validator 登録を忘れるとテストがその型を名指して失敗する。例外は理由文字列必須で、pin 自体も drift サンプルで赤くなることを単体検証)
+- TEST_AI のトップレベル `runId` に validator を追加(進捗相関用の runId が未検査のまま handler に届いていた。文字列以外の runId は拒否され、省略は従来どおり許容。ダッシュボード送信側の wire format 変更なし)
+
+### 修正
+
+- 研究レポート再生成のエラー翻訳が `Error: ` (スペースあり) と `Error:` (スペースなし) の両解釈にブレていたのを統一(スペースあり形に統一し、raw エラーの素通しから汎用文言への翻訳へ変わるのはスペースなしの `Error:foo` 形のみ。同一契約を宣言しながらブレていた JSDoc が真になり、既存の翻訳 pin と新 pin で凍結)
+
+### リファクタリング
+
+- 本番未使用の URL パスヘルパー `sanitizePathForUrl` / `encodePathForUrl` を削除(URL パス実装は `dailyNotePathBuilder` に一本化済みで、エスケープ技法進化時の修正漏れ温床を解消。挙動変更なし)
+- SQLite wire 結果語彙 `SqliteResult` / `CallResult` の home を中立 messaging 層 (`src/messaging/sqliteResults.ts`) へ移設(dashboardGateway から background 実装モジュールへの type import が消え、層境界 pin が messageTypes.js シム以外を拒否。挙動変更なし)
+- asyncData パネル群の重複ヘルパー(queryById / loadError 表示 / エラー翻訳)を共通モジュールへ統合(queryById 定義を全リポジトリで 1 箇所にし、複製の再発をソーススキャン pin で防止。CSS クラス名と既存パネル pin は不変)
+
 ## [6.9.85] - 2026-12-03
 
 ### 追加
