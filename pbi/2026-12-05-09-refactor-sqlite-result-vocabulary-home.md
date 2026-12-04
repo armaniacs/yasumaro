@@ -130,3 +130,12 @@ sed -n '26,32p' src/background/messageTypes.ts                # 前例 PBI 2026-
 - [ ] リファクタリング完了 (グリーン後)
 - [ ] ドキュメント更新: LAYERS.md、CHANGELOG。check-docs-chars 緑
 - [ ] npm run validate 緑
+
+## 実装記録 (2026-12-05)
+
+- 新規: `src/messaging/sqliteResults.ts` (type alias のみ、構造の再宣言禁止をコメントで固定)。`SqliteResult<T>` / `CallResult<T>` はいずれも `SqliteRpcResult<T>` の alias
+- 変更: `offscreenGateway.ts` はローカル宣言を削除し import + `export type { SqliteResult }` のシム化 (export 名集合不変、`CallResult` の参照先も sqliteResults 経由へ統一) / `dashboardGateway.ts` の import 先を messaging 兄弟モジュールへ変更 (messaging → background の実装モジュール直参照が消滅)
+- 追加 pin: `layer-boundary.test.ts` に「messageTypes.js シム以外の background type import は fail」を追加
+- `LAYERS.md`: 解決済み逆辺節を実態に合わせ更新 (PBI 2026-12-05-09 として記録)
+- テスト: layer-boundary 4/4、type-check 緑、対象 29 ファイル 395 テスト緑、oxlint 0、docs-chars 0。validate 全体 (19685 tests) は統合側で緑確認済み
+- 逸脱: PBI 手順の単一 re-export 形ではなく `import type` + `export type` 形 (offscreenGateway 内部での多用によりローカルスコープが必要。前例 messageTypes.ts と同型)

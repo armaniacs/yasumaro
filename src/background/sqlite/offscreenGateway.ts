@@ -27,8 +27,11 @@ import { createOffscreenTransport } from '../offscreenTransport.js';
 import type { BrowsingLogRecord, StorageQuery } from '../../utils/sqlite-types.js';
 import { archiveWireFor, isArchiveOpType, type ArchiveOpType } from '../../messaging/archiveWireTable.js';
 import { sqliteWireFor, sqliteMaintainWireFor, isSqliteWireOp } from '../../messaging/sqliteWireTable.js';
+import type { SqliteResult } from '../../messaging/sqliteResults.js';
 
-export type SqliteResult<T> = { success: true; data: T } | { success: false; error: SqliteError };
+// The wire-result vocabulary itself is owned by the neutral messaging layer
+// (SqliteResult, PBI 2026-12-05-09); this module only re-exports it.
+export type { SqliteResult };
 export type { SqliteError };
 export { categorizeError };
 
@@ -225,7 +228,7 @@ export type SqliteGateway = OffscreenGateway;
 export const SqliteClient = OffscreenGateway;
 export type SqliteClient = OffscreenGateway;
 
-export type { SqliteRpcResult as CallResult } from '../../messaging/sqliteRpcClient.js';
+export type { CallResult } from '../../messaging/sqliteResults.js';
 
 /**
  * Shared SqliteClient for the SW lifetime. The production instance is owned

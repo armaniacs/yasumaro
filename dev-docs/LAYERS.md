@@ -159,12 +159,20 @@ utils 側は再 export シムだけになった。シムが指すのは sibling 
 #### 解決済み: messaging → background 逆辺（wire 層の中立化）
 
 `src/messaging/` は中立 wire 層であり、background への runtime import は禁止
-（`import type` と意図的な動的 import 2 件は例外）。`eslint.config.js` の
+（意図的な動的 import は例外）。`eslint.config.js` の
 `src/messaging/**/*.ts` ブロック（`@typescript-eslint/no-restricted-imports`、
 `allowTypeImports: true`）と `src/messaging/__tests__/layer-boundary.test.ts` が
 機械的に検査する。メッセージ種別の runtime 定数は `src/messaging/messageTypeRegistry.ts`、
 DASHBOARD_SQLITE の wire 契約は `src/messaging/dashboardSqliteProtocol.ts` に配置し、
 `src/background/messageTypes.ts` は re-export シムである。
+
+`import type` も例外だが、許される background 参照は messageTypes.js シムへの
+4 件のみで、layer-boundary.test.ts の type import pin が messageTypes.js 以外の
+background path（実装モジュール直参照）を検出する。かつて
+`dashboardGateway.ts` が offscreenGateway から `SqliteResult` を type import して
+いた実体参照は、wire 結果語彙（`SqliteResult` / `CallResult`）の home を
+`src/messaging/sqliteResults.ts` へ移設したことで消滅した（PBI 2026-12-05-09）。
+offscreenGateway と dashboardGateway はいずれも sqliteResults から re-export する。
 
 ### Layer 2 ― High-level Utilities (Layer 0/1 依存)
 

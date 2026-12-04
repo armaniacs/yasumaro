@@ -19,7 +19,7 @@ import {
   runWithRetryPolicy,
 } from './gatewayFactory.js';
 import type { GatewayRetryPolicy, RetryAttemptOutcome } from './gatewayFactory.js';
-import type { SqliteResult } from '../background/sqlite/offscreenGateway.js';
+import type { SqliteResult } from './sqliteResults.js';
 export type { SqliteResult };
 import { MessageTransport, type TransportPort } from './messageTransport.js';
 import { tokenExempt, deriveScopeHash, CONFIRM_TOKEN_MISMATCH_ERROR } from './sqliteOperationSecurity.js';
