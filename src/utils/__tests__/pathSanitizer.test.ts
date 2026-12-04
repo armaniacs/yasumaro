@@ -4,7 +4,7 @@
  * 問題点2: URLパスサニタイズ不足の修正検証
  */
 
-import { sanitizePathSegment, sanitizePathForUrl, encodePathForUrl, resolveSafeExportDir } from '../pathSanitizer.js';
+import { sanitizePathSegment, resolveSafeExportDir } from '../pathSanitizer.js';
 
 describe('sanitizePathSegment - セキュリティサニタイズ関数（問題点2の修正）', () => {
   describe('パストラバーサル攻撃のブロック', () => {
@@ -146,128 +146,7 @@ describe('sanitizePathSegment - セキュリティサニタイズ関数（問題
   });
 });
 
-describe('sanitizePathForUrl - URL用のセキュアパス生成', () => {
-  describe('日付プレースホルダーとの連携', () => {
-    it('handles YYYY-MM-DD paths correctly', () => {
-      const result = sanitizePathForUrl('journal/YYYY-MM-DD');
-
-      expect(result).toBe('journal/YYYY-MM-DD');
-    });
-    it('handles other date-format paths correctly', () => {
-      const result = sanitizePathForUrl('notes/YYYY/MM/DD');
-
-      expect(result).toBe('notes/YYYY/MM/DD');
-    });
-
-    it('handles combined placeholders and path sanitization', () => {
-      const result = sanitizePathForUrl('../../notes/YYYY-MM-DD');
-
-      // sanitizePathSegmentがエラーをスローするため、sanitizePathForUrlはエラーをキャッチして空文字を返す
-      expect(result).toBe('');
-    });
-  });
-
-  describe('複合的な攻撃の検証', () => {
-    it('handles combined path traversal and scheme injection', () => {
-      const input = 'https://evil.com/../../path';
-      const result = sanitizePathForUrl(input);
-
-      // ../を含むためエラーになり空文字を返す
-      expect(result).toBe('');
-    });
-
-    it('handles URL-encoded special characters', () => {
-      const input = '%2e%2e/%2f';
-      const result = sanitizePathForUrl(input);
-
-      // 検証: %文字は許可されないため、安全に拒否される
-      expect(() => {
-        sanitizePathSegment(input);
-      }).toThrow();
-    });
-  });
-
-  describe('日付プレースホルダー保護', () => {
-    it('protects placeholders correctly', () => {
-      const result = sanitizePathForUrl('notes/YYYY-MM-DD');
-
-      expect(result).toContain('YYYY-MM-DD');
-      expect(result).not.toContain('__PLACEHOLDER_');
-    });
-
-    it('protects multiple placeholders correctly', () => {
-      const result = sanitizePathForUrl('notes/YYYY/MM/DD');
-
-      expect(result).toContain('YYYY');
-      expect(result).toContain('MM');
-      expect(result).toContain('DD');
-    });
-  });
-});
-
-describe('encodePathForUrl - URLエンコード関数', () => {
-  it('encodes paths containing slashes correctly', () => {
-    const result = encodePathForUrl('path/with/slashes');
-
-    expect(result).toBe('path%2Fwith%2Fslashes');
-  });
-
-  it('encodes paths containing spaces correctly', () => {
-    const result = encodePathForUrl('path with spaces');
-
-    expect(result).toBe('path%20with%20spaces');
-  });
-
-  it('encodes paths containing Japanese correctly', () => {
-    const result = encodePathForUrl('日記/2024年');
-
-    expect(result).toContain('%E6%97%A5%E8%A8%98'); // 日記
-    expect(result).toContain('2024'); // 2024
-    expect(result).toContain('%E5%B9%B4'); // 年
-  });
-
-  it('returns an empty string for empty input', () => {
-    const result = encodePathForUrl('');
-
-    expect(result).toBe('');
-  });
-
-  it('returns an empty string for null', () => {
-    const result = encodePathForUrl(null as unknown as string);
-
-    expect(result).toBe('');
-  });
-});
-
 describe('既存コードとの統合検証', () => {
-  it('integrates with buildDailyNotePath', async () => {
-    const { buildDailyNotePath } = await import('../dailyNotePathBuilder.js');
-    const testDate = new Date(2026, 1, 7);
-
-    // 危険な入力をサニタイズしてから使用
-    const dangerousInput = '../../../malicious/path/../../';
-    const sanitized = sanitizePathForUrl(dangerousInput);
-    const result = buildDailyNotePath(sanitized, testDate);
-
-    // サニタイズしてはじかれたため、空文字になっているはず
-    expect(sanitized).toBe('');
-    // 結果は日付のみ
-    expect(result).toBe('2026-02-07');
-  });
-
-  it('processes safe input normally in integration', async () => {
-    const { buildDailyNotePath } = await import('../dailyNotePathBuilder.js');
-    const testDate = new Date(2026, 1, 7);
-
-    // 安全な入力
-    const safeInput = 'journal/YYYY-MM-DD';
-    const sanitized = sanitizePathForUrl(safeInput);
-    const result = buildDailyNotePath(sanitized, testDate);
-
-    expect(sanitized).toBe(safeInput);
-    expect(result).toBe('journal/2026-02-07');
-  });
-
   it('reproduces the dailyNotePathBuilder-security.test.ts cases', () => {
     // ユーザー入力 '../../malicious/' をサニタイズして確認
     const dangerousInput = '../../malicious/';

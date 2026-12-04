@@ -4,10 +4,6 @@
  * 問題点2: URLパスサニタイズ不足の修正
  */
 
-import { errorMessage } from './errorUtils.js';
-import { logWarn } from './logger/api.js';
-import { ErrorCode } from './logger/types.js';
-
 /**
  * 許可された文字とパターン
  */
@@ -152,64 +148,5 @@ export function resolveSafeExportDir(raw: string, fallback = 'Yasumaro'): string
     return sanitized === '' ? fallback : sanitized;
   } catch {
     return fallback;
-  }
-}
-
-/**
- * URL用のパスを生成する前にサニタイズする
- * buildDailyNotePathと組み合わせて使用するためのラッパー関数
- * @param {string} pathRaw - ユーザー入力のパス
- * @returns {string} サニタイズされたパス
- */
-export function sanitizePathForUrl(pathRaw: string): string {
-  try {
-    if (!pathRaw) {
-      return '';
-    }
-
-    // プレースホルダーを一時的に保護
-    const placeholders = ['YYYY-MM-DD', 'YYYY', 'MM', 'DD'];
-    const protectedPlaceholders: Record<string, string> = {};
-
-    let tempPath = pathRaw;
-    placeholders.forEach((placeholder, index) => {
-      const token = `__PLACEHOLDER_${index}__`;
-      if (tempPath.includes(placeholder)) {
-        protectedPlaceholders[token] = placeholder;
-        tempPath = tempPath.replace(new RegExp(placeholder, 'g'), token);
-      }
-    });
-
-    // サニタイズ
-    const sanitized = sanitizePathSegment(tempPath);
-
-    // プレースホルダーを復元
-    let result = sanitized;
-    for (const [token, original] of Object.entries(protectedPlaceholders)) {
-      result = result.replace(new RegExp(token, 'g'), original);
-    }
-
-    return result;
-  } catch (error: unknown) {
-    void logWarn('Path sanitization failed', { error: errorMessage(error) }, ErrorCode.INVALID_INPUT, 'pathSanitizer');
-    return '';
-  }
-}
-
-/**
- * パスを安全なURLパスに変換する
- * 与えられたパスをURLクエリパラメータとして使用する場合にエンコードを行う
- * @param {string} path - エンコード対象のパス
- * @returns {string} URLセーフなエンコード済みパス
- */
-export function encodePathForUrl(path: string): string {
-  if (!path) return '';
-
-  try {
-    // encodeURIComponentを使用してURLセーフにする
-    return encodeURIComponent(path);
-  } catch {
-    // エラーが発生した場合は安全なデフォルト値を返す
-    return '';
   }
 }

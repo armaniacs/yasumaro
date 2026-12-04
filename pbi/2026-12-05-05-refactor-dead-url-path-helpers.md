@@ -120,3 +120,11 @@ grep -rn "resolveSafeExportDir\|isSafeExportDir" src --include="*.ts" | grep -v 
 - [ ] リファクタリング完了 (グリーン後。本 PBI 自体がリファクタリングのため、追加の refactor 相当は原則不要)
 - [ ] ドキュメント更新の要否判定: CHANGELOG への削除明記。check-docs-chars 緑
 - [ ] npm run validate 緑
+
+## 実装記録 (2026-12-05)
+
+- 変更ファイル: `src/utils/pathSanitizer.ts` (63 行削除、追加 0) / `src/utils/__tests__/pathSanitizer.test.ts` (122 行削除 + import 1 行変更)。計 185 行削除
+- 削除: `sanitizePathForUrl` (JSDoc ごと) / `encodePathForUrl` (同) / 未使用 import 3 件 (errorMessage / logWarn / ErrorCode)。テストは 2 describe + 統合検証のうち sanitizePathForUrl を使う 2 テストのみ削除し、`dailyNotePathBuilder` 再現テストは維持
+- 不変: `sanitizePathSegment` / `resolveSafeExportDir` / companion 定数 4 件 (実行時 SSOT) は 1 行も未変更 (diff 追加 0 行で確認)。現行呼び出し側 4 ファイル (reviewSummaryGenerator / localMarkdownExportCore / connectionTests / markdownExport) に影響なし
+- テスト: pathSanitizer.test.ts 33/33 パス。参照 0 件を grep で確認済み
+- ゲート: validate 全体 (19685 tests) は統合側で緑確認済み
