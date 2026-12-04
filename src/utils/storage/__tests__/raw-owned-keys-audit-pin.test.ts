@@ -33,7 +33,12 @@
  *      stores, injected stores) must be declared here with the member keys
  *      their callers trace to, and
  *   5. the detector still recognizes every syntax form it exists to catch,
- *      while leaving comment mentions of `chrome.storage.local` unflagged.
+ *      while leaving comment mentions of `chrome.storage.local` unflagged, and
+ *   6. a file that binds a storage area object itself to an identifier
+ *      (`const local = chrome.storage.local`) fails the pin: the bare
+ *      `local.get(...)` calls after such a binding spell no `.storage.local`
+ *      chain for the scanner to match, so raw access through the alias would
+ *      otherwise surface nowhere (PBI 2026-12-05-02).
  *
  * Classification is by **direct access**, never by name pattern: substring
  * tests such as `key.includes('_version')` misclassify settings whose name
@@ -224,7 +229,11 @@ const DECLARED_MIGRATABLE_RAW_READS = [
  * Direct call sites whose first argument is a parameter (a function argument,
  * a cross-file constant, or an object-member constant) the scanner cannot
  * resolve statically. Each declares the member keys its callers trace to; a
- * new parameterized helper must be declared here or the pin fails.
+ * new parameterized helper must be declared here or the pin fails. Each
+ * reason must also state why the static resolver cannot follow the key —
+ * that statement is what a later file split restores the entry from
+ * (PBI 2026-11-28-04 did exactly that), so the reason check below fails an
+ * entry whose reason omits it.
  */
 const KEY_PARAMETERIZED_HELPERS = [
     {
@@ -234,12 +243,12 @@ const KEY_PARAMETERIZED_HELPERS = [
     },
     {
         file: 'src/background/queue/queueStorageAdapter.ts',
-        reason: 'QueueStorageAdapter load/save take a key parameter — the PersistentRetryQueue storage keys offline_network_queue and pending_chrome_storage_writes (module-owned, not StorageKeys values)',
+        reason: 'QueueStorageAdapter load/save take a key parameter the static resolver cannot follow — the PersistentRetryQueue storage keys offline_network_queue and pending_chrome_storage_writes (module-owned, not StorageKeys values)',
         tracedMembers: [],
     },
     {
         file: 'src/background/scheduling/sessionStore.ts',
-        reason: 'session/local migration for sw:* session keys (not StorageKeys values)',
+        reason: 'session/local migration for sw:* session keys — the call sites take a key parameter the static resolver cannot follow (not StorageKeys values)',
         tracedMembers: [],
     },
     {
@@ -254,12 +263,12 @@ const KEY_PARAMETERIZED_HELPERS = [
     },
     {
         file: 'src/background/localMarkdownExportCore.ts',
-        reason: 'removes the local_md_export_* retention keys (module-owned, not StorageKeys values)',
+        reason: 'removes the local_md_export_* retention keys — keys enumerated at runtime, which the static resolver cannot follow (module-owned, not StorageKeys values)',
         tracedMembers: [],
     },
     {
         file: 'src/background/scheduling/dailyPurgeHandler.ts',
-        reason: 'removes expired local_md_export_* keys (module-owned, not StorageKeys values)',
+        reason: 'removes expired local_md_export_* keys computed at runtime, which the static resolver cannot follow (module-owned, not StorageKeys values)',
         tracedMembers: [],
     },
     {
@@ -283,7 +292,7 @@ const KEY_PARAMETERIZED_HELPERS = [
     },
     {
         file: 'src/background/recording/recordingTriggerManager.ts',
-        reason: 'readTopLevelOrBlob takes a key parameter — the auto-save trigger settings',
+        reason: 'readTopLevelOrBlob takes a key parameter — the callers pass the auto-save trigger settings',
         tracedMembers: [StorageKeys.RECORDING_TRIGGERS, StorageKeys.SNAPSHOT_INTERVAL_MINUTES],
     },
     {
@@ -308,13 +317,65 @@ const KEY_PARAMETERIZED_HELPERS = [
     },
     {
         file: 'src/utils/storage/privacyConsent.ts',
-        reason: 'readConsentDenialValue takes a key parameter — the shared read helper behind getConsentDeniedCount / getLastConsentDenialTime (PBI 2026-12-03-10); both traced members are top-level-only by allowlist',
+        reason: 'readConsentDenialValue takes a key parameter the callers pass — the shared read helper behind getConsentDeniedCount / getLastConsentDenialTime (PBI 2026-12-03-10); both traced members are top-level-only by allowlist',
         tracedMembers: [
             StorageKeys.PRIVACY_CONSENT_DENIED_COUNT,
             StorageKeys.PRIVACY_CONSENT_LAST_DENIAL_TIME,
         ],
     },
 ] as const;
+
+/**
+ * Phrases an allowlist reason may use to state why the static resolver cannot
+ * follow the key: the key arrives at runtime (a parameter from callers, an
+ * injected store or port), or is built dynamically (a template, a dynamic
+ * list, cross-file or module-local constants). A reason touching none of
+ * these fails the pin, so the "why" a file split needs is never missing.
+ * Pinned verbatim by a test — extend this set for a new reason shape instead
+ * of loosening the check.
+ */
+const RESOLVER_LIMIT_KEYWORDS = [
+    'static resolver',
+    'resolver',
+    'cannot follow',
+    'cannot resolve',
+    'statically',
+    'unresolvable',
+    'caller',
+    'injected',
+    'dynamic',
+    'template',
+    'cross-file',
+    'module-local',
+] as const;
+
+/**
+ * @returns one violation per helper entry whose reason is empty or never
+ * states why the static resolver cannot follow the key. Violations name the
+ * entry so a pin failure points straight at the file to fix.
+ */
+function findHelperReasonViolations(
+    helpers: ReadonlyArray<{ readonly file: string; readonly reason: string }>,
+): string[] {
+    const problems: string[] = [];
+    for (const helper of helpers) {
+        const reason = helper.reason.trim();
+        if (reason === '') {
+            problems.push(
+                `${helper.file}: allowlist reason is empty — state why the static resolver cannot follow the key`,
+            );
+            continue;
+        }
+        const lowered = reason.toLowerCase();
+        if (!RESOLVER_LIMIT_KEYWORDS.some((keyword) => lowered.includes(keyword))) {
+            problems.push(
+                `${helper.file}: allowlist reason does not state why the static resolver cannot follow the key ` +
+                    `(touch on one of: ${RESOLVER_LIMIT_KEYWORDS.join(', ')})`,
+            );
+        }
+    }
+    return problems;
+}
 
 /* ------------------------------------------------------------------ scanner */
 
@@ -324,7 +385,11 @@ const KEY_PARAMETERIZED_HELPERS = [
  * chain (`chrome?.storage?.local?.get`, `g.storage.local.get`,
  * `this.storage.local.set`, `this.getChromeApi()?.storage?.local?.get`), so a
  * call whose `.storage.local` member chain is spelled out still matches even
- * when the receiver is not the chrome global itself.
+ * when the receiver is not the chrome global itself. The one receiver form
+ * this expression cannot see is a file that binds the area object itself to
+ * an identifier (`const local = chrome.storage.local`): the call sites then
+ * spell no chain at all, and the storage-area alias audit below flags that
+ * binding instead.
  */
 const DIRECT_STORAGE_CALL_RE =
     /\b[A-Za-z_$][\w$]*(?:\(\))?\??\.storage\??\.local\??\.(get|set|remove|getBytesInUse|clear)\s*\(/g;
@@ -419,6 +484,90 @@ function stripComments(text: string): string {
         i++;
     }
     return out;
+}
+
+/**
+ * Replaces string-literal contents with spaces (keeping the quotes and the
+ * newlines so line numbers stay true). Applied after stripComments so a
+ * pattern that must only match real code cannot match text that merely
+ * describes code inside a string literal.
+ */
+function blankStringContents(text: string): string {
+    let out = '';
+    let i = 0;
+    let inString: string | null = null;
+    while (i < text.length) {
+        const c = text[i];
+        const n = text[i + 1];
+        if (inString !== null) {
+            if (c === '\\' && n !== undefined) {
+                out += '  '; // blank the escape pair, keep the column count
+                i += 2;
+                continue;
+            }
+            if (c === inString) {
+                inString = null;
+                out += c;
+                i++;
+                continue;
+            }
+            out += c === '\n' ? '\n' : ' ';
+            i++;
+            continue;
+        }
+        if (c === "'" || c === '"' || c === '`') {
+            inString = c;
+            out += c;
+            i++;
+            continue;
+        }
+        out += c;
+        i++;
+    }
+    return out;
+}
+
+/**
+ * A storage-area alias binding: an assignment that stores the
+ * `chrome.storage.local` area object itself into an identifier or property.
+ * After such a binding the bare `alias.get(...)` calls spell no
+ * `.storage.local` chain, so DIRECT_STORAGE_CALL_RE cannot match them and a
+ * file with only such calls is skipped unscanned — the audit would go blind
+ * to exactly the raw access the binding hides.
+ */
+interface StorageAreaAliasBinding {
+    /** The identifier (or property name) the area object is bound to. */
+    name: string;
+    /** 1-based line the binding statement starts on. */
+    line: number;
+}
+
+/**
+ * Matches an assignment of the area object itself: `const local =
+ * chrome.storage.local;`, optional-chained (`chrome?.storage?.local`),
+ * type-annotated, or into a property (`cache.area = chrome.storage.local`).
+ * A member chain after the area (`chrome.storage.local.get(...)`) is a direct
+ * call the scanner already handles, not a binding, so the lookahead rejects
+ * anything spelled past `.local` — the same keeps `chrome.storage.sync`
+ * (a different area) and `localFoo` (a different property) out.
+ */
+const STORAGE_AREA_ALIAS_RE =
+    /\b(?:const|let|var)?\s*([A-Za-z_$][\w$]*)[ \t]*(?::[^=\n]+)?[ \t]*=[ \t]*chrome\s*\??\.\s*storage\s*\??\.\s*local(?![\w$.?])/g;
+
+/** @returns every storage-area alias binding in the source, in source order. */
+function findStorageAreaAliasBindings(source: string): StorageAreaAliasBinding[] {
+    // Comments first (a mention in a comment is not a binding), then string
+    // contents (a mention in a string literal is not a binding either).
+    const clean = blankStringContents(stripComments(source));
+    const bindings: StorageAreaAliasBinding[] = [];
+    STORAGE_AREA_ALIAS_RE.lastIndex = 0;
+    let m: RegExpExecArray | null;
+    while ((m = STORAGE_AREA_ALIAS_RE.exec(clean)) !== null) {
+        const name = m[1] ?? '?';
+        const line = clean.slice(0, m.index).split('\n').length;
+        bindings.push({ name, line });
+    }
+    return bindings;
 }
 
 /** @returns the top-level comma-separated parts of `s`. */
@@ -633,6 +782,8 @@ interface RawAccessScan {
     nonMemberKeys: Map<string, string[]>;
     /** Direct call sites whose first argument resolves to no storage key. */
     unresolvedSites: string[];
+    /** Files that bind a storage area object to an identifier, by file. */
+    aliasBindings: Map<string, StorageAreaAliasBinding[]>;
 }
 
 function scanRawAccess(): RawAccessScan {
@@ -640,11 +791,18 @@ function scanRawAccess(): RawAccessScan {
     const memberHits = new Map<string, string[]>();
     const nonMemberKeys = new Map<string, string[]>();
     const unresolvedSites: string[] = [];
+    const aliasBindings = new Map<string, StorageAreaAliasBinding[]>();
     for (const file of scannedFiles) {
         // Absolute read: `file` is repo-relative, and the process cwd is the
         // Stryker sandbox root when running under mutation testing.
         const raw = readFileSync(join(CWD_ROOT, file), 'utf8');
         const clean = stripComments(raw);
+        // Alias detection must run on the whole scanned set BEFORE the
+        // DIRECT_STORAGE_CALL_RE pre-test below: an alias-only file spells no
+        // `.storage.local` chain for that regex and would otherwise be
+        // skipped unscanned — the one file most worth flagging.
+        const aliases = findStorageAreaAliasBindings(raw);
+        if (aliases.length > 0) aliasBindings.set(file, aliases);
         if (!DIRECT_STORAGE_CALL_RE.test(clean)) continue;
         DIRECT_STORAGE_CALL_RE.lastIndex = 0;
         const bindings = constBindings(raw);
@@ -702,7 +860,14 @@ function scanRawAccess(): RawAccessScan {
             for (const d of dyn) unresolvedSites.push(`${file}:${line} ${method}(${d})`);
         }
     }
-    return { scannedFiles, memberHits, memberKeys: new Set<string>(memberHits.keys()), nonMemberKeys, unresolvedSites };
+    return {
+        scannedFiles,
+        memberHits,
+        memberKeys: new Set<string>(memberHits.keys()),
+        nonMemberKeys,
+        unresolvedSites,
+        aliasBindings,
+    };
 }
 
 /* ------------------------------------------- enum map + parsed allowlist */
@@ -833,6 +998,31 @@ function assertEveryRawOwnedKeyClassified(
     }
 }
 
+/**
+ * The pin's alias invariant: no production file binds the
+ * `chrome.storage.local` area object to an identifier, because raw access
+ * through the alias is outside the direct-call scanner's view — it would
+ * surface nowhere. Throws naming each file and line so the binding gets
+ * spelled out at the call sites (or routed through StoragePort) instead.
+ */
+function assertNoStorageAreaAliasBindings(
+    bindings: ReadonlyMap<string, ReadonlyArray<StorageAreaAliasBinding>>,
+): void {
+    const problems: string[] = [];
+    for (const [file, found] of bindings) {
+        for (const { name, line } of found) {
+            problems.push(
+                `${file}:${line} binds chrome.storage.local to \`${name}\` — bare \`${name}.get/set(...)\` calls ` +
+                    `through the alias are outside the direct-call scanner's view, so raw access via \`${name}\` ` +
+                    `would go unaudited; spell the chrome.storage.local member chain at each call site`,
+            );
+        }
+    }
+    if (problems.length > 0) {
+        throw new Error(`storage-area alias audit failed: ${problems.join('; ')}`);
+    }
+}
+
 /* -------------------------------------------------------------------- tests */
 
 describe('raw-owned storage-key audit pin', () => {
@@ -912,6 +1102,59 @@ describe('raw-owned storage-key audit pin', () => {
             TOP_LEVEL_ONLY_PARSED,
             'traced helper keys',
         );
+    });
+
+    describe('helper reason audit (PBI 2026-12-05-02)', () => {
+        it('states why the static resolver cannot follow for every declared helper', () => {
+            expect(findHelperReasonViolations(KEY_PARAMETERIZED_HELPERS)).toEqual([]);
+        });
+
+        it('fails an entry whose reason is empty (fixture)', () => {
+            const violations = findHelperReasonViolations([{ file: 'src/example.ts', reason: '   ' }]);
+            expect(violations).toHaveLength(1);
+            expect(violations[0]).toContain('src/example.ts');
+            expect(violations[0]).toMatch(/reason is empty/);
+        });
+
+        it('fails an entry whose reason never touches the resolver limitation (fixture)', () => {
+            // "takes a key parameter" alone records the call shape, not the
+            // "why": without the resolver limitation a later file split
+            // cannot tell a restorable entry from a removable one.
+            const violations = findHelperReasonViolations([
+                { file: 'src/example.ts', reason: 'takes a key parameter' },
+            ]);
+            expect(violations).toHaveLength(1);
+            expect(violations[0]).toMatch(/does not state why the static resolver cannot follow/);
+        });
+
+        it('passes an entry whose reason states the resolver limitation (fixture)', () => {
+            expect(
+                findHelperReasonViolations([
+                    {
+                        file: 'src/example.ts',
+                        reason:
+                            'the flag read wraps its key in withBlobTierKeys(), which the static resolver cannot follow',
+                    },
+                ]),
+            ).toEqual([]);
+        });
+
+        it('pins the resolver-limitation keyword set the reason check accepts', () => {
+            expect([...RESOLVER_LIMIT_KEYWORDS].sort()).toEqual([
+                'caller',
+                'cannot follow',
+                'cannot resolve',
+                'cross-file',
+                'dynamic',
+                'injected',
+                'module-local',
+                'resolver',
+                'static resolver',
+                'statically',
+                'template',
+                'unresolvable',
+            ]);
+        });
     });
 
     it('fails when a raw-owned key lands in StorageKeys without a classification', () => {
@@ -1018,6 +1261,63 @@ describe('raw-owned storage-key audit pin', () => {
         it('ignores comment mentions and repository reads', () => {
             expect(scanBlobTierReadsInSource('// port.get(StorageKeys.DOMAIN_BLACKLIST)')).toEqual(new Set());
             expect(scanBlobTierReadsInSource('await repo.get(StorageKeys.DOMAIN_BLACKLIST);')).toEqual(new Set());
+        });
+    });
+
+    describe('storage-area alias audit (PBI 2026-12-05-02)', () => {
+        it('finds no storage-area alias bindings in the current tree', () => {
+            // A binding (`const local = chrome.storage.local`) hides every
+            // subsequent bare `local.get(...)` from the direct-call scanner;
+            // the pin fails on the binding itself before that can happen.
+            expect(() => assertNoStorageAreaAliasBindings(AUDIT.aliasBindings)).not.toThrow();
+        });
+
+        it('detects the alias binding forms with the line the binding starts on', () => {
+            expect(findStorageAreaAliasBindings('const local = chrome.storage.local;\nlocal.get("k");')).toEqual([
+                { name: 'local', line: 1 },
+            ]);
+            // Optional chaining, the shorthand the audit exists to keep
+            // visible alongside the plain form.
+            expect(findStorageAreaAliasBindings('const g = chrome?.storage?.local;')).toEqual([{ name: 'g', line: 1 }]);
+            expect(findStorageAreaAliasBindings('let area = chrome.storage.local')).toEqual([
+                { name: 'area', line: 1 },
+            ]);
+            expect(findStorageAreaAliasBindings('export const local = chrome.storage.local;')).toEqual([
+                { name: 'local', line: 1 },
+            ]);
+            expect(findStorageAreaAliasBindings('const local: StorageArea = chrome.storage.local;')).toEqual([
+                { name: 'local', line: 1 },
+            ]);
+            expect(findStorageAreaAliasBindings('cache.area = chrome.storage.local;')).toEqual([
+                { name: 'area', line: 1 },
+            ]);
+        });
+
+        it('does not flag direct call sites the existing scanner already handles', () => {
+            expect(findStorageAreaAliasBindings('return chrome.storage.local.get(keys);')).toEqual([]);
+            expect(findStorageAreaAliasBindings('this.storage.local.set({ k: 1 });')).toEqual([]);
+            expect(findStorageAreaAliasBindings('const snapshot = chrome.storage.local.get(["k"]);')).toEqual([]);
+        });
+
+        it('does not flag a different storage area', () => {
+            expect(findStorageAreaAliasBindings('const sync = chrome.storage.sync;')).toEqual([]);
+        });
+
+        it('ignores alias mentions inside comments and string literals', () => {
+            expect(findStorageAreaAliasBindings('// const local = chrome.storage.local;')).toEqual([]);
+            expect(findStorageAreaAliasBindings('/* const g = chrome?.storage?.local; */')).toEqual([]);
+            expect(findStorageAreaAliasBindings("const hint = 'const local = chrome.storage.local;';")).toEqual([]);
+            expect(findStorageAreaAliasBindings('const doc = `see: const local = chrome.storage.local;`;')).toEqual([]);
+        });
+
+        it('fails the pin naming the file and the visibility gap (fixture)', () => {
+            const found = findStorageAreaAliasBindings('const local = chrome.storage.local;');
+            expect(found).toEqual([{ name: 'local', line: 1 }]);
+            const tampered = new Map([['src/example.ts', found]]);
+            expect(() => assertNoStorageAreaAliasBindings(tampered)).toThrow(/src\/example\.ts:1/);
+            expect(() => assertNoStorageAreaAliasBindings(tampered)).toThrow(
+                /outside the direct-call scanner's view/,
+            );
         });
     });
 

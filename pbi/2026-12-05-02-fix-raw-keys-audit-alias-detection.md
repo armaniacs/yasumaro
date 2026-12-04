@@ -131,3 +131,12 @@ grep -rn "return chrome.storage.local" src --include="*.ts" | grep -v __tests__ 
 - [ ] ドキュメント更新: CHANGELOG への記載、`node scripts/check-docs-chars.mjs` 0 違反
 - [ ] npm run validate 緑
 - [ ] 台帳 (pbi/2026-12-05-00-backlog-holistic-review.md) の 02 行を完了状態へ更新
+
+## 実装記録 (2026-12-05)
+
+- 変更ファイル: `src/utils/storage/__tests__/raw-owned-keys-audit-pin.test.ts` のみ (+310/-10)。本番コード・.md への変更なし
+- 追加: `STORAGE_AREA_ALIAS_RE` + `findStorageAreaAliasBindings()` (束ね形代入の検出、look-ahead で後続メンバーチェーンを排除)、`blankStringContents()` (文字列リテラル中身の空白化、行番号保持)、`assertNoStorageAreaAliasBindings()` (file:line 名指しの失敗)、`RESOLVER_LIMIT_KEYWORDS` (12 語、テストで逐語固定) + `findHelperReasonViolations()`。alias 判定は `DIRECT_STORAGE_CALL_RE` 事前 skip より前に適用
+- 既存 allowlist のうち 6 件 (queueStorageAdapter / sessionStore / localMarkdownExportCore / dailyPurgeHandler / recordingTriggerManager / privacyConsent) に resolver 限界の理由文を追記 (実コードで動作確認済み、tracedMembers は不変)
+- テスト: 30/30 パス (理由必須 pin 5 件 + alias 検出 6 件を含む)。メタテストで `const local = chrome.storage.local;` の probe を作成すると pin が file:line 名指しで赤化することを確認済み (probe は削除済み)
+- ゲート: type-check / type-check:test:baseline / oxlint / check-docs-chars 緑。validate 全体 (19685 tests) は統合側で緑確認済み
+- CHANGELOG: テストのみの変更のため記載なし (round3 前例どおり)
