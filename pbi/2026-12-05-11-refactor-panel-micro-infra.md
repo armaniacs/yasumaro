@@ -146,3 +146,36 @@ sed -n '1,30p' src/dashboard/panels/PanelNotices.ts                            #
 - [ ] リファクタリング完了 (グリーン後)
 - [ ] ドキュメント更新: CHANGELOG (ドリフト統一が挙動変更になる場合はその明記)。check-docs-chars 緑
 - [ ] npm run validate 緑
+
+## 実装記録 (2026-12-05 実装サブエージェント)
+
+### ドリフト統一の判断 (実装前に記録)
+
+- 判断: スペースあり `'Error: '` へ統一する
+- 材料の再確認 (実装時点 grep): 翻訳述語 3 箇所のうち 2 箇所がスペースあり (askHistoryPanel.ts:36 / sqliteHistoryPanel.ts:78)、1 箇所のみスペースなし (regenerateErrorConversion.ts:90)
+- 決め手: (1) 多数派 (2 / 3)、(2) 既存 pin (sqliteHistoryPanelRegenerate.test.ts:60) がスペースあり形、(3) raw エラーの実形状が `Error: msg` (スペースあり) である実証として sqliteHistoryModel.ts:874 が `Error: ${errorMessage(err)}` を dispatch、(4) mapRegenerateError の JSDoc 宣言 (same contract as translateHistoryError) が真になる
+- 挙動変化: mapRegenerateError に `'Error:foo'` (スペースなし) を渡すと raw 通過から generic key フォールバックへ変わる。既存 pin は存在しないため既存テストは無変更、新 pin で新挙動を凍結した。CHANGELOG への明記は統合側のコミット時に必要 (本サブエージェントはコミットしない)
+
+### 新規モジュール
+
+- `panelDomHelpers.ts`: `queryById<T extends Element>(root: ParentNode, id: string): T | null` / `clearAlert(container: HTMLElement | null, className: string): void` / `renderAlert(container: HTMLElement | null, className: string, error: unknown): void`。renderAlert は既存の null ガード + 同クラス alert の replace 挙動を維持し、クラス名は呼び出し側から文字列で受け取る
+- `panelErrorTranslation.ts`: `isRawErrorText(error: string): boolean` (単一述語、`'Error: '` 判定) / `translatePanelError(error: string): string` (raw 通過、それ以外は tOrKey)
+
+### 置き換え
+
+- 4 ペア (askHistory / researchReport / savedCollections の load + preview) を `clearAlert` + `renderAlert` へ置換。クラス名は各パネルに module 定数として残し、ピン テストのセレクタ文字列と同一のまま (1 文字も変更なし)
+- queryById の私有定義 3 件 (sqliteHistoryConfirmDialogs / sqliteHistoryChromeWiring / sqliteHistoryPanelView) を panelDomHelpers からの import へ置換。View の再エクスポート名集合 (:40 から :61) は不変、queryById は再エクスポートに追加していない
+- translatePanelError / translateHistoryError を共通モジュールへ統合。sqliteHistoryPanel.ts の null 受理は薄いローカルラッパーで維持、mapRegenerateError の接頭判定のみ `isRawErrorText` に差し替え (マッピング表は触れていない)
+- 「function-moved verbatim」コメント 2 箇所に queryById の移動先 (panelDomHelpers.js) を追記。PanelNotices.ts は 1 行も変更していない
+
+### 新規 pin
+
+- `panelErrorTranslation.test.ts`: isRawErrorText 3 ケースと translatePanelError 4 ケースの境界 pin ('Error: foo' raw 通過 / 'Error:foo' は i18n key 扱いで tOrKey 経由の key echo / 既知 key 翻訳 / 未知 key 素通し)
+- `panelMicroInfra.test.ts`: ソーススキャン pin (layer-boundary.test.ts と同型)。asyncData 配下に queryById 定義が panelDomHelpers.ts 1 件のみ、`role="alert"` の div 生成 + errorMessage の組が共通ヘルパー 1 箇所のみ
+- `sqliteHistoryPanelRegenerate.test.ts` に `'Error:foo'` が generic key に落ちる新 pin を 1 件追加 (既存 pin は無変更)
+
+### 検証
+
+- `tsc --noEmit` 0 エラー、oxlint (変更 13 ファイル) 0 警告
+- vitest 対象実行: パネル系 9 ファイル 73 テスト全緑 (askHistoryPanel / researchReportPanel / savedCollectionsPanel / savedCollectionsFirstCondition / savedCollectionsRegionRender / askHistoryPanelView / researchReportPanelView / panelErrorTranslation / panelMicroInfra)、sqliteHistory 系 27 ファイル 324 テスト全緑
+- `npm run validate` は本サブエージェントでは未実施 (統合側のゲートで実施する運用のため)。DoD の残項目 (コードレビュー / CHANGELOG / validate) は統合側で閉じる
