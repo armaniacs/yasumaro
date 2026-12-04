@@ -33,6 +33,7 @@ import type {
   RecordingSkipReasonMessage,
   GenerateReviewSummaryMessage,
   LogForwardMessage,
+  TestAiMessage,
 } from '../background/messageTypes.js';
 import { REGENERATE_CLEANSE_MODES } from '../utils/aiSummaryCleaner/cleanseModeLadder.js';
 import { SELECTION_CONTENT_ORIGIN } from '../utils/selectionText.js';
@@ -1286,6 +1287,30 @@ export class LogForwardValidator implements MessageValidator<LogForwardMessage> 
   }
 }
 
+// ------------------------------------------------------------------
+// RunIdValidator — TEST_AI top-level runId (PBI 2026-12-05-01)
+// ------------------------------------------------------------------
+/**
+ * Wire-shape gate for TEST_AI. TEST_AI is a NO_PAYLOAD type whose only
+ * carrier is the top-level `runId` correlation id the dashboard generates
+ * for progress filtering (aiTestProgressClient.generateAiTestRunId); the id
+ * used to reach the handler unexamined through dispatch's fail-open skip.
+ * This row pins the one check nothing else performed: runId is optional
+ * and, when present, must be a string. Payload presence stays the transport
+ * envelope gate's job (envelopeShape / NO_PAYLOAD_TYPES), so it is not
+ * duplicated here.
+ */
+export class RunIdValidator implements MessageValidator<TestAiMessage> {
+  validate(msg: unknown): TestAiMessage {
+    const m = assertEnvelopeType(msg, 'RunIdValidator', 'TEST_AI');
+    if (m.runId !== undefined && typeof m.runId !== 'string') {
+      throw new ValidationError('RunIdValidator', 'runId must be a string', 'runId');
+    }
+    assertProtocolVersion(m, 'RunIdValidator');
+    return msg as TestAiMessage;
+  }
+}
+
 // Convenience singletons for registry wiring
 export const validVisitValidator = new ValidVisitValidator();
 export const dashboardSqliteValidator = new DashboardSqliteValidator();
@@ -1297,6 +1322,7 @@ export const exportResearchReportValidator = new ExportResearchReportValidator()
 export const checkDomainValidator = new CheckDomainValidator();
 export const contentCleansingExecutedValidator = new ContentCleansingExecutedValidator();
 export const testObsidianValidator = new TestObsidianValidator();
+export const runIdValidator = new RunIdValidator();
 export const e2eProbeQueryValidator = new E2EProbeQueryValidator();
 export const e2eProbeStateValidator = new E2EProbeStateValidator();
 export const recordingSkipReasonValidator = new RecordingSkipReasonValidator();

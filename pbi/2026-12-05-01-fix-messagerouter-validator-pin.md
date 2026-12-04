@@ -144,3 +144,24 @@ grep -c "setValidator(" src/background/handlers/MessageRouter.ts   # 18 (呼び�
 - [ ] ドキュメント更新: CHANGELOG への仕様変更記載、`node scripts/check-docs-chars.mjs` 0 違反
 - [ ] npm run validate 緑
 - [ ] 台帳 (pbi/2026-12-05-00-backlog-holistic-review.md) の 01 行を完了状態へ更新
+
+## 実装記録 (2026-12-05)
+
+### 変更ファイル
+- `src/background/handlers/MessageRouter.ts`: 理由必須の例外テーブル `VALIDATOR_EXEMPT_TYPES` (PAUSE_RECORDING のみ) をエクスポートし、dispatch を fail-closed 化 (validator 未登録かつ NO_PAYLOAD_TYPES 非所属かつ例外外の型は handler 実行前に `success: false` / `No validator registered for <TYPE>` で同期応答して拒否)。`setValidator('TEST_AI', runIdValidator)` を追加。
+- `src/messaging/validators.ts`: `RunIdValidator` と `runIdValidator` シングルトンを追加。TEST_AI のトップレベル `runId` は省略可・存在すれば文字列限定。payload の有無は envelope ゲート (envelopeShape / NO_PAYLOAD_TYPES) の担当のため本 validator では重複検査しない。
+- `src/background/__tests__/message-types-consistency.test.ts`: handlers⇔validators parity pin を追加。抽出ロジックは純関数 `findValidatorParityViolations(routerSource, exemptions)` として実装し、drift 再現テスト (setValidator 呼び出し削除、コメント内 setValidator 記述の非取り込み、理由なし例外、handler 外型の例外) を同梱。例外テーブルは dispatch が参照する同一実体を runtime import して突き合わせるため、pin と dispatch の二重管理は発生しない。
+- `src/background/handlers/__tests__/MessageRouter.validators.test.ts`: fail-closed 拒否 (private validators Map から DASHBOARD_SQLITE を削除して drift を再現、handler 未実行と error 文をアサート)、TEST_AI 3 系統 (文字列 runId 通過 / 省略通過 / 非文字列拒否)、TEST_CONNECTIONS (NO_PAYLOAD 通過)、PAUSE_RECORDING (例外経由で handler 到達、off-preset 分は handler 自身の INVALID_PAUSE_MINUTES 応答で証明) の統合テストを追加。beforeEach の aiService を vi.fn 化 (TEST_AI の runId 引き渡しアサート用。既存テストの挙動は不変)。
+- `src/messaging/__tests__/validators.test.ts`: RunIdValidator の単体テスト (文字列通過 / 省略通過 / 非文字列拒否 / 誤 type 拒否 / protocolVersion 検査) を追加。
+- `CHANGELOG.md`: `[Unreleased]` の 変更 セクションに fail-closed 化を「誤形式メッセージへの応答が変わる仕様変更」として明記。
+
+### テスト結果
+- 対象 6 ファイル (message-types-consistency / validators / MessageRouter.validators / MessageRouter / senderTrust / senderTrustCoverage): 245 テスト全緑
+- 周辺 6 ファイル (service-worker / messageTypeRegistry-parity / messageContract-drift / validators-shared-checks-parity / envelopePolicy / messaging-types-uniformity): 260 テスト全緑
+- `npm run type-check` 緑、`npx oxlint -c .oxlintrc.json src/` 緑 (無関係ファイルの既存 warning 1 件のみ)、`node scripts/check-docs-chars.mjs --list` 0 違反
+- Red 確認済み: pin は例外テーブル空の状態で PAUSE_RECORDING を名指して赤、fail-closed 統合テストは実装前に fail-open 通過 (handled=true) で赤、RunIdValidator 単体テストは実装前に未定義シンボルで赤
+
+### スコープ外に残したもの
+- 台帳 (pbi/2026-12-05-00-backlog-holistic-review.md) の 01 行更新: PBI の 範囲 セクション外のため未実施 (統合側で更新)
+- `npm run validate` 全体実行: 指示どおり統合側が実施
+- `message: any` の型付け変更、TEST_AI の runId の payload 移設、trust level / senderTrust の変更、envelopePolicy の変更、他 NO_PAYLOAD 型への validator 追加、既存 validator の検査内容変更: 範囲指定どおり未着手

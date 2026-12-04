@@ -16,7 +16,7 @@
  * across callers. Deleting the shallow registry (a Map put) only moves one line.
  */
 
-import { CONTENT_SCRIPT_ALLOWED_TYPES } from '../messageTypes.js';
+import { CONTENT_SCRIPT_ALLOWED_TYPES, NO_PAYLOAD_TYPES } from '../messageTypes.js';
 import { errorMessage } from '../../utils/errorUtils.js';
 import { checkSenderTrust, type SenderTrustLevel } from './senderTrust.js';
 import {
@@ -69,6 +69,7 @@ import {
   askHistoryValidator,
   exportResearchReportValidator,
   testObsidianValidator,
+  runIdValidator,
   e2eProbeQueryValidator,
   e2eProbeStateValidator,
   recordingSkipReasonValidator,
@@ -181,6 +182,31 @@ export type MessageRouterDeps =
   LifecycleHandlerDeps &
   AskHistoryHandlerDeps &
   ResearchReportHandlerDeps;
+
+/**
+ * PBI 2026-12-05-01: handler types allowed to dispatch without a registered
+ * payload validator. Every entry must carry a non-empty reason; the parity
+ * pin in message-types-consistency.test.ts imports this table and fails on a
+ * missing reason or on an entry that names no handler, so an exemption
+ * cannot be added silently.
+ */
+export const VALIDATOR_EXEMPT_TYPES: ReadonlyArray<{
+  readonly type: string;
+  readonly reason: string;
+}> = [
+  {
+    type: 'PAUSE_RECORDING',
+    reason: 'handler-internal self-check is the only defense line: pauseHandlers.ts maps recordingPause.validatePauseMinutes before scheduling',
+  },
+];
+
+const VALIDATOR_EXEMPT_TYPE_SET: ReadonlySet<string> = new Set(
+  VALIDATOR_EXEMPT_TYPES.map((entry) => entry.type),
+);
+
+/** Fail-closed classification source (PBI 2026-12-05-01): payload-less types
+ *  need no validator — a Set for the per-dispatch lookup. */
+const NO_PAYLOAD_TYPE_SET: ReadonlySet<string> = new Set<string>(NO_PAYLOAD_TYPES as readonly string[]);
 
 export class MessageRouter {
   private handlers = new Map<string, MessageHandler>();
@@ -318,6 +344,10 @@ export class MessageRouter {
     this.setValidator('ASK_HISTORY', askHistoryValidator);
     this.setValidator('EXPORT_RESEARCH_REPORT', exportResearchReportValidator);
     this.setValidator('TEST_OBSIDIAN', testObsidianValidator);
+    // PBI 2026-12-05-01: TEST_AI's top-level runId used to reach the handler
+    // unexamined through dispatch's fail-open skip — the same incident class
+    // as GENERATE_REVIEW_SUMMARY / LOG_FORWARD below.
+    this.setValidator('TEST_AI', runIdValidator);
     this.setValidator('OW_PROBE_QUERY', e2eProbeQueryValidator);
     this.setValidator('OW_PROBE_STATE', e2eProbeStateValidator);
     // PBI 2026-10-31-01: the skip-reason handler persists a normalized record
@@ -376,6 +406,17 @@ export class MessageRouter {
         sendResponse({ success: false, error: msg });
         return false;
       }
+    } else if (!NO_PAYLOAD_TYPE_SET.has(type) && !VALIDATOR_EXEMPT_TYPE_SET.has(type)) {
+      // PBI 2026-12-05-01: fail-closed. The previous fail-open skip is how
+      // GENERATE_REVIEW_SUMMARY / LOG_FORWARD received unexamined payloads
+      // (PBI 2026-10-21-02): a handler without a validator used to get
+      // whatever the sender attached. Types without a payload contract are
+      // covered by NO_PAYLOAD_TYPES and VALIDATOR_EXEMPT_TYPES names the
+      // reasoned exceptions; everything else must have a validator or the
+      // message is rejected before the handler runs. The same drift turns
+      // the handlers⇔validators parity pin red.
+      sendResponse({ success: false, error: `No validator registered for ${type}` });
+      return false;
     }
     Promise.resolve(handler(message, sender, sendResponse)).catch((err) => {
       sendResponse({ success: false, error: errorMessage(err) });

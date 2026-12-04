@@ -21,6 +21,12 @@ describe('MessageRouter — validator integration', () => {
       dashboardSqliteHandler: vi.fn(),
       generateWeeklySummary: vi.fn().mockResolvedValue(true),
       generateMonthlySummary: vi.fn().mockResolvedValue(true),
+      // PBI 2026-12-05-01: TEST_AI tests assert the runId hand-off, so the
+      // testConnection seam must be an observable mock.
+      aiService: {
+        testConnection: vi.fn().mockResolvedValue({ success: true, message: 'ok', providers: [] }),
+        generateSummary: vi.fn(),
+      },
     });
   });
 
@@ -215,6 +221,137 @@ describe('MessageRouter — validator integration', () => {
     expect(handled).toBe(true);
     await vi.waitFor(() => {
       expect(sendResponse).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // PBI 2026-12-05-01: fail-closed dispatch + TEST_AI runId gate.
+  // Dispatch used to be fail-open — a handler without a registered
+  // validator received whatever the sender attached (the
+  // GENERATE_REVIEW_SUMMARY / LOG_FORWARD incident class). Now a type with
+  // no validator, no NO_PAYLOAD_TYPES membership, and no exemption is
+  // rejected before its handler runs.
+  // ------------------------------------------------------------------
+  it('rejects a validator-less payload type before its handler runs (fail-closed)', () => {
+    const router = createMessageRouter(deps);
+    // Stage the drift the parity pin guards against: a handler type shipped
+    // without its setValidator call. The private table is the only seam to
+    // produce that state on the production wiring — a single documented
+    // boundary cast in the test.
+    const internals = router as unknown as { validators: Map<string, unknown> };
+    expect(internals.validators.delete('DASHBOARD_SQLITE')).toBe(true);
+
+    const sendResponse = vi.fn();
+    const sender = { id: 'test-id' } as unknown as chrome.runtime.MessageSender;
+
+    const handled = router.dispatch(
+      { type: 'DASHBOARD_SQLITE', payload: { subtype: 'status' }, protocolVersion: 1 },
+      sender,
+      sendResponse,
+    );
+
+    expect(handled).toBe(false);
+    expect(deps.dashboardSqliteHandler).not.toHaveBeenCalled();
+    expect(sendResponse).toHaveBeenCalledWith(
+      expect.objectContaining({ success: false, error: expect.stringContaining('No validator registered') }),
+    );
+  });
+
+  it('passes a TEST_AI string runId through the validator to the handler', async () => {
+    const router = createMessageRouter(deps);
+    const sendResponse = vi.fn();
+    const sender = { id: 'test-id' } as unknown as chrome.runtime.MessageSender;
+
+    const handled = router.dispatch(
+      { type: 'TEST_AI', runId: 'run-123', protocolVersion: 1 },
+      sender,
+      sendResponse,
+    );
+
+    expect(handled).toBe(true);
+    await vi.waitFor(() => {
+      expect(deps.aiService.testConnection).toHaveBeenCalledWith(deps.notifyAiTestProgress, 'run-123');
+      expect(sendResponse).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
+    });
+  });
+
+  it('passes a TEST_AI bare envelope (runId omitted) through to the handler', async () => {
+    const router = createMessageRouter(deps);
+    const sendResponse = vi.fn();
+    const sender = { id: 'test-id' } as unknown as chrome.runtime.MessageSender;
+
+    const handled = router.dispatch({ type: 'TEST_AI', protocolVersion: 1 }, sender, sendResponse);
+
+    expect(handled).toBe(true);
+    await vi.waitFor(() => {
+      expect(deps.aiService.testConnection).toHaveBeenCalledWith(deps.notifyAiTestProgress, undefined);
+    });
+  });
+
+  it('rejects a TEST_AI non-string runId before the handler runs', () => {
+    const router = createMessageRouter(deps);
+    const sendResponse = vi.fn();
+    const sender = { id: 'test-id' } as unknown as chrome.runtime.MessageSender;
+
+    const handled = router.dispatch(
+      { type: 'TEST_AI', runId: 123, protocolVersion: 1 },
+      sender,
+      sendResponse,
+    );
+
+    expect(handled).toBe(false);
+    expect(deps.aiService.testConnection).not.toHaveBeenCalled();
+    expect(sendResponse).toHaveBeenCalledWith(expect.objectContaining({ success: false }));
+  });
+
+  it('still routes a NO_PAYLOAD type without a validator (TEST_CONNECTIONS)', async () => {
+    const router = createMessageRouter(deps);
+    const sendResponse = vi.fn();
+    const sender = { id: 'test-id' } as unknown as chrome.runtime.MessageSender;
+
+    const handled = router.dispatch({ type: 'TEST_CONNECTIONS', protocolVersion: 1 }, sender, sendResponse);
+
+    expect(handled).toBe(true);
+    await vi.waitFor(() => {
+      expect(sendResponse).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
+    });
+  });
+
+  it('still routes the validator-exempt PAUSE_RECORDING to its handler', async () => {
+    const router = createMessageRouter(deps);
+    const sendResponse = vi.fn();
+    const sender = { id: 'test-id' } as unknown as chrome.runtime.MessageSender;
+
+    // An off-preset minutes value proves the HANDLER answered: the response
+    // is the handler's own INVALID_PAUSE_MINUTES, not the router's
+    // no-validator gate.
+    router.dispatch(
+      { type: 'PAUSE_RECORDING', payload: { minutes: 999 }, protocolVersion: 1 },
+      sender,
+      sendResponse,
+    );
+
+    await vi.waitFor(() => {
+      expect(sendResponse).toHaveBeenCalledWith({ success: false, error: 'INVALID_PAUSE_MINUTES' });
+    });
+  });
+
+  it('still schedules a valid PAUSE_RECORDING pause (exempt type, unchanged behavior)', async () => {
+    const router = createMessageRouter(deps);
+    const sendResponse = vi.fn();
+    const sender = { id: 'test-id' } as unknown as chrome.runtime.MessageSender;
+
+    const handled = router.dispatch(
+      { type: 'PAUSE_RECORDING', payload: { minutes: 30 }, protocolVersion: 1 },
+      sender,
+      sendResponse,
+    );
+
+    expect(handled).toBe(true);
+    await vi.waitFor(() => {
+      expect(sendResponse).toHaveBeenCalledWith(
+        expect.objectContaining({ success: true, pausedUntil: expect.any(Number) }),
+      );
     });
   });
 });

@@ -16,6 +16,10 @@ import { join } from 'node:path';
 import { repoRootFromUrl } from '../../../testDir/repoRoot.js';
 import type { ExtensionMessage } from '../messageTypes.js';
 import { VALID_MESSAGE_TYPES, CONTENT_SCRIPT_ALLOWED_TYPES, NO_PAYLOAD_TYPES } from '../messageTypes.js';
+// PBI 2026-12-05-01: the exemption table dispatch itself consults. Imported,
+// not re-parsed from source, so the runtime fail-closed set and this pin can
+// never drift apart.
+import { VALIDATOR_EXEMPT_TYPES } from '../handlers/MessageRouter.js';
 
 type ValidType = ExtensionMessage['type'];
 
@@ -40,6 +44,65 @@ const messageTypesSource = readFileSync(
     join(repoRootFromUrl(import.meta.url), 'src/background/messageTypes.ts'),
     'utf-8',
 );
+
+// PBI 2026-12-05-01: read once for the handlers⇔validators parity pin below.
+// Same real-tree read as messageTypesSource (Stryker-safe).
+const messageRouterSource = readFileSync(
+    join(repoRootFromUrl(import.meta.url), 'src/background/handlers/MessageRouter.ts'),
+    'utf-8',
+);
+
+/**
+ * PBI 2026-12-05-01: handlers⇔validators parity.
+ *
+ * Pure extraction over the MessageRouter.ts source text: returns one entry
+ * per violation. A handler type is covered when ANY of these holds:
+ * - a validator is registered for it (`this.setValidator('TYPE'` call form,
+ *   anchored to the line start so a comment mentioning setValidator is not
+ *   mistaken for a registration),
+ * - it is classified as carrying no payload (NO_PAYLOAD_TYPES),
+ * - it appears in the reason-bearing exemption table dispatch consults
+ *   (passed in, see the import note above).
+ *
+ * The function takes the source as a plain string so the drift samples below
+ * can reproduce a red pin: a deleted setValidator call or a reason-less
+ * exemption makes the output non-empty, which keeps the pin itself from
+ * rotting into always-green.
+ */
+function findValidatorParityViolations(
+    routerSourceText: string,
+    exemptions: ReadonlyArray<{ readonly type: string; readonly reason: string }>,
+): string[] {
+    const recordBlock = routerSourceText.match(
+        /const handlers: Record<string, MessageHandler> = \{([\s\S]*?)\n    \};/,
+    );
+    if (!recordBlock) throw new Error('handlers Record not found in MessageRouter.ts');
+    const handlerTypes = [...recordBlock[1]!.matchAll(/^\s{6}([A-Z][A-Z0-9_]*):/gm)].map((m) => m[1]!);
+
+    const validatorTypes = new Set(
+        [...routerSourceText.matchAll(/^[ \t]*this\.setValidator\('([A-Z][A-Z0-9_]*)'/gm)].map((m) => m[1]!),
+    );
+
+    const noPayload = new Set<string>(NO_PAYLOAD_TYPES as readonly string[]);
+    const violations: string[] = [];
+    for (const type of handlerTypes) {
+        if (validatorTypes.has(type) || noPayload.has(type)) continue;
+        const exemption = exemptions.find((entry) => entry.type === type);
+        if (exemption !== undefined && exemption.reason.trim() !== '') continue;
+        violations.push(
+            `${type}: handler registered but no validator, not in NO_PAYLOAD_TYPES, and not exempted with a reason`,
+        );
+    }
+    for (const entry of exemptions) {
+        if (entry.reason.trim() === '') {
+            violations.push(`${entry.type}: exemption lacks a reason string`);
+        }
+        if (!handlerTypes.includes(entry.type)) {
+            violations.push(`${entry.type}: exemption names a type with no router handler`);
+        }
+    }
+    return violations;
+}
 
 /**
  * ExtensionMessage union のメンバー名をソースから読み取る。
@@ -144,5 +207,58 @@ describe('Message Type Consistency', () => {
         for (const [, type] of recordBlock[1]!.matchAll(/^\s{6}([A-Z][A-Z0-9_]*):/gm)) {
             expect(valid.has(type!)).toBe(true);
         }
+    });
+});
+
+describe('MessageRouter handlers ⇔ validators parity (PBI 2026-12-05-01)', () => {
+    test('every handler type has a validator, NO_PAYLOAD_TYPES membership, or a reasoned exemption', () => {
+        // PBI 2026-12-05-01: the GENERATE_REVIEW_SUMMARY / LOG_FORWARD
+        // incident (PBI 2026-10-21-02) was a handler added without a
+        // registered validator, and nothing went red. This pin names any
+        // handler type that would ride dispatch's fail-open path today.
+        const violations = findValidatorParityViolations(messageRouterSource, VALIDATOR_EXEMPT_TYPES);
+        expect(violations).toEqual([]);
+    });
+
+    test('the exemption table is PAUSE_RECORDING only and every entry carries a reason', () => {
+        // A new exemption means a new type reaches its handler unvalidated;
+        // it must be added here consciously, with a reason, never silently.
+        expect(VALIDATOR_EXEMPT_TYPES.map((entry) => entry.type)).toEqual(['PAUSE_RECORDING']);
+        for (const entry of VALIDATOR_EXEMPT_TYPES) {
+            expect(entry.reason.trim().length).toBeGreaterThan(0);
+        }
+    });
+
+    test('a removed setValidator call turns the pin red and names the type (drift reproduction)', () => {
+        const drifted = messageRouterSource.replace("this.setValidator('FETCH_URL', fetchUrlValidator);", '');
+        expect(drifted).not.toBe(messageRouterSource);
+        const violations = findValidatorParityViolations(drifted, VALIDATOR_EXEMPT_TYPES);
+        expect(violations.some((v) => v.startsWith('FETCH_URL:'))).toBe(true);
+    });
+
+    test('a comment mentioning setValidator is not read as a registration', () => {
+        // The extraction anchors the call form to the line start, so a
+        // comment cannot satisfy the parity check for a dropped validator.
+        const drifted = messageRouterSource.replace(
+            "this.setValidator('FETCH_URL', fetchUrlValidator);",
+            "// registration removed on purpose; a comment must not rescue it: this.setValidator('FETCH_URL', fetchUrlValidator);",
+        );
+        expect(drifted).not.toBe(messageRouterSource);
+        const violations = findValidatorParityViolations(drifted, VALIDATOR_EXEMPT_TYPES);
+        expect(violations.some((v) => v.startsWith('FETCH_URL:'))).toBe(true);
+    });
+
+    test('an exemption without a reason is a violation even when the type is otherwise unvalidated', () => {
+        const violations = findValidatorParityViolations(messageRouterSource, [
+            { type: 'PAUSE_RECORDING', reason: '   ' },
+        ]);
+        expect(violations.some((v) => v.includes('reason'))).toBe(true);
+    });
+
+    test('an exemption naming a type without a handler is a violation', () => {
+        const violations = findValidatorParityViolations(messageRouterSource, [
+            { type: 'NOT_A_HANDLER_TYPE', reason: 'unused' },
+        ]);
+        expect(violations.some((v) => v.startsWith('NOT_A_HANDLER_TYPE:'))).toBe(true);
     });
 });

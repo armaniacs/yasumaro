@@ -10,6 +10,7 @@ import {
   TestObsidianValidator,
   GenerateReviewSummaryValidator,
   LogForwardValidator,
+  RunIdValidator,
   ValidationError,
   validVisitValidator,
   dashboardSqliteValidator,
@@ -21,6 +22,7 @@ import {
   testObsidianValidator,
   generateReviewSummaryValidator,
   logForwardValidator,
+  runIdValidator,
 } from '../validators.js';
 import { MAX_BYTE_STAT_BYTES, MAX_CLEANSED_ELEMENTS, MAX_QUERY_IDS } from '../../utils/limits.js';
 
@@ -618,5 +620,36 @@ describe('ExportResearchReportValidator — V2 pins (PBI 2026-11-02-04)', () => 
 
   it('exportResearchReportValidator singleton is an instance', () => {
     expect(exportResearchReportValidator).toBeInstanceOf(ExportResearchReportValidator);
+  });
+});
+
+describe('RunIdValidator — TEST_AI runId (PBI 2026-12-05-01)', () => {
+  const v = new RunIdValidator();
+
+  it('accepts a string runId', () => {
+    expect(() => v.validate({ type: 'TEST_AI', runId: 'run-123', protocolVersion: 1 })).not.toThrow();
+  });
+
+  it('accepts an omitted runId (bare envelope)', () => {
+    expect(() => v.validate({ type: 'TEST_AI', protocolVersion: 1 })).not.toThrow();
+  });
+
+  it('rejects a non-string runId (number / object)', () => {
+    expect(() => v.validate({ type: 'TEST_AI', runId: 123, protocolVersion: 1 })).toThrow(ValidationError);
+    expect(() => v.validate({ type: 'TEST_AI', runId: {}, protocolVersion: 1 })).toThrow(ValidationError);
+  });
+
+  it('rejects a wrong message type', () => {
+    expect(() => v.validate({ type: 'PING', protocolVersion: 1 })).toThrow(ValidationError);
+  });
+
+  it('rejects a non-number protocolVersion', () => {
+    expect(() =>
+      v.validate({ type: 'TEST_AI', runId: 'run-1', protocolVersion: '1' as unknown as number }),
+    ).toThrow(ValidationError);
+  });
+
+  it('runIdValidator singleton is an instance', () => {
+    expect(runIdValidator).toBeInstanceOf(RunIdValidator);
   });
 });
