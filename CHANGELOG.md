@@ -6,6 +6,10 @@
 
 ### 変更
 
+- eval 系 API (eval/new Function) と互換 shim 経由の import を lint で禁止(oxlint に no-eval/no-new-func、ESLint に no-compat-shim-import カスタムルールを追加。escapeHtml/clearElement を src/popup/domUtils.ts や src/popup/errorUtils.ts 経由でインポートしていた 5 箇所をカノニカルソース直インポートに修正。ルールはすべて negative-verify 済み)
+- AGENTS.md を縮小し参照パス実在テストを追加(12.7 kB から 3.3 kB へ。RESTATES_CODE・ENFORCEABLE 相当の記述を削除し、自動検査できない判断事項のみ残した。src/__tests__/agent-doc-references.test.ts で AGENTS.md 内の markdown リンクとバッククォートパスの実在を CI 上で検証)
+- 設定バックアップ往復テストと HTML 属性区切り再発防止テストを追加(src/__tests__/settings-backup-roundtrip.test.ts で署名設定ファイル・暗号化設定ファイル・暗号化フルバックアップの 3 経路を検証。src/__tests__/html-attribute-separation.test.ts で git 管理下 HTML 全 30 ファイルの属性区切りバグを検出)
+
 - dashboard → background 依存の機械ゲートを新設(設定画面配下の全ソースを実ツリー走査し、LAYERS.md 許可リスト外の background 宛 runtime import(静的・動的・side-effect)を検出してテストを落とす。webhookExport 前例のような「宣言だけですり抜ける層違反」の再発を防ぎ、`import type` とテストコードは対象外。許可リストは PBI 2026-12-05-03 完了後の実測辺(providerCatalog / aiModelKey / aiTestProgressNotifier の静的前例と Sender / gistSyncTarget / offscreenGateway / aiServiceFactory の既存動的辺)で固定し、全エントリを理由付きで LAYERS.md 機械検査節に記録)
 - Service Worker のメッセージ dispatch を fail-closed 化(validator 未登録のメッセージ型は payload 検査を飛ばして handler に届く fail-open だったため、GENERATE_REVIEW_SUMMARY / LOG_FORWARD で実際に未検査 payload が handler に届く同型事故が起きていた(PBI 2026-10-21-02)。今後は validator 未登録かつ payload を持たない型(NO_PAYLOAD_TYPES)にも例外テーブル(PAUSE_RECORDING のみ、理由付き)にも載っていない型のメッセージは、handler 実行前に `success: false` で拒否される。誤形式メッセージへの応答が変わる意図的な仕様変更で、現行の全型は従来どおり処理される)
 - handlers と validator 登録の対応を pin する整合性テストを追加(handler を追加して validator 登録を忘れるとテストがその型を名指して失敗する。例外は理由文字列必須で、pin 自体も drift サンプルで赤くなることを単体検証)
