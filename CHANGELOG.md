@@ -6,6 +6,7 @@
 
 ### 変更
 
+- dashboard → background 依存の機械ゲートを新設(設定画面配下の全ソースを実ツリー走査し、LAYERS.md 許可リスト外の background 宛 runtime import(静的・動的・side-effect)を検出してテストを落とす。webhookExport 前例のような「宣言だけですり抜ける層違反」の再発を防ぎ、`import type` とテストコードは対象外。許可リストは PBI 2026-12-05-03 完了後の実測辺(providerCatalog / aiModelKey / aiTestProgressNotifier の静的前例と Sender / gistSyncTarget / offscreenGateway / aiServiceFactory の既存動的辺)で固定し、全エントリを理由付きで LAYERS.md 機械検査節に記録)
 - Service Worker のメッセージ dispatch を fail-closed 化(validator 未登録のメッセージ型は payload 検査を飛ばして handler に届く fail-open だったため、GENERATE_REVIEW_SUMMARY / LOG_FORWARD で実際に未検査 payload が handler に届く同型事故が起きていた(PBI 2026-10-21-02)。今後は validator 未登録かつ payload を持たない型(NO_PAYLOAD_TYPES)にも例外テーブル(PAUSE_RECORDING のみ、理由付き)にも載っていない型のメッセージは、handler 実行前に `success: false` で拒否される。誤形式メッセージへの応答が変わる意図的な仕様変更で、現行の全型は従来どおり処理される)
 - handlers と validator 登録の対応を pin する整合性テストを追加(handler を追加して validator 登録を忘れるとテストがその型を名指して失敗する。例外は理由文字列必須で、pin 自体も drift サンプルで赤くなることを単体検証)
 - TEST_AI のトップレベル `runId` に validator を追加(進捗相関用の runId が未検査のまま handler に届いていた。文字列以外の runId は拒否され、省略は従来どおり許容。ダッシュボード送信側の wire format 変更なし)
@@ -20,6 +21,9 @@
 - SQLite wire 結果語彙 `SqliteResult` / `CallResult` の home を中立 messaging 層 (`src/messaging/sqliteResults.ts`) へ移設(dashboardGateway から background 実装モジュールへの type import が消え、層境界 pin が messageTypes.js シム以外を拒否。挙動変更なし)
 - asyncData パネル群の重複ヘルパー(queryById / loadError 表示 / エラー翻訳)を共通モジュールへ統合(queryById 定義を全リポジトリで 1 箇所にし、複製の再発をソーススキャン pin で防止。CSS クラス名と既存パネル pin は不変)
 - webhookExport の共有部 (設定・宛先判定・履歴・暗号化・ペイロード) を `src/utils/storage/` へ移設(LAYERS.md の宣言どおり dashboard が background を import しない構成になり、VULN-401 同型の送信系ロジック二重管理を遠ざける。storage キー・wire 形式・正規化・判定結果は pin で凍結し、履歴 I/O を StoragePort 委譲に統一。resend 用 Sender の動的 import 1 件のみ例外的経路として LAYERS.md に記録。送信挙動は不変)
+- 設定キー分類 (additive / sensitive / device-local / 非復元) の SSOT を `src/utils/storage/settingsClassification.ts` に新設し、`REQUIRED_EXPORT_KEYS` を派生に置換(旧 `ADDITIVE_OPENAI_EXPORT_KEYS` は `ADDITIVE_EXPORT_KEYS` に改名。既存全 184 キーの分類結果は凍結 pin で 1 つも変えていないこと、旧 1.1.0 バックアップの import 可否も無変更を pin で担保。暗号化バックアップ復元の非 sensitive DEFAULT_SETTINGS 網羅 pin を追加。挙動変更なし)
+- AI プロバイダの maxTokens キャップを `providerAllowlist` 行の派生に置換(cap の宣言が catalog・aiLimits の二重管理だったのを、CSP 派生と同型の「低層中立テーブルが SSOT」構成へ統一。全 8 プロバイダの現行値は凍結 pin で担保し、providerCatalog 挿入順・supportsCustomPrompt の equality pin も派生検証に寄せた。キャップ値の実数値変更はなし)
+- CONTRIBUTING.md の AI プロバイダ追加手順を実接触面に再構成(存在しない settingsStore.ts への指示を削除し、`PROVIDER_ALLOWLIST_ROWS` 行追加に差し替え。CSP 手編集指示は「派生済みのため手編集しない」に修正。チェックリストは providerCatalog.ts ヘッダに集約して doc からリンク)
 
 ## [6.9.85] - 2026-12-03
 

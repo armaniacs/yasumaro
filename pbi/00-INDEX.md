@@ -14,7 +14,7 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
-### 2026-12-05 大局的コードレビュー round4 (11件) ― 🔶 部分実装 (6/11 実装済み) 🔧非機能追加
+### 2026-12-05 大局的コードレビュー round4 (11件) ― 🔶 部分実装 (9/11 実装済み) 🔧非機能追加
 
 2026-12-05 の大局的コードレビュー (holistic-code-review、4 観点並列調査 + 全証拠再検証) で確定した改善テーマの PBI セット。診断の主眼は「round3 でコードの重複は大きく減った。残る主峰は宣言 (docs/コメント) と実装・検査の乖離」: 層ルールが dashboard → background 方向で機械検査されず webhookExport が実行時逸脱として固定化、設定キー・プロバイダ追加の接触面が文書宣言 (10 箇所 / 39 ファイル) より大きく文書は削除済みファイルを指したまま、防御機構自体 (MessageRouter validator、raw-keys audit pin) が fail-open。RICE 採点表・依存関係・様子見リストは [2026-12-05-00-backlog-holistic-review.md](2026-12-05-00-backlog-holistic-review.md) を参照。
 
@@ -23,10 +23,10 @@
 | 🔶 01 | [2026-12-05-01-fix-messagerouter-validator-pin.md](2026-12-05-01-fix-messagerouter-validator-pin.md) | テーマ3 前半 | 1.60 | 3 | 実装済み (validate 19685 tests 全緑)。VALIDATOR_EXEMPT_TYPES 例外テーブル + fail-closed dispatch + handlers⇔validators parity pin + TEST_AI runId validator。fail-closed 化は CHANGELOG [Unreleased] に仕様変更として明記 |
 | 🔶 02 | [2026-12-05-02-fix-raw-keys-audit-alias-detection.md](2026-12-05-02-fix-raw-keys-audit-alias-detection.md) | テーマ3 後半 | 1.20 | 2 | 実装済み。alias 束ね形検出 (STORAGE_AREA_ALIAS_RE) + allowlist 理由必須化 (RESOLVER_LIMIT_KEYWORDS 12 語固定)。メタテストでバイパス検出を実証 |
 | 🔶 03 | [2026-12-05-03-refactor-webhook-export-neutral-layer.md](2026-12-05-03-refactor-webhook-export-neutral-layer.md) | テーマ1a | 0.96 | 5 | 実装済み (validate 19686 tests 全緑)。webhookExport 共有部 5 モジュールを git mv で utils/storage へ移設、履歴 I/O は StoragePort 委譲、wire 形式・判定・送信挙動は pin で凍結。dashboard 先行 pin 新設 (04 の簡易版)。resend の動的 import 1 件は例外経路として LAYERS.md に記録 |
-| ⬜ 04 | [2026-12-05-04-fix-dashboard-background-layer-gate.md](2026-12-05-04-fix-dashboard-background-layer-gate.md) | テーマ1b | 1.20 | 3 | dashboard → background の機械ゲート (layer-boundary.test.ts 同型)。依存: 03 完了後 |
+| 🔶 04 | [2026-12-05-04-fix-dashboard-background-layer-gate.md](2026-12-05-04-fix-dashboard-background-layer-gate.md) | テーマ1b | 1.20 | 3 | 実装済み (validate 19716 tests 全緑)。案A ソース走査ゲート (side-effect import 検出含む)、許可リスト 7 エントリは 03 完了後の実測辺で固定・LAYERS.md に理由付き記録。Red 再現テスト済み |
 | 🔶 05 | [2026-12-05-05-refactor-dead-url-path-helpers.md](2026-12-05-05-refactor-dead-url-path-helpers.md) | Quick Win | 1.00 | 1 | 実装済み。sanitizePathForUrl / encodePathForUrl 削除 (185 行、追加 0 行)。実行時 SSOT は 1 行も未変更 |
-| ⬜ 06 | [2026-12-05-06-refactor-settings-export-classification-ssot.md](2026-12-05-06-refactor-settings-export-classification-ssot.md) | テーマ2a | 0.96 | 5 | 設定 export 分類タグの SSOT 化 (additive/required/sensitive/non-restorable) + DEFAULT_SETTINGS 網羅 pin。既存キーの分類は 1 つも動かさない |
-| ⬜ 07 | [2026-12-05-07-refactor-provider-addition-surface.md](2026-12-05-07-refactor-provider-addition-surface.md) | テーマ2b | 0.80 | 3 | PROVIDER_MAX_TOKENS の catalog 派生化 + CONTRIBUTING.md 手順修正 (削除済み settingsStore.ts 参照の除去) |
+| 🔶 06 | [2026-12-05-06-refactor-settings-export-classification-ssot.md](2026-12-05-06-refactor-settings-export-classification-ssot.md) | テーマ2a | 0.96 | 5 | 実装済み。settingsClassification.ts 新設 (4 面 SSOT)、REQUIRED_EXPORT_KEYS 派生化、既存 184 キーの分類凍結 pin、DEFAULT_SETTINGS 網羅 pin。旧 1.1.0 バックアップ import 可否は無変更を pin で担保 |
+| 🔶 07 | [2026-12-05-07-refactor-provider-addition-surface.md](2026-12-05-07-refactor-provider-addition-surface.md) | テーマ2b | 0.80 | 3 | 実装済み。CONTRIBUTING 手順を実接触面に再構成 (settingsStore.ts 参照除去)、maxTokens キャップを allowlist 行派生化 (層境界により catalog 直接派生から設計変更、全 8 値は凍結 pin で担保)、equality pin を派生検証へ |
 | ⬜ 08 | [2026-12-05-08-refactor-staging-registry-factory.md](2026-12-05-08-refactor-staging-registry-factory.md) | テーマ4 | 0.64 | 5 | opfsWorker 配下 staging レジストリ双子実装 (archiveStaging/restoreStaging) の共通ファクトリ化。セキュリティ不変条件修正の二重適用を解消 |
 | 🔶 09 | [2026-12-05-09-refactor-sqlite-result-vocabulary-home.md](2026-12-05-09-refactor-sqlite-result-vocabulary-home.md) | Quick Win | 0.40 | 2 | 実装済み。messaging/sqliteResults.ts 新設、dashboardGateway → background 直参照解消、layer-boundary pin 追加 |
 | ⬜ 10 | [2026-12-05-10-refactor-concurrency-tier-registry.md](2026-12-05-10-refactor-concurrency-tier-registry.md) | テーマ5 | 0.30 | 5 | 永続カウンタの同時実行 tier 表 SSOT 化 (宣言と検査のみ、既存実装は不変) |

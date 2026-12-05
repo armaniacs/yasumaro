@@ -83,6 +83,7 @@ src/utils/storage/defaults.ts
 src/utils/storage/aiDomainPolicy.ts ― ドメイン別AI送信政策の正規化と判定。defaults.ts の外に置く（defaults → domainUtils → SettingsRepository → settingsMigration → defaults の循環を避けるため、PBI 2026-10-23-01）
 src/utils/storage/savedCollections.ts ― 保存済みコレクションの正規化。検証はここに置き、設定パイプラインが repository 鎖を引かないようにする（PBI 2026-10-23-06）
 src/utils/storage/autoTagRules.ts ― 自動タグ規則の正規化と照合。記録パイプラインが repository 鎖を引かずに照合できるようにする（PBI 2026-10-23-06）
+src/utils/storage/settingsClassification.ts ― 設定キー分類 (additive / sensitive / device-local / 非復元) の SSOT。REQUIRED_EXPORT_KEYS を派生し、設定 export 検査と暗号化バックアップ復元の分類を 1 箇所で共有する（PBI 2026-12-05-06）
 src/utils/storage/webhookExportPayload.ts ― webhookExport ペイロード構築と転送条件判定。background 配下から移設した共有部（PBI 2026-12-05-03）
 src/utils/storage/webhookExportDestinations.ts ― webhook 宛先許可リストと保存/送信が共有する唯一の判定源。同移設（PBI 2026-12-05-03）
 src/utils/storage/webhookExportCrypto.ts ― webhook URL の暗号化エンベロープ（AAD 束縛）。同移設（PBI 2026-12-05-03）
@@ -222,7 +223,7 @@ Layer 2 → Layer 0/1 import 可
 Barrel → Layer 0/1/2 を再エクスポートのみ
 逆方向依存 (utils → background) は禁止（PBI 2026-09-05-01 で cspValidator/urlWhitelist の providerCatalog 逆辺を解消し、`src/utils/storage/providerAllowlist.ts` の中立テーブルに反転済み。PBI 2026-12-05-03 で webhookExport の共有部 (settings / destinations / history / crypto / payload) も `src/utils/storage/` へ移設済み。移設先から background への import は runtime / type ともにない）。
 対称形の逆転（background → popup 等の UI 層への上向き依存）も禁止。同意状態ロジックは `src/popup/privacyConsent.ts` から `src/utils/storage/privacyConsent.ts` に移動し、background 4箇所・popup 2箇所・dashboard 1箇所が中立層を直接 import する形に解消済み（2026-08-20-utils-layer-circular-dependency の循環とは別件）。
-dashboard → background の静的 import は、純粋定数・型・カタログ表に限り許容する（既存前例: providerCatalog、CURRENT_PROTOCOL_VERSION。PBI 2026-09-24-09 の dashboard → utils/summaryFallback.ts 直接 import もこれに該当）。webhookExport の送信実行 (Sender) のみ `src/background/webhookExport/webhookExportSender.ts` に残り、dashboard の resend 経路 (`src/dashboard/webhookExportSettings.ts` の `defaultResend`) が動的 import する。この動的 1 件は dashboard → background の例外的経路で、resend の送信コンテキストを SW 実行へ寄せる将来課題 (auditLogGateway の `loadSharedClient` 遅延解決パターン適用候補、`src/messaging/auditLogGateway.ts` 参照) とは区別して現状維持とする。機械検査は `src/dashboard/__tests__/dashboard-background-import-pin.test.ts` (PBI 2026-12-05-03 の先行簡易版、pbi/2026-12-05-04 でゲート化)。
+dashboard → background の runtime import は、静的は純粋定数・型・カタログ表に限り許容し、動的 (`import('...')`) と side-effect (`import '...'`) は本節に記録済みの例外的経路のみ許容する（静的の既存前例: providerCatalog、aiModelKey、aiTestProgressNotifier。かつて前例に数えられた CURRENT_PROTOCOL_VERSION は wire 語彙の中立層移設で `src/messaging/protocol.js` 参照になり、現行の background 辺は存在しない。PBI 2026-09-24-09 の dashboard → utils/summaryFallback.ts 直接 import も静的許容に該当）。webhookExport の送信実行 (Sender) のみ `src/background/webhookExport/webhookExportSender.ts` に残り、dashboard の resend 経路 (`src/dashboard/webhookExportSettings.ts` の `defaultResend`) が動的 import する。この動的 1 件と gist / offscreenGateway / aiServiceFactory の既存動的 3 辺は dashboard → background の例外的経路で、resend の送信コンテキストを SW 実行へ寄せる将来課題 (auditLogGateway の `loadSharedClient` 遅延解決パターン適用候補、`src/messaging/auditLogGateway.ts` 参照) および各動的辺の SW 寄せ（別テーマ）とは区別して現状維持とする。機械検査は `src/dashboard/__tests__/dashboard-background-import-pin.test.ts`（PBI 2026-12-05-04 ゲート。静的 + 動的 + side-effect の runtime 辺を検出し、`import type` と `__tests__` は対象外。許可リストの全エントリと理由は下記「機械検査」節）。
 ```
 
 違反検出:
@@ -307,6 +308,35 @@ grep -n "await import" src/utils/trustDb/TrustDbKernel.ts src/utils/storage/Sett
 # 未分類モジュールの洗い出し（ルール対象外の src/utils ファイル）
 comm -23 <(find src/utils -name '*.ts' -not -path '*__tests__*' | sort) <(grep -o "src/utils/[^']*\.ts" eslint/rules/utils-layer-boundary.mjs | sort -u)
 ```
+
+### dashboard → background ゲート（PBI 2026-12-05-04）
+
+`src/dashboard/__tests__/dashboard-background-import-pin.test.ts` が `src/dashboard/`
+配下（`__tests__` を除く）の全 .ts を走査し、`src/background/` 宛の runtime 辺を検出する。
+検出対象は静的 `import ... from` / `export ... from`、side-effect `import '...'`、
+動的 `import('...')`。`import type` と inline 型のみの節（`import { type X } from`）は
+runtime 辺を持たないため対象外（messaging の layer-boundary ゲートと同一方針）。
+`__tests__` を対象外とするのも messaging 前例と eslint ブロックの ignores と同一で、
+テストは production の層結合を作らず、vi.mock によるパス参照が通常存在するため。
+検出器はコメント行（行頭 `//` `/*` `*` 等）を除外し、JSDoc に記録された旧パス言及を
+誤検出しない。走査は `testDir/repoRoot.ts` の `repoRootFromUrl` 経由で常に実ツリーを
+読み（Stryker サンドボックス対応）、収集ファイル数 0 で落ちる（自壊防止）。
+
+許可リスト（テスト内 `ALLOWED_BACKGROUND_EDGES` と本表を同期させること。新規エントリは
+理由必須で、静的 / 動的の別も固定する。静的許可モジュールの動的利用やその逆は
+新規違反として検出される）:
+
+| 許可対象（background 配下パス接尾辞） | 種別 | 理由 |
+|---|---|---|
+| ai/providerCatalog.js | 静的 | PROVIDER_CATALOG / PROVIDER_VIEW_METADATA / resolveRecommendedModel / getRegistryEntry / ProviderCatalog。カタログ表とその派生関数（宣言済み前例、現行 9 辺） |
+| ai/aiModelKey.js | 静的 | resolveModelKey。モデルキー派生関数（providerCatalog カタログ族の前例、aiTestRunner.ts） |
+| aiTestProgressNotifier.js | 静的 | AI_TEST_PROGRESS_MESSAGE_TYPE メッセージ型定数（カタログ表族の前例、aiTestProgressClient.ts） |
+| webhookExport/webhookExportSender.js | 動的 | resend 送信実行（webhookExportSettings.ts の defaultResend）。記録済み例外的経路、静的化は新規違反 |
+| syncTargets/gistSyncTarget.js | 動的 | gist 同期の SW 実行委譲（gistSettings.ts）。SW 寄せは別テーマの既存動的辺 |
+| sqlite/offscreenGateway.js | 動的 | SQLite offscreen gateway の動的解決（gistSettings.ts）。SW 寄せは別テーマの既存動的辺 |
+| ai/aiServiceFactory.js | 動的 | AI ファクトリの遅延解決（importLogsAiRepairClient.ts）。SW 寄せは別テーマの既存動的辺 |
+
+popup / options など dashboard 以外への同型ゲート拡張は将来課題で、着手時に本節へ追記する。
 
 ## 新規ファイル配置チェックリスト
 

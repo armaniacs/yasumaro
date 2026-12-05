@@ -97,6 +97,10 @@ const LAYER1_FILES = [
   'src/utils/storage/savedCollections.ts',
   // Auto-tag rule normalizer + matcher: same placement reason (PBI 2026-10-23-06).
   'src/utils/storage/autoTagRules.ts',
+  // Settings key classification SSOT (additive / sensitive / device-local /
+  // non-restorable): derives REQUIRED_EXPORT_KEYS so export validation and
+  // encrypted-backup restore share one classification (PBI 2026-12-05-06).
+  'src/utils/storage/settingsClassification.ts',
   // webhookExport shared core (settings / destinations / history / crypto /
   // payload): moved from src/background/webhookExport/ so the dashboard reads
   // them without a background import (PBI 2026-12-05-03). Only the Sender
