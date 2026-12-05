@@ -69,6 +69,22 @@
     },
     {
       "rules": {
+        "no-eval": "error",
+        "no-new-func": "error",
+        "local/no-compat-shim-import": "error"
+      },
+      "files": [
+        "src/**/*.ts",
+        "entrypoints/**/*.ts"
+      ],
+      "excludeFiles": [
+        "**/__tests__/**",
+        "**/*.test.ts",
+        "testDir/e2e/test-pages/**"
+      ]
+    },
+    {
+      "rules": {
         "local/no-settings-repository-direct": "error"
       },
       "files": [

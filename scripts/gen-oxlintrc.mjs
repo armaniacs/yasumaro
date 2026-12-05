@@ -12,7 +12,7 @@
  *   @typescript-eslint/no-explicit-any         -> typescript/no-explicit-any (legacy alias)
  *   no-unused-vars                             -> no-unused-vars
  *   no-restricted-imports                       -> no-restricted-imports (allowTypeImports kept)
- *   no-self-compare                             -> no-self-compare
+ *   no-self-compare / no-eval / no-new-func     -> same
  *   vitest/expect-expect / valid-expect         -> same (+plugin vitest)
  *   no-restricted-syntax (SettingsRepository)   -> local/no-settings-repository-direct
  *   local/*                                      -> local/*
@@ -109,7 +109,9 @@ function translateRule(id, config) {
   if (id === '@typescript-eslint/no-restricted-imports' || id === 'no-restricted-imports') {
     return { id: 'no-restricted-imports', config };
   }
-  if (id === 'no-self-compare') return { id: 'no-self-compare', config: severity(config) };
+  if (id === 'no-self-compare' || id === 'no-eval' || id === 'no-new-func') {
+    return { id, config: severity(config) };
+  }
   if (id === 'vitest/expect-expect' || id === 'vitest/valid-expect') {
     return { id, config, plugin: 'vitest' };
   }

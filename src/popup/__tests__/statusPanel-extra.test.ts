@@ -104,7 +104,6 @@ vi.mock('../domUtils.js', async (importOriginal) => {
   return {
     ...actual,
     updateStatusIcon: vi.fn(),
-    escapeHtml: vi.fn((s: string) => s),
   };
 });
 
