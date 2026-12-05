@@ -1,3 +1,4 @@
+// @layer 1 — webhookExport shared core (no background imports; moved from src/background/webhookExport/ per PBI 2026-12-05-03)
 /**
  * webhookExportPayload.ts
  *

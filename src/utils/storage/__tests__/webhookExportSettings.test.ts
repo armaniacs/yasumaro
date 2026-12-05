@@ -5,8 +5,8 @@
  * plaintext records keep loading and are re-encrypted on the next save.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { installTestSecretKek } from '../../../utils/crypto/__tests__/secretKekHelper.js';
-import { clearEncryptionKeyCache } from '../../../utils/storage/encryptionSession.js';
+import { installTestSecretKek } from '../../crypto/__tests__/secretKekHelper.js';
+import { clearEncryptionKeyCache } from '../encryptionSession.js';
 import {
   defaultWebhookExportSettings,
   loadWebhookExportSettings,
@@ -17,8 +17,8 @@ import {
   type WebhookExportStore,
 } from '../webhookExportSettings.js';
 
-vi.mock('../../../utils/crypto/cryptoParams.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../../utils/crypto/cryptoParams.js')>();
+vi.mock('../../crypto/cryptoParams.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../crypto/cryptoParams.js')>();
   return {
     ...actual,
     CRYPTO_PARAMS: {

@@ -23,17 +23,17 @@ import {
   WebhookDestinationBlockedError,
   type WebhookExportSettings,
   type WebhookExportStore,
-} from '../background/webhookExport/webhookExportSettings.js';
+} from '../utils/storage/webhookExportSettings.js';
 import type {
   WebhookDestinationReason,
   WebhookDestinationVerdict,
-} from '../background/webhookExport/webhookExportDestinations.js';
+} from '../utils/storage/webhookExportDestinations.js';
 import {
   WebhookExportHistory,
   type WebhookExportHistoryEntry,
   type WebhookExportHistoryStore,
-} from '../background/webhookExport/webhookExportHistory.js';
-import type { WebhookExportRecord } from '../background/webhookExport/webhookExportPayload.js';
+} from '../utils/storage/webhookExportHistory.js';
+import type { WebhookExportRecord } from '../utils/storage/webhookExportPayload.js';
 import { errorMessage } from '../utils/errorUtils.js';
 import { getMessageOr } from '../utils/i18n.js';
 import { clearElement } from '../utils/domClear.js';
@@ -60,13 +60,15 @@ async function defaultResend(
   settings: WebhookExportSettings,
   force: boolean,
 ): Promise<WebhookExportResendResult> {
-  const [{ sendWebhookExport, defaultIsWebhookHostPermitted }, { WebhookExportHistory: HistoryClass }] =
-    await Promise.all([
-      import('../background/webhookExport/webhookExportSender.js'),
-      import('../background/webhookExport/webhookExportHistory.js'),
-    ]);
+  // The only dashboard → background runtime edge left (PBI 2026-12-05-03):
+  // the SW sender, dynamic so the dashboard bundle never statically depends on
+  // the background layer. History and the judgment source are neutral-layer
+  // modules (src/utils/storage/) imported at the top of this file.
+  const { sendWebhookExport, defaultIsWebhookHostPermitted } = await import(
+    '../background/webhookExport/webhookExportSender.js'
+  );
   const { sanitizeRegex } = await import('../utils/piiSanitizer.js');
-  const history = new HistoryClass();
+  const history = new WebhookExportHistory();
   const result = await sendWebhookExport(
     // isPrivate: false is deliberate: the resend targets a record the user
     // explicitly picked in the history UI — the explicit pick is the user's

@@ -27,7 +27,7 @@ import {
   WEBHOOK_EXPORT_DESTINATION_PATTERNS,
   judgeWebhookDestination,
 } from '../webhookExportDestinations.js';
-import { defaultIsWebhookHostPermitted } from '../webhookExportSender.js';
+import { defaultIsWebhookHostPermitted } from '../../../background/webhookExport/webhookExportSender.js';
 import type { UserManifest } from 'wxt';
 // Intentional deviation from the ".js extensions on all imports" convention
 // (AGENTS.md): wxt.config.ts is the root build config, not a compiled module —

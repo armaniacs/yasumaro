@@ -14,7 +14,7 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
-### 2026-12-05 大局的コードレビュー round4 (11件) ― 🔶 部分実装 (5/11 実装済み) 🔧非機能追加
+### 2026-12-05 大局的コードレビュー round4 (11件) ― 🔶 部分実装 (6/11 実装済み) 🔧非機能追加
 
 2026-12-05 の大局的コードレビュー (holistic-code-review、4 観点並列調査 + 全証拠再検証) で確定した改善テーマの PBI セット。診断の主眼は「round3 でコードの重複は大きく減った。残る主峰は宣言 (docs/コメント) と実装・検査の乖離」: 層ルールが dashboard → background 方向で機械検査されず webhookExport が実行時逸脱として固定化、設定キー・プロバイダ追加の接触面が文書宣言 (10 箇所 / 39 ファイル) より大きく文書は削除済みファイルを指したまま、防御機構自体 (MessageRouter validator、raw-keys audit pin) が fail-open。RICE 採点表・依存関係・様子見リストは [2026-12-05-00-backlog-holistic-review.md](2026-12-05-00-backlog-holistic-review.md) を参照。
 
@@ -22,7 +22,7 @@
 |---|---|---|---:|---:|---|
 | 🔶 01 | [2026-12-05-01-fix-messagerouter-validator-pin.md](2026-12-05-01-fix-messagerouter-validator-pin.md) | テーマ3 前半 | 1.60 | 3 | 実装済み (validate 19685 tests 全緑)。VALIDATOR_EXEMPT_TYPES 例外テーブル + fail-closed dispatch + handlers⇔validators parity pin + TEST_AI runId validator。fail-closed 化は CHANGELOG [Unreleased] に仕様変更として明記 |
 | 🔶 02 | [2026-12-05-02-fix-raw-keys-audit-alias-detection.md](2026-12-05-02-fix-raw-keys-audit-alias-detection.md) | テーマ3 後半 | 1.20 | 2 | 実装済み。alias 束ね形検出 (STORAGE_AREA_ALIAS_RE) + allowlist 理由必須化 (RESOLVER_LIMIT_KEYWORDS 12 語固定)。メタテストでバイパス検出を実証 |
-| ⬜ 03 | [2026-12-05-03-refactor-webhook-export-neutral-layer.md](2026-12-05-03-refactor-webhook-export-neutral-layer.md) | テーマ1a | 0.96 | 5 | webhookExport 共有部 (settings/history/crypto) を utils へ移設。resend が dashboard コンテキストで privacy 判定をスキップする構造の解消 (04 の前提) |
+| 🔶 03 | [2026-12-05-03-refactor-webhook-export-neutral-layer.md](2026-12-05-03-refactor-webhook-export-neutral-layer.md) | テーマ1a | 0.96 | 5 | 実装済み (validate 19686 tests 全緑)。webhookExport 共有部 5 モジュールを git mv で utils/storage へ移設、履歴 I/O は StoragePort 委譲、wire 形式・判定・送信挙動は pin で凍結。dashboard 先行 pin 新設 (04 の簡易版)。resend の動的 import 1 件は例外経路として LAYERS.md に記録 |
 | ⬜ 04 | [2026-12-05-04-fix-dashboard-background-layer-gate.md](2026-12-05-04-fix-dashboard-background-layer-gate.md) | テーマ1b | 1.20 | 3 | dashboard → background の機械ゲート (layer-boundary.test.ts 同型)。依存: 03 完了後 |
 | 🔶 05 | [2026-12-05-05-refactor-dead-url-path-helpers.md](2026-12-05-05-refactor-dead-url-path-helpers.md) | Quick Win | 1.00 | 1 | 実装済み。sanitizePathForUrl / encodePathForUrl 削除 (185 行、追加 0 行)。実行時 SSOT は 1 行も未変更 |
 | ⬜ 06 | [2026-12-05-06-refactor-settings-export-classification-ssot.md](2026-12-05-06-refactor-settings-export-classification-ssot.md) | テーマ2a | 0.96 | 5 | 設定 export 分類タグの SSOT 化 (additive/required/sensitive/non-restorable) + DEFAULT_SETTINGS 網羅 pin。既存キーの分類は 1 つも動かさない |

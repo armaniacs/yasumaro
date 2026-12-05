@@ -46,10 +46,10 @@ import { LogType } from '../../../utils/logger/types.js';
 import { addLog } from '../../../utils/logger/core.js';
 import { errorMessage } from '../../../utils/errorUtils.js';
 import { getMessageOr } from '../../../utils/i18n.js';
-import { loadWebhookExportSettings } from '../../webhookExport/webhookExportSettings.js';
+import { loadWebhookExportSettings } from '../../../utils/storage/webhookExportSettings.js';
 import {
   WebhookExportHistory,
-} from '../../webhookExport/webhookExportHistory.js';
+} from '../../../utils/storage/webhookExportHistory.js';
 import {
   defaultIsWebhookHostPermitted,
   defaultWebhookFetch,

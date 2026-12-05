@@ -16,9 +16,9 @@ import {
   type WebhookExportSenderDeps,
   type WebhookExportSendInput,
 } from '../webhookExportSender.js';
-import { WebhookExportHistory, type WebhookExportHistoryEntry } from '../webhookExportHistory.js';
-import type { WebhookExportRecord } from '../webhookExportPayload.js';
-import type { WebhookExportSettings } from '../webhookExportSettings.js';
+import { WebhookExportHistory, type WebhookExportHistoryEntry } from '../../../utils/storage/webhookExportHistory.js';
+import type { WebhookExportRecord } from '../../../utils/storage/webhookExportPayload.js';
+import type { WebhookExportSettings } from '../../../utils/storage/webhookExportSettings.js';
 import { buildLocalHostPermissions } from '../../../utils/cspDomains.js';
 
 function makeRecord(overrides: Partial<WebhookExportRecord> = {}): WebhookExportRecord {

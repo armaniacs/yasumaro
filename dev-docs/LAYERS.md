@@ -83,6 +83,11 @@ src/utils/storage/defaults.ts
 src/utils/storage/aiDomainPolicy.ts ― ドメイン別AI送信政策の正規化と判定。defaults.ts の外に置く（defaults → domainUtils → SettingsRepository → settingsMigration → defaults の循環を避けるため、PBI 2026-10-23-01）
 src/utils/storage/savedCollections.ts ― 保存済みコレクションの正規化。検証はここに置き、設定パイプラインが repository 鎖を引かないようにする（PBI 2026-10-23-06）
 src/utils/storage/autoTagRules.ts ― 自動タグ規則の正規化と照合。記録パイプラインが repository 鎖を引かずに照合できるようにする（PBI 2026-10-23-06）
+src/utils/storage/webhookExportPayload.ts ― webhookExport ペイロード構築と転送条件判定。background 配下から移設した共有部（PBI 2026-12-05-03）
+src/utils/storage/webhookExportDestinations.ts ― webhook 宛先許可リストと保存/送信が共有する唯一の判定源。同移設（PBI 2026-12-05-03）
+src/utils/storage/webhookExportCrypto.ts ― webhook URL の暗号化エンベロープ（AAD 束縛）。同移設（PBI 2026-12-05-03）
+src/utils/storage/webhookExportSettings.ts ― webhook 転送条件設定の正規化と StoragePort 経由 I/O。同移設（PBI 2026-12-05-03）
+src/utils/storage/webhookExportHistory.ts ― 送信履歴と冪等キー。同移設、履歴 I/O は StoragePort 委譲（PBI 2026-12-05-03）
 src/utils/storage/encryptionSession.ts
 src/utils/storage/encryptionSessionCore.ts ― 暗号セッション核: 鍵キャッシュ状態 + getOrCreateEncryptionKey + lock 状態操作 + withPreservedSessionCache（PBI 2026-11-28-04 の 3 責務分割で新設、facade は encryptionSession.ts）
 src/utils/storage/masterPasswordLifecycle.ts ― マスターパスワードの set/unlock/change/remove/忘れ復旧（PBI 2026-11-28-04 で encryptionSession.ts から移設、Core を一方向 import）
@@ -215,9 +220,9 @@ Layer 1 → Layer 0 のみ import 可
 Layer 1-循環 → Layer 0 + 相互の dynamic import のみ許容
 Layer 2 → Layer 0/1 import 可
 Barrel → Layer 0/1/2 を再エクスポートのみ
-逆方向依存 (utils → background) は禁止（PBI 2026-09-05-01 で cspValidator/urlWhitelist の providerCatalog 逆辺を解消し、`src/utils/storage/providerAllowlist.ts` の中立テーブルに反転済み）。
+逆方向依存 (utils → background) は禁止（PBI 2026-09-05-01 で cspValidator/urlWhitelist の providerCatalog 逆辺を解消し、`src/utils/storage/providerAllowlist.ts` の中立テーブルに反転済み。PBI 2026-12-05-03 で webhookExport の共有部 (settings / destinations / history / crypto / payload) も `src/utils/storage/` へ移設済み。移設先から background への import は runtime / type ともにない）。
 対称形の逆転（background → popup 等の UI 層への上向き依存）も禁止。同意状態ロジックは `src/popup/privacyConsent.ts` から `src/utils/storage/privacyConsent.ts` に移動し、background 4箇所・popup 2箇所・dashboard 1箇所が中立層を直接 import する形に解消済み（2026-08-20-utils-layer-circular-dependency の循環とは別件）。
-dashboard → background の静的 import は、純粋定数・型・カタログ表に限り許容する（既存前例: providerCatalog、CURRENT_PROTOCOL_VERSION。PBI 2026-09-24-09 の dashboard → utils/summaryFallback.ts 直接 import もこれに該当）。
+dashboard → background の静的 import は、純粋定数・型・カタログ表に限り許容する（既存前例: providerCatalog、CURRENT_PROTOCOL_VERSION。PBI 2026-09-24-09 の dashboard → utils/summaryFallback.ts 直接 import もこれに該当）。webhookExport の送信実行 (Sender) のみ `src/background/webhookExport/webhookExportSender.ts` に残り、dashboard の resend 経路 (`src/dashboard/webhookExportSettings.ts` の `defaultResend`) が動的 import する。この動的 1 件は dashboard → background の例外的経路で、resend の送信コンテキストを SW 実行へ寄せる将来課題 (auditLogGateway の `loadSharedClient` 遅延解決パターン適用候補、`src/messaging/auditLogGateway.ts` 参照) とは区別して現状維持とする。機械検査は `src/dashboard/__tests__/dashboard-background-import-pin.test.ts` (PBI 2026-12-05-03 の先行簡易版、pbi/2026-12-05-04 でゲート化)。
 ```
 
 違反検出:

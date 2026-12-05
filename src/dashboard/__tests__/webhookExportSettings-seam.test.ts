@@ -13,9 +13,9 @@ import { installTestSecretKek } from '../../utils/crypto/__tests__/secretKekHelp
 import { clearEncryptionKeyCache } from '../../utils/storage/encryptionSession.js';
 import { drainMacrotask, waitForMock } from '../../../testDir/waitPolicy.js';
 import { createWebhookExportSettingsUi } from '../webhookExportSettings.js';
-import { loadWebhookExportSettings } from '../../background/webhookExport/webhookExportSettings.js';
-import type { WebhookExportHistoryStore } from '../../background/webhookExport/webhookExportHistory.js';
-import type { WebhookExportStore } from '../../background/webhookExport/webhookExportSettings.js';
+import { loadWebhookExportSettings } from '../../utils/storage/webhookExportSettings.js';
+import type { WebhookExportHistoryStore } from '../../utils/storage/webhookExportHistory.js';
+import type { WebhookExportStore } from '../../utils/storage/webhookExportSettings.js';
 
 vi.mock('../../utils/crypto/cryptoParams.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../utils/crypto/cryptoParams.js')>();

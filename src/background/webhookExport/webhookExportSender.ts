@@ -52,16 +52,16 @@ import {
   matchesWebhookExportCondition,
   webhookUrlOrigin,
   type WebhookExportRecord,
-} from './webhookExportPayload.js';
-import { judgeWebhookDestination } from './webhookExportDestinations.js';
+} from '../../utils/storage/webhookExportPayload.js';
+import { judgeWebhookDestination } from '../../utils/storage/webhookExportDestinations.js';
 import { sanitizeRegex } from '../../utils/piiSanitizer.js';
 import {
   deriveWebhookIdempotencyKey,
   WebhookExportHistory,
   type WebhookExportHistoryEntry,
   type WebhookExportHistoryStatus,
-} from './webhookExportHistory.js';
-import type { WebhookExportSettings } from './webhookExportSettings.js';
+} from '../../utils/storage/webhookExportHistory.js';
+import type { WebhookExportSettings } from '../../utils/storage/webhookExportSettings.js';
 
 export type WebhookExportOutcome = 'sent' | 'blocked' | 'failed' | 'skipped' | 'resent';
 
@@ -147,11 +147,11 @@ export async function defaultWebhookFetch(
 }
 
 /**
- * The matcher lives in webhookExportDestinations.ts so the save-time
- * pre-flight and this gate share one implementation without an import
- * cycle; re-exported for existing importers.
+ * The matcher lives in src/utils/storage/webhookExportDestinations.ts so the
+ * save-time pre-flight and this gate share one implementation without an
+ * import cycle; re-exported for existing importers.
  */
-export { isUrlCoveredByHostPattern } from './webhookExportDestinations.js';
+export { isUrlCoveredByHostPattern } from '../../utils/storage/webhookExportDestinations.js';
 
 /**
  * Production permission check: the webhook destination allowlist, via the

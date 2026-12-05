@@ -1,3 +1,4 @@
+// @layer 1 — webhookExport shared core (no background imports; moved from src/background/webhookExport/ per PBI 2026-12-05-03)
 /**
  * webhookExportHistory.ts
  *
@@ -18,6 +19,8 @@
  * resend (force) re-POSTs — always to the saved settings destination, which
  * the resend API cannot override.
  */
+
+import { ChromeStoragePort, type StoragePort } from './storagePort.js';
 
 export type WebhookExportHistoryStatus = 'sent' | 'blocked' | 'failed' | 'resent';
 
@@ -48,15 +51,21 @@ export interface WebhookExportHistoryStore {
   set(key: string, value: string): Promise<void>;
 }
 
-export function chromeLocalWebhookExportHistoryStore(): WebhookExportHistoryStore {
+/**
+ * Production WebhookExportHistoryStore backend. Delegates to the StoragePort
+ * seam (PBI 2026-12-05-03, same shape as chromeLocalWebhookExportStore):
+ * same key, same single-string value — the raw chrome.storage.local access
+ * lives in ChromeStoragePort only.
+ */
+export function chromeLocalWebhookExportHistoryStore(port: StoragePort = new ChromeStoragePort()): WebhookExportHistoryStore {
   return {
     get: async (key: string): Promise<string | null> => {
-      const raw = await chrome.storage.local.get(key);
+      const raw = await port.get(key);
       const value: string | null = typeof raw[key] === 'string' ? (raw[key] as string) : null;
       return value;
     },
     set: async (key: string, value: string): Promise<void> => {
-      await chrome.storage.local.set({ [key]: value });
+      await port.set({ [key]: value });
     },
   };
 }

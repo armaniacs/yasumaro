@@ -152,6 +152,9 @@ export default [
             // PBI 2026-11-07-04 (shrink): migrationState, sessionStore,
             // queueStorageAdapter, recordingPause, webhookExportSettings now
             // delegate to ChromeStoragePort — their entries were removed.
+            // PBI 2026-12-05-03: webhookExportHistory joined them (moved to
+            // src/utils/storage/webhookExportHistory.ts with StoragePort
+            // delegation), so its entry was removed too.
             {
               file: 'src/background/migration/legacyMigration.ts',
               reason:
@@ -191,11 +194,6 @@ export default [
               file: 'src/background/localMarkdownExportRetention.ts',
               reason:
                 'Export retention bookkeeping read (download IDs / erase queue); content data, not settings.',
-            },
-            {
-              file: 'src/background/webhookExport/webhookExportHistory.ts',
-              reason:
-                'Feature event log behind an injectable WebhookExportStore seam; history data, not settings.',
             },
             {
               file: 'src/offscreen/opfsWorker/migrationV2.ts',

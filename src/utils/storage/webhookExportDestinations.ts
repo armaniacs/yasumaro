@@ -1,3 +1,4 @@
+// @layer 1 — webhookExport shared core (no background imports; moved from src/background/webhookExport/ per PBI 2026-12-05-03)
 /**
  * webhookExportDestinations.ts (PBI 2026-10-31-12, narrowed PBI 2026-11-24-18)
  *
@@ -52,7 +53,7 @@
  */
 
 import { isWebhookUrlAllowed, webhookUrlOrigin } from './webhookExportPayload.js';
-import { escapeRegExp } from '../../utils/string.js';
+import { escapeRegExp } from '../string.js';
 
 /**
  * The webhook-specific destination allowlist. Narrowed set (PBI

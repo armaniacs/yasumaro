@@ -252,13 +252,13 @@ const KEY_PARAMETERIZED_HELPERS = [
         tracedMembers: [],
     },
     {
-        file: 'src/background/webhookExport/webhookExportHistory.ts',
-        reason: 'the injected store takes a key parameter — webhook_export_history_v1 (module-owned, not a StorageKeys value)',
+        file: 'src/utils/storage/webhookExportHistory.ts',
+        reason: 'the injected store takes a key parameter — webhook_export_history_v1 (module-owned, not a StorageKeys value); moved here from src/background/webhookExport/ (PBI 2026-12-05-03)',
         tracedMembers: [],
     },
     {
-        file: 'src/background/webhookExport/webhookExportSettings.ts',
-        reason: 'the injected store takes a key parameter — webhook_export_settings_v1 (module-owned, not a StorageKeys value)',
+        file: 'src/utils/storage/webhookExportSettings.ts',
+        reason: 'the injected store takes a key parameter — webhook_export_settings_v1 (module-owned, not a StorageKeys value); moved here from src/background/webhookExport/ (PBI 2026-12-05-03)',
         tracedMembers: [],
     },
     {

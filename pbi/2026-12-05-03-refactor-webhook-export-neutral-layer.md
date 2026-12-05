@@ -145,3 +145,67 @@ head -20 src/utils/storage/autoTagRules.ts                              # 同上
 - [ ] リファクタリング完了 (グリーン後)
 - [ ] ドキュメント更新: LAYERS.md (中立層リスト・依存ルール節・将来課題)、CHANGELOG、check-docs-chars 緑
 - [ ] npm run validate 緑
+
+## 実装記録 (2026-12-05)
+
+### 変更ファイル一覧
+
+新規:
+- `src/dashboard/__tests__/dashboard-background-import-pin.test.ts` ― 手順 1 の layer pin (Red → Green)。src/dashboard 配下 (production .ts のみ) から `background/` への静的 runtime import (`import ... from` と `export ... from`、`from` 節がない動的 `import()` は原理的に対象外) を走査し、宣言済み前例 (providerCatalog / aiModelKey / aiTestProgressNotifier のカタログ族) のみ明示許可リストで許容。webhookExport は許可リストに載らず、移設後は違反 0
+
+移設 (git mv、内容の改変は import パスと `@layer` コメント、history の store 委譲のみ):
+- `src/background/webhookExport/webhookExportSettings.ts` → `src/utils/storage/webhookExportSettings.ts`
+- `src/background/webhookExport/webhookExportDestinations.ts` → `src/utils/storage/webhookExportDestinations.ts`
+- `src/background/webhookExport/webhookExportHistory.ts` → `src/utils/storage/webhookExportHistory.ts` (追加で store を StoragePort 委譲に置換、下記)
+- `src/background/webhookExport/webhookExportCrypto.ts` → `src/utils/storage/webhookExportCrypto.ts`
+- `src/background/webhookExport/webhookExportPayload.ts` → `src/utils/storage/webhookExportPayload.ts`
+- `__tests__/webhookExportSettings.test.ts` / `webhookExportDestinations.test.ts` / `webhookExportHistory.test.ts` / `webhookExportMaskFailClosed.test.ts` / `webhookExportPayload.test.ts` → `src/utils/storage/__tests__/` へ同様に移設
+
+変更 (移設に伴う import 経路・登録の更新のみ、ロジック無変更):
+- `src/background/webhookExport/webhookExportSender.ts` ― 移設先 4 モジュールと再エクスポートの import を新パスへ。送信実行は background 側に残存
+- `src/background/webhookExport/__tests__/webhookExportSender.test.ts` ― import を新パスへ (sender テストは background 側に残す)
+- `src/background/pipeline/steps/webhookExportStep.ts` とそのテスト ― settings / history を `src/utils/storage/` から import (sender は従来どおり background)
+- `src/dashboard/webhookExportSettings.ts` ― 静的 import (runtime / type とも) を `src/utils/storage/` へ変更。`defaultResend` 内の history 動的 import は静的 import に置換し、background への動的 import は resend 用 Sender の 1 件のみに縮小
+- `src/dashboard/__tests__/webhookExportSettings-seam.test.ts` ― import を新パスへ
+- `eslint.config.js` ― no-raw-storage 許可エントリ `src/background/webhookExport/webhookExportHistory.ts` を削除 (history が StoragePort 委譲になり raw 直アクセスが消えたため)
+- `.oxlintrc.json` ― gen-oxlintrc 再生成により上記削除を反映
+- `eslint/rules/utils-layer-boundary.mjs` ― 移設 5 モジュールを `LAYER1_FILES` に追加
+- `src/utils/storage/__tests__/raw-owned-keys-audit-pin.test.ts` ― KEY_PARAMETERIZED_HELPERS の 2 file 宣言を新パスへ (履歴・設定とも store seam の key パラメータは port 委譲後も静的解決不能のため宣言維持)
+- `dev-docs/LAYERS.md` ― Layer 1 リストに 5 モジュールを追記、依存ルール節に移設と resend 動的 import の例外経路 (auditLogGateway `loadSharedClient` パターン適用候補の将来課題への言及付き) を記録
+- `dev-docs/SECURITY_REVIEW_GUIDE.md` ― webhook gate の参照パスを新配置へ更新
+- `CHANGELOG.md` ― Unreleased のリファクタリング節に追記
+
+削除: なし (`src/background/webhookExport/` には Sender とそのテストのみ残存)
+
+### 移設内容の要点
+
+- 移設先 5 モジュールの先頭に前例 (savedCollections.ts / autoTagRules.ts) と同形式の `// @layer 1` コメントを付与。移設先から background への import は runtime / type ともに 0 (grep で確認)
+- `webhookExportHistory.ts` の `chromeLocalWebhookExportHistoryStore` を `chromeLocalWebhookExportStore` (settings) と同形の StoragePort 委譲に置換: `chrome.storage.local.get(key)` → `port.get(key)` の読み替えで、キー名・単一 JSON 文字列という wire 形式は不変
+- dashboard → background の runtime エッジは `defaultResend` の Sender 動的 import 1 件のみ (範囲セクションのとおり送信コンテキストは変更しない)。`isPrivate: false` のコメントと挙動も現状維持
+
+### テスト結果
+
+- 対象テスト 12 ファイル 146 テスト全緑: 移設 5 テスト + sender テスト + step テスト + dashboard seam テスト + 新規 layer pin + raw-owned-keys-audit-pin + savePhase / RecordingPipeline-offline-policy
+- `src/utils/storage/__tests__/` 全体: 85 ファイル 794 テスト全緑
+- `npm run type-check` (tsc --noEmit): 緑
+- oxlint (`.oxlintrc.json` 再生成後、変更ファイル限定): 0 件
+- `npm run lint:layers-docs`: 同期 (101 rule entries)
+- `node scripts/check-docs-chars.mjs --list`: 違反 0
+- `npm run validate` 全体は本タスクでは実施せず (統合側が走らせる)
+- E2E (`testDir/e2e/webhook-egress.spec.ts`) は UI セレクタ・wire 不変のため変更不要
+
+### 送信挙動・wire 形式を凍結した pin (全て緑)
+
+- `webhookExportDestinations.test.ts` 「narrowed 集合は loopback 16 パターン」「宣言 manifest から意図的に乖離し、loopback 部分集合」「保存/送信が同一判定源を共有する pin」― 許可リスト 16 パターンと判定結果の全 URL クラス一致を凍結
+- `webhookExportSettings.test.ts` 「persists under the owned key and reloads the normalized shape」「loads the disabled default on corrupt JSON」「returns the disabled default when the URL envelope no longer decrypts」「leaves no plaintext URL in the storage dump after save」「migrates a legacy plaintext record」+ save-time preflight 6 件 ― キー名 (`webhook_export_settings_v1`)、単一 JSON 文字列、暗号化エンベロープ (AES-GCM + AAD `webhook_export_url`)、正規化・grandfather 判定を凍結
+- `webhookExportHistory.test.ts` ― `webhook_export_history_v1`、行数上限 50、newest-first 追加、単一 JSON 文字列 wire、冪等キー導出 (FNV-1a) を凍結。StoragePort 委譲後も期待値無変更で緑
+- `webhookExportCrypto.test.ts` は本 PBI 前から存在しないが、AAD 束縛は上記 settings テスト (暗号化ラウンドトリップと改ざん検知) が実運用上 pin
+- `webhookExportPayload.test.ts` ― ペイロード構築 (最小フィールド) と https フェイルクローズ判定を凍結
+- `webhookExportMaskFailClosed.test.ts` / `webhookExportSender.test.ts` ― マスキング fail-closed (VULN-401 契約) と送信経路 (gates before network、private exclusion、重複抑制、resend) を凍結
+- `webhookExportStep.test.ts` / `webhookExportSettings-seam.test.ts` ― step → (settings / history / sender) の読み出し経路と dashboard seam (設定保存、履歴 textContent-only レンダリング、resend seams) を凍結
+
+### 実装手順からの逸脱
+
+- 手順 1 の pin は「現状 1 件で失敗」を想定していたが、全 dashboard 走査では providerCatalog カタログ族など LAYERS.md 宣言済み前例の静的 import が複数検出された (本 PBI スコープ外)。前例 3 spec を明示許可リストに載せ、webhookExport 経路のみ Red (違反 2 件: settings / history) から Green にする構成とした。厳密な per-file ゲートは pbi/2026-12-05-04 が担う
+- dashboard `defaultResend` 内の history 動的 import は、移設により background を参照しなくなるため静的 import に置換した (「動的 import は resend 用 Sender の 1 件のみ」という BDD シナリオの充足に必要)。Sender の動的 import は現状維持
+- PBI 明記外の付随更新: `.oxlintrc.json` 再生成、`dev-docs/SECURITY_REVIEW_GUIDE.md` のパス参照更新、`CHANGELOG.md` 追記 (いずれも DoD のドキュメント更新・lint 整合に必要)

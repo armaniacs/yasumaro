@@ -1,3 +1,4 @@
+// @layer 1 — webhookExport shared core (no background imports; moved from src/background/webhookExport/ per PBI 2026-12-05-03)
 /**
  * webhookExportSettings.ts
  *
@@ -30,9 +31,9 @@ import {
   judgeWebhookDestination,
   type WebhookDestinationVerdict,
 } from './webhookExportDestinations.js';
-import { ChromeStoragePort, type StoragePort } from '../../utils/storage/storagePort.js';
-import type { EncryptedData } from '../../utils/crypto/types.js';
-import { isEncrypted } from '../../utils/crypto/index.js';
+import { ChromeStoragePort, type StoragePort } from './storagePort.js';
+import type { EncryptedData } from '../crypto/types.js';
+import { isEncrypted } from '../crypto/index.js';
 import {
   createDefaultWebhookUrlCrypto,
   type WebhookUrlCrypto,

@@ -1,3 +1,4 @@
+// @layer 1 — webhookExport shared core (no background imports; moved from src/background/webhookExport/ per PBI 2026-12-05-03)
 /**
  * webhookExportCrypto.ts
  *
@@ -13,9 +14,9 @@
  * (`getOrCreateEncryptionKey`), so master-password rotations keep working.
  */
 
-import type { EncryptedData } from '../../utils/crypto/types.js';
-import { decryptApiKey, encryptApiKey, isEncrypted } from '../../utils/crypto/index.js';
-import { getOrCreateEncryptionKey } from '../../utils/storage/encryptionSession.js';
+import type { EncryptedData } from '../crypto/types.js';
+import { decryptApiKey, encryptApiKey, isEncrypted } from '../crypto/index.js';
+import { getOrCreateEncryptionKey } from './encryptionSession.js';
 
 /** AAD binding for the webhook destination URL envelope. */
 export const WEBHOOK_EXPORT_URL_FIELD = 'webhook_export_url';

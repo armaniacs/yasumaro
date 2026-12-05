@@ -97,6 +97,15 @@ const LAYER1_FILES = [
   'src/utils/storage/savedCollections.ts',
   // Auto-tag rule normalizer + matcher: same placement reason (PBI 2026-10-23-06).
   'src/utils/storage/autoTagRules.ts',
+  // webhookExport shared core (settings / destinations / history / crypto /
+  // payload): moved from src/background/webhookExport/ so the dashboard reads
+  // them without a background import (PBI 2026-12-05-03). Only the Sender
+  // (send execution) stays in src/background/webhookExport/.
+  'src/utils/storage/webhookExportPayload.ts',
+  'src/utils/storage/webhookExportDestinations.ts',
+  'src/utils/storage/webhookExportCrypto.ts',
+  'src/utils/storage/webhookExportSettings.ts',
+  'src/utils/storage/webhookExportHistory.ts',
   'src/utils/storage/encryptionSession.ts',
   // Encryption session cluster split (PBI 2026-11-28-04): the facade keeps the
   // public surface; the siblings hold the moved responsibilities.

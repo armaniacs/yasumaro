@@ -36,10 +36,10 @@ import { StorageKeys } from '../../../../utils/storage/types.js';
 import type { RecordingContext, StepDeps } from '../../types.js';
 import type { PrivacyInfo } from '../../../../utils/privacyChecker.js';
 import { executeWebhookExport } from '../webhookExportStep.js';
-import { WEBHOOK_EXPORT_SETTINGS_KEY } from '../../../webhookExport/webhookExportSettings.js';
+import { WEBHOOK_EXPORT_SETTINGS_KEY } from '../../../../utils/storage/webhookExportSettings.js';
 import { makeObsidianClientStub } from '../../__tests__/helpers/makeObsidianClientStub.js';
 import { makeAiServiceStub } from '../../__tests__/helpers/makeAiServiceStub.js';
-import { WEBHOOK_EXPORT_HISTORY_KEY } from '../../../webhookExport/webhookExportHistory.js';
+import { WEBHOOK_EXPORT_HISTORY_KEY } from '../../../../utils/storage/webhookExportHistory.js';
 
 const mockedAddLog = addLog as unknown as ReturnType<typeof vi.fn>;
 

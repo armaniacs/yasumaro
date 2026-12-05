@@ -118,7 +118,9 @@ that is a design question, not a guard change.
 ### Webhook export: what is sent, where it can go, and residual risk
 
 The gate is `judgeWebhookDestination` in
-`src/background/webhookExport/webhookExportDestinations.ts`. It is the
+`src/utils/storage/webhookExportDestinations.ts` (moved from
+`src/background/webhookExport/` per PBI 2026-12-05-03; only the Sender, the
+send execution, stays in background). It is the
 webhook threat model's positive document, and the residual risk below is
 part of that model, not an open bug. Latest-spec snapshot only.
 
@@ -129,7 +131,7 @@ part of that model, not an open bug. Latest-spec snapshot only.
   duplicate-suppressed; the dashboard Resend button re-POSTs with the SAME
   key so the receiver dedupes.
 - The body carries four fields only
-  (`src/background/webhookExport/webhookExportPayload.ts`):
+  (`src/utils/storage/webhookExportPayload.ts`):
   masked title, masked summary, tags, URL.
   `text` is a display join of the same masked values, not an extra field.
 - Audit exhaust: transfer history

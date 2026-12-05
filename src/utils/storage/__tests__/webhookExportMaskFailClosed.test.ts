@@ -16,9 +16,9 @@ import {
   WEBHOOK_EXPORT_REASONS,
   type WebhookExportNotice,
   type WebhookExportSenderDeps,
-} from '../webhookExportSender.js';
+} from '../../../background/webhookExport/webhookExportSender.js';
 import { WebhookExportHistory } from '../webhookExportHistory.js';
-import { sanitizeRegex, MAX_INPUT_SIZE } from '../../../utils/piiSanitizer.js';
+import { sanitizeRegex, MAX_INPUT_SIZE } from '../../piiSanitizer.js';
 
 const PII_LINE = 'Contact: user@example.com / 090-1234-5678 ';
 const OVERSIZE_SUMMARY = PII_LINE + 'a'.repeat(MAX_INPUT_SIZE + 1000 - PII_LINE.length);

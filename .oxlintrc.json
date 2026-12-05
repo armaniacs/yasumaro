@@ -120,10 +120,6 @@
                 "reason": "Export retention bookkeeping read (download IDs / erase queue); content data, not settings."
               },
               {
-                "file": "src/background/webhookExport/webhookExportHistory.ts",
-                "reason": "Feature event log behind an injectable WebhookExportStore seam; history data, not settings."
-              },
-              {
                 "file": "src/offscreen/opfsWorker/migrationV2.ts",
                 "reason": "One-shot OPFS migration marker keys; migration infra, not settings."
               },
