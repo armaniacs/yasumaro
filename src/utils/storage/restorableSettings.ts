@@ -39,6 +39,12 @@ const CLEANSING_RULE_BOOLEAN_SPECS: Record<string, RestorableKeySpec> = Object.f
 );
 
 const RESTORABLE_KEY_SPECS: Record<string, RestorableKeySpec> = {
+  // PBI 2026-12-05-06: every non-sensitive DEFAULT_SETTINGS key must appear
+  // here or in NON_RESTORABLE_SETTINGS_KEYS (storage/settingsClassification.ts)
+  // - never in both, never in neither. The coverage pin
+  // (restorableSettings-coverage.test.ts) fails otherwise, so a new key
+  // cannot silently drop out of encrypted-backup restore.
+
   // UI / Display
   'show_sqlite_content': { type: 'boolean' },
   'privacy_mode': { type: 'string' },

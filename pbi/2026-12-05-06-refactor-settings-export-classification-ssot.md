@@ -133,3 +133,45 @@ grep -n "CONSENT_RECORD_KEYS" src/utils/storage/settingsMigrationState.ts | head
 - [ ] リファクタリング完了 (グリーン後)
 - [ ] ドキュメント更新 (CHANGELOG、check-docs-chars 緑)
 - [ ] npm run validate 緑
+
+## 実装記録 (2026-12-05)
+
+### 変更ファイル
+- 新設: `src/utils/storage/settingsClassification.ts` ― 分類 SSOT (下記)
+- 新設: `src/utils/storage/__tests__/settingsClassification.test.ts` ― 分類凍結 pin + 内部不変
+- 新設: `src/utils/storage/__tests__/restorableSettings-coverage.test.ts` ― DEFAULT_SETTINGS 網羅 pin
+- 変更: `src/utils/settingsExportImport.ts` ― REQUIRED_EXPORT_KEYS / ADDITIVE_OPENAI_EXPORT_KEYS の局所定義を削除し SSOT から import に差し替え (ADDITIVE_OPENAI_EXPORT_KEYS は ADDITIVE_EXPORT_KEYS に改名、所属 3 キーは不変)。DEFAULT_SETTINGS import も削除 (派生移動に伴い未使用化)。DAILY_NOTE_PATH_JUDGES は値関数を持つため派生せず、分類 SSOT への参照コメントのみ追記 (実装手順 4 の「無理に派生せず整理で止めてよい」を採用)
+- 変更: `src/utils/settingsSchemas.ts` ― 冒頭の死に宣言 (「adding a new setting only requires updating this file」) を実際の接触面 11 行リストに差し替え (PBI 調査の 10 箇所 + 分類 SSOT 新設を反映した番号付き一覧)
+- 変更: `src/utils/storage/restorableSettings.ts` ― RESTORABLE_KEY_SPECS 冒頭に網羅 pin への誘導コメント追記 (spec テーブル本体・派生 RESTORABLE_KEYS は無変更)
+- 変更: `src/utils/__tests__/settingsExportImport.test.ts` ― 既存テストは無変更のまま、getExportValidationError の境界テスト 2 本を追加 (additive 2 キー欠落で missing_required_key 不発 / required キー欠落で発火)
+- 変更: `pbi/2026-12-05-06-refactor-settings-export-classification-ssot.md` ― 本節追記
+
+### 分類 SSOT の配置と内容
+`src/utils/storage/settingsClassification.ts` に 4 面を 1 箇所で書ける形で新設した。
+- additive: `ADDITIVE_EXPORT_KEYS` (旧 ADDITIVE_OPENAI_EXPORT_KEYS の改名)。openai_official_model / openai_official_api_key / obsidian_daily_filename の 3 キー。openai_official_api_key が sensitive と重複する唯一のキーであることを SSOT のコメントと pin で明記
+- sensitive: `SENSITIVE_SETTINGS_KEYS`。API_KEY_FIELD_NAMES (apiKeyFields.ts の依存なし SSOT) から派生し、再列挙しない
+- device-local (consent): `DEVICE_LOCAL_SETTINGS_KEYS`。CONSENT_RECORD_KEYS (settingsMigrationState.ts) から派生
+- 非復元 (restore 面): `NON_RESTORABLE_SETTINGS_KEYS`。意図的除外リストの初期メンバー 65 キー (consent 4 + 非 sensitive 非復元 61)。全メンバーを StorageKeys 定数で列挙しカテゴリ別コメント付き
+- required: 上記に該当しない DEFAULT_SETTINGS キーのデフォルト (fail-closed)。`classifySettingsExportKey()` が優先順位 sensitive > device-local > additive > required で返す
+- 統計 (実測): DEFAULT_SETTINGS 184 キー = required 171 + sensitive 7 + device-local 4 + additive 3 (openai_official_api_key は sensitive と additive の重複集計で除外済み)
+
+### 派生化した箇所
+1. `REQUIRED_EXPORT_KEYS` を settingsClassification.ts で派生 (`classifySettingsExportKey() === 'required'`) し、getExportValidationError (:719) が import で消費。テスト用に export した
+2. API キー存在検査 (:737) の additive スキップが `ADDITIVE_EXPORT_KEYS` (SSOT 由来) を消費
+3. 非復元面は意図的除外リストとして SSOT に置き、RESTORABLE_KEY_SPECS 自体の所属派生は見送り (実装手順 4 の選択肢 b)。型 spec (boolean / number / range) は分類ではなく型検査の知識なので spec テーブル側に残した
+
+### 不変 pin と結果 (既存分類が 1 つも動いていないことの証明)
+- `settingsClassification.test.ts` の凍結リテラル (sensitive 7 / device-local 4 / additive 3) から旧派生を再現し、新 REQUIRED_EXPORT_KEYS と完全一致を pin (「本 PBI 以前の派生結果と完全一致」シナリオ)
+- sensitive 面 = API_KEY_FIELDS 完全一致 / device-local 面 = CONSENT_RECORD_KEYS 完全一致も pin
+- 4 面の重複は openai_official_api_key のみ (文書化済み)、それ以外の面ペアは素集合、タグ済みキーはすべて DEFAULT_SETTINGS 所属、という内部不変も pin
+- `restorableSettings-coverage.test.ts`: 非 sensitive DEFAULT_SETTINGS キーは spec テーブル XOR 意図的除外リスト (現状全 177 非 sensitive キーで違反 0)。合成キー key_x を両リスト外に置くと pin が Red になること (BDD シナリオ 3) も同じ述語で実証
+- 既存 pin: `restorableSettings-spec-table.test.ts` (5 テスト) と旧 1.1.0 バックアップ import 可否テスト (`still imports an older 1.1.0 backup without the daily filename key`) は無変更で通過
+
+### テスト実行結果
+- 対象テスト: settingsClassification.test.ts / restorableSettings-coverage.test.ts / restorableSettings-spec-table.test.ts / settingsExportImport.test.ts = 4 ファイル 58 テスト全パス
+- 関連テスト (追加確認): encryptedBackupService 系 2 ファイル / settingsExportImport-signature / raw-owned-keys-audit-pin / settingsBackupRestoreParity / settingsBackupLiteralPin = 6 ファイル 77 テスト全パス
+- `npm run type-check` 緑 / oxlint (変更 7 ファイル限定) exit 0 / `check-docs-chars --list` 違反 0
+- `npm run validate` 全体は統合側の指示により未実行 (逸脱ではなく手順通り)
+
+### 逸脱
+なし。EXPORT_VERSION (1.1.0) と LEGACY_REQUIRED_EXPORT_KEYS は無変更。コミットは統合側が行うため未実施。

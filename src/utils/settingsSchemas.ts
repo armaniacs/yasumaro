@@ -5,8 +5,24 @@
  * (popup.html) import from here so they share the same schema.
  *
  * PBI#05: popup.html and options.html share the same schema — a typo in
- * data-storage-key is now a compile-time error (StorageKeys constant) and
- * adding a new setting only requires updating this file.
+ * data-storage-key is now a compile-time error (StorageKeys constant).
+ *
+ * Adding a new setting does NOT stop at this file. An earlier comment here
+ * claimed it did; the real touch points as of 2026-12-05 (PBI 2026-12-05-06):
+ *   1.  storage/types.ts                  - StorageKeys constant + Settings type
+ *   2.  storage/defaults.ts               - DEFAULT_SETTINGS entry
+ *   3.  storage/settingsClassification.ts - classification tag (required /
+ *       additive / sensitive / non-restorable) driving export validation and
+ *       the restore coverage pin
+ *   4.  storage/restorableSettings.ts     - restore spec table (skip only when
+ *       classified non-restorable in 3)
+ *   5.  settingsSchemas.ts                - this schema binding
+ *   6.  settingsExportImport.ts           - export/import path
+ *   7.  dashboard/settings/fieldDescriptor.ts - dashboard field descriptors
+ *   8.  dashboard/encryptedBackupService.ts   - encrypted backup restore path
+ *   9.  entrypoints/options/index.html    - data-storage-key attributes
+ *   10. _locales/*                        - i18n labels for the setting UI
+ *   11. dashboard/panels/diagnostic/DiagnosticsCollector.ts - diagnostics output
  */
 
 import { StorageKeys } from './storage/types.js';

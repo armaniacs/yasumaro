@@ -7,8 +7,15 @@ import type { HmacSigner } from './crypto/hmacSigner.js';
 import { exportHmacSigner } from './storage/encryptionSession.js';
 import { settingsRepository } from './storage/SettingsRepository.js';
 import { API_KEY_FIELDS, CONSENT_RECORD_KEYS } from './storage/settingsMigration.js';
-import { DEFAULT_SETTINGS } from './storage/defaults.js';
 import { Settings, StorageKeys, isPrivacyMode } from './storage/types.js';
+// Classification SSOT (PBI 2026-12-05-06): the required / additive / sensitive /
+// device-local tags and the REQUIRED_EXPORT_KEYS derivation live in
+// storage/settingsClassification.ts. This module only consumes them, so a new
+// settings key is classified in one place and export validation follows.
+import {
+  ADDITIVE_EXPORT_KEYS,
+  REQUIRED_EXPORT_KEYS,
+} from './storage/settingsClassification.js';
 import {
   sealEncryptedExport,
   openEncryptedExport,
@@ -320,41 +327,25 @@ async function finalizeParsedImport(
 }
 
 /**
- * Settings keys that must be present for a current-format export payload to
- * validate. Derived from the canonical defaults minus API key fields so newly
- * added settings become required automatically instead of via a hand-maintained
- * parallel list that can drift out of sync.
- *
- * Device-local consent keys are excluded for the same reason they are excluded
- * from the payload (PBI 2026-10-19-12): a key the exporter never writes cannot be
- * required of an importer. Without this filter the exporter would produce files
- * its own validator rejects (`missing_required_key`). Files written by older
- * releases still carry these keys, which is fine — the check is a lower bound.
+ * Settings-key classification (required / additive / sensitive / device-local)
+ * is an SSOT in storage/settingsClassification.ts (PBI 2026-12-05-06): the
+ * current-format required set (REQUIRED_EXPORT_KEYS) and the additive
+ * tolerance set (ADDITIVE_EXPORT_KEYS, formerly ADDITIVE_OPENAI_EXPORT_KEYS)
+ * are derived there, so a new settings key is classified in one place and the
+ * validator below follows. Existing classifications are frozen by
+ * settingsClassification.test.ts.
  */
-const API_KEY_FIELD_SET: ReadonlySet<string> = new Set<string>(API_KEY_FIELDS);
-const CONSENT_RECORD_KEY_SET: ReadonlySet<string> = new Set<string>(CONSENT_RECORD_KEYS);
-// These additive provider fields were absent from earlier 1.1.0 backups.
-// Keep those backups importable; setAll preserves existing values for gaps,
-// and the settings read path supplies defaults on a fresh install.
-const ADDITIVE_OPENAI_EXPORT_KEYS: ReadonlySet<string> = new Set<string>([
-  StorageKeys.OPENAI_OFFICIAL_MODEL,
-  StorageKeys.OPENAI_OFFICIAL_API_KEY,
-  // PBI 2026-12-03-02: absent from earlier 1.1.0 backups (empty = default
-  // filename), so keep those backups importable, same policy as the fields
-  // above. See the module comment on REQUIRED_EXPORT_KEYS.
-  StorageKeys.OBSIDIAN_DAILY_FILENAME,
-]);
 /** Daily note path fields judged by the record-time SSOT predicates
  *  (PBI 2026-12-03-01/-02). Shared SSOT for the two import paths:
  *  plaintext export import (getExportValidationError, fail-closed reject)
- *  and the encrypted settings restore (encryptedBackupService, drop key). */
+ *  and the encrypted settings restore (encryptedBackupService, drop key).
+ *  These are value-safety predicates, not classification: the two keys'
+ *  export faces (obsidian_daily_path = required, obsidian_daily_filename =
+ *  additive) live in settingsClassification.ts. */
 export const DAILY_NOTE_PATH_JUDGES: ReadonlyArray<readonly [keyof Settings & string, (value: string) => string | null]> = [
   ['obsidian_daily_path', getUnsafePathReason],
   ['obsidian_daily_filename', getUnsafeFilenameReason],
 ];
-const REQUIRED_EXPORT_KEYS: readonly string[] = Object.keys(DEFAULT_SETTINGS).filter(
-  (key) => !API_KEY_FIELD_SET.has(key) && !CONSENT_RECORD_KEY_SET.has(key) && !ADDITIVE_OPENAI_EXPORT_KEYS.has(key)
-);
 
 /**
  * Frozen required-key contract of pre-1.1.0 export files. Never add keys
@@ -743,7 +734,7 @@ export function getExportValidationError(data: unknown): ExportValidationError |
   if (!apiKeyExcluded) {
     const apiKeyKeys = isCurrentFormat ? API_KEY_FIELDS : LEGACY_API_KEY_FIELDS;
     for (const key of apiKeyKeys) {
-      if (isCurrentFormat && ADDITIVE_OPENAI_EXPORT_KEYS.has(key)) continue;
+      if (isCurrentFormat && ADDITIVE_EXPORT_KEYS.has(key)) continue;
       if (!(key in settings)) {
         return {
           field: `settings.${key}`,

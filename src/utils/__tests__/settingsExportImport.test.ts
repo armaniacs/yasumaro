@@ -369,6 +369,7 @@ import {
     LEGACY_EXPORT_VERSION,
     ENCRYPTED_EXPORT_VERSION,
     validateExportData,
+    getExportValidationError,
     isEncryptedExport,
     exportSettings,
     importSettings,
@@ -601,6 +602,37 @@ describe('settingsExportImport', () => {
             const result = await importSettings(JSON.stringify(signedData));
 
             expect(result).not.toBeNull();
+        });
+
+        test('does not fire missing_required_key when only additive keys are absent (classification SSOT boundary, PBI 2026-12-05-06)', () => {
+            // openai_official_model と obsidian_daily_filename は分類 SSOT
+            // (settingsClassification.ts) で additive にタグされている。旧 1.1.0
+            // バックアップにはこの 2 キーが欠けているため、required 化すると
+            // PBI 2026-12-03-02 で解消された事故が再発する。
+            const settings = sanitizedFullSettings();
+            delete settings['openai_official_model'];
+            delete settings['obsidian_daily_filename'];
+            const error = getExportValidationError({
+                version: EXPORT_VERSION,
+                exportedAt: new Date().toISOString(),
+                apiKeyExcluded: true,
+                settings
+            });
+            expect(error).toBeNull();
+        });
+
+        test('still fires missing_required_key when a required key is absent (boundary the other way)', () => {
+            const settings = sanitizedFullSettings();
+            delete settings['ai_provider'];
+            const error = getExportValidationError({
+                version: EXPORT_VERSION,
+                exportedAt: new Date().toISOString(),
+                apiKeyExcluded: true,
+                settings
+            });
+            expect(error).not.toBeNull();
+            expect(error?.reason).toBe('missing_required_key');
+            expect(error?.field).toBe('settings.ai_provider');
         });
 
         test('rejects a payload whose daily filename template is unsafe (review follow-up)', async () => {
