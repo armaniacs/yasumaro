@@ -10,9 +10,11 @@ import utilsLayerBoundary from './rules/utils-layer-boundary.mjs';
 import noDeadTestSkip from './rules/no-dead-test-skip.mjs';
 import noRawStorage from './rules/no-raw-storage.mjs';
 import noDirectConsoleLog from './rules/no-direct-console-log.mjs';
+import noCompatShimImport from './rules/no-compat-shim-import.mjs';
 
 export default {
   rules: {
+    'no-compat-shim-import': noCompatShimImport,
     'require-sanitized-markdown': requireSanitizedMarkdown,
     'require-response-size-limit': requireResponseSizeLimit,
     'no-tautology-expect': noTautologyExpect,

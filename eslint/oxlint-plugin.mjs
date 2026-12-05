@@ -25,10 +25,12 @@ import noDeadTestSkip from './rules/no-dead-test-skip.mjs';
 import noRawStorage from './rules/no-raw-storage.mjs';
 import noDirectConsoleLog from './rules/no-direct-console-log.mjs';
 import noSettingsRepositoryDirect from './rules/no-settings-repository-direct.mjs';
+import noCompatShimImport from './rules/no-compat-shim-import.mjs';
 
 export const meta = { name: 'local' };
 
 export const rules = {
+  'no-compat-shim-import': noCompatShimImport,
   'require-sanitized-markdown': requireSanitizedMarkdown,
   'require-response-size-limit': requireResponseSizeLimit,
   'no-tautology-expect': noTautologyExpect,

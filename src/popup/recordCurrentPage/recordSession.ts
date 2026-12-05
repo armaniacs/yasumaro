@@ -3,7 +3,7 @@ import { startAutoCloseTimer } from '../autoClose.js';
 import { getCurrentTab } from '../tabUtils.js';
 import { fetchCurrentTab, renderCurrentTabPage, isTabRecordable } from './currentTabPage.js';
 import { formatSuccessMessage } from '../errorUtils.js';
-import { clearElement } from '../domUtils.js';
+import { clearElement } from '../../utils/domClear.js';
 import { getMessage, getMessageOr } from '../../utils/i18n.js';
 import { messageTransport } from '../../messaging/messageTransport.js';
 import { isLocked as isSessionLocked } from '../../utils/storage/authGuard.js';

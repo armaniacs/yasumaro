@@ -6,7 +6,8 @@ import { logError } from '../utils/logger/api.js';
 import { getMessageOr } from '../utils/i18n.js';
 import { showConfirmDialog } from '../utils/ui/confirmDialog.js';
 import { showSuccess, showError } from './errorUtils.js';
-import { clearElement, wireOnce } from './domUtils.js';
+import { wireOnce } from './domUtils.js';
+import { clearElement } from '../utils/domClear.js';
 import { buildPendingRowHtml } from '../utils/pendingRowRenderer.js';
 import { recordPendingPage } from '../messaging/pendingRecordGateway.js';
 import {
