@@ -3,12 +3,22 @@
  * OPFS-worker-side registry and lifecycle helpers for the chunked restore
  * staging files (`restore_incoming_<uuid>.db`).
  *
- * Mirrors the archive staging registry (archiveStaging.ts): the registry is
- * the single source of truth for which restore staging names are legitimate,
- * so a fabricated or stale name fails closed instead of touching OPFS files
- * by guesswork. The registry lives in worker memory — after a worker restart
- * every staging name is unknown and the in-flight session must restart from
- * restore_begin (the next begin also sweeps the orphaned file away).
+ * The registry is the single source of truth for which restore staging names
+ * are legitimate, so a fabricated or stale name fails closed instead of
+ * touching OPFS files by guesswork. The registry lives in worker memory —
+ * after a worker restart every staging name is unknown and the in-flight
+ * session must restart from restore_begin (the next begin also sweeps the
+ * orphaned file away).
+ *
+ * The registry shell (registry Map, dir-handle test seam, fail-closed
+ * issuance, VULN-001 cap guard, TTL eviction, orphan sweep, best-effort
+ * removal) is shared with the archive staging registry via
+ * stagingRegistryFactory.ts (PBI 2026-12-05-08) — this module no longer
+ * mirrors it by hand. This module keeps only the restore-specific parts:
+ * the offset accounting (recordRestoreAppendChunk) and begin's staging-file
+ * creation + truncate. The begin timing (an at-cap eviction deletes
+ * registry entries only; the unconditional sweep runs on every begin before
+ * the cap re-check) is frozen and pinned by stagingEvictSweepTiming.test.ts.
  */
 
 import {
@@ -21,6 +31,7 @@ import {
   isValidRestoreStagingName,
   type RestoreStagingName,
 } from '../../utils/archiveGuards.js';
+import { createStagingRegistry, type DirHandleProvider } from './stagingRegistryFactory.js';
 
 export interface RestoreStagingRecord {
   /** Declared DB size at begin; commit cross-checks it against the file. */
@@ -35,45 +46,38 @@ export interface RestoreStagingRecord {
   lastAppendOffset: number | null;
 }
 
-const registry = new Map<string, RestoreStagingRecord>();
-
-type DirHandleProvider = () => Promise<FileSystemDirectoryHandle>;
-
-let dirProvider: DirHandleProvider | null = null;
+const shell = createStagingRegistry<RestoreStagingRecord>({
+  // maxSessions / ttl stay referenced on this site so the source-text pin
+  // (stagingRegistryCap.test.ts) keeps holding this site's SSOT consumption.
+  maxSessions: MAX_RESTORE_STAGING_SESSIONS,
+  ttl: STAGING_SESSION_TTL,
+  namePattern: RESTORE_STAGING_NAME_RE,
+  validator: isValidRestoreStagingName,
+  // Preserves the historical fail-closed message texts byte-for-byte.
+  nameLabel: 'restore staging',
+  fullMessage: `restore staging registry is full (${MAX_RESTORE_STAGING_SESSIONS} live sessions); refusing to begin another restore session`,
+});
 
 /** Test seam: inject a fake OPFS root directory handle. */
 export function setRestoreStagingDirProviderForTesting(provider: DirHandleProvider | null): void {
-  dirProvider = provider;
+  shell.setDirProviderForTesting(provider);
 }
 
 /** Test seam: clear the registry and provider. */
 export function resetRestoreStagingForTesting(): void {
-  registry.clear();
-  dirProvider = null;
+  shell.resetForTesting();
 }
 
-async function getRoot(): Promise<FileSystemDirectoryHandle> {
-  if (dirProvider) return dirProvider();
-  return navigator.storage.getDirectory();
-}
-
+/** Prefix-based name assembly (domain-specific; the shell owns the
+ * fail-closed nonce and the post-issuance validator self-check). */
 function issueName(): RestoreStagingName {
-  let nonce: string;
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    nonce = crypto.randomUUID();
-  } else {
-    // Fail-closed: no predictable fallback (see confirmTokenManager VULN-039).
-    throw new Error('crypto.randomUUID unavailable; refusing to issue restore staging name');
-  }
-  const name = `${RESTORE_STAGING_NAME_PREFIX}${nonce}.db`;
-  if (!isValidRestoreStagingName(name)) {
-    throw new Error(`Issued restore staging name failed validation: ${name}`);
-  }
-  return name as RestoreStagingName;
+  return shell.issueName(
+    (nonce) => `${RESTORE_STAGING_NAME_PREFIX}${nonce}.db`,
+  ) as RestoreStagingName;
 }
 
 export function getRestoreStagingRecord(name: string): RestoreStagingRecord | undefined {
-  return registry.get(name);
+  return shell.registry.get(name);
 }
 
 /**
@@ -81,19 +85,12 @@ export function getRestoreStagingRecord(name: string): RestoreStagingRecord | un
  * Throws fail-closed — callers must not operate on unknown file names.
  */
 export function assertRegisteredRestoreStagingName(name: string): void {
-  if (!isValidRestoreStagingName(name) || !registry.has(name)) {
-    throw new Error(`Unknown restore staging file: ${String(name)}`);
-  }
+  shell.assertRegistered(name);
 }
 
 /** Best-effort OPFS removal; missing files are ignored. */
 export async function removeRestoreStagingFile(name: string): Promise<void> {
-  try {
-    const root = await getRoot();
-    await root.removeEntry(name);
-  } catch {
-    // missing file / transient FS error — removal is best-effort
-  }
+  await shell.removeStagingFile(name);
 }
 
 /**
@@ -103,45 +100,21 @@ export async function removeRestoreStagingFile(name: string): Promise<void> {
  * Returns the removed file names.
  */
 export async function sweepOrphanRestoreStagings(): Promise<string[]> {
-  const protectedNames = new Set<string>(registry.keys());
-
-  const root = await getRoot();
-  const candidates: string[] = [];
-  const iterable = root as unknown as {
-    entries: () => AsyncIterable<[string, unknown]>;
-  };
-  for await (const [name] of iterable.entries()) {
-    if (typeof name !== 'string') continue;
-    if (!RESTORE_STAGING_NAME_RE.test(name)) continue;
-    if (protectedNames.has(name)) continue;
-    candidates.push(name);
-  }
-  const removed: string[] = [];
-  for (const name of candidates) {
-    try {
-      await root.removeEntry(name);
-      removed.push(name);
-    } catch {
-      // best-effort sweep
-    }
-  }
-  return removed;
+  return shell.sweepOrphans();
 }
 
 /**
- * VULN-001 (CWE-400): create-spam guard. Drop TTL-expired sessions before the
- * sweep below: removing an entry from the registry strips its sweep
- * protection, so the existing orphan sweep removes the evicted session's
- * OPFS file without re-implementing file deletion. Runs only on the at-cap
- * path so the normal flow keeps its current shape.
+ * VULN-001 (CWE-400): create-spam guard with the frozen begin timing
+ * (stagingEvictSweepTiming.test.ts): an at-cap eviction deletes registry
+ * entries only; then EVERY begin sweeps leftovers of earlier sessions
+ * unconditionally before the cap is re-checked — a crashed session cannot
+ * leak staging files forever, and the evicted sessions' files are removed
+ * by that same sweep because deleting their entries strips their sweep
+ * protection.
  */
-function evictExpiredRestoreStagings(): void {
-  const now = Date.now();
-  for (const [name, record] of registry) {
-    if (now - record.createdAt >= STAGING_SESSION_TTL) {
-      registry.delete(name);
-    }
-  }
+async function runBeginGuard(): Promise<void> {
+  await shell.evictDeleteOnlyThenSweep();
+  shell.assertRegistryHasRoom();
 }
 
 /**
@@ -153,17 +126,9 @@ export async function prepareRestoreIncoming(
   totalBytes: number,
   totalChunks: number,
 ): Promise<string> {
-  if (registry.size >= MAX_RESTORE_STAGING_SESSIONS) {
-    evictExpiredRestoreStagings();
-  }
-  await sweepOrphanRestoreStagings();
-  if (registry.size >= MAX_RESTORE_STAGING_SESSIONS) {
-    throw new Error(
-      `restore staging registry is full (${MAX_RESTORE_STAGING_SESSIONS} live sessions); refusing to begin another restore session`,
-    );
-  }
+  await runBeginGuard();
   const name = issueName();
-  registry.set(name, {
+  shell.registry.set(name, {
     totalBytes,
     totalChunks,
     createdAt: Date.now(),
@@ -172,7 +137,7 @@ export async function prepareRestoreIncoming(
     lastAppendOffset: null,
   });
 
-  const root = await getRoot();
+  const root = await shell.getRoot();
   const handle = await root.getFileHandle(name, { create: true });
   const access = await (handle as unknown as {
     createSyncAccessHandle: () => Promise<{
@@ -195,8 +160,8 @@ export async function prepareRestoreIncoming(
  * it onto the live DB path; abort removes it).
  */
 export function releaseRestoreStaging(name: string): void {
-  assertRegisteredRestoreStagingName(name);
-  registry.delete(name);
+  shell.assertRegistered(name);
+  shell.registry.delete(name);
 }
 
 /**
@@ -212,7 +177,7 @@ export function recordRestoreAppendChunk(
   offset: number,
   byteLength: number,
 ): void {
-  const record = registry.get(name);
+  const record = shell.registry.get(name);
   if (!record) {
     throw new Error(`Unknown restore staging file: ${String(name)}`);
   }

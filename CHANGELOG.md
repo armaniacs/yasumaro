@@ -24,6 +24,7 @@
 - 設定キー分類 (additive / sensitive / device-local / 非復元) の SSOT を `src/utils/storage/settingsClassification.ts` に新設し、`REQUIRED_EXPORT_KEYS` を派生に置換(旧 `ADDITIVE_OPENAI_EXPORT_KEYS` は `ADDITIVE_EXPORT_KEYS` に改名。既存全 184 キーの分類結果は凍結 pin で 1 つも変えていないこと、旧 1.1.0 バックアップの import 可否も無変更を pin で担保。暗号化バックアップ復元の非 sensitive DEFAULT_SETTINGS 網羅 pin を追加。挙動変更なし)
 - AI プロバイダの maxTokens キャップを `providerAllowlist` 行の派生に置換(cap の宣言が catalog・aiLimits の二重管理だったのを、CSP 派生と同型の「低層中立テーブルが SSOT」構成へ統一。全 8 プロバイダの現行値は凍結 pin で担保し、providerCatalog 挿入順・supportsCustomPrompt の equality pin も派生検証に寄せた。キャップ値の実数値変更はなし)
 - CONTRIBUTING.md の AI プロバイダ追加手順を実接触面に再構成(存在しない settingsStore.ts への指示を削除し、`PROVIDER_ALLOWLIST_ROWS` 行追加に差し替え。CSP 手編集指示は「派生済みのため手編集しない」に修正。チェックリストは providerCatalog.ts ヘッダに集約して doc からリンク)
+- OPFS staging レジストリ (archive / restore) の shell 部 (registry Map、dir seam、fail-closed 発行、VULN-001 cap ガード、TTL eviction、orphan sweep、best-effort 削除) を `src/offscreen/opfsWorker/stagingRegistryFactory.ts` の `createStagingRegistry` に集約(ほぼ全行が複製された双子実装を統合し、PBI 2026-11-27-03 型の「同一修正の両サイト同時適用」を構造的に解消。evict / sweep タイミング差 (archive = eviction 時の内部 sweep、restore = begin ごとの無条件 sweep) は現状の仕様として凍結 pin で固定し、shell の 2 ポリシーメソッドで表現。両サイトの export 名・シグネチャと全エラーメッセージは不変で、既存 pin テスト群は無変更のまま全緑。挙動変更なし)
 
 ## [6.9.85] - 2026-12-03
 

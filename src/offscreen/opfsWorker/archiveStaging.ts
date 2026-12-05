@@ -8,6 +8,15 @@
  * opening `yasumaro.db` as a second engine and path traversal via crafted
  * file names. The registry lives in worker memory — after an offscreen
  * restart every staging name is unknown and must be re-previewed.
+ *
+ * The registry shell (registry Map, dir-handle test seam, fail-closed
+ * issuance, VULN-001 cap guard, TTL eviction, orphan sweep, best-effort
+ * removal) is shared with the restore staging registry via
+ * stagingRegistryFactory.ts (PBI 2026-12-05-08). This module keeps only the
+ * archive-specific parts: the two-kind record, the per-kind name assembly,
+ * the scope patch, and the exclude-carrying sweep wrapper. The evict/sweep
+ * timing (guard only on the at-cap path; the eviction completes its own
+ * OPFS cleanup) is frozen and pinned by stagingEvictSweepTiming.test.ts.
  */
 
 import {
@@ -16,6 +25,7 @@ import {
   type StagingName,
 } from '../../utils/archiveGuards.js';
 import { MAX_ARCHIVE_STAGING_SESSIONS, STAGING_SESSION_TTL } from '../../utils/limits.js';
+import { createStagingRegistry, type DirHandleProvider } from './stagingRegistryFactory.js';
 
 export type ArchiveStagingKind = 'incoming' | 'outgoing';
 
@@ -30,100 +40,71 @@ export interface ArchiveStagingRecord {
   recordCount?: number;
 }
 
-const registry = new Map<string, ArchiveStagingRecord>();
-
-type DirHandleProvider = () => Promise<FileSystemDirectoryHandle>;
-
-let dirProvider: DirHandleProvider | null = null;
+const shell = createStagingRegistry<ArchiveStagingRecord>({
+  // maxSessions / ttl stay referenced on this site so the source-text pin
+  // (stagingRegistryCap.test.ts) keeps holding this site's SSOT consumption.
+  maxSessions: MAX_ARCHIVE_STAGING_SESSIONS,
+  ttl: STAGING_SESSION_TTL,
+  namePattern: ARCHIVE_STAGING_NAME_RE,
+  validator: isValidStagingName,
+  // Preserves the historical fail-closed message texts byte-for-byte.
+  nameLabel: 'staging',
+  fullMessage: `archive staging registry is full (${MAX_ARCHIVE_STAGING_SESSIONS} live sessions); refusing to issue another staging file`,
+});
 
 /** Test seam: inject a fake OPFS root directory handle. */
 export function setArchiveStagingDirProviderForTesting(
   provider: DirHandleProvider,
 ): void {
-  dirProvider = provider;
+  shell.setDirProviderForTesting(provider);
 }
 
 /** Test seam: clear the registry and provider. */
 export function resetArchiveStagingForTesting(): void {
-  registry.clear();
-  dirProvider = null;
+  shell.resetForTesting();
 }
 
-async function getRoot(): Promise<FileSystemDirectoryHandle> {
-  if (dirProvider) return dirProvider();
-  return navigator.storage.getDirectory();
-}
-
+/** Per-kind name assembly (domain-specific; the shell owns the fail-closed
+ * nonce and the post-issuance validator self-check). */
 function issueName(kind: ArchiveStagingKind): StagingName {
-  let nonce: string;
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    nonce = crypto.randomUUID();
-  } else {
-    // Fail-closed: no predictable fallback (see confirmTokenManager VULN-039).
-    throw new Error('crypto.randomUUID unavailable; refusing to issue staging name');
-  }
-  const name = `archive_${kind}_${nonce}.db`;
-  if (!isValidStagingName(name)) {
-    throw new Error(`Issued staging name failed validation: ${name}`);
-  }
-  return name as StagingName;
+  return shell.issueName((nonce) => `archive_${kind}_${nonce}.db`) as StagingName;
 }
 
 /**
  * VULN-001 (CWE-400): create-spam guard shared by both prepare entry points.
- * At cap, drop TTL-expired sessions first: removing an entry from the
- * registry strips its sweep protection, so the existing orphan sweep removes
- * the evicted session's OPFS file without re-implementing file deletion.
- * Runs only on the at-cap path so the normal flow gains zero OPFS work.
+ * Frozen timing (stagingEvictSweepTiming.test.ts): the guard runs only on
+ * the at-cap path — the normal flow gains zero OPFS work — and the eviction
+ * itself completes the OPFS cleanup: evicting an entry strips its sweep
+ * protection, so the shell's internal orphan sweep removes the evicted
+ * session's file without re-implementing file deletion.
  */
-async function evictExpiredStagings(): Promise<void> {
-  const now = Date.now();
-  let evicted = false;
-  for (const [name, record] of registry) {
-    if (now - record.createdAt >= STAGING_SESSION_TTL) {
-      registry.delete(name);
-      evicted = true;
-    }
-  }
-  if (evicted) await sweepOrphanStagings();
-}
-
-function assertRegistryHasRoom(): void {
-  if (registry.size >= MAX_ARCHIVE_STAGING_SESSIONS) {
-    throw new Error(
-      `archive staging registry is full (${MAX_ARCHIVE_STAGING_SESSIONS} live sessions); refusing to issue another staging file`,
-    );
-  }
+async function runCreateGuard(): Promise<void> {
+  await shell.evictWithSweepAtCap();
+  shell.assertRegistryHasRoom();
 }
 
 /** Issue and register an incoming staging name (dashboard writes the bytes). */
 export async function prepareIncoming(): Promise<StagingName> {
-  if (registry.size >= MAX_ARCHIVE_STAGING_SESSIONS) {
-    await evictExpiredStagings();
-    assertRegistryHasRoom();
-  }
+  await runCreateGuard();
   const name = issueName('incoming');
-  registry.set(name, { kind: 'incoming', createdAt: Date.now() });
+  shell.registry.set(name, { kind: 'incoming', createdAt: Date.now() });
   return name;
 }
 
 /** Issue and register an outgoing staging name (offscreen writes the bytes). */
 export async function prepareOutgoing(): Promise<StagingName> {
-  if (registry.size >= MAX_ARCHIVE_STAGING_SESSIONS) {
-    await evictExpiredStagings();
-    assertRegistryHasRoom();
-  }
+  await runCreateGuard();
   const name = issueName('outgoing');
-  registry.set(name, { kind: 'outgoing', createdAt: Date.now() });
+  shell.registry.set(name, { kind: 'outgoing', createdAt: Date.now() });
   return name;
 }
 
 export function getStagingRecord(name: string): ArchiveStagingRecord | undefined {
-  return registry.get(name);
+  return shell.registry.get(name);
 }
 
 export function isStagingRegistered(name: string): boolean {
-  return registry.has(name);
+  return shell.registry.has(name);
 }
 
 /**
@@ -135,11 +116,11 @@ export function updateStagingRecord(
   name: string,
   patch: Partial<Pick<ArchiveStagingRecord, 'cutoffMs' | 'includeDeleted' | 'maxIdAtArchive' | 'recordCount'>>,
 ): void {
-  const record = registry.get(name);
+  const record = shell.registry.get(name);
   if (!record) {
     throw new Error(`Unknown staging file: ${name}`);
   }
-  registry.set(name, { ...record, ...patch });
+  shell.registry.set(name, { ...record, ...patch });
 }
 
 /**
@@ -147,19 +128,12 @@ export function updateStagingRecord(
  * Throws fail-closed — callers must not operate on unknown file names.
  */
 export function assertRegisteredStagingName(name: string): void {
-  if (!isValidStagingName(name) || !registry.has(name)) {
-    throw new Error(`Unknown staging file: ${String(name)}`);
-  }
+  shell.assertRegistered(name);
 }
 
 /** Best-effort OPFS removal; missing files are ignored. */
 export async function removeStagingFile(name: string): Promise<void> {
-  try {
-    const root = await getRoot();
-    await root.removeEntry(name);
-  } catch {
-    // missing file / transient FS error — removal is best-effort
-  }
+  await shell.removeStagingFile(name);
 }
 
 /**
@@ -168,7 +142,7 @@ export async function removeStagingFile(name: string): Promise<void> {
  */
 export async function releaseStaging(name: string): Promise<void> {
   assertRegisteredStagingName(name);
-  registry.delete(name);
+  shell.registry.delete(name);
   await removeStagingFile(name);
 }
 
@@ -181,28 +155,5 @@ export async function releaseStaging(name: string): Promise<void> {
 export async function sweepOrphanStagings(
   exclude: ReadonlySet<string> = new Set<string>(),
 ): Promise<string[]> {
-  const protectedNames = new Set<string>(exclude);
-  for (const name of registry.keys()) protectedNames.add(name);
-
-  const root = await getRoot();
-  const candidates: string[] = [];
-  const iterable = root as unknown as {
-    entries: () => AsyncIterable<[string, unknown]>;
-  };
-  for await (const [name] of iterable.entries()) {
-    if (typeof name !== 'string') continue;
-    if (!ARCHIVE_STAGING_NAME_RE.test(name)) continue;
-    if (protectedNames.has(name)) continue;
-    candidates.push(name);
-  }
-  const removed: string[] = [];
-  for (const name of candidates) {
-    try {
-      await root.removeEntry(name);
-      removed.push(name);
-    } catch {
-      // best-effort sweep
-    }
-  }
-  return removed;
+  return shell.sweepOrphans(exclude);
 }

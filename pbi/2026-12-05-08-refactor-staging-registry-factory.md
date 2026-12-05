@@ -150,3 +150,42 @@ grep -rn 'opfsWorker/archiveStaging.js\|opfsWorker/restoreStaging.js' src --incl
 - [ ] リファクタリング完了 (グリーン後)
 - [ ] ドキュメント更新: CHANGELOG への記載、check-docs-chars 緑
 - [ ] npm run validate が緑
+
+## 実装記録 (2026-12-05)
+
+### 実装内容
+- 新設: `src/offscreen/opfsWorker/stagingRegistryFactory.ts` (244 行)。`createStagingRegistry<TRecord extends { createdAt: number }>(options)` が shell 部を提供する
+  - options: `{ namePattern, validator, maxSessions, ttl, nameLabel, fullMessage }`
+  - shell が返す操作: `registry` (Map) / `getRoot` / `setDirProviderForTesting` / `resetForTesting` / `issueName(buildName)` / `assertRegistered` / `removeStagingFile` (best-effort) / `sweepOrphans(exclude?)` / `evictExpired` / `assertRegistryHasRoom` / `evictWithSweepAtCap` / `evictDeleteOnlyThenSweep`
+- `archiveStaging.ts` (208 行 → 159 行): `ArchiveStagingRecord` と archive 固有部 (2 kind の名前組み立て、scope patch の `updateStagingRecord`、exclude 付き sweep の `sweepOrphanStagings` ラッパ) のみに縮小
+- `restoreStaging.ts` (235 行 → 200 行): `RestoreStagingRecord` と restore 固有部 (offset 会計の `recordRestoreAppendChunk`、begin のファイル生成と truncate) のみに縮小
+- 両サイトの export 名とシグネチャは 1 つも変更していない (handler 群と 7 以上のテストファイルが無変更で緑)
+
+### 設計決定 (実装手順 2 の「最終決定をここへ記録」)
+- PBI は `issuePrefix` を「文字列ではなく名前ビルダ関数へ一般化するのが自然」とした。実装では名前ビルダを factory options に置かず、`issueName(buildName)` の発行時引数にした。archive の組み立ては kind を必要とし、kind は発行時にしか確定しない (options に置くと使われない死に設定になる)。名前組み立て自体はドメイン固有部としてサイト側に残り、ファクトリは fail-closed nonce (VULN-039) と発行後の validator 自己検査のみを持つ
+- サイト間のメッセージ差 (「staging」/「restore staging」) は `nameLabel` option 1 つで表現し、全エラーメッセージ (`Unknown staging file` / `Unknown restore staging file` / `refusing to issue ... name` / `... failed validation` / `... registry is full (...)`) をバイト等価で維持した
+- evict / sweep タイミング差は shell の 2 ポリシーメソッドで凍結した: archive = `evictWithSweepAtCap` (cap 到達時のみ evict、1 件でも evict したら内部 sweep まで完結)、restore = `evictDeleteOnlyThenSweep` (cap 到達時は registry delete のみ、その後 begin ごとに無条件 sweep、cap 再判定はサイト側で `assertRegistryHasRoom`)
+- ソーステキスト pin (stagingRegistryCap.test.ts:233-256) は無変更のまま維持した: `maxSessions` / `ttl` をサイト側から SSOT 定数で渡すため、自 cap 定数と `STAGING_SESSION_TTL` の参照がサイトファイルに残る
+
+### 挙動凍結 pin (新規テスト、共通化前に現行コードで緑を確認済み)
+- `src/offscreen/__tests__/stagingEvictSweepTiming.test.ts` (7 テスト)
+  - archive: cap 未満では evict も sweep も走らない (期限切れセッションと孤児ファイルが残る) / cap 到達かつ期限切れありでは evict と OPFS 掃除が prepare の内部で完結 / cap 到達でも期限切れなしでは sweep せず fail-closed (孤児ファイル不変)
+  - restore: cap 未満でも begin は孤児ファイルを無条件 sweep / cap 未満では期限切れセッションは登録されたまま (evict は走らずファイルも sweep 保護される) / cap 到達では delete-only evict + begin の無条件 sweep で回復 / cap 到達でも期限切れなしでは cap 再判定の前に無条件 sweep が走る (archive の鏡像)
+
+### ファクトリ単体テスト
+- `src/offscreen/__tests__/stagingRegistryFactory.test.ts` (17 テスト): cap ガード、TTL 境界 (ちょうど TTL で eviction、TTL-1 で生存)、randomUUID 不在で fail-closed、発行後 validator 自己検査、sweep 保護集合 (exclude + 登録済み + 非 staging 名 + 非文字列エントリ)、removeEntry 失敗の握り (部分失敗でも sweep 継続)、best-effort remove、reset seam、2 つのタイミングポリシー
+
+### テスト結果
+- 対象テスト 11 ファイル 113 テスト全緑: stagingEvictSweepTiming / stagingRegistryFactory / stagingRegistryCap (無変更) / archiveStaging / restoreStagingHandlers / restoreStagingHandlers-hardening / archiveCreateHandlers / archiveSessionHandlers / archivePurgeHandlers / archiveRestoreHandlers / archiveRestoreResourceCaps
+- `npm run type-check` (src) 緑 / `npm run type-check:test` (testDir) 緑 / oxlint (変更 5 ファイル) 0 件
+- `npm run validate` 全体は実行指示により未実施 (統合側がゲートで実行する)
+
+### 変更ファイル
+- 新規: `src/offscreen/opfsWorker/stagingRegistryFactory.ts`
+- 変更: `src/offscreen/opfsWorker/archiveStaging.ts` / `src/offscreen/opfsWorker/restoreStaging.ts`
+- 新規テスト: `src/offscreen/__tests__/stagingEvictSweepTiming.test.ts` / `src/offscreen/__tests__/stagingRegistryFactory.test.ts`
+- CHANGELOG.md (Unreleased のリファクタリング節に 1 行追記)
+- 本 PBI ファイル (実装記録追記)
+
+### 逸脱
+- なし (既存テストは 1 行も変更していない)
