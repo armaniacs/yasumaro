@@ -1,6 +1,38 @@
 // @layer 1 — ProviderCatalog deep module (single seam for provider wiring)
 // All per-provider data, strategy creation, and SSRF guard live here.
-// Adding a provider = one row in PROVIDER_CATALOG + i18n keys.
+//
+// Adding a provider: the canonical checklist (PBI 2026-12-05-07). This header
+// is the single home of the checklist; CONTRIBUTING.md's
+// "Security and Adding AI Providers" section links here instead of keeping a
+// second copy. Hand-edited contact surface:
+//   1. src/utils/storage/providerAllowlist.ts - one PROVIDER_ALLOWLIST_ROWS
+//      row: domain + permissionTier (host_permissions / CSP derivation),
+//      labelI18nKey (what makes the row displayable), maxTokens (token cap).
+//   2. This file - one defineCatalogEntry row (storage keys, model,
+//      placeholders, supportsCustomPrompt, settingsBlockKind). A row gap
+//      (no labelI18nKey / maxTokens, requiresApiKey without apiKeyKey) throws
+//      UnknownProviderError at module load.
+//   3. src/utils/storage/types.ts - ProviderId union + StorageKeys + Settings.
+//   4. src/utils/storage/defaults.ts - model default (liveness is owned by the
+//      quarterly review, pbi/2026-11-07-backlog-ai-model-review.md).
+//   5. src/utils/storage/providerDefaultBaseUrls.ts - local providers only.
+//   6. src/utils/storage/apiKeyFields.ts - API-key redaction/migration/export
+//      sanitizing list (only when the provider has an API key).
+//   7. src/utils/settingsSchemas.ts - bind the detail keys (password for keys).
+//   8. src/dashboard/settings/customPromptManager.ts - prompt-provider union
+//      + asPromptProvider guard (only when supportsCustomPrompt).
+//   9. src/utils/settingsExportImport.ts - usually none: new DEFAULT_SETTINGS
+//      keys become required export keys automatically. Add to
+//      ADDITIVE_OPENAI_EXPORT_KEYS only when old backups must stay importable
+//      without the field.
+//  10. public/_locales/{ja,en}/messages.json - label + field placeholders.
+//  11. docs/SETUP_GUIDE.md - supported-provider table (ja + en).
+// Derived, never hand-edited: host_permissions / connect-src (cspDomains
+// derives them from the allowlist rows), the token cap (aiLimits derives
+// PROVIDER_MAX_TOKENS from row.maxTokens), PROVIDER_VIEW_METADATA keys (from
+// the catalog), the export required-key set (from DEFAULT_SETTINGS). The
+// triangle pin (src/__tests__/providerTrianglePin.test.ts) fails red on a
+// missed corner instead of shipping a half-wired provider.
 //
 // View-specific fields (cssClass / defaultOpen / extraFields[].a11y) live in
 // the derived PROVIDER_VIEW_METADATA map below (PBI 2026-10-14-05), keyed by
@@ -73,6 +105,12 @@ export interface ProviderCatalogEntry {
   readonly cspDomain?: string;
   readonly contentCharsKey?: StorageKey;
   readonly labelI18nKey: string;
+  /**
+   * Token cap, derived from the allowlist row's maxTokens (PBI 2026-12-05-07).
+   * One declaration site: aiLimits derives PROVIDER_MAX_TOKENS from the same
+   * rows, so a new provider declares the cap once, on its allowlist row.
+   */
+  readonly maxTokens: number;
   readonly fieldPlaceholders?: {
     readonly apiKey?: string;
     readonly baseUrl?: string;
@@ -104,7 +142,7 @@ export interface ProviderCatalogEntry {
  */
 export type CatalogEntrySpec = Omit<
   ProviderCatalogEntry,
-  'baseUrlKey' | 'isLocal' | 'label' | 'labelI18nKey' | 'defaultBaseUrl'
+  'baseUrlKey' | 'isLocal' | 'label' | 'labelI18nKey' | 'defaultBaseUrl' | 'maxTokens'
 > & {
   /**
    * Fixed-endpoint default (openai/openai2 only). Local providers omit this
@@ -115,14 +153,17 @@ export type CatalogEntrySpec = Omit<
 
 /**
  * Build one catalog row from its domain spec (PBI 2026-10-24-04).
- * The allowlist projection and the local default base URL are derived here —
- * the only place that reads them — while required keys are verified:
- * a missing allowlist row, a row without labelI18nKey, requiresApiKey without
- * apiKeyKey, or an absent modelKey throws UnknownProviderError naming the id.
+ * The allowlist projection, the local default base URL and the token cap
+ * (PBI 2026-12-05-07) are derived here — the only place that reads them —
+ * while required keys are verified: a missing allowlist row, a row without
+ * labelI18nKey or maxTokens, requiresApiKey without apiKeyKey, or an absent
+ * modelKey throws UnknownProviderError naming the id.
  */
 export function defineCatalogEntry(providerId: string, spec: CatalogEntrySpec): ProviderCatalogEntry {
   const row = PROVIDER_ALLOWLIST_ROWS.find((r) => r.id === providerId);
   if (row === undefined || row.labelI18nKey === undefined) throw new UnknownProviderError(providerId);
+  const { maxTokens } = row;
+  if (maxTokens === undefined) throw new UnknownProviderError(providerId);
   if (spec.requiresApiKey && spec.apiKeyKey === undefined) throw new UnknownProviderError(providerId);
   if (spec.modelKey === undefined) throw new UnknownProviderError(providerId);
   const allowlistFields =
@@ -135,6 +176,7 @@ export function defineCatalogEntry(providerId: string, spec: CatalogEntrySpec): 
   return {
     ...allowlistFields,
     ...domainSpec,
+    maxTokens,
     ...(defaultBaseUrl === undefined ? {} : { defaultBaseUrl }),
   };
 }

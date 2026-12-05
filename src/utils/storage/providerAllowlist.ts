@@ -2,7 +2,9 @@
 /**
  * providerAllowlist.ts — the single source of truth for provider allowlist
  * data (which base-URL setting key belongs to which provider, local or not),
- * and for the display name the UI shows for a provider.
+ * for the display name the UI shows for a provider, and for the per-provider
+ * token cap (aiLimits derives PROVIDER_MAX_TOKENS from row.maxTokens,
+ * PBI 2026-12-05-07).
  *
  * This module lives at the low tier on purpose: cspValidator and urlWhitelist
  * both need these rows, and importing them from background/ai/providerCatalog
@@ -36,6 +38,13 @@ export interface ProviderAllowlistRow {
    * has exactly one declaration site.
    */
   readonly labelI18nKey?: string | undefined;
+  /**
+   * Per-provider token cap (PBI 2026-12-05-07). Declaring it is what gives the
+   * row a selectable-slot cap: defineCatalogEntry requires it on every catalog
+   * row and aiLimits derives PROVIDER_MAX_TOKENS from it, so the cap has one
+   * declaration site. Rows without it are CSP-only (no selectable slot).
+   */
+  readonly maxTokens?: number | undefined;
   /** Bare hostname of a fixed-endpoint provider (absent for configurable/local rows). */
   readonly domain?: string | undefined;
   readonly permissionTier?: ProviderPermissionTier | undefined;
@@ -75,6 +84,7 @@ export const PROVIDER_ALLOWLIST_ROWS: ReadonlyArray<ProviderAllowlistRow> = [
     labelI18nKey: 'googleGemini',
     domain: 'generativelanguage.googleapis.com',
     permissionTier: 'required',
+    maxTokens: 8192,
   },
   {
     id: 'openai-official',
@@ -83,6 +93,7 @@ export const PROVIDER_ALLOWLIST_ROWS: ReadonlyArray<ProviderAllowlistRow> = [
     labelI18nKey: 'openaiOfficial',
     domain: 'api.openai.com',
     permissionTier: 'required',
+    maxTokens: 16384,
   },
   {
     id: 'openai',
@@ -93,6 +104,7 @@ export const PROVIDER_ALLOWLIST_ROWS: ReadonlyArray<ProviderAllowlistRow> = [
     domain: 'api.openai.com',
     subdomainWildcard: 'openai.com',
     permissionTier: 'required',
+    maxTokens: 16384,
   },
   {
     id: 'openai2',
@@ -103,6 +115,7 @@ export const PROVIDER_ALLOWLIST_ROWS: ReadonlyArray<ProviderAllowlistRow> = [
     domain: 'api.openai.com',
     subdomainWildcard: 'openai.com',
     permissionTier: 'required',
+    maxTokens: 16384,
   },
   { id: 'anthropic', isLocal: false, label: 'Anthropic Claude', domain: 'api.anthropic.com', permissionTier: 'required' },
   { id: 'groq', isLocal: false, label: 'Groq', domain: 'api.groq.com', permissionTier: 'required' },
@@ -149,6 +162,7 @@ export const PROVIDER_ALLOWLIST_ROWS: ReadonlyArray<ProviderAllowlistRow> = [
     isLocal: true,
     label: 'LM Studio',
     labelI18nKey: 'lmStudio',
+    maxTokens: 16000,
   },
   {
     id: 'ollama',
@@ -156,6 +170,7 @@ export const PROVIDER_ALLOWLIST_ROWS: ReadonlyArray<ProviderAllowlistRow> = [
     isLocal: true,
     label: 'Ollama',
     labelI18nKey: 'ollama',
+    maxTokens: 32000,
   },
   {
     id: 'openai-compatible',
@@ -163,9 +178,10 @@ export const PROVIDER_ALLOWLIST_ROWS: ReadonlyArray<ProviderAllowlistRow> = [
     isLocal: false,
     label: 'OpenAI Compatible',
     labelI18nKey: 'openaiCompatibleModelsDev',
+    maxTokens: 16000,
   },
   // built-in-ai has no baseUrlKey (on-device) — readers skip it, as before.
-  { id: 'built-in-ai', isLocal: true, label: 'Built-in AI', labelI18nKey: 'builtInAi' },
+  { id: 'built-in-ai', isLocal: true, label: 'Built-in AI', labelI18nKey: 'builtInAi', maxTokens: 16384 },
   { id: 'huggingface', isLocal: false, label: 'Hugging Face', domain: 'api-inference.huggingface.co', permissionTier: 'optional', conditionalCsp: true },
   {
     id: 'openrouter',

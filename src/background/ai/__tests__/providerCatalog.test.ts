@@ -14,6 +14,12 @@ import type { ProviderId } from '../../../utils/storage/types.js';
 import { DEFAULT_SETTINGS } from '../../../utils/storage/defaults.js';
 import { getMessage } from '../../../utils/i18n.js';
 import { GENERAL_SETTINGS_SCHEMA } from '../../../utils/settingsSchemas.js';
+// Derivation sources for the (c) pins (PBI 2026-12-05-07): the runtime
+// prompt-provider guard and the UI order function replace the frozen id
+// lists the pins used to duplicate. Test-only imports — the production
+// SSOT boundary (UI must not import the catalog) is unaffected.
+import { asPromptProvider } from '../../../dashboard/settings/customPromptManager.js';
+import { providerIdsInOrder } from '../../../dashboard/aiProviderCatalogView.js';
 
 // The full ProviderId union, spelled out because a union type is not
 // runtime-available. If ProviderId changes this list must change with it —
@@ -122,15 +128,31 @@ describe('ProviderCatalog conformance', () => {
     }
   });
 
-  it('supportsCustomPrompt is true exactly for gemini/openai-official/openai/openai2/lm-studio/ollama/built-in-ai', () => {
-    const yes = [...PROVIDER_CATALOG].filter(([, e]) => e.supportsCustomPrompt).map(([id]) => id).sort();
-    expect(yes).toEqual(['gemini', 'lm-studio', 'ollama', 'openai-official', 'openai', 'openai2', 'built-in-ai'].sort());
+  it('supportsCustomPrompt matches the runtime prompt-provider guard on every row (attribute-derived)', () => {
+    // 派生の正当性検証 (PBI 2026-12-05-07): 期待値は凍結した id リストでは
+    // なく、customPromptManager.asPromptProvider の実行時ガードから取る。
+    // 行属性を裏返してもガードとカタログがズレたらここが赤になる。ガード側
+    // から同じ不変量を検証するのは
+    // src/dashboard/settings/__tests__/customPromptManager-provider-guard.test.ts。
+    // built-in-ai は意図的な除外 (プロダクト判断): catalog は prompts 対応を
+    // 返すが、CustomPrompt['provider'] union はまだ受け入れない
+    // (ガード側テストの DELIBERATELY_EXCLUDED が除外集合を凍結する)。
+    for (const [id, entry] of PROVIDER_CATALOG) {
+      const guardAccepted = asPromptProvider(id) === id;
+      expect(entry.supportsCustomPrompt, `${id}`).toBe(guardAccepted || id === 'built-in-ai');
+    }
   });
 
-  it('dropdown order is gemini, openai-official, openai, openai2, lm-studio, ollama, openai-compatible, built-in-ai', () => {
-    expect([...PROVIDER_CATALOG.keys()]).toEqual([
-      'gemini', 'openai-official', 'openai', 'openai2', 'lm-studio', 'ollama', 'openai-compatible', 'built-in-ai',
-    ]);
+  it('dropdown order derives from the catalog insertion order (no parallel id list)', () => {
+    // 派生の正当性検証 (PBI 2026-12-05-07): options ページのドロップダウンは
+    // catalog の挿入順をそのまま描画する (providerCatalog.ts の
+    // "Insertion order == the options-page provider dropdown order")。ここで
+    // は UI が使う順序関数 providerIdsInOrder() が PROVIDER_CATALOG の挿入順
+    // そのものを返すこと (並べ替え・フィルタなしの派生) を検証し、id リスト
+    // の 3 つ目の複製を作らない。UX としての表示順そのものの凍結は
+    // aiProviderCatalogView.test.ts ("returns the dropdown order" /
+    // "renders all 8 providers in catalog order") が担う。
+    expect(providerIdsInOrder()).toEqual([...PROVIDER_CATALOG.keys()]);
   });
 
   it('settingsBlockKind is set on every entry', () => {

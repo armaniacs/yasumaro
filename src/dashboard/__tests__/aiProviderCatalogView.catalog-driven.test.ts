@@ -34,6 +34,10 @@ const FIXTURE_ENTRY: ProviderCatalogEntry = {
   isLocal: false,
   label: 'Fixture',
   labelI18nKey: 'openaiCompatible',
+  // Required on every catalog entry since the cap became row-derived
+  // (PBI 2026-12-05-07); fixtures never reach defineCatalogEntry, so the
+  // value is declared here directly.
+  maxTokens: 16000,
   supportsCustomPrompt: false,
   settingsBlockKind: 'generic',
   apiKeyLabelI18nKey: 'aiApiKey',

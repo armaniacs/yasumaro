@@ -4,6 +4,7 @@
  */
 
 import { validateMaxTokens, getProviderMaxTokens, getGlobalMaxTokens, PROVIDER_MAX_TOKENS, MIN_TOKENS, GLOBAL_MAX_TOKENS } from '../aiLimits.js';
+import { PROVIDER_CATALOG } from '../../background/ai/providerCatalog.js';
 
 // Mock global.crypto for @peculiar/webcrypto
 Object.defineProperty(global, 'crypto', {
@@ -173,6 +174,42 @@ describe('CONSTANTS', () => {
         expect(PROVIDER_MAX_TOKENS.get('ollama')).toBe(32000);
         expect(PROVIDER_MAX_TOKENS.get('openai-compatible')).toBe(16000);
         expect(PROVIDER_MAX_TOKENS.get('built-in-ai')).toBe(16384);
+    });
+});
+
+describe('cap 凍結 pin (PBI 2026-12-05-07)', () => {
+    // cap の SSOT を手列表 (PROVIDER_MAX_TOKENS) から catalog 行の maxTokens
+    // 属性へ移設する前後で、全プロバイダの cap 値が 1 つも変わらないこと。
+    // 値の見直しはユーザー面の挙動変更になるため本 PBI では行わない。
+    it('freezes the cap of all 8 providers (unchanged by the derivation move)', () => {
+        expect(getProviderMaxTokens('gemini')).toBe(8192);
+        expect(getProviderMaxTokens('openai-official')).toBe(16384);
+        expect(getProviderMaxTokens('openai')).toBe(16384);
+        expect(getProviderMaxTokens('openai2')).toBe(16384);
+        expect(getProviderMaxTokens('lm-studio')).toBe(16000);
+        expect(getProviderMaxTokens('ollama')).toBe(32000);
+        expect(getProviderMaxTokens('openai-compatible')).toBe(16000);
+        expect(getProviderMaxTokens('built-in-ai')).toBe(16384);
+    });
+});
+
+describe('cap 派生 (PBI 2026-12-05-07)', () => {
+    // catalog 行の maxTokens 属性が cap の唯一の宣言箇所。派生が切れて手列表
+    // に戻ったら、このテスト (entry.maxTokens との照合) が赤になる。
+    it.each([...PROVIDER_CATALOG])(
+        'derives the cap of %s from the catalog row maxTokens attribute',
+        (id, entry) => {
+            expect(PROVIDER_MAX_TOKENS.get(id)).toBe(entry.maxTokens);
+            expect(getProviderMaxTokens(id)).toBe(entry.maxTokens);
+            expect(validateMaxTokens(Number.MAX_SAFE_INTEGER, id)).toBe(entry.maxTokens);
+        },
+    );
+
+    it('keeps the GLOBAL_MAX_TOKENS fallback for ids outside the catalog', () => {
+        // 派生後も未登録 id のフォールバック挙動は同一 (BDD シナリオ 2)。
+        expect(getProviderMaxTokens('unknown-provider')).toBe(GLOBAL_MAX_TOKENS);
+        expect(getProviderMaxTokens('')).toBe(GLOBAL_MAX_TOKENS);
+        expect(validateMaxTokens(100000, 'anthropic')).toBe(GLOBAL_MAX_TOKENS);
     });
 });
 

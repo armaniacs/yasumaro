@@ -220,34 +220,54 @@ WCAG 2.1 Level AA準拠を目指してください：
 
 ### セキュリティとAIプロバイダーの追加
 
-この拡張機能は、ユーザー設定のURLへのアクセスを制限する動的URL検証機能を備えています。新しいAIプロバイダーを追加する場合は、以下の **3つのファイル** を同時に更新してください。1つでも漏れると、そのプロバイダーへの通信がブロックされます。
+この拡張機能は、ユーザー設定のURLへのアクセスを制限する動的URL検証機能を備えています。新しいAIプロバイダーの追加は、1 プロバイダーあたり表 1 行と属性の追記で完結します。**ファイル単位の最新のチェックリストは `src/background/ai/providerCatalog.ts` の先頭コメントに集約されています** (PBI 2026-12-05-07)。このセクションは手順の概要であり、正確な一覧はヘッダコメントを正としてください。
 
-`wxt.config.ts` の `host_permissions` と CSP の `connect-src` は `src/utils/cspDomains.ts` の `AI_PROVIDER_HOST_PERMISSIONS` / `OPTIONAL_AI_PROVIDER_HOST_PERMISSIONS` から自動生成されるため（M24）、`wxt.config.ts` 自体を手で編集する必要はありません。
+#### 手編集しない派生済みの定数
+
+次の定数は allowlist の行から自動派生されるため、**手で編集しません** (手編集は無意味か、pin テストを赤にします)。
+
+- `wxt.config.ts` の `host_permissions` と CSP の `connect-src`: `src/utils/cspDomains.ts` が `src/utils/storage/providerAllowlist.ts` の行 (`domain` + `permissionTier`) から生成します (M24)。`AI_PROVIDER_HOST_PERMISSIONS` / `OPTIONAL_AI_PROVIDER_HOST_PERMISSIONS` 自体も派生定数です。
+- トークン上限 `PROVIDER_MAX_TOKENS`: `src/utils/aiLimits.ts` が allowlist 行の `maxTokens` 属性から派生します (PBI 2026-12-05-07)。`aiLimits.ts` への手編集は不要です。
+- ビュー固有のメタデータ `PROVIDER_VIEW_METADATA`: catalog のキーから派生します。
+
+これらの整合 (cap / CSP / host_permissions の 3 隅) は `src/__tests__/providerTrianglePin.test.ts` が自動検証します。
 
 #### 追加手順
 
-1. **ドメインのホワイトリスト追加** (`src/utils/storage/settingsStore.ts`):
-   - `ALLOWED_AI_PROVIDER_DOMAINS` 配列に許可するドメインを追加します。
-   - コメントにプロバイダー名を記載してください。
+1. **中立テーブルに行を追加** (`src/utils/storage/providerAllowlist.ts`):
+   - `PROVIDER_ALLOWLIST_ROWS` に 1 行追加します。`domain` + `permissionTier: 'required' | 'optional'` が host_permissions / CSP の派生源、`labelI18nKey` の宣言が UI 表示の条件、`maxTokens` がトークン上限です。
 
    ```typescript
    // 例: DeepSeek
-   'deepseek.com',  // DeepSeek
+   {
+     id: 'deepseek',
+     isLocal: false,
+     label: 'DeepSeek',
+     labelI18nKey: 'deepseek',
+     domain: 'deepseek.com',
+     permissionTier: 'required',
+     maxTokens: 16000,
+   },
    ```
 
-2. **host_permissions / CSPの更新** (`src/utils/cspDomains.ts`):
-   - 常時許可するプロバイダーは `AI_PROVIDER_HOST_PERMISSIONS` に、オプトイン的なプロバイダー（Optional host permission経由）は `OPTIONAL_AI_PROVIDER_HOST_PERMISSIONS` に追加します。
-   - ここに追加するだけで `wxt.config.ts` の `host_permissions` と CSP の `connect-src` の両方に自動反映されます。
+2. **catalog 行を追加** (`src/background/ai/providerCatalog.ts`):
+   - `PROVIDER_CATALOG` に `defineCatalogEntry()` で 1 行追加します (ストレージキー、モデル、プレースホルダー、`supportsCustomPrompt`、`settingsBlockKind`)。allowlist 行との不整合 (`labelI18nKey` / `maxTokens` なし、`requiresApiKey` なのに `apiKeyKey` なし) はモジュール読み込み時に例外で止まります。
 
-    ```typescript
-    // src/utils/cspDomains.ts
-    export const AI_PROVIDER_HOST_PERMISSIONS = [
-      // ...
-      'https://deepseek.com/*',
-    ] as const;
-    ```
+3. **型と既定値**:
+   - `src/utils/storage/types.ts`: `ProviderId` union と、新しいキーの `StorageKeys` / `Settings` 定義。
+   - `src/utils/storage/defaults.ts`: モデルの既定値など (モデルの有効性は四半期レビュー PBI `pbi/2026-11-07-backlog-ai-model-review.md` が追跡します)。
+   - `src/utils/storage/providerDefaultBaseUrls.ts`: ローカルプロバイダーのみ既定 URL を追加。
 
-3. **ドキュメントの更新** (`docs/SETUP_GUIDE.md`):
+4. **設定の保存と検証**:
+   - `src/utils/storage/apiKeyFields.ts`: API キーを持つ場合は `API_KEY_FIELD_NAMES` に追加 (マスキング / 移行 / エクスポートのサニタイズが流用します)。
+   - `src/utils/settingsSchemas.ts`: `GENERAL_SETTINGS_SCHEMA` に詳細フィールドをバインド (API キーは `password`)。
+   - `src/dashboard/settings/customPromptManager.ts`: カスタムプロンプトに対応する場合、`asPromptProvider` の union とガードに追加。
+   - `src/utils/settingsExportImport.ts`: 通常は編集不要 (`DEFAULT_SETTINGS` に追加したキーは必須キーに自動反映)。旧バックアップに存在しないフィールドのみ `ADDITIVE_OPENAI_EXPORT_KEYS` への追加を検討。
+
+5. **i18n** (`public/_locales/ja/messages.json` と `public/_locales/en/messages.json`):
+   - ラベル (`labelI18nKey`) とフィールドのプレースホルダーを追加。
+
+6. **ドキュメントの更新** (`docs/SETUP_GUIDE.md`):
    - 日英両方の「💡 サポートされているAIプロバイダー」テーブルに行を追加します。
 
    ```markdown
@@ -256,7 +276,8 @@ WCAG 2.1 Level AA準拠を目指してください：
 
 #### テストの追加
 
-- `src/utils/__tests__/storage.test.ts` に新しいドメインが正しく検証されることを確認するテストケースを追加してください。
+- `src/__tests__/providerTrianglePin.test.ts` が 1 行追加の波及を自動検証するため、派生定数側のテスト追記は不要です。
+- 新しいドメインが正しく検証されることを `src/utils/__tests__/storage.test.ts` に追加してください。
 
 ```typescript
 test('deepseek.com が許可される', () => {
@@ -698,34 +719,54 @@ Aim for WCAG 2.1 Level AA compliance:
 
 ### Security and Adding AI Providers
 
-This extension features dynamic URL validation to restrict access to user-configured URLs. To add a new AI provider, you must update **3 files simultaneously**. Missing any one of them will cause connections to that provider to be blocked.
+This extension features dynamic URL validation to restrict access to user-configured URLs. Adding a new AI provider comes down to one table row plus its attributes across a handful of files. **The canonical per-file checklist lives in the header comment of `src/background/ai/providerCatalog.ts`** (PBI 2026-12-05-07). This section is the walkthrough; the header comment is the source of truth.
 
-`wxt.config.ts`'s `host_permissions` and the CSP `connect-src` are auto-generated from `AI_PROVIDER_HOST_PERMISSIONS` / `OPTIONAL_AI_PROVIDER_HOST_PERMISSIONS` in `src/utils/cspDomains.ts` (M24), so you no longer need to edit `wxt.config.ts` directly.
+#### Derived Constants You Must Not Hand-Edit
+
+The following constants derive from the allowlist rows, so **never edit them by hand** (the edit is either a no-op or turns the pin tests red):
+
+- `wxt.config.ts`'s `host_permissions` and the CSP `connect-src`: `src/utils/cspDomains.ts` generates them from the `domain` + `permissionTier` fields of `src/utils/storage/providerAllowlist.ts` (M24). `AI_PROVIDER_HOST_PERMISSIONS` / `OPTIONAL_AI_PROVIDER_HOST_PERMISSIONS` are themselves derived.
+- The token cap `PROVIDER_MAX_TOKENS`: `src/utils/aiLimits.ts` derives it from the `maxTokens` attribute of the allowlist rows (PBI 2026-12-05-07). No hand edit in `aiLimits.ts`.
+- The view-only metadata `PROVIDER_VIEW_METADATA`: its keys derive from the catalog.
+
+The triangle pin (`src/__tests__/providerTrianglePin.test.ts`) verifies all three corners (cap / CSP / host_permissions) automatically.
 
 #### Steps to Add a Provider
 
-1. **Add to Domain Whitelist** (`src/utils/storage/settingsStore.ts`):
-   - Add the domain to the `ALLOWED_AI_PROVIDER_DOMAINS` array.
-   - Include a comment with the provider name.
+1. **Add a row to the neutral table** (`src/utils/storage/providerAllowlist.ts`):
+   - Append one row to `PROVIDER_ALLOWLIST_ROWS`. The `domain` + `permissionTier: 'required' | 'optional'` fields drive the host_permissions / CSP derivation, declaring `labelI18nKey` makes the row displayable, and `maxTokens` sets the token cap.
 
    ```typescript
    // Example: DeepSeek
-   'deepseek.com',  // DeepSeek
+   {
+     id: 'deepseek',
+     isLocal: false,
+     label: 'DeepSeek',
+     labelI18nKey: 'deepseek',
+     domain: 'deepseek.com',
+     permissionTier: 'required',
+     maxTokens: 16000,
+   },
    ```
 
-2. **Update host_permissions / CSP** (`src/utils/cspDomains.ts`):
-   - Add always-granted providers to `AI_PROVIDER_HOST_PERMISSIONS`, and opt-in providers to `OPTIONAL_AI_PROVIDER_HOST_PERMISSIONS`.
-   - Adding an entry here automatically updates both `wxt.config.ts`'s `host_permissions` and the CSP `connect-src`.
+2. **Add the catalog row** (`src/background/ai/providerCatalog.ts`):
+   - Append one `defineCatalogEntry()` row to `PROVIDER_CATALOG` (storage keys, model, placeholders, `supportsCustomPrompt`, `settingsBlockKind`). Inconsistencies against the allowlist row (missing `labelI18nKey` / `maxTokens`, `requiresApiKey` without `apiKeyKey`) throw at module load.
 
-    ```typescript
-    // src/utils/cspDomains.ts
-    export const AI_PROVIDER_HOST_PERMISSIONS = [
-      // ...
-      'https://deepseek.com/*',
-    ] as const;
-    ```
+3. **Types and defaults**:
+   - `src/utils/storage/types.ts`: extend the `ProviderId` union plus the new `StorageKeys` / `Settings` entries.
+   - `src/utils/storage/defaults.ts`: the model default and similar values (model liveness is tracked by the quarterly review PBI, `pbi/2026-11-07-backlog-ai-model-review.md`).
+   - `src/utils/storage/providerDefaultBaseUrls.ts`: local providers only, add the default URL.
 
-3. **Update Documentation** (`docs/SETUP_GUIDE.md`):
+4. **Settings plumbing**:
+   - `src/utils/storage/apiKeyFields.ts`: if the provider has an API key, add it to `API_KEY_FIELD_NAMES` (masking, migration and export sanitizing reuse the list).
+   - `src/utils/settingsSchemas.ts`: bind the detail fields in `GENERAL_SETTINGS_SCHEMA` (`password` for API keys).
+   - `src/dashboard/settings/customPromptManager.ts`: if the provider supports custom prompts, extend the `asPromptProvider` union and guard.
+   - `src/utils/settingsExportImport.ts`: usually no edit needed (keys added to `DEFAULT_SETTINGS` become required export keys automatically). Only consider `ADDITIVE_OPENAI_EXPORT_KEYS` when the field is absent from older backups.
+
+5. **i18n** (`public/_locales/ja/messages.json` and `public/_locales/en/messages.json`):
+   - Add the label (`labelI18nKey`) and the field placeholders.
+
+6. **Update documentation** (`docs/SETUP_GUIDE.md`):
    - Add a row to the "Supported AI Providers" table in both the Japanese and English sections.
 
    ```markdown
@@ -734,7 +775,8 @@ This extension features dynamic URL validation to restrict access to user-config
 
 #### Adding Tests
 
-Add a test case to `src/utils/__tests__/storage.test.ts` to verify the new domain is correctly validated:
+- `src/__tests__/providerTrianglePin.test.ts` verifies the one-row ripple automatically, so the derived constants need no extra test edits.
+- Add a test case to `src/utils/__tests__/storage.test.ts` to verify the new domain is correctly validated:
 
 ```typescript
 test('deepseek.com is allowed', () => {

@@ -132,3 +132,35 @@ sed -n '78,90p' src/dashboard/settings/customPromptManager.ts   # provider union
 - [ ] リファクタリング完了 (グリーン後)
 - [ ] ドキュメント更新 (CONTRIBUTING.md、providerCatalog.ts ヘッダ、CHANGELOG、check-docs-chars 緑)
 - [ ] npm run validate 緑
+
+## 実装記録 (2026-12-05)
+
+### (a) 追加手順文書の実態化とチェックリスト集約
+- CONTRIBUTING.md の ja / en 両セクションを実態に書き換えた。
+  - 存在しない `src/utils/storage/settingsStore.ts` への指示を削除し、実体の `PROVIDER_ALLOWLIST_ROWS` (`src/utils/storage/providerAllowlist.ts`) 行追加に差し替えた。
+  - `src/utils/cspDomains.ts` の配列への手編集指示 (旧手順 2) を「手編集しない派生済みの定数」セクションへ差し替えた。`AI_PROVIDER_HOST_PERMISSIONS` / `OPTIONAL_AI_PROVIDER_HOST_PERMISSIONS` は `deriveRequiredDomains()` / `deriveOptionalDomains()` 由来の派生定数であり手編集は無意味であることを明記した。
+  - 手順を実接触面に沿って再構成: allowlist 行 (+maxTokens) → catalog 行 (`defineCatalogEntry`) → types / defaults / baseUrls → apiKeyFields / schemas / customPromptManager / exportImport (通常は編集不要、旧バックアップ互換の additive のみ検討) → i18n → SETUP_GUIDE。
+- チェックリストを `src/background/ai/providerCatalog.ts` のヘッダコメントに集約した (手編集 11 ステップ + 「派生なので触らないもの」一覧)。旧 :3 の「one row + i18n keys」宣言を実接触面一覧へ拡張し、CONTRIBUTING.md からはヘッダを正としてリンクする形にした (複製を作らない)。
+- `node scripts/check-docs-chars.mjs --list` 緑。手順に現れる参照先ファイルは全件実在を確認した (BDD シナリオ 3)。
+
+### (b) PROVIDER_MAX_TOKENS の catalog 行属性からの派生
+- **逸脱 (レイヤー境界による設計変更)**: PBI は「aiLimits.ts が PROVIDER_CATALOG から派生する」想定だったが、`local/utils-layer-boundary` が src/utils から src/background への静的 import / 動的 import / 再エクスポートを全て禁止するため、aiLimits (utils 層) から catalog (background 層) を直接読めない。リポジトリの確立済みパターン (CSP と同型: 低層の中立テーブルが SSOT、上位層が派生) に従い、**cap 値の宣言箇所を allowlist 行の `maxTokens` 属性とした**:
+  - `ProviderAllowlistRow` に `maxTokens?: number` を追加し、catalog 8 行分の現行値を写した (gemini 8192 / openai-official 16384 / openai 16384 / openai2 16384 / lm-studio 16000 / ollama 32000 / openai-compatible 16000 / built-in-ai 16384)。
+  - `defineCatalogEntry` が行の maxTokens を検証して取り込む (`ProviderCatalogEntry.maxTokens: number` を必須化、欠落はモジュール読み込み時に UnknownProviderError)。`CatalogEntrySpec` の Omit に maxTokens を追加し、spec 経由の二重宣言を不可能にした。
+  - `aiLimits.ts` の `PROVIDER_MAX_TOKENS` を `PROVIDER_ALLOWLIST_ROWS` からの派生に置換した。GLOBAL_MAX_TOKENS (16000) / MIN_TOKENS / validateMaxTokens / getProviderMaxTokens の外部形態と、未登録 id の GLOBAL_MAX_TOKENS フォールバックは現行のまま (BDD シナリオ 2)。
+- Outside-In 手順どおり、cap 凍結 pin (8 値の完全一致、aiLimits.test.ts) を先に置いて現行で緑を確認してから移設し、移設後も緑。
+- 派生テスト: catalog 全行について `PROVIDER_MAX_TOKENS.get(id) === entry.maxTokens` であり `getProviderMaxTokens` / `validateMaxTokens` 経由でも同値であること (aiLimits.test.ts、it.each で id 単位の失敗箇所を出す)。provider-catalog-derivation.test.ts の行一致性能にも maxTokens を追加し、round-trip テストでは spec から maxTokens を剥がして「シーム派生」であることを検証するようにした。
+- 三角形 pin (providerTrianglePin.test.ts) は無変更のまま全緑。corner 1 の役割は「手列表の複製維持」から「派生結果の正当性検証」に変わった (pin 本体は受け入れ基準どおり未変更)。
+
+### (c) equality pin の派生テスト化 (providerCatalog.test.ts)
+- supportsCustomPrompt (旧 :125): 凍結 id リストとの完全一致 pin から、`asPromptProvider` 実行時ガード (customPromptManager.ts) との行属性起点の一致検証へ書き換えた。built-in-ai の意図的除外はテストコメントで文書化し、除外集合そのものの凍結は customPromptManager-provider-guard.test.ts (DELIBERATELY_EXCLUDED) が担う。型 union の派生化は PBI の範囲外として触っていない。
+- dropdown 順序 (旧 :130): ハードコード配列との一致から、UI の順序関数 `providerIdsInOrder()` が `PROVIDER_CATALOG` の挿入順そのものを返すことの検証へ書き換えた。UX としての表示順そのものの凍結は aiProviderCatalogView.test.ts ("returns the dropdown order" / "renders all 8 providers in catalog order") が既に担っているため、ここでは 3 つ目の複製を作らない判断とした (判断はテストコメントに記載)。
+- 両テストの名前を「複製の維持」から「派生の正当性検証」へ変更した (attribute-derived / no parallel id list)。
+
+### 検証
+- ターゲットテスト (vitest): providerTrianglePin / providerCatalog / provider-catalog-derivation / providerRegistry / provider-factory-registry / providerParity / aiLimits / providerAllowlist / providerDefaultBaseUrls / providerLabelSso / provider-domain-ssot (golden + derivation) / providerOriginAuthorization / customPromptManager-provider-guard / fieldDescriptor / aiProviderCatalogView (2 件) / providerSettingsResolver / builtInAIClient を実行し全緑 (約 340 テスト)。
+- `npm run type-check` 緑。oxlint (変更ファイル限定) 0 件。`node scripts/check-docs-chars.mjs --list` 緑。
+- `npm run validate` 全体と CHANGELOG 追記は統合側が行うため本 PBI では未実施 (指示どおり)。
+
+### 並行作業への付随修正
+- 同一ワークツリーで並行稼働していた PBI 2026-12-05-06 の編集中ファイル `src/utils/settingsSchemas.ts` のヘッダコメントに `entrypoints/*/index.html` という記述があり、`*/` がブロックコメントを早期終端させてリポジトリ全体のパースが壊れていたため、`entrypoints/<page>/index.html` に最小修正した (記述内容は保持)。

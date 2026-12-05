@@ -21,7 +21,17 @@ const KNOWN_STORAGE_KEYS = new Set<string>(Object.values(StorageKeys));
 function domainSpecOf(providerId: string): CatalogEntrySpec {
   const entry = PROVIDER_CATALOG.get(providerId as never);
   if (!entry) throw new Error(`unknown catalog id in test: ${providerId}`);
-  const { baseUrlKey: _baseUrlKey, isLocal: _isLocal, label: _label, labelI18nKey: _labelI18nKey, ...spec } = entry;
+  const {
+    baseUrlKey: _baseUrlKey,
+    isLocal: _isLocal,
+    label: _label,
+    labelI18nKey: _labelI18nKey,
+    // maxTokens is seam-derived from the allowlist row (PBI 2026-12-05-07),
+    // never spec data: stripping it here proves the round-trip below
+    // reconstructs the entry's cap from the row alone.
+    maxTokens: _maxTokens,
+    ...spec
+  } = entry;
   return spec;
 }
 
@@ -39,6 +49,9 @@ describe('defineCatalogEntry', () => {
       expect(row?.isLocal).toBe(entry?.isLocal);
       expect(row?.label).toBe(entry?.label);
       expect(row?.labelI18nKey).toBe(entry?.labelI18nKey);
+      // The token cap rides the row too (PBI 2026-12-05-07): the entry's cap
+      // is the row's maxTokens, derived by the seam, never re-declared here.
+      expect(row?.maxTokens).toBe(entry?.maxTokens);
     });
   });
 

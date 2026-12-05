@@ -3,26 +3,28 @@
  * AIプロバイダーのトークン制限管理
  */
 
-// プロバイダーごとの最大トークン数
-// Keys are the PROVIDER_CATALOG ids: settings priority slots resolve to
-// catalog ids and createProviderStrategy throws UnknownProviderError for
-// anything else, so these are the only ids that can reach the cap lookup.
-// The triangle pin (src/__tests__/providerTrianglePin.test.ts) fails when
-// the map and the catalog drift: a key outside the catalog is an unreachable
-// cap, a catalog id missing here silently falls back to GLOBAL_MAX_TOKENS.
-// Former hand-listed rows (openrouter/perplexity/groq/anthropic/claude/
-// localai) resolved to no slot id and were dead caps; the built-in AI client
-// reads its cap through 'built-in-ai', the id it actually is.
-export const PROVIDER_MAX_TOKENS = new Map<string, number>([
-    ['gemini', 8192],
-    ['openai-official', 16384],
-    ['openai', 16384],
-    ['openai2', 16384],
-    ['lm-studio', 16000],
-    ['ollama', 32000],
-    ['openai-compatible', 16000],
-    ['built-in-ai', 16384],
-]);
+import { PROVIDER_ALLOWLIST_ROWS } from './storage/providerAllowlist.js';
+
+// Per-provider token caps, derived from the allowlist rows (PBI 2026-12-05-07):
+// the cap lives on the row's maxTokens attribute — the same rows
+// background/ai/providerCatalog.ts spreads into PROVIDER_CATALOG — so adding
+// a provider never edits this file. This module stays in src/utils, so it
+// derives from the low-tier table, not from the catalog (a static or dynamic
+// utils -> background import is a layer inversion the utils-layer-boundary
+// lint rule rejects). The triangle pin
+// (src/__tests__/providerTrianglePin.test.ts) verifies the derivation end to
+// end: the derived key set must equal the PROVIDER_CATALOG key set. A row
+// without a cap cannot become a catalog id (defineCatalogEntry throws at
+// module load), so a catalog id missing here is a seam bug, and an extra key
+// is impossible by construction. Former hand-listed rows (openrouter/
+// perplexity/groq/anthropic/claude/localai) resolved to no slot id and were
+// dead caps; the built-in AI client reads its cap through 'built-in-ai', the
+// id it actually is.
+export const PROVIDER_MAX_TOKENS = new Map<string, number>(
+  PROVIDER_ALLOWLIST_ROWS.flatMap((row): Array<[string, number]> =>
+    row.maxTokens === undefined ? [] : [[row.id, row.maxTokens]],
+  ),
+);
 
 // グローバル安全上限
 export const GLOBAL_MAX_TOKENS = 16000;
