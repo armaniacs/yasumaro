@@ -115,6 +115,8 @@ A key belongs on the allowlist when its owning module reads or writes it directl
 
 Adding a raw-owned key to `StorageKeys` without classifying it here deletes user state on the next migration. The audit is complete as of 2026-10-31: the scanner in `src/utils/storage/__tests__/raw-owned-keys-audit-pin.test.ts` walks every non-test `.ts` file on each run and pins this table and the implementation allowlist in lockstep, so an unclassified raw-owned key fails the pin instead of deleting user state.
 
+Write discipline is a separate decision from placement, and the same pin file now enforces it too: the `CONCURRENCY_TIERS` table in `raw-owned-keys-audit-pin.test.ts` (PBI 2026-12-05-10) is the single source of truth for which tier a key belongs to (`cas` = writes must join a `StorageTransaction`, `counter` = the approved `withCounterLock` exception, `session` = plain writes made safe by monotonic readers, `blob` = the settings blob is the only write seam, `plain` = no concurrent-writer hazard). Every key the scanner catches at a raw site needs an explicit row, a raw write to a `cas`/`blob` tier key fails the pin, and every `StorageKeys` member must be classified in exactly one of three places (an explicit row, the `DEFAULT_SETTINGS` blob default, or the pinned strictest-tier remainder) ― an undeclared key is treated as the strictest tier until a row declares it.
+
 A small set of keys stays migratable even though something reads them raw, because the owner is the settings blob: `privacy_mode` and `pii_confirmation_ui` (legacy evidence queries only) and `cleansing_offscreen_enabled` (a delegation gate whose top-level read silently goes off after folding ― follow-up PBI candidate).
 
 ### 5.1.2 Settings migration state machine

@@ -38,7 +38,15 @@
  *      (`const local = chrome.storage.local`) fails the pin: the bare
  *      `local.get(...)` calls after such a binding spell no `.storage.local`
  *      chain for the scanner to match, so raw access through the alias would
- *      otherwise surface nowhere (PBI 2026-12-05-02).
+ *      otherwise surface nowhere (PBI 2026-12-05-02), and
+ *   7. every key the scanner catches at a raw site is matched against the
+ *      concurrency-tier registry (CONCURRENCY_TIERS below, PBI 2026-12-05-10)
+ *      — the single source of truth for "which write discipline does this key
+ *      require". An undeclared key is treated as the strictest tier and fails
+ *      the pin until a row declares it, a raw write to a cas/blob-tier key
+ *      whose seam hides writes from this scanner fails as a declaration
+ *      mismatch, and the never-raw-accessed remainder of `StorageKeys` is
+ *      pinned key-for-key so a new member must be classified somewhere.
  *
  * Classification is by **direct access**, never by name pattern: substring
  * tests such as `key.includes('_version')` misclassify settings whose name
@@ -57,6 +65,7 @@ import { readdirSync, readFileSync, statSync, existsSync, type Stats } from 'nod
 import { join, extname, sep } from 'node:path';
 import { resolveRepoRoot } from '../../../../testDir/repoRoot.js';
 import { StorageKeys } from '../types.js';
+import { DEFAULT_SETTINGS } from '../defaults.js';
 import { STORAGE_KEY_VALUES } from '../settingsBackup.js';
 import { isMigratableStorageKey, migrateToSingleSettingsObject } from '../settingsMigration.js';
 import { InMemoryStoragePort } from '../storagePort.js';
@@ -159,6 +168,693 @@ const BLOB_TIER_READERS: ReadonlyArray<{ file: string; keys: readonly string[] }
 
 /** Keys whose raw reads must be declared in BLOB_TIER_READERS. */
 const BLOB_TIER_WATCHED_KEYS: ReadonlySet<string> = new Set<string>(BLOB_TIER_READERS.flatMap((r) => r.keys));
+
+/* ------------------------------------- concurrency-tier registry (PBI 2026-12-05-10) */
+
+/**
+ * The write discipline a storage key requires, declared once (PBI
+ * 2026-12-05-10). Two same-shaped accidents — the weekly digest marker
+ * regressing across a week boundary (digestBatchCheckpointStore.ts) and a raw
+ * `chrome.storage.local.set` invisible to blob-authoritative getAll()
+ * (reviewSummaryGenerator.ts) — both came from a key being reached at a
+ * different seam or tier than its owner assumed, and nothing failed when it
+ * happened. This registry is the executable SSOT that makes the tier a
+ * per-key decision instead of a per-call-site guess; DESIGN_SPECIFICATIONS
+ * 5.1.1 refers here.
+ *
+ * Modeled as a separate table beside RAW_OWNED_KEYS (plan B of the PBI), not
+ * as tier fields on the audit rows: blob-tier keys have no raw site for the
+ * audit table to list (the digest marker lives inside the `settings` blob),
+ * the audit table's concern is migration visibility while this one is write
+ * discipline, and the two stay tied by the lockstep pins below instead of by
+ * sharing a shape.
+ *
+ * The tiers (a key declares exactly one per area; the note carries the safety
+ * argument, and an approved exception carries its known limit):
+ *
+ *   - `cas`     — writes must go through StorageTransaction (withAtomic /
+ *                 withAtomicKeys / withOptimisticLock). The transaction port
+ *                 hides its reads and writes from this scanner, so a correct
+ *                 CAS user produces no raw write site; a raw write that does
+ *                 appear is the lost-update class (CWE-367) and fails the pin
+ *                 unless the row explicitly approves it.
+ *   - `counter` — the approved exception to CAS: writes are serialized by an
+ *                 in-process lock (aiUsageTracker's withCounterLock promise
+ *                 chain, VULN-010 / CWE-362). Known limit, recorded on
+ *                 purpose: a service-worker kill between the raw get and set
+ *                 loses that increment, because the in-memory lock dies with
+ *                 the process. Accepted weakness, not a defect to fix here.
+ *   - `session` — plain writes made safe by monotonic readers instead of a
+ *                 lock: RateLimitService's chrome.storage.session mirror and
+ *                 the lockedUntil deadline, where the reader merges the two
+ *                 stores with max()/min() so a plain write can never regress
+ *                 the effective value. chrome.storage.session is outside this
+ *                 scanner (it watches chrome.storage.local only); the rows
+ *                 exist so the whole write-path picture stays in one table.
+ *   - `blob`    — the settings blob is the only write seam (SettingsRepository
+ *                 behind StoragePort). A raw top-level write is the accident
+ *                 class (invisible to blob-authoritative getAll()) and fails
+ *                 the pin; raw reads need a declared owner file.
+ *   - `plain`   — plain top-level writes with no lock and no CAS, sanctioned
+ *                 only because the note states why concurrent writers are
+ *                 harmless for the key (whole-value replacement, idempotent
+ *                 flag, single writer flow). The four tiers above describe
+ *                 keys with a real concurrent-writer hazard; the raw-owned
+ *                 audit table is full of keys that have none by construction,
+ *                 so `plain` is the honest label for them and the note is
+ *                 what keeps it from becoming a junk drawer.
+ *
+ * Coverage is forced four ways (the pins that keep this table from dying):
+ *
+ *   1. every key the scanner resolves at a raw site needs an explicit row —
+ *      an undeclared key is treated as the strictest tier and fails the pin,
+ *   2. every RAW_OWNED_KEYS member needs a row even where the scanner cannot
+ *      see its sites (port-mediated keys),
+ *   3. the module-local RateLimitService counter keys are parsed out of the
+ *      source, so a new module-local counter fails until it is rowed, and
+ *   4. every StorageKeys member must be classified in one of exactly three
+ *      places — an explicit row, the DEFAULT_SETTINGS blob default, or the
+ *      pinned strictest-tier remainder — so adding a member fails the pin.
+ */
+type ConcurrencyTier = 'cas' | 'counter' | 'session' | 'blob' | 'plain';
+
+interface ConcurrencyTierRow {
+    readonly tier: ConcurrencyTier;
+    /** Which store the row describes; this scanner watches `local` only. */
+    readonly area: 'local' | 'session';
+    /** StorageKeys identifiers covered; a removed member fails the type-check. */
+    readonly members?: readonly (keyof typeof StorageKeys)[];
+    /** Module-local / literal key strings covered (not StorageKeys values). */
+    readonly literals?: readonly string[];
+    /** Repo-relative files allowed to reach the keys at this tier (read or write). */
+    readonly owners: readonly string[];
+    /** Whether a raw chrome.storage.local write at an owner file is sanctioned. */
+    readonly rawWrites: 'none' | 'approved';
+    /** The safety argument; an approved exception must carry its known limit. */
+    readonly note: string;
+}
+
+const CONCURRENCY_TIERS: readonly ConcurrencyTierRow[] = [
+    // --- cas: writes must go through StorageTransaction ---
+    {
+        tier: 'cas',
+        area: 'local',
+        members: ['TRUST_DB'],
+        owners: ['src/utils/trustDb/TrustDbKernel.ts'],
+        rawWrites: 'none',
+        note: 'device-local trust database; every write joins a withOptimisticLock transaction on the raw key, whose port hides the write from this scanner, and the one raw read (doInitialize) loads the saved snapshot outside the lock. A raw set here is the lost-update class the CAS exists to close (CWE-367).',
+    },
+    {
+        tier: 'cas',
+        area: 'local',
+        literals: ['savedUrls', 'savedUrlsWithTimestamps'],
+        owners: ['src/utils/storage/savedUrlRepository.ts', 'src/background/migration/legacyMigration.ts'],
+        rawWrites: 'approved',
+        note: 'regular writes join one withOptimisticLock / withAtomicKeys transaction (DESIGN_SPECIFICATIONS 5.2) so a concurrent reader never observes a half-update; the only raw writes today are the user-confirmed legacy-cleanup removes (savedUrlRepository cleanup, legacyMigration cleanupLegacyStorage), which retire the keys outright instead of updating them. A raw set — a read-modify-write — is the lost-update class and must go through the transaction.',
+    },
+    {
+        tier: 'cas',
+        area: 'local',
+        literals: ['passwordFailedAttempts', 'firstFailedAttemptTime'],
+        owners: ['src/utils/RateLimitService.ts'],
+        rawWrites: 'none',
+        note: 'module-local STORAGE_KEYS constants (not StorageKeys values); every local write goes through StorageTransaction.withAtomic (CWE-367 hardening: the increment is derived from the value re-read under the CAS lock), whose port hides the write from this scanner, and the CAS version siblings (`*_version`) live next to the counters and are removed with them on reset. A raw set here would reopen the lost update the CAS closed. The chrome.storage.session copies of the same key names are the approved session mirror (see the session-area row).',
+    },
+    // --- counter: the approved withCounterLock exception ---
+    {
+        tier: 'counter',
+        area: 'local',
+        members: [
+            'AI_USAGE_MONTH',
+            'AI_USAGE_TOKENS_SENT',
+            'AI_USAGE_TOKENS_RECEIVED',
+            'AI_USAGE_REQUEST_COUNT',
+            'AI_RATE_LIMIT_WINDOW_START',
+            'AI_RATE_LIMIT_COUNT',
+        ],
+        owners: ['src/utils/aiUsageTracker.ts'],
+        rawWrites: 'approved',
+        note: 'withCounterLock (module-local promise chain, VULN-010 / CWE-362) is the approved exception: CAS is not required because the service worker is single-threaded and the lock serializes the read-modify-write in-process. Known limit, recorded on purpose: an SW kill between the raw get and set loses that increment, because the in-memory lock dies with the process (accepted weakness; the raw get/set sites the scanner sees are exactly the sanctioned form).',
+    },
+    // --- session: plain writes made safe by monotonic readers ---
+    {
+        tier: 'session',
+        area: 'local',
+        literals: ['lockedUntil'],
+        owners: ['src/utils/RateLimitService.ts'],
+        rawWrites: 'approved',
+        note: 'module-local constant; a plain deadline write to BOTH stores (local plus the chrome.storage.session mirror); the reader takes Math.max(session, local), so the later lockout always wins (NTP skew mitigation). Plain writes are safe because the reader merges monotonically, not because of a lock. The scanner only watches chrome.storage.local; the session half is declared in the session-area row so the write-path picture stays in one table.',
+    },
+    {
+        tier: 'session',
+        area: 'session',
+        literals: ['passwordFailedAttempts', 'firstFailedAttemptTime', 'lockedUntil'],
+        owners: ['src/utils/RateLimitService.ts'],
+        rawWrites: 'approved',
+        note: 'the chrome.storage.session mirror of the CAS-committed local counters and the lockout deadline — a mirror, not a second CAS writer: checkRateLimit merges the two stores with max()/min(), so a racing mirror write can only read lower and never regress the effective count, while CASing both stores would double-apply an increment when one store commits and the other conflicts. Outside this scanner (chrome.storage.session is not scanned).',
+    },
+    // --- blob: the settings blob is the only write seam ---
+    {
+        tier: 'blob',
+        area: 'local',
+        literals: ['settings'],
+        owners: ['src/utils/aiUsageTracker.ts'],
+        rawWrites: 'none',
+        note: 'the settings blob itself; the only sanctioned write seam is the blob writer behind SettingsRepository/StoragePort, whose port shape is invisible to this scanner by design. A raw top-level set is the accident class: reviewSummaryGenerator wrote a digest marker raw and blob-authoritative getAll() could not see it, so the weekly digest re-ran on every alarm. The one raw read (aiUsageTracker readNumberSetting) takes the blob as the fallback source for a setting.',
+    },
+    {
+        tier: 'blob',
+        area: 'local',
+        literals: ['yasumaro_digest_batch_checkpoint_v1'],
+        owners: ['src/background/scheduling/digestBatchCheckpointStore.ts', 'src/background/reviewSummaryGenerator.ts'],
+        rawWrites: 'none',
+        note: 'digest completion marker stored INSIDE the settings blob through settingsRepository — a blob field, never a top-level key, hence unobserved by this scanner. Two recorded accidents shaped this row: a raw chrome.storage.local.set was invisible to blob-authoritative getAll() and re-ran the weekly digest every alarm, and the marker could regress across a week boundary (weekly TOCTOU) until the monotonicity guard in digestBatchCheckpointStore. A raw top-level copy of the marker is exactly that regression; the blob seam plus the guard is the write path.',
+    },
+    {
+        tier: 'blob',
+        area: 'local',
+        members: ['DOMAIN_SUBDOMAIN_MATCHING', 'DOMAIN_BLACKLIST', 'SIMPLE_FORMAT_ENABLED', 'UBLOCK_FORMAT_ENABLED'],
+        owners: ['src/content/domainPolicyPort.ts'],
+        rawWrites: 'none',
+        note: 'owned by the settings blob; the port reader resolves blob first with a top-level fallback (readBlobFirst, declared in BLOB_TIER_READERS), so a fold keeps the fallback visible. The top-level copy exists only as that fallback, and a raw write would strand a copy the blob-authoritative readers never see.',
+    },
+    {
+        tier: 'blob',
+        area: 'local',
+        members: ['PRIVACY_MODE', 'PII_CONFIRMATION_UI'],
+        owners: ['src/utils/storage/privacyConsent.ts'],
+        rawWrites: 'none',
+        note: 'settings-blob fields read raw only by the one-time legacy-consent evidence probe (DECLARED_MIGRATABLE_RAW_READS); the owner is the settings blob, so folding is by design and a top-level write would strand an unread copy.',
+    },
+    {
+        tier: 'blob',
+        area: 'local',
+        members: ['CLEANSING_OFFSCREEN_ENABLED'],
+        owners: ['src/content/cleansingOffscreenDelegate.ts'],
+        rawWrites: 'none',
+        note: 'settings-blob field read as the offscreen-delegation gate through withBlobTierKeys() — the wrapper hides the key from the static resolver, so the key-parameterized helper entry carries it; the gate reads blob first with a top-level fallback, so folding is by design and a top-level write would strand an unread copy.',
+    },
+    {
+        tier: 'blob',
+        area: 'local',
+        members: ['RECORDING_TRIGGERS', 'SNAPSHOT_INTERVAL_MINUTES'],
+        owners: ['src/background/recording/recordingTriggerManager.ts'],
+        rawWrites: 'none',
+        note: 'auto-save trigger settings read through readTopLevelOrBlob, a key-parameterized helper the static resolver cannot follow (the helper entry traces the members) — blob first with a top-level fallback; the top-level copy exists only as that fallback and a raw write would strand it.',
+    },
+    {
+        tier: 'blob',
+        area: 'local',
+        members: [
+            'AI_SUMMARY_CLEANSING_ADS',
+            'AI_SUMMARY_CLEANSING_AFFILIATE',
+            'AI_SUMMARY_CLEANSING_ALT',
+            'AI_SUMMARY_CLEANSING_AUTHOR',
+            'AI_SUMMARY_CLEANSING_CARD',
+            'AI_SUMMARY_CLEANSING_COOKIE',
+            'AI_SUMMARY_CLEANSING_DEEP',
+            'AI_SUMMARY_CLEANSING_EC_SITE',
+            'AI_SUMMARY_CLEANSING_EMPTY_ELEM',
+            'AI_SUMMARY_CLEANSING_ENHANCED_HIDDEN',
+            'AI_SUMMARY_CLEANSING_FALLBACK_MIN_BYTES',
+            'AI_SUMMARY_CLEANSING_FALLBACK_MIN_CHARS',
+            'AI_SUMMARY_CLEANSING_FALLBACK_RATIO',
+            'AI_SUMMARY_CLEANSING_FIXED',
+            'AI_SUMMARY_CLEANSING_JP_LAYOUT',
+            'AI_SUMMARY_CLEANSING_JP_NAVIGATION',
+            'AI_SUMMARY_CLEANSING_JSON_LD',
+            'AI_SUMMARY_CLEANSING_LAZY_LOAD',
+            'AI_SUMMARY_CLEANSING_LINK_DENSITY',
+            'AI_SUMMARY_CLEANSING_LINK_PARA',
+            'AI_SUMMARY_CLEANSING_LINK_PARA_THRESHOLD',
+            'AI_SUMMARY_CLEANSING_LINK_RATIO_THRESHOLD',
+            'AI_SUMMARY_CLEANSING_METADATA',
+            'AI_SUMMARY_CLEANSING_NAV',
+            'AI_SUMMARY_CLEANSING_NEWS_MEDIA',
+            'AI_SUMMARY_CLEANSING_PAGINATION',
+            'AI_SUMMARY_CLEANSING_PLATFORM',
+            'AI_SUMMARY_CLEANSING_POPUP',
+            'AI_SUMMARY_CLEANSING_QA_SITE',
+            'AI_SUMMARY_CLEANSING_RECOMMEND',
+            'AI_SUMMARY_CLEANSING_SHORT_SEQ',
+            'AI_SUMMARY_CLEANSING_SHORT_SEQ_COUNT',
+            'AI_SUMMARY_CLEANSING_SHORT_TEXT_THRESHOLD',
+            'AI_SUMMARY_CLEANSING_SKIP_LINK',
+            'AI_SUMMARY_CLEANSING_SNS_PROMO',
+            'AI_SUMMARY_CLEANSING_SOCIAL',
+            'AI_SUMMARY_CLEANSING_SPEECH_BUBBLE',
+            'AI_SUMMARY_CLEANSING_SYMBOL_LINE',
+            'AI_SUMMARY_CLEANSING_TEXT_DENSITY',
+            'AI_SUMMARY_CLEANSING_VIDEO_SITE',
+        ],
+        owners: [],
+        rawWrites: 'none',
+        note: 'cleansing-rule toggles and thresholds; the rules table (aiSummaryCleaner/rules.ts) carries the storageKey of each rule and every read resolves through the settings blob, so the blob is the only write seam and no owner file reaches them raw. A new rule key must be added here or the remainder pin fails.',
+    },
+    {
+        tier: 'blob',
+        area: 'local',
+        members: ['CONFIRMED_PROVIDER_ORIGINS', 'ACTIVE_MARKDOWN_EXPORT_TEMPLATE_ID'],
+        owners: [],
+        rawWrites: 'none',
+        note: 'settings-blob fields built up at runtime (absent from DEFAULT_SETTINGS): confirmed provider loopback origins and the active markdown template are read through the settings object and written through settingsRepository.set, so the blob is the only write seam and no owner file reaches them raw.',
+    },
+    // --- plain: no concurrent-writer hazard; the note carries the argument ---
+    {
+        tier: 'plain',
+        area: 'local',
+        members: ['ENCRYPTION_SALT', 'ENCRYPTION_SECRET', 'HMAC_SECRET'],
+        owners: ['src/utils/crypto/kdfNegotiator.ts', 'src/utils/storage/anonymousSecretEnvelope.ts'],
+        rawWrites: 'approved',
+        note: 'keyring envelopes written by the anonymous-key / KEK setup flow; each write replaces the whole envelope (never a read-modify-write counter), so concurrent writers converge by last write and the one-shot user flows are serialized by the auth lifecycle, not by storage. Readers read the current envelope raw.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        members: [
+            'MASTER_PASSWORD_ENABLED',
+            'MASTER_PASSWORD_SALT',
+            'MASTER_PASSWORD_HASH',
+            'MASTER_PASSWORD_KDF_ITERATIONS',
+            'MASTER_PASSWORD_PENDING_SALT',
+            'MASTER_PASSWORD_PENDING_HASH',
+            'IS_LOCKED',
+        ],
+        owners: [
+            'src/utils/storage/encryptionSessionCore.ts',
+            'src/utils/storage/masterPasswordLifecycle.ts',
+            'src/utils/storage/authGuard.ts',
+            'src/background/scheduling/SessionAlarmService.ts',
+            'src/utils/storage/privacyConsent.ts',
+        ],
+        rawWrites: 'approved',
+        note: 'master-password auth metadata moved by the lock / unlock / setup / rehash flows: boolean flags and whole-record writes, no shared counter, so concurrent writers converge by last write and the auth lifecycle serializes the flows. The KEK-transition anchors (PENDING_SALT / PENDING_HASH) are written once per transition and removed on completion.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        members: [
+            'PRIVACY_CONSENT_VERSION',
+            'PRIVACY_CONSENT',
+            'PRIVACY_CONSENT_DENIED_COUNT',
+            'PRIVACY_CONSENT_LAST_DENIAL_TIME',
+            'CONTENT_STORAGE_ENABLED',
+        ],
+        owners: ['src/utils/storage/privacyConsent.ts'],
+        rawWrites: 'approved',
+        note: 'the consent unit (signed record + ack version + denial counters), written only by the consent module: the record and the enabled flag replace wholesale, and the denial counters are increments whose only writer is this module — an undercount merely re-prompts, which this row records as the accepted weakness instead of implying CAS.',
+    },
+    {
+        tier: 'blob',
+        area: 'local',
+        members: ['TRANCO_VERSION'],
+        owners: [],
+        rawWrites: 'none',
+        note: 'version-managed Tranco consent state (allowlisted per 5.1.1); reached through the settings-blob seam today (repo.getMany and the settings object in TrustDbKernel), so no owner file reaches it raw and a raw write would strand a copy the blob-authoritative readers never see.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        members: ['YASUMARO_MIGRATION_STATUS', 'YASUMARO_MIGRATION_PROGRESS', 'YASUMARO_MIGRATION_RETRY_COUNT'],
+        owners: [
+            'src/background/migration/migrationState.ts',
+            'src/background/dashboardSqliteWiring.ts',
+            'src/background/migration/legacyMigration.ts',
+        ],
+        rawWrites: 'approved',
+        note: 'SQLite engine migration state machine (5.1.2): a resumable sequence of storage writes driven by the single migration runner — stage progression is monotonic and completion is version-compared, so plain writes need no CAS; the dashboard wiring removes the keys when the engine resets.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        members: [
+            'OPFS_FALLBACK_MODE',
+            'OPFS_MIGRATION_V2_DONE',
+            'OPFS_MIGRATION_V2_LAST_ATTEMPTED_AT',
+            'OPFS_MIGRATION_V2_COMPLETED_AT',
+            'OPFS_MIGRATION_V2_RECORD_COUNT',
+            'IDB_MIGRATION_V2_DONE',
+            'IDB_MIGRATION_BACKUP',
+        ],
+        owners: [
+            'src/offscreen/sqliteEngineHost.ts',
+            'src/offscreen/sqliteEngineContext/fallbackMigration.ts',
+            'src/background/migration/opfsRecovery.ts',
+            'src/offscreen/opfsWorker/migrationV2.ts',
+            'src/offscreen/sqliteEngineContext/migrationBackup.ts',
+            'src/offscreen/sqliteStatus.ts',
+        ],
+        rawWrites: 'approved',
+        note: 'SQLite engine migration / fallback state moved by the migration modules: each flag is written by the one step that owns it (write-once progression) and read by the status collector or the recovery path; whole-value writes, no read-modify-write counter.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        members: ['ALLOW_ALL_URLS_OPT_IN'],
+        owners: ['src/popup/contentFetchGateway.ts'],
+        rawWrites: 'none',
+        note: 'permission-ladder opt-in; the reader reads the top-level copy straight (contentFetchGateway) and the writes go through the port seam, so a raw write would bypass the path this key is reached through today.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        members: ['LAST_CAPTURE_OUTCOME'],
+        owners: ['src/utils/captureOutcome.ts'],
+        rawWrites: 'none',
+        note: 'last capture outcome (the content script writes it, the dashboard collector reads it) reached through the port seam, so the scanner sees no site; whole-value status writes.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        members: ['NAV_TRAIL_CONSENT'],
+        owners: ['src/utils/storage/navTrailConsent.ts'],
+        rawWrites: 'approved',
+        note: 'device-local opt-in (absent from DEFAULT_SETTINGS by design); whole-record writes from the single consent module.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        members: ['DOMAIN_FILTER_CACHE', 'DOMAIN_FILTER_CACHE_TIMESTAMP', 'DOMAIN_FILTER_MODE'],
+        owners: ['src/utils/storage/domainFilterCache.ts'],
+        rawWrites: 'approved',
+        note: 'content-script domain-filter mirror written wholesale by the cache module for the content script to read; whole-value replacement, no counter.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        members: ['ALLOWED_URLS', 'ALLOWED_URLS_HASH'],
+        owners: ['src/background/allowedUrlsSync.ts'],
+        rawWrites: 'approved',
+        note: 'derived allowlist mirror written wholesale on every settings write and at startup by the single sync module (no stored-copy reader today, per the 5.1.1 audit); whole-value replacement.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        members: ['HISTORY_SORT_PREFERENCE'],
+        owners: ['src/dashboard/panels/asyncData/sqliteHistoryModel.ts'],
+        rawWrites: 'approved',
+        note: 'dashboard panel sort preference; whole-value writes from the panel flow.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        members: ['CLEANSING_FEEDBACK_QUEUE'],
+        owners: ['src/utils/aiSummaryCleaner/feedbackQueue.ts'],
+        rawWrites: 'none',
+        note: 'cleansing feedback queue read straight from top-level storage; queue updates are serialized by the lock that persists at the same key (the 5.1.1 audit reason), so the raw site is a read and updates go through the port seam.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        members: ['RECORDING_PAUSED_UNTIL'],
+        owners: ['src/content/contentKernel.ts', 'src/background/recording/recordingPause.ts'],
+        rawWrites: 'none',
+        note: 'pause deadline; the content kernel reads the top-level copy raw (content scripts spell chrome.storage.local) and the service worker writes it through the port seam; whole-deadline writes.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        literals: ['FALLBACK_STORAGE_DATA', 'FALLBACK_STORAGE_COUNTER', 'FALLBACK_AUDIT_LOG'],
+        owners: ['src/offscreen/storageFallback.ts', 'src/background/migration/opfsRecovery.ts'],
+        rawWrites: 'approved',
+        note: 'the offscreen storage-fallback cluster own bookkeeping (fallback payload, quota counter, audit log; module-owned, not StorageKeys values), written only by the fallback modules themselves.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        literals: ['debugMode'],
+        owners: ['src/dashboard/panels/diagnostic/debugModeStore.ts'],
+        rawWrites: 'approved',
+        note: 'dashboard diagnostic flag; module-owned, whole-value writes.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        literals: ['hmac-wrapping-key'],
+        owners: ['src/utils/crypto/hmacKeyStore.ts'],
+        rawWrites: 'none',
+        note: 'module-local HMAC wrapping-key envelope (not a StorageKeys value); writes go through the port seam and the raw site is a read.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        literals: ['legacyStoreReadOnly'],
+        owners: ['src/background/migration/legacyMigration.ts'],
+        rawWrites: 'approved',
+        note: 'legacy read-only marker; the only write today is the user-confirmed cleanup remove.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        literals: ['local_md_export_download_ids', 'local_md_export_erase_queue'],
+        owners: ['src/background/localMarkdownExportRetention.ts'],
+        rawWrites: 'none',
+        note: 'module-local markdown-export retention keys enumerated at runtime; the retention module reads them raw and the writes and removals go through the port helpers.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        literals: ['osh_pending_pages', 'pending_pages'],
+        owners: ['src/utils/pendingStorage.ts'],
+        rawWrites: 'approved',
+        note: 'pending-page handoff keys (module-owned); the raw sites are reads and removals of whole queues, never a read-modify-write counter.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        literals: ['sanitization_logs'],
+        owners: ['src/utils/logger/storageAdapter.ts'],
+        rawWrites: 'approved',
+        note: 'log-sanitization buffer; module-owned, whole-value writes and removals by the logger adapter.',
+    },
+    {
+        tier: 'plain',
+        area: 'local',
+        literals: ['session_last_activity'],
+        owners: ['src/background/scheduling/SessionAlarmService.ts'],
+        rawWrites: 'approved',
+        note: 'session activity timestamp; whole-value writes by the alarm service.',
+    },
+];
+
+/** Phrases a counter-tier note must use so the approved exception stays explicit. */
+const COUNTER_NOTE_KEYWORDS = ['withCounterLock', 'approved exception', 'SW kill'] as const;
+
+/**
+ * Parses the module-local `STORAGE_KEYS` constants out of the RateLimitService
+ * source (the TOP_LEVEL_ONLY_KEYS parse precedent: they are not StorageKeys
+ * members, so this registry is the only place they can be declared, and
+ * parsing keeps it honest about the constants the module actually defines —
+ * a new module-local counter key fails the pin until it gets a tier row).
+ */
+function parseRateLimitStorageKeys(): ReadonlySet<string> {
+    const raw = readFileSync(join(CWD_ROOT, 'src/utils/RateLimitService.ts'), 'utf8');
+    const source = stripComments(raw);
+    const declStart = source.indexOf('const STORAGE_KEYS');
+    if (declStart < 0) {
+        throw new Error('the module-local STORAGE_KEYS no longer exists in RateLimitService.ts — update the pin');
+    }
+    const listStart = source.indexOf('{', declStart);
+    let depth = 0;
+    let listEnd = -1;
+    for (let i = listStart; i < source.length; i++) {
+        if (source[i] === '{') depth++;
+        else if (source[i] === '}') {
+            depth--;
+            if (depth === 0) {
+                listEnd = i;
+                break;
+            }
+        }
+    }
+    if (listStart < 0 || listEnd < 0) {
+        throw new Error('the module-local STORAGE_KEYS is no longer an object literal — update the pin');
+    }
+    const keys = new Set<string>();
+    for (const match of source.slice(listStart, listEnd).matchAll(/:\s*'([^']+)'/g)) {
+        const value = match[1];
+        if (value !== undefined) keys.add(value);
+    }
+    if (keys.size === 0) {
+        throw new Error('parsed no module-local keys from RateLimitService.ts — update the pin');
+    }
+    return keys;
+}
+
+/**
+ * @returns one violation per local tier row whose key is declared twice —
+ * the local rows are the ones the scanner matches sites against, so a
+ * duplicate would make the match ambiguous.
+ */
+function buildTierRegistry(): {
+    byLocalKey: ReadonlyMap<string, ConcurrencyTierRow>;
+    memberValues: ReadonlySet<string>;
+    literalKeys: ReadonlySet<string>;
+} {
+    const byLocalKey = new Map<string, ConcurrencyTierRow>();
+    const memberValues = new Set<string>();
+    const literalKeys = new Set<string>();
+    for (const row of CONCURRENCY_TIERS) {
+        for (const ident of row.members ?? []) {
+            const value = STORAGE_KEY_MAP[ident];
+            if (value === undefined) {
+                throw new Error(
+                    `the tier registry references StorageKeys.${String(ident)}, which no longer exists — update the table`,
+                );
+            }
+            memberValues.add(value);
+            if (row.area === 'local') {
+                if (byLocalKey.has(value)) {
+                    throw new Error(
+                        `StorageKeys.${String(ident)} is declared in more than one local tier row — merge the rows`,
+                    );
+                }
+                byLocalKey.set(value, row);
+            }
+        }
+        for (const literal of row.literals ?? []) {
+            literalKeys.add(literal);
+            if (row.area === 'local') {
+                if (byLocalKey.has(literal)) {
+                    throw new Error(`the key '${literal}' is declared in more than one local tier row — merge the rows`);
+                }
+                byLocalKey.set(literal, row);
+            }
+        }
+    }
+    return { byLocalKey, memberValues, literalKeys };
+}
+
+/** @returns one violation per raw-accessed key missing from the tier registry. */
+function findUndeclaredRawAccessKeys(
+    memberSites: ReadonlyMap<string, readonly string[]>,
+    nonMemberSites: ReadonlyMap<string, readonly string[]>,
+    tiers: ReadonlyMap<string, ConcurrencyTierRow>,
+): string[] {
+    const problems: string[] = [];
+    for (const key of [...memberSites.keys(), ...nonMemberSites.keys()]) {
+        if (!tiers.has(key)) {
+            problems.push(
+                `declare the concurrency tier for '${key}' in CONCURRENCY_TIERS — an undeclared key is treated as ` +
+                    'the strictest tier (raw chrome.storage.local access is refused until a row declares it)',
+            );
+        }
+    }
+    return problems.sort();
+}
+
+/** `chrome.storage.local` methods that mutate state — the writes a tier must sanction. */
+const TIER_WRITE_METHODS: ReadonlySet<string> = new Set<string>(['set', 'remove', 'clear']);
+
+/** Where a write must go instead of being raw, per tier (used in the mismatch message). */
+const TIER_WRITE_SEAM: Record<ConcurrencyTier, string> = {
+    cas: 'StorageTransaction (withAtomic / withAtomicKeys / withOptimisticLock)',
+    counter: 'the module in-context lock (withCounterLock) at the owning module',
+    session: 'the monotonic-reader contract — see the tier row before writing raw',
+    blob: 'the settings-blob seam (SettingsRepository / the blob writer)',
+    plain: 'the owning module flow — see the tier row before writing raw',
+};
+
+/**
+ * @returns the file, 1-based line and method of a `file:line(method)` site
+ * string as the scan records them.
+ */
+function parseAccessSite(site: string): { file: string; line: number; method: string } {
+    const m = /^(.*):(\d+)\((\w+)\)$/.exec(site);
+    if (m === null) throw new Error(`unparseable raw-access site: ${site}`);
+    return { file: m[1] ?? '?', line: Number(m[2]), method: m[3] ?? '?' };
+}
+
+/**
+ * @returns one violation per raw-access site that contradicts its declared
+ * tier: a file outside the row owners, or a raw write on a row whose tier
+ * hides writes behind a seam (rawWrites 'none').
+ */
+function findTierMismatches(
+    sites: ReadonlyMap<string, readonly string[]>,
+    tiers: ReadonlyMap<string, ConcurrencyTierRow>,
+): string[] {
+    const problems: string[] = [];
+    for (const [key, siteList] of sites) {
+        const row = tiers.get(key);
+        if (row === undefined) continue; // coverage failures are reported by findUndeclaredRawAccessKeys
+        for (const site of siteList) {
+            const { file, line, method } = parseAccessSite(site);
+            if (!row.owners.includes(file)) {
+                problems.push(
+                    `${file}:${line} accesses '${key}' (chrome.storage.local.${method}) outside the declared ` +
+                        `${row.tier}-tier owners [${row.owners.join(', ')}] — extend the row owners or route the ` +
+                        'access through the declared seam',
+                );
+                continue;
+            }
+            if (TIER_WRITE_METHODS.has(method) && row.rawWrites === 'none') {
+                problems.push(
+                    `${file}:${line} writes '${key}' raw (chrome.storage.local.${method}) but the declared tier is ` +
+                        `'${row.tier}' with rawWrites 'none' — route the write through ${TIER_WRITE_SEAM[row.tier]} ` +
+                        'or declare the exception in the row',
+                );
+            }
+        }
+    }
+    return problems.sort();
+}
+
+/** @returns one violation per counter-tier row whose note omits the approved-exception statement. */
+function findCounterNoteViolations(rows: readonly ConcurrencyTierRow[]): string[] {
+    const problems: string[] = [];
+    for (const row of rows) {
+        if (row.tier !== 'counter') continue;
+        const lowered = row.note.toLowerCase();
+        for (const keyword of COUNTER_NOTE_KEYWORDS) {
+            if (!lowered.includes(keyword.toLowerCase())) {
+                problems.push(`a counter-tier note must state the approved exception and its limit — missing '${keyword}'`);
+            }
+        }
+    }
+    return problems;
+}
+
+/**
+ * @returns the StorageKeys members with no explicit tier row and no
+ * DEFAULT_SETTINGS membership (the blob default). They are treated as the
+ * strictest tier: raw chrome.storage.local access fails the pin until a row
+ * declares the tier, and the list itself is pinned key-for-key so a new
+ * member must be classified into one of the three places.
+ */
+function undeclaredTierMembers(members: Readonly<Record<string, string>>): string[] {
+    const rowed = new Set<string>(
+        CONCURRENCY_TIERS.flatMap((row) => (row.members ?? []).map((ident) => members[ident])).filter(
+            (value): value is string => value !== undefined,
+        ),
+    );
+    const idents: string[] = [];
+    for (const [ident, value] of Object.entries(members)) {
+        if (value === undefined) continue;
+        if (rowed.has(value)) continue;
+        if (BLOB_DEFAULT_KEYS.has(value)) continue;
+        idents.push(ident);
+    }
+    return idents.sort();
+}
+
+/** Blob-tier by rule: a DEFAULT_SETTINGS member is reached through the settings-blob seam. */
+const BLOB_DEFAULT_KEYS: ReadonlySet<string> = new Set<string>(Object.keys(DEFAULT_SETTINGS));
+
+/**
+ * StorageKeys members that are classified nowhere today: declared one-time
+ * migration flags with no writer in the tree. Pinning the remainder
+ * key-for-key is what forces a new StorageKeys member to be classified —
+ * into a tier row, the blob default, or consciously into this list.
+ */
+const STRICTEST_TIER_REMAINDER: readonly string[] = [
+    'MIGRATION_CATEGORY_B_DEFAULT_DONE',
+    'MIGRATION_JP_LAYOUT_DEFAULT_DONE',
+    'MIGRATION_WHITELIST_EXTRACTION_DEFAULT_DONE',
+];
+
+/** Tier-row literals with no raw site by design (blob fields the scanner cannot see). */
+const UNOBSERVED_TIER_LITERALS: ReadonlySet<string> = new Set<string>(['yasumaro_digest_batch_checkpoint_v1']);
 
 /** `.get(` on a storage-like receiver: chrome.storage.local, a StoragePort or a *Storage / *Port field. */
 const STORAGE_READ_CALL_RE = /(?:\b(?:local|storage|port)|[\w$]*(?:Storage|Port))\??\.get\s*\(/g;
@@ -778,8 +1474,8 @@ interface RawAccessScan {
     memberHits: Map<string, string[]>;
     /** The resolved member values as one set, for the classification pin. */
     memberKeys: Set<string>;
-    /** Keys resolved at a direct call site that are not `StorageKeys` values. */
-    nonMemberKeys: Map<string, string[]>;
+    /** Non-`StorageKeys` keys resolved at a direct call site -> `file:line(method)` sites. */
+    nonMemberHits: Map<string, string[]>;
     /** Direct call sites whose first argument resolves to no storage key. */
     unresolvedSites: string[];
     /** Files that bind a storage area object to an identifier, by file. */
@@ -789,7 +1485,7 @@ interface RawAccessScan {
 function scanRawAccess(): RawAccessScan {
     const scannedFiles = PRODUCTION_ROOTS.flatMap((root) => collectProductionFiles(join(CWD_ROOT, root)));
     const memberHits = new Map<string, string[]>();
-    const nonMemberKeys = new Map<string, string[]>();
+    const nonMemberHits = new Map<string, string[]>();
     const unresolvedSites: string[] = [];
     const aliasBindings = new Map<string, StorageAreaAliasBinding[]>();
     for (const file of scannedFiles) {
@@ -852,9 +1548,9 @@ function scanRawAccess(): RawAccessScan {
                     sites.push(`${file}:${line}(${method})`);
                     memberHits.set(key, sites);
                 } else {
-                    const sites = nonMemberKeys.get(key) ?? [];
-                    sites.push(file);
-                    nonMemberKeys.set(key, sites);
+                    const sites = nonMemberHits.get(key) ?? [];
+                    sites.push(`${file}:${line}(${method})`);
+                    nonMemberHits.set(key, sites);
                 }
             }
             for (const d of dyn) unresolvedSites.push(`${file}:${line} ${method}(${d})`);
@@ -864,7 +1560,7 @@ function scanRawAccess(): RawAccessScan {
         scannedFiles,
         memberHits,
         memberKeys: new Set<string>(memberHits.keys()),
-        nonMemberKeys,
+        nonMemberHits,
         unresolvedSites,
         aliasBindings,
     };
@@ -980,6 +1676,18 @@ const TOP_LEVEL_ONLY_PARSED = parseTopLevelOnlyKeys();
 const DECLARED_PROBE_KEYS: ReadonlySet<string> = new Set<string>(DECLARED_MIGRATABLE_RAW_READS.map((d) => d.key));
 /** The whole audit scan, computed once for every test below. */
 const AUDIT = scanRawAccess();
+
+/* ------------------------------------------- tier registry derived state */
+
+/** The tier rows indexed by stored key value, local area only (what the scanner watches). */
+const TIER_REGISTRY = buildTierRegistry();
+const TIER_ROW_BY_LOCAL_KEY = TIER_REGISTRY.byLocalKey;
+/** Every tier-row member value (any area) — the lockstep set against the audit table. */
+const ALL_TIER_MEMBER_VALUES: ReadonlySet<string> = TIER_REGISTRY.memberValues;
+/** Every tier-row literal (any area) — the lockstep set against the parsed module-local keys. */
+const ALL_TIER_LITERAL_KEYS: ReadonlySet<string> = TIER_REGISTRY.literalKeys;
+/** The module-local RateLimitService counter keys, parsed from the source. */
+const RATE_LIMIT_PARSED = parseRateLimitStorageKeys();
 
 /**
  * The pin's core invariant: every raw-owned `StorageKeys` member must be
@@ -1360,5 +2068,155 @@ describe('raw-owned storage-key audit pin', () => {
         // classifications must not freeze the migration.
         expect(after[StorageKeys.OBSIDIAN_PORT]).toBeUndefined();
         expect(after['settings']).toMatchObject({ [StorageKeys.OBSIDIAN_PORT]: '27123' });
+    });
+});
+
+describe('concurrency-tier registry (PBI 2026-12-05-10)', () => {
+    it('classifies every StorageKeys member: tier row, blob default, or the pinned remainder', () => {
+        // The full-surface accounting: adding a StorageKeys member fails here
+        // until it is classified into one of the three places, so the tier
+        // table cannot silently rot as keys are added.
+        expect(undeclaredTierMembers(StorageKeys as Record<string, string>)).toEqual([...STRICTEST_TIER_REMAINDER].sort());
+        // The blob default is part of the registry, not an accident: a plain
+        // settings member resolves to blob-tier without an explicit row.
+        expect(TIER_ROW_BY_LOCAL_KEY.has(StorageKeys.OBSIDIAN_PORT)).toBe(false);
+        expect(BLOB_DEFAULT_KEYS.has(StorageKeys.OBSIDIAN_PORT)).toBe(true);
+        expect(BLOB_DEFAULT_KEYS.has(StorageKeys.AI_RATE_LIMIT_MAX)).toBe(true);
+    });
+
+    it('declares a tier for every key the scanner resolves at a raw site', () => {
+        // The precondition is part of the assertion: a scan that resolved
+        // nothing could declare nothing.
+        expect(AUDIT.memberKeys.size).toBeGreaterThan(20);
+        expect(AUDIT.nonMemberHits.size).toBeGreaterThan(5);
+        expect(findUndeclaredRawAccessKeys(AUDIT.memberHits, AUDIT.nonMemberHits, TIER_ROW_BY_LOCAL_KEY)).toEqual([]);
+    });
+
+    it('covers every audit-table member and every module-local counter key', () => {
+        // Lockstep with the audit table: a raw-owned key is covered by a tier
+        // row even where its sites are port-mediated and scan-invisible.
+        for (const ident of Object.keys(RAW_OWNED_KEYS)) {
+            const value = STORAGE_KEY_MAP[ident as keyof typeof StorageKeys];
+            expect(value, `audit member ${ident} must exist`).toBeDefined();
+            expect(ALL_TIER_MEMBER_VALUES.has(value as string), `${ident} must have a tier row`).toBe(true);
+        }
+        // The module-local RateLimitService counters are parsed from the
+        // source, so a new module-local counter key fails until it is rowed.
+        expect(RATE_LIMIT_PARSED.size).toBe(3);
+        for (const key of RATE_LIMIT_PARSED) {
+            expect(ALL_TIER_LITERAL_KEYS.has(key), `module-local key '${key}' must have a tier row`).toBe(true);
+        }
+    });
+
+    it('matches every raw access site to its declared tier and owners', () => {
+        expect(findTierMismatches(AUDIT.memberHits, TIER_ROW_BY_LOCAL_KEY)).toEqual([]);
+        expect(findTierMismatches(AUDIT.nonMemberHits, TIER_ROW_BY_LOCAL_KEY)).toEqual([]);
+    });
+
+    it('keeps the tier registry free of stale entries and tied to the audit table', () => {
+        const knownLiterals = new Set<string>([
+            ...AUDIT.nonMemberHits.keys(),
+            ...RATE_LIMIT_PARSED,
+            ...UNOBSERVED_TIER_LITERALS,
+        ]);
+        for (const row of CONCURRENCY_TIERS) {
+            for (const owner of row.owners) {
+                expect(existsSync(join(CWD_ROOT, owner)), `tier row owner no longer exists: ${owner}`).toBe(true);
+            }
+            for (const literal of row.literals ?? []) {
+                expect(knownLiterals.has(literal), `tier row literal '${literal}' is unobservable — update the row`).toBe(
+                    true,
+                );
+            }
+        }
+        // Reverse lockstep: a tier row outside the audit table and the
+        // declared probes may only classify blob-tier fields (settings-blob
+        // members the blob default cannot see because they are absent from
+        // DEFAULT_SETTINGS, e.g. the cleansing rules); any other tier on such
+        // a key would sanction raw writes the audit never classified.
+        const auditValues = new Set<string>(
+            Object.keys(RAW_OWNED_KEYS).map(
+                (ident) => STORAGE_KEY_MAP[ident as keyof typeof StorageKeys] as string,
+            ),
+        );
+        const probeValues = new Set<string>(DECLARED_MIGRATABLE_RAW_READS.map((d) => d.key));
+        for (const row of CONCURRENCY_TIERS) {
+            for (const ident of row.members ?? []) {
+                const value = STORAGE_KEY_MAP[ident];
+                if (value === undefined) continue; // buildTierRegistry already fails loudly on a stale member
+                if (auditValues.has(value) || probeValues.has(value)) continue;
+                expect(
+                    row.tier,
+                    `tier row member '${value}' is neither raw-owned nor a declared probe, so only a blob-tier row can classify it`,
+                ).toBe('blob');
+            }
+        }
+    });
+
+    it('records the counter-tier approved exception and passes the real aiUsageTracker sites (BDD scenario 2)', () => {
+        expect(findCounterNoteViolations(CONCURRENCY_TIERS)).toEqual([]);
+        const row = TIER_ROW_BY_LOCAL_KEY.get(StorageKeys.AI_RATE_LIMIT_COUNT);
+        expect(row?.tier).toBe('counter');
+        expect(row?.rawWrites).toBe('approved');
+        expect(row?.owners).toEqual(['src/utils/aiUsageTracker.ts']);
+        // The real sites the scanner sees for the counter keys are exactly
+        // the sanctioned withCounterLock form: the tier match passes.
+        const sites = AUDIT.memberHits.get(StorageKeys.AI_RATE_LIMIT_COUNT);
+        expect(sites?.length).toBeGreaterThan(0);
+        expect(findTierMismatches(new Map([[StorageKeys.AI_RATE_LIMIT_COUNT, sites ?? []]]), TIER_ROW_BY_LOCAL_KEY)).toEqual(
+            [],
+        );
+    });
+
+    describe('tier-check fixtures (the pin stays alive)', () => {
+        it('fails an undeclared key written raw, prompting the tier declaration (BDD scenario 1)', () => {
+            const probe = 'audit_pin_tier_probe';
+            expect(TIER_ROW_BY_LOCAL_KEY.has(probe)).toBe(false);
+            const tampered = new Map<string, string[]>([[probe, ['src/rogue.ts:1(set)']]]);
+            expect(findUndeclaredRawAccessKeys(tampered, new Map<string, string[]>(), TIER_ROW_BY_LOCAL_KEY)).toEqual([
+                expect.stringContaining(`declare the concurrency tier for '${probe}'`),
+            ]);
+        });
+
+        it('fails a raw set to a cas-tier key as a declaration mismatch (BDD scenario 3)', () => {
+            // A rogue file: outside the declared owners.
+            const trustDbSites = AUDIT.memberHits.get(StorageKeys.TRUST_DB) ?? [];
+            const rogue = new Map<string, string[]>([
+                [StorageKeys.TRUST_DB, [...trustDbSites, 'src/rogue.ts:99(set)']],
+            ]);
+            expect(findTierMismatches(rogue, TIER_ROW_BY_LOCAL_KEY)).toEqual([
+                expect.stringMatching(/src\/rogue\.ts:99 accesses 'trust_db:json' .* outside the declared .* owners/),
+            ]);
+            // The owner file itself: a raw set is still the lost-update class.
+            const ownerSet = new Map<string, string[]>([
+                [StorageKeys.TRUST_DB, ['src/utils/trustDb/TrustDbKernel.ts:155(set)']],
+            ]);
+            expect(findTierMismatches(ownerSet, TIER_ROW_BY_LOCAL_KEY)).toEqual([
+                expect.stringMatching(/writes 'trust_db:json' raw .* declared tier is 'cas' with rawWrites 'none'/),
+            ]);
+        });
+
+        it('fails a raw write to a blob-tier key (the accident class)', () => {
+            const tampered = new Map<string, string[]>([['settings', ['src/utils/aiUsageTracker.ts:107(set)']]]);
+            expect(findTierMismatches(tampered, TIER_ROW_BY_LOCAL_KEY)).toEqual([
+                expect.stringMatching(/writes 'settings' raw .* declared tier is 'blob' with rawWrites 'none'/),
+            ]);
+        });
+
+        it('fails an undeclared module-local literal written raw', () => {
+            const tampered = new Map<string, string[]>([
+                ...AUDIT.nonMemberHits,
+                ['passwordFailedAttempts2', ['src/utils/RateLimitService.ts:10(set)']],
+            ]);
+            expect(findUndeclaredRawAccessKeys(new Map<string, string[]>(), tampered, TIER_ROW_BY_LOCAL_KEY)).toEqual([
+                expect.stringContaining("declare the concurrency tier for 'passwordFailedAttempts2' in CONCURRENCY_TIERS"),
+            ]);
+        });
+
+        it('fails a new StorageKeys member that is neither rowed nor blob-defaulted', () => {
+            const tampered: Record<string, string> = { ...StorageKeys, BRAND_NEW_KEY: 'brand_new_key' };
+            expect(undeclaredTierMembers(tampered)).toContain('BRAND_NEW_KEY');
+            expect(undeclaredTierMembers(tampered)).not.toEqual([...STRICTEST_TIER_REMAINDER].sort());
+        });
     });
 });

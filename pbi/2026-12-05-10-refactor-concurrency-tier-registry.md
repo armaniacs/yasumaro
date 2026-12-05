@@ -134,3 +134,43 @@ grep -n 'withAtomic\|withLock' src/utils/storage/storageTransaction.ts | head -1
 - [ ] リファクタリング完了 (グリーン後)
 - [ ] ドキュメント更新: CHANGELOG への記載、DESIGN_SPECIFICATIONS への宣言反映、check-docs-chars 緑
 - [ ] npm run validate が緑
+
+## 実装記録 (2026-12-05)
+
+### 統合方法の決定: 案 B (別表 + 相互参照)
+`CONCURRENCY_TIERS` を `raw-owned-keys-audit-pin.test.ts` 内に別表として新設した (案 B)。理由:
+- blob-tier の鍵 (digest チェックポイント等) は生アクセスと無関係で、RAW_OWNED_KEYS の行に tier フィールドを持たせると「生サイトを持たない行」が生まれて表の形が崩れる
+- RateLimitService のモジュールローカル鍵は StorageKeys メンバー外であり、案 A では鍵集合の定義を広げる必要があった
+- 前例 `BLOB_TIER_READERS` と同じ「別表 + pin で同期」の形になり、関心事 (migration 可視性 vs 書き込み規律) が分離する
+- 同期は set-for-set でなく双方からの pin で実装: audit 表の全メンバーが tier 行を持つこと (順方向) と、tier 行のメンバーが audit 表・宣言 probe・blob-tier 分類のいずれかであること (逆方向)
+
+### tier 語彙: 4 tier + `plain` (逸脱)
+PBI は 4 tier を想定したが、実装では 5 番目の値 `plain` を追加した。理由: RAW_OWNED_KEYS の大部分 (keyring、migration state machine、consent unit 等) は「同時書き込み障害が構造的に存在しない」鍵であり、4 tier のどこにも当てはまらない。これを無理に cas と宣言すると生 set が誤検知で落ち、counter と宣言すると承認済み例外の意味が壊れる。`plain` は「note に無害性の根拠を書くこと」を宣言の条件とし、雑多入れ場を防ぐ。結果として:
+- `cas` : TRUST_DB、savedUrls 群、RateLimitService ローカルカウンタ (rawWrites 'none' または cleanup remove のみ承認)
+- `counter` : AI 使用量 6 鍵 (withCounterLock 承認済み例外、SW kill 限界を note に明記)
+- `session` : lockedUntil (local 側) と chrome.storage.session ミラー (area 'session' の行。scanner 外だが表中に宣言)
+- `blob` : settings 本体、digest チェックポイント (blob フィールド)、blob フォールバック読み鍵群、cleansing rule 鍵群
+- `plain` : keyring、master password 認証群、consent unit、migration state machine、その他単一書き手フローの鍵
+
+### 検査の実装
+- **網羅 (カバレッジ) pin**: (1) scanner が生サイトで解決した全鍵が tier 行を持つこと (未宣言 = 最も厳格な tier 扱いで失敗)、(2) RAW_OWNED_KEYS 全メンバーが tier 行を持つこと、(3) RateLimitService のモジュールローカル定数をソースからパースし (TOP_LEVEL_ONLY_KEYS のパース前例)、新規ローカルカウンタが行無しで失敗すること、(4) StorageKeys 全メンバーが「明示行 / DEFAULT_SETTINGS による blob 既定 / ピンで固定された最厳格残り (MIGRATION_*_DEFAULT_DONE 3 件の死にフラグ)」のいずれかに分類されること
+- **tier 一致検査**: raw サイト文字列 `file:line(method)` を tier 行と突合する。ファイルが行の owners 外なら失敗、`set` / `remove` / `clear` が rawWrites 'none' の行に現れたら失敗 (メッセージに正しい seam を表示)。CAS (StorageTransaction) の静的検証には踏み込まない (PBI の落とし穴どおり)
+- **承認済み例外の明示**: counter 行の note は 'withCounterLock' / 'approved exception' / 'SW kill' のキーワード検査を通る (RESOLVER_LIMIT_KEYWORDS の前例と同形)
+- **鮮度 pin**: 行の owners ファイルの存在、リテラルの観測可能性 (生サイト / パース結果 / 不可視 blob フィールドのいずれか)、メンバーの逆方向 lockstep
+
+### BDD シナリオとメタテストの対応
+- シナリオ 1 (未宣言鍵の生書き込み): 未宣言 probe 鍵で `findUndeclaredRawAccessKeys` が宣言を促すメッセージを返すことを検証
+- シナリオ 2 (counter-tier 承認済み): 実ツリーで AI_RATE_LIMIT_COUNT の行が counter / rawWrites approved / owner aiUsageTracker.ts であり、実スキャンサイトが一致して成功
+- シナリオ 3 (CAS-tier への生 set): rogue ファイルからの set (owners 外) と owner ファイル自身の set (rawWrites 'none') の両方で失敗
+- 追加メタテスト: blob-tier 鍵への生 set、未宣言モジュールローカルリテラル、rowed でも blob 既定でもない新 StorageKeys メンバー
+
+### 実行結果
+- `raw-owned-keys-audit-pin.test.ts` : 41 tests / 41 passed (既存 30 + 新規 11)
+- `aiUsageTracker.test.ts` + `RateLimitService.test.ts` : 69 tests / 69 passed (既存実装は 1 行も変更していない)
+- `npm run type-check` (src) + `npm run type-check:test` (testDir) : 緑
+- `oxlint` (変更ファイル限定) : 緑
+- `node scripts/check-docs-chars.mjs --list` : 違反 0
+
+### 補足
+- `dev-docs/DESIGN_SPECIFICATIONS.md` 5.1.1 に CONCURRENCY_TIERS への言及を追記した
+- 予定していた KEY_PARAMETERIZED_HELPERS への moduleLocalKeys フィールド追加は、RateLimitService 定数のソースパース方式 (parseRateLimitStorageKeys) が申告なしで新規鍵を検出できるため不要になった (申告漏れという弱点自体を消す形)
