@@ -135,3 +135,42 @@ grep -rn "repoRootFromUrl" testDir/repoRoot.ts         # 実ツリー読み替�
 - [ ] リファクタリング完了 (グリーン後)
 - [ ] ドキュメント更新: LAYERS.md (機械検査節・許可リスト)、CHANGELOG、check-docs-chars 緑
 - [ ] npm run validate 緑
+
+## 実装記録 (2026-12-05)
+
+### 実装方式
+- 案A (ソース走査テスト) を選択。先行簡易 pin (`src/dashboard/__tests__/dashboard-background-import-pin.test.ts`) を PBI 完成形へ拡張した。理由: in-repo 前例が 2 件 (messaging layer-boundary / tagcooccur-layer-direction) あり、先行簡易 pin が同一箇所に既存で、PBI 03 の「pbi/2026-12-05-04 でゲート化」の記録に直結する。案B (eslint custom rule) は RuleTester と lint-layers-docs 照合拡張のコストが Effort 3 の枠を圧迫する
+- 検出器は純関数化 (ファイル相対パス + ソース文字列 → 違反辺一覧)。走査は `testDir/repoRoot.ts` の `repoRootFromUrl` 経由で常に実ツリーを読み (Stryker サンドボックス対応)、収集 0 件で落ちる
+- 検出構文形: 静的 `import ... from` / `export ... from` / side-effect `import '...'`、動的 `import('...')`。`import type` / inline 型のみの節 / `export type` は非検出。コメント行は tagcooccur 前例と同一の COMMENT_LINE_RE で除外し、JSDoc の旧パス言及を誤検出しない。静的検出の span は `;` で止まるため、from 節なし import が後続文の specifier を誤り取り込まない
+- テスト配下の `__tests__` は走査対象外 (messaging 前例・eslint ignores と同一方針)。dashboard のテストは vi.mock や recordRequestBuilder.js の runtime import など background 参照が通常存在するため
+- 許可リストは種別 (静的 / 動的) を束縛: 静的前例モジュールの動的利用、動的例外モジュールの静的化はいずれも新規違反として検出される (pin で固定)
+
+### 許可リスト (最終、2026-12-05 実測)
+03 完了後の実ツリー走査 (grep とゲート実測の突合) で確定した 7 エントリ。理由付きで dev-docs/LAYERS.md 機械検査節の表にも記録:
+- 静的 3 種: `background/ai/providerCatalog.js` (9 辺)、`background/ai/aiModelKey.js` (1 辺、aiTestRunner.ts:21)、`background/aiTestProgressNotifier.js` (1 辺、aiTestProgressClient.ts:10。AI_TEST_PROGRESS_MESSAGE_TYPE が runtime、AiTestProgressMessage は inline 型)
+- 動的 4 辺: `background/webhookExport/webhookExportSender.js` (webhookExportSettings.ts:67、LAYERS.md 記録済み例外的経路)、`background/syncTargets/gistSyncTarget.js` と `background/sqlite/offscreenGateway.js` (gistSettings.ts:46-47)、`background/ai/aiServiceFactory.js` (importLogsAiRepairClient.ts:80)
+- import type は AIService / BuiltInAIAvailability 等 9 辺あるがすべて対象外で非検出
+- CURRENT_PROTOCOL_VERSION は dashboard では `src/messaging/protocol.js` 参照のみで現行の background 辺が存在しないため許可リストに含めず、LAYERS.md 側の前例記述を現状に合わせて更新した
+
+### Red 再現
+- src/dashboard/cspSettings.ts に一時的な違反 import を追加して実行: 静的 `../background/recordRequestBuilder.js` と動的 `../background/messageTypes.js` の 2 件が `file:line (kind) spec :: statement` 付きで検出され、テストが赤になることを確認。git checkout で復元し、再実行で緑 (9/9) を確認済み
+
+### 検証結果
+- vitest (dashboard-background-import-pin.test.ts): 9/9 passed
+- vitest (layer-boundary / tagcooccur-layer-direction、前例ゲートへの影響確認): 7/7 passed
+- npm run type-check: 緑
+- oxlint (変更ファイル限定): 緑 (失敗メッセージ付き expect は tagcooccur 前例と同一のテンプレートリテラル形)
+- node scripts/check-docs-chars.mjs --list: 違反 0
+- npm run lint:layers-docs: 緑 (Layer 分類表は不変)
+- npm run validate は指示により未実施 (統合側で実施)
+
+### 変更ファイル
+- src/dashboard/__tests__/dashboard-background-import-pin.test.ts (先行簡易 pin を完成形ゲートへ拡張)
+- dev-docs/LAYERS.md (依存ルール節の宣言を runtime 辺全体の文言へ更新、機械検査節にゲート節と許可リスト表を追記)
+- CHANGELOG.md (Unreleased にエントリ追加)
+- pbi/2026-12-05-04-fix-dashboard-background-layer-gate.md (本記録)
+
+### 逸脱・判断
+- PBI 記載の 3 構文形 (静的 / export from / 動的) に加え、side-effect import (`import '...'`) を追加検出した (from 節なしの純 runtime 辺を取りこぼさないための強化。eslint の wasm/offscreen ブロックが同形を隙として指摘している前例あり)
+- CHANGELOG への追記はタスク指示に明記されていないが PBI DoD の要求のため実施した
+- コミットは行っていない (統合側がゲート後にコミット)
