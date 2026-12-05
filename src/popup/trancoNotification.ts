@@ -9,7 +9,7 @@ import { StorageKeys } from '../utils/storage/types.js';
 import { ErrorCode } from '../utils/logger/types.js';
 import { logError, logInfo, logWarn } from '../utils/logger/api.js';
 import { getMessage } from '../utils/i18n.js';
-import { clearElement } from './domUtils.js';
+import { clearElement } from '../utils/domClear.js';
 
 async function initTrancoUpdateNotification(): Promise<void> {
     const banner = document.getElementById('trancoUpdateBanner');

@@ -104,6 +104,19 @@ export default [
     },
   },
   {
+    // MV3 CSP rejects string-to-code evaluation at runtime, which unit tests
+    // under Node never exercise. Tests are excluded because they run outside
+    // the extension CSP. local/no-compat-shim-import keeps the canonical helper
+    // modules from losing callers to the popup re-exports kept for compatibility.
+    files: ['src/**/*.ts', 'entrypoints/**/*.ts'],
+    ignores: ['**/__tests__/**', '**/*.test.ts'],
+    rules: {
+      'no-eval': 'error',
+      'no-new-func': 'error',
+      'local/no-compat-shim-import': 'error',
+    },
+  },
+  {
     // PBI 2026-09-17-06: forbid direct `new SettingsRepository()` outside the
     // storage seam (singleton definition) and the DI composition root.
     // Reads go through the `settingsRepository` singleton or an injected
