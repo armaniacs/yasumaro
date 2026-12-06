@@ -17,7 +17,7 @@ import {
   MAX_VISIT_DURATION_SECONDS,
   VALIDATOR_LIMITS,
 } from '../utils/limits.js';
-import { isHttpScheme, assertCutoffPair, CutoffMismatchError, decodeStagingName, decodeRestoreStagingName } from '../utils/archiveGuards.js';
+import { isHttpScheme, assertCutoffPair, CutoffMismatchError, decodeStagingName, decodeRestoreStagingName, decodeBackupStagingName } from '../utils/archiveGuards.js';
 import { isSkipReasonCode } from '../utils/skipReason.js';
 import type {
   ExtensionMessage,
@@ -422,6 +422,20 @@ function restoreStagingNameGuard(p: Record<string, unknown>, subtype: string): v
   }
 }
 
+/** Backup-download staging-name boundary decode (PBI 2026-12-02-03) — the
+ *  twin of `restoreStagingNameGuard` for the chunked backup transport: the
+ *  staging name carries the `backup_outgoing_` prefix, which the archive and
+ *  restore regexes reject, so the three guards stay separate. Same
+ *  cause-preserving throw shape as the archive guard. */
+function backupStagingNameGuard(p: Record<string, unknown>, subtype: string): void {
+  try {
+    decodeBackupStagingName(p.stagingName);
+  } catch (error) {
+    const failure = new ValidationError('DashboardSqliteValidator', `${subtype}: stagingName must be a valid backup staging name`, 'stagingName');
+    failure.cause = error;
+    throw failure;
+  }
+}
 /** Cutoff pairing (archive_preview / archive_create, PBI 2026-09-06-02): the
  *  worker re-derives the cutoff from the date string, so a fabricated cutoffMs
  *  pair is rejected before reaching the staging registry. Pair verification
@@ -662,6 +676,29 @@ export const DASHBOARD_SQLITE_SUBTYPE_SPECS: Readonly<Record<string, DashboardSq
     fields: [RESTORE_TOTAL_BYTES_FIELD],
   },
   restore_abort: { guardFirst: restoreStagingNameGuard },
+  // Chunked backup-download session (PBI 2026-12-02-03). backup_begin carries
+  // no client-controlled fields (the worker checkpoints, budget-checks,
+  // stages a copy of the live DB and issues the staging name), so it lives
+  // in the intentionally-unspecified allowlist. backup_chunk names offset +
+  // length explicitly (dashboard pages the staging file like archive_export).
+  // backup_finish carries totalBytes so the worker cross-checks the staging
+  // file before freeing it.
+  backup_chunk: {
+    guardFirst: backupStagingNameGuard,
+    fields: [
+      nonNegativeInteger('offset'),
+      {
+        field: 'length',
+        test: (v) => isPositiveInteger(v) && v <= VALIDATOR_LIMITS.MAX_ARCHIVE_EXPORT_CHUNK_BYTES,
+        message: (s) => `${s}: length must be 1..${VALIDATOR_LIMITS.MAX_ARCHIVE_EXPORT_CHUNK_BYTES}`,
+      },
+    ],
+  },
+  backup_finish: {
+    guardFirst: backupStagingNameGuard,
+    fields: [RESTORE_TOTAL_BYTES_FIELD],
+  },
+  backup_abort: { guardFirst: backupStagingNameGuard },
   append_to_obsidian: {
     fields: [
       arrayField('ids'),

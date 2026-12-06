@@ -19,6 +19,9 @@ const EXPECTED: Record<string, number> = {
   // cannot starve the other.
   MAX_ARCHIVE_STAGING_SESSIONS: 16,
   MAX_RESTORE_STAGING_SESSIONS: 4,
+  // PBI 2026-12-02-03: backup-download staging sessions own a separate cap so
+  // create-spam on one staging path cannot starve the others (VULN-001).
+  MAX_BACKUP_STAGING_SESSIONS: 4,
   STAGING_SESSION_TTL: 300000,
   MAX_ARCHIVE_EXPORT_CHUNK_BYTES: 8388608,
   MAX_APPEND_IDS: 100,
@@ -83,7 +86,7 @@ const EXPECTED: Record<string, number> = {
   MAX_UBLOCK_FILTER_LINES: 500000,
 };
 
-const EXPECTED_LIMITS_EXPORT_COUNT = 59;
+const EXPECTED_LIMITS_EXPORT_COUNT = 61;
 
 const VALIDATOR_LIMIT_KEYS = [
   'MAX_APPEND_IDS',

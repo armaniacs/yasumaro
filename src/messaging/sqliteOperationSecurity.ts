@@ -90,7 +90,10 @@ export const ALL_DASHBOARD_SQLITE_SUBTYPES = [
   'cleanup_legacy',
   'backfill_metadata',
   'resync_legacy',
-  'backup_db',
+  'backup_begin',
+  'backup_chunk',
+  'backup_finish',
+  'backup_abort',
   'restore_begin',
   'restore_chunk',
   'restore_commit',
@@ -209,6 +212,12 @@ export const ARCHIVE_SCOPE_BY_SUBTYPE: Record<string, 'cutoff' | 'staging'> = {
   restore_chunk: 'staging',
   restore_commit: 'staging',
   restore_abort: 'staging',
+  // Chunked backup-download session (PBI 2026-12-02-03): chunk reads a
+  // staging slice, finish/abort remove the staging file — same binding rule
+  // as restore. backup_begin carries no stagingName (the worker issues it).
+  backup_chunk: 'staging',
+  backup_finish: 'staging',
+  backup_abort: 'staging',
 };
 
 /**

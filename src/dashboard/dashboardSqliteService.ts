@@ -23,7 +23,7 @@ import {
 // in src/messaging/dashboardGateway.ts; this service owns only conversion.
 import { dashboardGateway, type SqliteResult } from '../messaging/dashboardGateway.js';
 import { bytesToBase64, base64ToBytes } from '../utils/crypto/index.js';
-import { MAX_RESTORE_CHUNK_BASE64 } from '../utils/limits.js';
+import { MAX_RESTORE_CHUNK_BASE64, MAX_ARCHIVE_EXPORT_CHUNK_BYTES } from '../utils/limits.js';
 import { errorMessage } from '../utils/errorUtils.js';
 import { pickDefined } from '../utils/objectUtils.js';
 import type { SqliteStatusResult } from '../messaging/sqliteMessages.js';
@@ -323,20 +323,75 @@ export function resyncLegacyStorage(maxRecords?: number): Promise<ServiceResult<
 }
 
 /**
- * バイナリ .db バックアップを取得
+ * バイナリ .db バックアップを取得 (chunked staging session, PBI 2026-12-02-03)
  *
- * The row decodes to the base64 string; bytes conversion stays in this alias
- * (the bytes/base64 codec is utils/crypto territory, not the wire table's).
- * A conversion failure surfaces as an error result, matching the old
- * decode-throw path that the gateway classified the same way.
+ * The single-shot backupDb row is gone: a whole-DB base64 response hits the
+ * 64MiB chrome message ceiling past ~48MiB DBs. begin stages a copy of the
+ * live DB in the OPFS worker and returns totals; the dashboard pages the
+ * staging file in capped slices, concatenates the decoded bytes, and finish
+ * frees staging (validating the size first). A failed chunk or finish aborts
+ * the session once (fire-and-forget cleanup) and surfaces the original
+ * failure. The bytes/base64 codec stays in this alias (utils/crypto
+ * territory, not the wire table's).
  */
+export const BACKUP_CHUNK_BYTES = MAX_ARCHIVE_EXPORT_CHUNK_BYTES;
+
 export async function backupDb(): Promise<ServiceResult<Uint8Array>> {
-  const result = await sqliteClient.call('backupDb', { subtype: 'backup_db' });
-  if ('error' in result) return result;
+  const begin = await sqliteClient.call('backupBegin', { subtype: 'backup_begin' });
+  if (isServiceError(begin)) return begin;
+  const stagingName = begin.data.stagingName;
+  const totalBytes = begin.data.totalBytes;
+  const parts: Uint8Array[] = [];
+  let assembled = 0;
+  while (assembled < totalBytes) {
+    const offset = assembled;
+    const length = Math.min(BACKUP_CHUNK_BYTES, totalBytes - offset);
+    const chunk = await sqliteClient.call('backupChunk', { subtype: 'backup_chunk', stagingName, offset, length });
+    if (isServiceError(chunk)) {
+      await abortBackupSession(stagingName);
+      return chunk;
+    }
+    let bytes: Uint8Array;
+    try {
+      bytes = base64ToBytes(chunk.data);
+    } catch (error) {
+      await abortBackupSession(stagingName);
+      return { error: errorMessage(error) };
+    }
+    if (bytes.byteLength === 0) {
+      await abortBackupSession(stagingName);
+      return { error: `Backup stalled at offset ${assembled}: empty chunk` };
+    }
+    parts.push(bytes);
+    assembled += bytes.byteLength;
+  }
+  // Fail closed on a short read: committing a truncated concatenation as the
+  // user's backup would silently lose history.
+  if (assembled !== totalBytes) {
+    await abortBackupSession(stagingName);
+    return { error: `Backup assembly mismatch at offset ${assembled}: expected ${totalBytes} bytes` };
+  }
+  const finish = await sqliteClient.call('backupFinish', { subtype: 'backup_finish', stagingName, totalBytes });
+  if (isServiceError(finish)) {
+    await abortBackupSession(stagingName);
+    return finish;
+  }
+  const data = new Uint8Array(totalBytes);
+  let at = 0;
+  for (const part of parts) {
+    data.set(part, at);
+    at += part.byteLength;
+  }
+  return { data };
+}
+
+/** One best-effort cleanup attempt; the outcome never masks the caller's error. */
+async function abortBackupSession(stagingName: string): Promise<void> {
   try {
-    return { data: base64ToBytes(result.data) };
-  } catch (error) {
-    return { error: errorMessage(error) };
+    await sqliteClient.call('backupAbort', { subtype: 'backup_abort', stagingName });
+  } catch {
+    // Staging sweep reclaims the orphan (STAGING_SESSION_TTL); the caller
+    // already holds the real failure.
   }
 }
 

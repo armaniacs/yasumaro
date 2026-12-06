@@ -48,7 +48,6 @@ import type { ArchiveOpType } from './archiveWireTable.js';
 import { getTransportRetryPolicy, type TransportRetryPolicy } from './transportRetryPolicy.js';
 import type { BrowsingLogEntry, BrowsingLogRecord, StorageQuery } from '../utils/sqlite-types.js';
 import { pickDefined } from '../utils/objectUtils.js';
-import { base64ToBytes } from '../utils/crypto/index.js';
 import {
   emptyPayload,
   emptyProject,
@@ -538,8 +537,10 @@ export function isSqliteWireOp(op: string): op is SqliteWireOp {
 // dashboard tier (dashboardSqliteService.ts), which may import both sides.
 //
 // Deliberately tabled here and nowhere else:
-// - backupDb decodes to the base64 string, not bytes: the bytes/base64 codec
-//   lives in utils/crypto and stays with the dashboard-tier alias (one line).
+// - the backup session rows carry the wire shapes only: backupBegin decodes
+//   to staging totals, backupChunk passes the base64 chunk through (decoded
+//   once in the dashboard alias), finish/abort decode void. The bytes/base64
+//   codec lives in utils/crypto and stays with the dashboard-tier alias.
 // - the restore session rows decode the wire shapes only; bytes/base64
 //   chunking policy stays with the dashboard-tier alias (dashboardSqliteService).
 // ============================================================================
@@ -625,13 +626,31 @@ export const DASHBOARD_SERVICE_TABLE = [
     }),
   }),
   defineDashboardServiceOp({
-    op: 'backupDb',
-    subtype: 'backup_db',
+    op: 'backupBegin',
+    subtype: 'backup_begin',
+    defaultError: 'Backup preparation failed',
+    serviceDecode: (response) => ({
+      stagingName: requiredString(response.stagingName, 'stagingName'),
+      totalBytes: requiredNonNegativeNumber(response.totalBytes, 'totalBytes'),
+    }),
+  }),
+  defineDashboardServiceOp({
+    op: 'backupChunk',
+    subtype: 'backup_chunk',
+    defaultError: 'Backup transfer failed',
+    serviceDecode: (response) => requiredString(response.data, 'data'),
+  }),
+  defineDashboardServiceOp({
+    op: 'backupFinish',
+    subtype: 'backup_finish',
     defaultError: 'Backup failed',
-    serviceDecode: (response) => {
-      if (!response.data) throw new Error('Backup returned no data');
-      return requiredString(response.data, 'data');
-    },
+    serviceDecode: voidDecode,
+  }),
+  defineDashboardServiceOp({
+    op: 'backupAbort',
+    subtype: 'backup_abort',
+    defaultError: 'Backup cleanup failed',
+    serviceDecode: voidDecode,
   }),
   // Chunked restore session rows: the public restoreDb
   // (dashboardSqliteService) drives begin -> chunk* -> commit and aborts the
@@ -814,16 +833,52 @@ export const SQLITE_MAINTAIN_WIRE_TABLE = [
     encodePayload: emptyPayload,
     decodeGateway: trueDecode,
   }),
+  // Chunked backup-download session (PBI 2026-12-02-03): the dashboard
+  // pages the worker-side staging copy in capped slices. The former
+  // single-shot 'backup' row is gone — the staging session is the only
+  // backup path, mirroring the restore direction (PBI 2026-11-26-14).
   defineSqliteMaintainWireOp({
-    op: 'backup',
+    op: 'backupBegin',
     family: 'maintain',
-    messageType: 'SQLITE_BACKUP',
-    offscreenRunner: 'backup',
+    messageType: 'SQLITE_BACKUP_BEGIN',
+    offscreenRunner: 'backupBegin',
     encodePayload: emptyPayload,
-    // The offscreen runner ships the backup as base64 (PBI 2026-11-27-04:
-    // the former number[] array re-materialized the whole DB at ~8x and had
-    // no create-side byte budget — the budget now lives in handleBackup).
-    decodeGateway: (response) => base64ToBytes(response.data as string),
+    decodeGateway: (response) => ({
+      stagingName: response.stagingName as string,
+      totalBytes: response.totalBytes as number,
+    }),
+  }),
+  defineSqliteMaintainWireOp({
+    op: 'backupChunk',
+    family: 'maintain',
+    messageType: 'SQLITE_BACKUP_CHUNK',
+    // `data` rides as base64 text (the DASHBOARD_SQLITE chunk payload shape),
+    // decoded once in the dashboard alias — same codec placement as restore.
+    offscreenRunner: 'backupChunk',
+    encodePayload: (op) => {
+      const o = op as Extract<MaintainOp, { type: 'backupChunk' }>;
+      return { stagingName: o.stagingName, offset: o.offset, length: o.length };
+    },
+    decodeGateway: (response) => response.data as string,
+  }),
+  defineSqliteMaintainWireOp({
+    op: 'backupFinish',
+    family: 'maintain',
+    messageType: 'SQLITE_BACKUP_FINISH',
+    offscreenRunner: 'backupFinish',
+    encodePayload: (op) => {
+      const o = op as Extract<MaintainOp, { type: 'backupFinish' }>;
+      return { stagingName: o.stagingName, totalBytes: o.totalBytes };
+    },
+    decodeGateway: voidDecode,
+  }),
+  defineSqliteMaintainWireOp({
+    op: 'backupAbort',
+    family: 'maintain',
+    messageType: 'SQLITE_BACKUP_ABORT',
+    offscreenRunner: 'backupAbort',
+    encodePayload: (op) => ({ stagingName: (op as Extract<MaintainOp, { type: 'backupAbort' }>).stagingName }),
+    decodeGateway: voidDecode,
   }),
   // Chunked restore staging transport: the dashboard
   // uploads the incoming DB in capped chunks (base64 stays end-to-end until

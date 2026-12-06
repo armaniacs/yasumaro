@@ -22,7 +22,8 @@ import { applyReadPolicy } from './queryPlanner.js';
 // purgeDefaultsParity.test.ts.
 import { DEFAULT_RETENTION_DAYS, DEFAULT_MAX_RECORDS } from './queryPlanner.js';
 import { supportsRestoreStaging } from './restoreStagingTransport.js';
-import { RESTORE_STAGING_UNSUPPORTED_ERROR } from './StorageBackend.js';
+import { RESTORE_STAGING_UNSUPPORTED_ERROR, BINARY_BACKUP_UNSUPPORTED_ERROR } from './StorageBackend.js';
+import { supportsBackupStaging } from './backupStagingTransport.js';
 
 import type { BrowsingLogRecord, BrowsingLogEntry, StorageQuery } from '../utils/sqlite-types.js';
 import type { AuditLogRecord, AuditLogEntry } from '../utils/sqlite-types.js';
@@ -195,14 +196,46 @@ export async function purgeContent(
 }
 
 /**
- * Take a binary .db backup.
- * Returns the binary .db on the OPFS path; returns an error on the
- * IDB/fallback paths (the JSON fallback was removed — handing consumers a
- * broken .db is worse than failing).
+ * Take a binary .db backup as a chunked staging session (PBI 2026-12-02-03).
+ * The single-shot backupDb was removed: a whole-DB base64 response hits the
+ * 64MiB chrome message ceiling past ~48MiB DBs. The OPFS worker stages a copy
+ * of the live DB at begin and serves capped slices; callers loop chunks and
+ * finish (which frees staging). Non-OPFS backends fail closed with the same
+ * BINARY_BACKUP_UNSUPPORTED_ERROR the old stubs returned.
  */
-export async function backupDb(): Promise<{ success: true; data: Uint8Array } | { success: false; error: string }> {
+export async function backupBegin(): Promise<{ success: true; stagingName: string; totalBytes: number } | { success: false; error: string }> {
   const backend = await engine.getBackend();
-  return backend.backupDb();
+  if (!supportsBackupStaging(backend)) {
+    return { success: false, error: BINARY_BACKUP_UNSUPPORTED_ERROR };
+  }
+  return backend.backupBegin();
+}
+
+/** Read one capped slice of the staged backup copy. */
+export async function backupChunk(stagingName: string, offset: number, length: number): Promise<{ success: true; data: Uint8Array } | { success: false; error: string }> {
+  const backend = await engine.getBackend();
+  if (!supportsBackupStaging(backend)) {
+    return { success: false, error: BINARY_BACKUP_UNSUPPORTED_ERROR };
+  }
+  return backend.backupChunk(stagingName, offset, length);
+}
+
+/** Cross-check the staged size and free the staging file. */
+export async function backupFinish(stagingName: string, totalBytes: number): Promise<{ success: true } | { success: false; error: string }> {
+  const backend = await engine.getBackend();
+  if (!supportsBackupStaging(backend)) {
+    return { success: false, error: BINARY_BACKUP_UNSUPPORTED_ERROR };
+  }
+  return backend.backupFinish(stagingName, totalBytes);
+}
+
+/** Discard a failed backup session's staging file. */
+export async function backupAbort(stagingName: string): Promise<{ success: true } | { success: false; error: string }> {
+  const backend = await engine.getBackend();
+  if (!supportsBackupStaging(backend)) {
+    return { success: false, error: BINARY_BACKUP_UNSUPPORTED_ERROR };
+  }
+  return backend.backupAbort(stagingName);
 }
 
 // ── Chunked restore staging session ───────────────────

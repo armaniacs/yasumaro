@@ -174,7 +174,9 @@ export class OffscreenGateway {
   }
 
   async maintain(op: { type: 'init' }): Promise<SqliteResult<boolean>>;
-  async maintain(op: { type: 'backup' }): Promise<SqliteResult<Uint8Array>>;
+  async maintain(op: { type: 'backupBegin' }): Promise<SqliteResult<{ stagingName: string; totalBytes: number }>>;
+  async maintain(op: { type: 'backupChunk'; stagingName: string; offset: number; length: number }): Promise<SqliteResult<string>>;
+  async maintain(op: { type: 'backupFinish'; stagingName: string; totalBytes: number } | { type: 'backupAbort'; stagingName: string }): Promise<SqliteResult<void>>;
   async maintain(op: { type: 'clearAll' }): Promise<SqliteResult<void>>;
   async maintain(op: { type: 'restorePrepareIncoming'; totalBytes: number; totalChunks: number }): Promise<SqliteResult<string>>;
   async maintain(op: { type: 'restoreAppend'; stagingName: string; offset: number; dataBase64: string }): Promise<SqliteResult<number>>;

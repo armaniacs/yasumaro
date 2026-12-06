@@ -1,20 +1,19 @@
 /**
  * backupByteBudget.test.ts
- * PBI 2026-11-27-04 (VULN-002, CWE-400 Low) post-fix contract pin — the
- * repository port of yasumaro_VULNHUNT_RESULTS_2026-11-27-190000/exploit_tests/
- * test_vuln_002_backup_array_amplification.test.ts.
+ * PBI 2026-12-02-03: chunked backup-download session contract pin.
  *
- * Old contract (exploited): the create side had no byte budget, and the
- * offscreen SQLITE_BACKUP handler re-materialized every DB byte as a plain
- * number[] (~8x JSON amplification on the chrome.runtime hop).
- *
- * New contract pinned here:
- *   1. the OPFS create side (opfsWorker/backupHandlers.handleBackup) enforces
- *      MAX_BACKUP_FILE_BYTES BEFORE arrayBuffer() — over-budget fails closed
- *      and the file is never materialized;
+ * History: PBI 2026-11-27-04 (VULN-002) pinned the single-shot backup's
+ * create-side byte budget and base64 wire shape. The single-shot path hit
+ * the 64MiB chrome message ceiling past ~48MiB DBs, so the session
+ * transport (begin → chunk* → finish/abort) replaced it. This file pins
+ * the session contract:
+ *   1. the OPFS create side (backupStaging.prepareBackupOutgoing) enforces
+ *      MAX_BACKUP_FILE_BYTES BEFORE materializing anything — over-budget
+ *      fails closed with the same message, and the file is never read;
  *   2. the boundary is exact: a file at the budget passes, +1 byte rejects;
- *   3. the offscreen SQLITE_BACKUP response carries the bytes as a base64
- *      string — no unbounded number[] exists on the wire hop.
+ *   3. the chunk wire carries base64 (no number[] re-materialization);
+ *   4. finish cross-checks the staged size against the declared total and
+ *      frees the staging copy; abort frees it unconditionally.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
@@ -22,162 +21,157 @@ import { join } from 'node:path';
 import { repoRootFromUrl } from '../../../testDir/repoRoot.js';
 import { DB_FILENAME } from '../dbFilename.js';
 import { MAX_BACKUP_FILE_BYTES } from '../../utils/limits.js';
-import { base64ToBytes } from '../../utils/crypto/index.js';
+import { BACKUP_STAGING_NAME_RE } from '../../utils/archiveGuards.js';
+import {
+  prepareBackupOutgoing,
+  getBackupStagingRecord,
+  resetBackupStagingForTesting,
+  setBackupStagingDirProviderForTesting,
+} from '../opfsWorker/backupStaging.js';
 
 const REPO_ROOT = repoRootFromUrl(import.meta.url);
 
-// ── OPFS create-side budget (backupHandlers.handleBackup) ──────────────────
+// ── In-memory OPFS root fake ───────────────────────────────────────────────
 
-interface FakeFile {
-  size: number;
-  arrayBuffer: () => Promise<ArrayBuffer>;
+interface FakeFileHandle {
+  getFile(): Promise<{ size: number; arrayBuffer(): Promise<ArrayBuffer> }>;
+  createWritable(): Promise<{ write(data: ArrayBuffer): Promise<void>; close(): Promise<void> }>;
 }
 
-let fakeFile: FakeFile;
-
-type BackupHandlers = typeof import('../opfsWorker/backupHandlers.js');
-let backupHandlers: BackupHandlers;
-
-async function loadBackupHandlers(): Promise<void> {
-  backupHandlers = await import('../opfsWorker/backupHandlers.js');
-}
-
-function stubOpfsRoot(): void {
-  const root = {
-    getFileHandle: async (_name: string, options?: { create?: boolean }) => {
-      if (!options?.create && _name === DB_FILENAME) {
-        return { getFile: async () => fakeFile };
+function makeFakeDir() {
+  const files = new Map<string, { bytes: Uint8Array }>();
+  const dir = {
+    files,
+    async getFileHandle(name: string, options?: { create?: boolean }) {
+      const existing = files.get(name);
+      if (existing) {
+        return {
+          getFile: async () => ({
+            size: existing.bytes.byteLength,
+            arrayBuffer: async () => existing.bytes.buffer.slice(0) as ArrayBuffer,
+          }),
+        };
       }
-      throw new Error(`NotFoundError: ${_name}`);
+      if (!options?.create) throw new Error(`NotFoundError: ${name}`);
+      const record = { bytes: new Uint8Array(0) };
+      files.set(name, record);
+      return {
+        getFile: async () => ({
+          size: 0,
+          arrayBuffer: async () => new ArrayBuffer(0),
+        }),
+        createWritable: async () => ({
+          write: async (data: ArrayBuffer) => {
+            record.bytes = new Uint8Array(data.slice(0));
+          },
+          close: async () => {},
+        }),
+      };
+    },
+    async removeEntry(name: string): Promise<void> {
+      if (!files.has(name)) throw new Error('NotFoundError');
+      files.delete(name);
+    },
+    async *entries(): AsyncGenerator<[string, unknown]> {
+      for (const name of files.keys()) yield [name, {}];
+    },
+    seedLiveDb(bytes: Uint8Array): void {
+      files.set(DB_FILENAME, { bytes });
     },
   };
+  return dir;
+}
+
+type FakeDir = ReturnType<typeof makeFakeDir>;
+
+let fakeDir: FakeDir;
+
+function stubOpfsRoot(): void {
+  fakeDir = makeFakeDir();
+  const dir = fakeDir;
+  setBackupStagingDirProviderForTesting((() => Promise.resolve(dir)) as never);
+  const withStorage = globalThis as unknown as {
+    navigator?: { storage?: unknown };
+  };
+  if (!withStorage.navigator) {
+    (withStorage as Record<string, unknown>).navigator = {};
+  }
   Object.defineProperty(globalThis.navigator, 'storage', {
     configurable: true,
-    get: () => ({ getDirectory: async () => root }),
+    get: () => ({ getDirectory: async () => fakeDir }),
   });
 }
 
-const CTX = {
-  engine: { exec: vi.fn(async (_sql: string) => undefined) },
-} as unknown as import('../opfsWorker/handlers.js').HandlerContext;
+const checkpointOk = async (): Promise<void> => {};
 
-describe('backup create-side byte budget (VULN-002 fix, backupHandlers.handleBackup)', () => {
+describe('backup staging session — create-side byte budget (PBI 2026-12-02-03)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    resetBackupStagingForTesting();
     stubOpfsRoot();
   });
 
   it('rejects an over-budget database before materializing it (fail closed)', async () => {
-    await loadBackupHandlers();
-    fakeFile = {
-      size: MAX_BACKUP_FILE_BYTES + 1,
-      // The gate must fire before the read: arrayBuffer never runs.
-      arrayBuffer: async () => {
-        throw new Error('arrayBuffer must not be called for an over-budget file');
-      },
-    };
-    await expect(backupHandlers.handleBackup(CTX)).rejects.toThrow(/exceeds the backup budget/);
+    fakeDir.seedLiveDb(new Uint8Array(MAX_BACKUP_FILE_BYTES + 1));
+    await expect(prepareBackupOutgoing(checkpointOk)).rejects.toThrow(
+      `backup: database file size (${MAX_BACKUP_FILE_BYTES + 1}) exceeds the backup budget (${MAX_BACKUP_FILE_BYTES})`,
+    );
+    // No staging copy was created.
+    expect([...fakeDir.files.keys()]).toEqual([DB_FILENAME]);
   });
 
   it('admits a database exactly at the budget (boundary: +1 byte is the first rejection)', async () => {
-    await loadBackupHandlers();
-    const buffer = new ArrayBuffer(MAX_BACKUP_FILE_BYTES);
-    fakeFile = { size: MAX_BACKUP_FILE_BYTES, arrayBuffer: async () => buffer };
-    const result = await backupHandlers.handleBackup(CTX);
-    expect(result.byteLength).toBe(MAX_BACKUP_FILE_BYTES);
+    const bytes = new Uint8Array(MAX_BACKUP_FILE_BYTES);
+    bytes.fill(7);
+    fakeDir.seedLiveDb(bytes);
+    const { stagingName, totalBytes } = await prepareBackupOutgoing(checkpointOk);
+    expect(BACKUP_STAGING_NAME_RE.test(stagingName)).toBe(true);
+    expect(totalBytes).toBe(MAX_BACKUP_FILE_BYTES);
+    expect(getBackupStagingRecord(stagingName)?.totalBytes).toBe(MAX_BACKUP_FILE_BYTES);
+    const staged = fakeDir.files.get(stagingName);
+    expect(staged?.bytes).toEqual(bytes);
+  });
+
+  it('copies the live DB verbatim (staging bytes equal the source bytes)', async () => {
+    const bytes = new Uint8Array([83, 81, 76, 105, 116, 101, 1, 2, 3]);
+    fakeDir.seedLiveDb(bytes);
+    const { stagingName } = await prepareBackupOutgoing(checkpointOk);
+    expect(Array.from(fakeDir.files.get(stagingName)!.bytes)).toEqual(Array.from(bytes));
   });
 });
 
-// ── Offscreen wire contract (SQLITE_BACKUP response shape) ─────────────────
+// ── Offscreen wire contract (SQLITE_BACKUP_CHUNK response shape) ───────────
+// (Covered end-to-end by dashboardSqliteService-extra.test.ts; the static
+// pin below keeps the codec placement honest.)
 
-const engineMock = vi.hoisted(() => ({ init: vi.fn().mockResolvedValue(true) }));
-const recordsRepoMock = vi.hoisted(() => ({
-  insert: vi.fn(),
-  insertBatch: vi.fn(),
-  query: vi.fn(),
-  update: vi.fn(),
-  hardDelete: vi.fn(),
-  toggleStar: vi.fn(),
-  getCount: vi.fn(),
-  getStatus: vi.fn(),
-  clearAll: vi.fn(),
-}));
-const dbMaintenanceMock = vi.hoisted(() => ({
-  sqliteHealthCheck: vi.fn(),
-  backupDb: vi.fn(),
-  restorePrepareIncoming: vi.fn(),
-  restoreAppend: vi.fn(),
-  restoreCommit: vi.fn(),
-  restoreAbort: vi.fn(),
-  purgeOldRecords: vi.fn(),
-  purgeContent: vi.fn(),
-}));
-const auditLogRepoMock = vi.hoisted(() => ({
-  insertAuditLog: vi.fn(),
-  queryAuditLog: vi.fn(),
-  purgeAuditLog: vi.fn(),
-}));
-
-vi.mock('../sqliteEngineHost.js', () => ({ engine: engineMock }));
-vi.mock('../recordsRepo.js', () => recordsRepoMock);
-vi.mock('../dbMaintenance.js', () => dbMaintenanceMock);
-vi.mock('../auditLogRepo.js', () => auditLogRepoMock);
-
-import { sqliteMessageHandlers } from '../sqliteMessageHandlers.js';
-import type { SqliteMessage } from '../../messaging/sqliteMessages.js';
-
-async function callBackupHandler(): Promise<unknown> {
-  const handler = sqliteMessageHandlers.get('SQLITE_BACKUP');
-  expect(handler).toBeDefined();
-  let response: unknown;
-  await handler!({ type: 'SQLITE_BACKUP' } as SqliteMessage, (r) => {
-    response = r;
-  });
-  return response;
-}
-
-describe('SQLITE_BACKUP response carries base64, not a number[] (VULN-002 fix)', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('an in-budget backup arrives as a base64 string that round-trips to the DB bytes', async () => {
-    const dbBytes = new Uint8Array([83, 81, 76, 105, 116, 101]); // "SQLite"
-    dbMaintenanceMock.backupDb.mockResolvedValue({ success: true, data: dbBytes });
-    const r = await callBackupHandler() as { success: boolean; data: unknown };
-    expect(r.success).toBe(true);
-    // Attacker's goal negated: the old contract produced Array.isArray(data)
-    // with one boxed number per DB byte; the new wire value is text.
-    expect(Array.isArray(r.data)).toBe(false);
-    expect(typeof r.data).toBe('string');
-    expect(Array.from(base64ToBytes(r.data as string))).toEqual(Array.from(dbBytes));
-  });
-
-  it('a failed backup passes through unchanged (no success shape invented)', async () => {
-    dbMaintenanceMock.backupDb.mockResolvedValue({ success: false, error: 'budget' });
-    const r = await callBackupHandler() as { success: boolean; error: string };
-    expect(r).toEqual({ success: false, error: 'budget' });
-  });
-
-  it('static: the handler no longer re-materializes bytes and the budget lives at the OPFS read', () => {
-    // Source-scanning gate: always read the real repo tree, even when this
-    // test itself runs from inside a Stryker sandbox copy.
+describe('backup session codec placement (static pin)', () => {
+  it('the offscreen chunk runner ships base64 and decodes once', () => {
     const messageHandlers = readFileSync(join(REPO_ROOT, 'src/offscreen/sqliteMessageHandlers.ts'), 'utf8');
-    const handlerStart = messageHandlers.indexOf('async function handleBackup');
-    const handlerEnd = messageHandlers.indexOf('\n}', handlerStart);
-    const handler = messageHandlers.slice(handlerStart, handlerEnd);
-    expect(handler).toContain('bytesToBase64(result.data)');
-    expect(handler).not.toContain('Array.from(result.data)');
+    const chunkStart = messageHandlers.indexOf('backupChunk: async');
+    expect(chunkStart).toBeGreaterThan(-1);
+    const chunkEnd = messageHandlers.indexOf('},', chunkStart);
+    const chunk = messageHandlers.slice(chunkStart, chunkEnd);
+    // The SW hop carries text; bytes cross the worker boundary as binary.
+    expect(chunk).toContain('bytesToBase64(result.data)');
+    expect(chunk).not.toContain('Array.from');
+    expect(chunk).not.toContain('new Uint8Array(result');
+  });
 
-    const backupHandlersSource = readFileSync(join(REPO_ROOT, 'src/offscreen/opfsWorker/backupHandlers.ts'), 'utf8');
-    const createStart = backupHandlersSource.indexOf('export async function handleBackup');
-    const createEnd = backupHandlersSource.indexOf('\n}', createStart);
-    const createSide = backupHandlersSource.slice(createStart, createEnd);
-    // The budget check precedes the materializing read ('.arrayBuffer()'
-    // with the dot skips the comment's prose mention).
-    expect(createSide.indexOf('MAX_BACKUP_FILE_BYTES')).toBeGreaterThan(-1);
-    expect(createSide.indexOf('file.size')).toBeGreaterThan(-1);
-    expect(createSide.indexOf('file.size')).toBeLessThan(createSide.indexOf('.arrayBuffer()'));
-    expect(createSide).not.toContain('Array.from');
+  it('the budget check precedes the materializing read in prepareBackupOutgoing', () => {
+    const sessionHandlers = readFileSync(join(REPO_ROOT, 'src/offscreen/opfsWorker/backupStaging.ts'), 'utf8');
+    const beginStart = sessionHandlers.indexOf('export async function prepareBackupOutgoing');
+    const beginBody = sessionHandlers.slice(beginStart);
+    expect(beginBody).toContain('MAX_BACKUP_FILE_BYTES');
+    expect(beginBody.indexOf('liveFile.size')).toBeGreaterThan(-1);
+    expect(beginBody.indexOf('liveFile.size')).toBeLessThan(beginBody.indexOf('.arrayBuffer()'));
+    expect(beginBody).not.toContain('Array.from');
+  });
+
+  it('the staging registry honors the backup cap and TTL constants', () => {
+    const stagingSource = readFileSync(join(REPO_ROOT, 'src/offscreen/opfsWorker/backupStaging.ts'), 'utf8');
+    expect(stagingSource).toContain('MAX_BACKUP_STAGING_SESSIONS');
+    expect(stagingSource).toContain('STAGING_SESSION_TTL');
+    expect(stagingSource).not.toContain('MAX_ARCHIVE_STAGING_SESSIONS');
+    expect(stagingSource).not.toContain('MAX_RESTORE_STAGING_SESSIONS');
   });
 });

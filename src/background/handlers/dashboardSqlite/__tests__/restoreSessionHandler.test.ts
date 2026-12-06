@@ -6,6 +6,7 @@ import { ALL_DASHBOARD_SQLITE_SUBTYPES } from '../../../../messaging/sqliteOpera
 import { READ_ONLY_SUBTYPES } from '../readOnlyHandler.js';
 import { CORE_CRUD_SUBTYPES } from '../coreCrudHandler.js';
 import { MAINTENANCE_BATCH_SUBTYPES } from '../maintenanceBatchHandler.js';
+import { BACKUP_SESSION_SUBTYPES } from '../backupSessionHandler.js';
 import { ARCHIVE_SUBTYPES } from '../archiveHandler.js';
 import { bytesToBase64, base64ToBytes } from '../../../../utils/crypto/index.js';
 
@@ -93,8 +94,8 @@ describe('restoreSessionHandler — subtype partition', () => {
     ]);
   });
 
-  it('the five handler groups partition the canonical subtype list with no overlap', () => {
-    const groups = [READ_ONLY_SUBTYPES, CORE_CRUD_SUBTYPES, MAINTENANCE_BATCH_SUBTYPES, RESTORE_SESSION_SUBTYPES, ARCHIVE_SUBTYPES];
+  it('the six handler groups partition the canonical subtype list with no overlap', () => {
+    const groups = [READ_ONLY_SUBTYPES, CORE_CRUD_SUBTYPES, MAINTENANCE_BATCH_SUBTYPES, BACKUP_SESSION_SUBTYPES, RESTORE_SESSION_SUBTYPES, ARCHIVE_SUBTYPES];
     const all = groups.flatMap((g) => [...g]);
     expect(new Set(all).size).toBe(all.length);
     expect(new Set(all)).toEqual(new Set(ALL_DASHBOARD_SQLITE_SUBTYPES));

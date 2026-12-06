@@ -55,7 +55,9 @@ describe('SQLite Security & Data Integrity', () => {
       'query', 'search', 'toggle_star', 'delete', 'update', 'get_count', 'clear_all',
       'import', 'restore_begin', 'restore_chunk', 'restore_commit', 'restore_abort',
       'status', 'append_to_obsidian', 'purge_now',
-      'audit_log_query', 'content_purge_now', 'backup_db', 'backfill_metadata',
+      'audit_log_query', 'content_purge_now',
+      'backup_begin', 'backup_chunk', 'backup_finish', 'backup_abort',
+      'backfill_metadata',
       'cleanup_legacy', 'migrate', 'create_confirm_token', 'resync_legacy',
     ];
 
