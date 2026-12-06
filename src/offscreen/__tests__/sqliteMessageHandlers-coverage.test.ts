@@ -27,7 +27,10 @@ const recordsRepoMock = vi.hoisted(() => ({
 
 const dbMaintenanceMock = vi.hoisted(() => ({
   sqliteHealthCheck: vi.fn().mockResolvedValue(true),
-  backupDb: vi.fn().mockResolvedValue({ success: true, data: new Uint8Array([9, 9]) }),
+  backupBegin: vi.fn().mockResolvedValue({ success: true, stagingName: 'backup_outgoing_x.db', totalBytes: 3 }),
+  backupChunk: vi.fn().mockResolvedValue({ success: true, data: new Uint8Array([1, 2, 3]) }),
+  backupFinish: vi.fn().mockResolvedValue({ success: true }),
+  backupAbort: vi.fn().mockResolvedValue({ success: true }),
   restorePrepareIncoming: vi.fn().mockResolvedValue({ success: true, stagingName: 'restore_incoming_3f2504e0-4f89-41d3-9a0c-0305e82c3301.db' }),
   restoreAppend: vi.fn().mockResolvedValue({ success: true, written: 2 }),
   restoreCommit: vi.fn().mockResolvedValue({ success: true }),
@@ -60,7 +63,10 @@ vi.mock('../recordsRepo.js', () => ({
 
 vi.mock('../dbMaintenance.js', () => ({
   sqliteHealthCheck: dbMaintenanceMock.sqliteHealthCheck,
-  backupDb: dbMaintenanceMock.backupDb,
+  backupBegin: dbMaintenanceMock.backupBegin,
+  backupChunk: dbMaintenanceMock.backupChunk,
+  backupFinish: dbMaintenanceMock.backupFinish,
+  backupAbort: dbMaintenanceMock.backupAbort,
   restorePrepareIncoming: dbMaintenanceMock.restorePrepareIncoming,
   restoreAppend: dbMaintenanceMock.restoreAppend,
   restoreCommit: dbMaintenanceMock.restoreCommit,
@@ -90,15 +96,18 @@ async function callHandler(type: string, payload?: unknown): Promise<unknown> {
 }
 
 describe('sqliteMessageHandlers — registry completeness', () => {
-  it('Map contains all 36 SqliteMessageTypes', () => {
-    expect(sqliteMessageHandlers.size).toBe(36);
+  it('Map contains all 39 SqliteMessageTypes', () => {
+    expect(sqliteMessageHandlers.size).toBe(39);
     const expected = [
       'SQLITE_HEALTH_CHECK', 'SQLITE_INIT', 'SQLITE_INSERT', 'SQLITE_INSERT_BATCH',
       'SQLITE_QUERY', 'SQLITE_AUDIT_LOG_INSERT', 'SQLITE_AUDIT_LOG_QUERY',
       'SQLITE_AUDIT_LOG_PURGE',
       'SQLITE_SEARCH', 'SQLITE_UPDATE', 'SQLITE_DELETE', 'SQLITE_TOGGLE_STAR',
       'SQLITE_COUNT', 'SQLITE_STATUS', 'SQLITE_CLEAR_ALL',
-      'SQLITE_BACKUP',
+      'SQLITE_BACKUP_BEGIN',
+      'SQLITE_BACKUP_CHUNK',
+      'SQLITE_BACKUP_FINISH',
+      'SQLITE_BACKUP_ABORT',
       'SQLITE_RESTORE_BEGIN', 'SQLITE_RESTORE_APPEND', 'SQLITE_RESTORE_COMMIT', 'SQLITE_RESTORE_ABORT',
       'SQLITE_PURGE', 'CONTENT_PURGE',
       'SQLITE_ARCHIVE_PREVIEW', 'SQLITE_ARCHIVE_CREATE',
@@ -555,38 +564,42 @@ describe('sqliteMessageHandlers — handleUpdate branching', () => {
   });
 });
 
-// ── handleBackup — Branch 33-34 ───────────────────────────────────────────
-describe('sqliteMessageHandlers — handleBackup branching', () => {
+// ── backup session handlers (PBI 2026-12-02-03) ──────────────────────────
+describe('sqliteMessageHandlers — backup session handlers', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('converts Uint8Array to base64 when success and instanceof', async () => {
-    const data = new Uint8Array([1, 2, 3]);
-    dbMaintenanceMock.backupDb.mockResolvedValue({ success: true, data });
-    const res = await callHandler('SQLITE_BACKUP') as { success: boolean; data: string };
+  it('SQLITE_BACKUP_BEGIN begins a session and returns staging totals', async () => {
+    const res = await callHandler('SQLITE_BACKUP_BEGIN', {}) as { success: boolean; stagingName: string; totalBytes: number };
+    expect(dbMaintenanceMock.backupBegin).toHaveBeenCalledWith();
+    expect(res).toEqual({ success: true, stagingName: 'backup_outgoing_x.db', totalBytes: 3 });
+  });
+
+  it('SQLITE_BACKUP_CHUNK forwards staging/offset/length and base64-encodes the slice', async () => {
+    const res = await callHandler('SQLITE_BACKUP_CHUNK', { stagingName: 's.db', offset: 0, length: 8 }) as { success: boolean; data: unknown };
+    expect(dbMaintenanceMock.backupChunk).toHaveBeenCalledWith('s.db', 0, 8);
     expect(res.success).toBe(true);
-    // PBI 2026-11-27-04 (VULN-002): base64, not a number[] (~8x amplification).
+    // The SW hop carries text, never raw bytes (VULN-002 shape).
     expect(typeof res.data).toBe('string');
-    expect(Array.isArray(res.data)).toBe(false);
-    expect(Array.from(base64ToBytes(res.data))).toEqual([1, 2, 3]);
+    expect(Array.from(base64ToBytes(res.data as string))).toEqual([1, 2, 3]);
   });
 
-  it('passes through failure when success false (short-circuit)', async () => {
-    dbMaintenanceMock.backupDb.mockResolvedValue({ success: false, error: 'fail' });
-    const res = await callHandler('SQLITE_BACKUP') as { success: boolean; error: string };
-    expect(res.success).toBe(false);
-    expect(res.error).toBe('fail');
+  it('SQLITE_BACKUP_CHUNK coerces numeric strings and forwards the byte range', async () => {
+    const res = await callHandler('SQLITE_BACKUP_CHUNK', { stagingName: 's.db', offset: '16', length: '8' } as never) as { success: boolean };
+    // Offscreen runners are thin passthroughs (validation lives in the SW
+    // handler gate and the worker registry): invalid names fail there, not here.
+    expect(dbMaintenanceMock.backupChunk).toHaveBeenCalledWith('s.db', 16, 8);
+    expect(res.success).toBe(true);
   });
 
-  it('passes through when success true but data not Uint8Array', async () => {
-    dbMaintenanceMock.backupDb.mockResolvedValue({ success: true, data: 'not-bytes' } as never);
-    const res = await callHandler('SQLITE_BACKUP') as { success: boolean };
-    // falls to else branch -> sendResponse(result) unchanged
-    expect(res).toEqual({ success: true, data: 'not-bytes' });
+  it('SQLITE_BACKUP_FINISH forwards the staging name and declared total', async () => {
+    const res = await callHandler('SQLITE_BACKUP_FINISH', { stagingName: 's.db', totalBytes: 3 }) as { success: boolean };
+    expect(dbMaintenanceMock.backupFinish).toHaveBeenCalledWith('s.db', 3);
+    expect(res).toEqual({ success: true });
   });
 
-  it('passes through when success true but data undefined', async () => {
-    dbMaintenanceMock.backupDb.mockResolvedValue({ success: true } as never);
-    const res = await callHandler('SQLITE_BACKUP') as { success: boolean };
+  it('SQLITE_BACKUP_ABORT forwards the staging name', async () => {
+    const res = await callHandler('SQLITE_BACKUP_ABORT', { stagingName: 's.db' }) as { success: boolean };
+    expect(dbMaintenanceMock.backupAbort).toHaveBeenCalledWith('s.db');
     expect(res).toEqual({ success: true });
   });
 });

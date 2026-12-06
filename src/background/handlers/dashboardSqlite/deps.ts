@@ -110,7 +110,6 @@ export interface MaintenanceBatchDeps {
   getSettings: () => Promise<Record<string, unknown>>;
   purgeOldRecords: (days?: number, max?: number) => Promise<DepsResult<{ purged: number }>>;
   purgeContent: (days?: number, max?: number, includeStarred?: boolean) => Promise<DepsResult<{ purged: number }>>;
-  backupDb: () => Promise<DepsResult<Uint8Array>>;
   runMigration: () => Promise<
     | { success: true; count: number; read: number; inserted: number; error?: string }
     | { success: false; error?: string; count?: number; read?: number; inserted?: number }
@@ -118,6 +117,22 @@ export interface MaintenanceBatchDeps {
   runBackfill: () => Promise<{ updated: number; total: number }>;
   runCleanup: () => Promise<{ removed: string[]; totalBytes: number }>;
   runLegacyResync: (options?: { maxRecords?: number }) => Promise<{ examined: number; written: number; skipped: number; total: number }>;
+}
+
+/**
+ * Deps consumed by the chunked backup-download session group. The staging
+ * name is issued by backup_begin and carried on every later call, so the SW
+ * never holds session state (MV3 ephemeral rule, same as restore). (PBI 2026-12-02-03)
+ */
+export interface BackupSessionDeps {
+  /** Stages a copy of the live DB; resolves to staging name + totals. */
+  backupBegin: () => Promise<DepsResult<{ stagingName: string; totalBytes: number }>>;
+  /** Reads one capped slice of the staged copy as base64. */
+  backupChunk: (stagingName: string, offset: number, length: number) => Promise<DepsResult<string>>;
+  /** Cross-checks the staged size and frees staging. */
+  backupFinish: (stagingName: string, totalBytes: number) => Promise<DepsResult<void>>;
+  /** Frees staging (failure cleanup; best-effort). */
+  backupAbort: (stagingName: string) => Promise<DepsResult<void>>;
 }
 
 /**
@@ -198,7 +213,7 @@ const _checkTableDepsMethods: _TableDepsMethodsLive = true;
 export type DashboardArchiveHandlerDeps = ArchiveDeps;
 
 /** Union of the four groups — what createDashboardSqliteHandler needs as a whole. Unchanged external shape. */
-export type DashboardSqliteHandlerDeps = ReadOnlyDeps & CoreCrudDeps & MaintenanceBatchDeps & RestoreSessionDeps & ArchiveDeps;
+export type DashboardSqliteHandlerDeps = ReadOnlyDeps & CoreCrudDeps & MaintenanceBatchDeps & BackupSessionDeps & RestoreSessionDeps & ArchiveDeps;
 
 /**
  * Every query/mutate descriptor's deps method must name a real handler deps
@@ -278,7 +293,13 @@ export function createSqliteClientDeps(
       sqliteClient.maintain({ type: 'purgeOldRecords', retentionDays: days, maxRecords: max }),
     purgeContent: (days?: number, max?: number, includeStarred?: boolean) =>
       sqliteClient.maintain({ type: 'purgeContent', retentionDays: days, maxRecords: max, includeStarred }),
-     backupDb: () => sqliteClient.maintain({ type: 'backup' }),
+    // Chunked backup-download session (staging transport, PBI 2026-12-02-03):
+    // the base64 chunk passes through untouched — decoding happens once in
+    // the dashboard alias.
+    backupBegin: () => sqliteClient.maintain({ type: 'backupBegin' }),
+    backupChunk: (stagingName, offset, length) => sqliteClient.maintain({ type: 'backupChunk', stagingName, offset, length }),
+    backupFinish: (stagingName, totalBytes) => sqliteClient.maintain({ type: 'backupFinish', stagingName, totalBytes }),
+    backupAbort: (stagingName) => sqliteClient.maintain({ type: 'backupAbort', stagingName }),
     // Archive group (PBI 2026-09-06-02): client-backed — the work happens in
     // the offscreen document / OPFS worker where the staging registry lives.
     // Each delegate encodes its MaintainOp through the wire-table descriptor

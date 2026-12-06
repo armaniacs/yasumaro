@@ -24,7 +24,7 @@
 | 🔶 02 | [2026-12-06-02-refactor-message-envelope-home.md](2026-12-06-02-refactor-message-envelope-home.md) | 候補2 union 二重定義 | 1.60 | 3 | 実装済み (validate 19838 tests 全緑)。messageEnvelope.ts 新設 + shim 化 + 5 件付け替え + pin 0 件強化。Red→Green 不要の移設 (既存 pin 群が無変更通過で parity を証明) |
 | 🔶 03 | [2026-12-06-03-refactor-provider-catalog-neutral.md](2026-12-06-03-refactor-provider-catalog-neutral.md) | 候補1 catalog fan-out | 1.28 | 5 | 実装済み (validate 19837 tests 全緑)。providerCatalogData 新設 + aiModelKey 帰還 + shim 化 + 10 件付け替え + pin 許可撤廃。Red→Green 不要の移設 (既存 pin 群が無変更通過で parity を証明) |
 | 🔶 04 | [2026-12-06-04-refactor-ask-report-response-seam.md](2026-12-06-04-refactor-ask-report-response-seam.md) | 候補3 調査先行 | 0.20 | 5 | 調査完了、裁定は集約しない (現状維持)。responseSeamDirections pin 新設で分散を凍結 (validate 19840 tests 全緑) |
-| ⬜ 05 | [2026-12-06-05-refactor-sqlite-hop-codec-unify.md](2026-12-06-05-refactor-sqlite-hop-codec-unify.md) | 候補4 4-hop Epic | 0.19 | 8 | 未着手。02 完了後に着手 (並列不可) |
+| ⛔ 05 | [2026-12-06-05-refactor-sqlite-hop-codec-unify.md](2026-12-06-05-refactor-sqlite-hop-codec-unify.md) | 候補4 4-hop Epic | 0.19 | 8 | 着手条件付き駐留: Epic 規模のため着手前にシニアと設計相談すること (PBI の技術的考慮事項)。02 完了で依存は解消済み |
 
 ### 2026-12-04 ローカル Markdown 書き出しフォルダの保存時バリデーション (1件) ― 🔶 部分実装 🔧非機能追加
 2026-12-04 のユーザー指摘 (書き出しフォルダに `../Yasumaro` を入れるとどうなるか) から起票した 1 件。保存時バリデーションが存在せず、実行時に `resolveSafeExportDir` が `..` を検出して**無音で既定フォルダにフォールバック**する不整合 (保存は通るのに書き出しは別場所) を、デイリーノート堅牢化 (PBI 2026-12-03-01) と同型の保存時バリデーションで構造的に排除する。セキュリティ問題ではない (Chrome downloads API が `..`・絶対パスを拒否するためダウンロードフォルダ外には出られない)。絶対パス受付はサンドボックス制約により不可能。付随して `v1.2` 等の「保存できたが実際には無音フォールバックしていた」値も保存拒否に統一 (仕様変更として CHANGELOG 記載)。
@@ -56,7 +56,7 @@ GitHub issue #214 の残差分析 (2026-12-02) から起票した 1 件。報告
 
 | NN | PBI | 種別 | RICE | SP | 備考 |
 |---|---|---|---:|---:|---|
-| ⬜ 03 | [2026-12-02-03-fix-db-export-chunked-transfer.md](2026-12-02-03-fix-db-export-chunked-transfer.md) | 🔧非機能追加 | 0.7 | 5 | 未着手。backup_db を begin/chunk/finish のセッション転送に置換 (archive_export / restore チャンクが in-repo 先例)。暗号化バックアップ (同一 exportDb 経路) も同時に治る |
+| 🔶 03 | [2026-12-02-03-fix-db-export-chunked-transfer.md](2026-12-02-03-fix-db-export-chunked-transfer.md) | 🔧非機能追加 | 0.7 | 5 | 実装済み (validate 19877 tests 全緑)。backup_begin/chunk/finish/abort のセッション転送に置換、単一応答経路は残存なし (grep 確認)。暗号化バックアップ (同一 exportDb 経路) も同時に治る。E2E encrypted-backup-split をセッション経路に更新済み |
 
 ### 2026-12-02 夜間型負債返済フォローアップ followup-1202 (2件) ― ✅ 2件完了・アーカイブ済み 🔧非機能追加
 

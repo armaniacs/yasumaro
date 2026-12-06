@@ -50,7 +50,10 @@ export type DashboardSqliteRequest =
   | { subtype: 'cleanup_legacy'; confirmToken?: string }
   | { subtype: 'backfill_metadata'; confirmToken?: string }
   | { subtype: 'resync_legacy'; maxRecords?: number; confirmToken?: string }
-  | { subtype: 'backup_db'; confirmToken?: string }
+  | { subtype: 'backup_begin'; confirmToken?: string }
+  | { subtype: 'backup_chunk'; stagingName: string; offset: number; length: number; confirmToken?: string }
+  | { subtype: 'backup_finish'; stagingName: string; totalBytes: number; confirmToken?: string }
+  | { subtype: 'backup_abort'; stagingName: string; confirmToken?: string }
   | { subtype: 'restore_begin'; totalBytes: number; totalChunks: number; confirmToken?: string }
   | { subtype: 'restore_chunk'; stagingName: string; offset: number; data: string; confirmToken?: string }
   | { subtype: 'restore_commit'; stagingName: string; totalBytes: number; confirmToken?: string }
@@ -155,7 +158,10 @@ export type DashboardSqliteResponseFor<S extends DashboardSqliteSubtype> =
       S extends 'cleanup_legacy' ? { success: true; removed: string[]; totalBytes: number } :
       S extends 'backfill_metadata' ? { success: true; updated: number; total: number } :
       S extends 'resync_legacy' ? { success: true; examined: number; written: number; skipped: number; total: number } :
-      S extends 'backup_db' ? { success: true; data: string } :
+      S extends 'backup_begin' ? { success: true; stagingName: string; totalBytes: number } :
+      S extends 'backup_chunk' ? { success: true; data: string } :
+      S extends 'backup_finish' ? { success: true } :
+      S extends 'backup_abort' ? { success: true } :
       S extends 'restore_begin' ? { success: true; stagingName: string } :
       S extends 'restore_chunk' ? { success: true; written: number } :
       S extends 'restore_commit' ? { success: true } :

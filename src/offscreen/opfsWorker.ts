@@ -25,7 +25,13 @@ import { pickDefined } from '../utils/objectUtils.js';
 import type { BrowsingLogRecord } from '../utils/sqlite-types.js';
 import { handleInsert, handleQuery, handleUpdate, handleHardDelete, handleToggleStar, handleGetCount, handleCountAllRows, handleInsertBatch } from './opfsWorker/crudHandlers.js';
 import { handleSearch as handleSearchImpl, handleSearchFts as handleSearchFtsImpl, handleSearchLike as handleSearchLikeImpl } from './opfsWorker/searchHandlers.js';
-import { handleBackup, handleSerialize } from './opfsWorker/backupHandlers.js';
+import { handleSerialize } from './opfsWorker/backupHandlers.js';
+import {
+  handleStageBackupBegin,
+  handleStageBackupChunk,
+  handleStageBackupFinish,
+  handleStageBackupAbort,
+} from './opfsWorker/backupSessionHandlers.js';
 import {
   handleStageRestoreBegin,
   handleStageRestoreAppend,
@@ -271,10 +277,6 @@ export async function handleRequest(req: WorkerRequestMessage): Promise<WorkerRe
         result = await handleSerialize(handlerCtx);
         break;
       }
-      case 'BACKUP': {
-        result = await handleBackup(handlerCtx);
-        break;
-      }
       case 'STAGE_RESTORE_BEGIN': {
         result = await handleStageRestoreBegin(handlerCtx, payload as import('./opfsWorker/types.js').StageRestoreBeginPayload);
         break;
@@ -289,6 +291,22 @@ export async function handleRequest(req: WorkerRequestMessage): Promise<WorkerRe
       }
       case 'STAGE_RESTORE_ABORT': {
         result = await handleStageRestoreAbort(handlerCtx, payload as import('./opfsWorker/types.js').StageRestoreAbortPayload);
+        break;
+      }
+      case 'STAGE_BACKUP_BEGIN': {
+        result = await handleStageBackupBegin(handlerCtx);
+        break;
+      }
+      case 'STAGE_BACKUP_CHUNK': {
+        result = await handleStageBackupChunk(handlerCtx, payload as import('./opfsWorker/types.js').StageBackupChunkPayload);
+        break;
+      }
+      case 'STAGE_BACKUP_FINISH': {
+        result = await handleStageBackupFinish(handlerCtx, payload as import('./opfsWorker/types.js').StageBackupFinishPayload);
+        break;
+      }
+      case 'STAGE_BACKUP_ABORT': {
+        result = await handleStageBackupAbort(handlerCtx, payload as import('./opfsWorker/types.js').StageBackupAbortPayload);
         break;
       }
       case 'ARCHIVE_PREVIEW': {

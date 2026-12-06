@@ -1,18 +1,17 @@
 /**
  * backupHandlers.ts
- * Backup and serialize operations. The former single-shot binary restore
- * lived here too and was removed (PBI 2026-11-26-14) — the chunked restore
- * staging session (restoreStagingHandlers.ts) is the only restore path.
+ * Serialize helper and full-backup validator. The former single-shot binary
+ * backup lived here too and was removed (PBI 2026-12-02-03) — the chunked
+ * backup-download staging session (backupSessionHandlers.ts) is the only
+ * backup path, mirroring the single-shot restore removal (PBI 2026-11-26-14).
  */
 
 import { sqlQuery, type HandlerContext } from './handlers.js';
 import { buildExportEnvelope, EXPORT_COLUMNS } from '../exportEnvelope.js';
-import { DB_FILENAME } from '../dbFilename.js';
 import { createEngine } from '../sqliteBoot.js';
 import { FTS5_STATEMENTS } from '../schema.js';
 import { WASM_ASSET_URLS } from '../wasmAssets.js';
 import type { NamedRow } from '../rowCodec.js';
-import { MAX_BACKUP_FILE_BYTES } from '../../utils/limits.js';
 
 /**
  * Whitespace-normalized form for trigger SQL comparison. sqlite_master
@@ -59,36 +58,6 @@ export async function handleSerialize(ctx: HandlerContext): Promise<Uint8Array> 
   );
 
   return buildExportEnvelope(rows);
-}
-
-/**
- * Binary .db backup — reads the OPFS file directly via getFile().
- * Cannot use createSyncAccessHandle because OPFSCoopSyncVFS already holds
- * the file open (INVALID_STATE).
- */
-export async function handleBackup(ctx: HandlerContext): Promise<Uint8Array> {
-  // WAL checkpoint flushes all data to the main .db file
-  try {
-    await ctx.engine.exec('PRAGMA wal_checkpoint(TRUNCATE)');
-  } catch {
-    // Non-WAL mode — ignore
-  }
-
-  const root = await navigator.storage.getDirectory();
-  const fileHandle = await root.getFileHandle(DB_FILENAME, { create: false });
-  const file = await fileHandle.getFile();
-  // VULN-002 (PBI 2026-11-27-04): the create-side byte budget, checked BEFORE
-  // arrayBuffer() so an over-budget DB is never fully materialized. Same
-  // constant governs both directions (restore/panel file gate), and the
-  // caller's response re-encodes the bytes, so the check must run here where
-  // the size is known for free.
-  if (file.size > MAX_BACKUP_FILE_BYTES) {
-    throw new Error(
-      `backup: database file size (${file.size}) exceeds the backup budget (${MAX_BACKUP_FILE_BYTES})`,
-    );
-  }
-  const buffer = await file.arrayBuffer();
-  return new Uint8Array(buffer);
 }
 
 /**

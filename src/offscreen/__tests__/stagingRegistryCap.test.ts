@@ -21,6 +21,7 @@ import { repoRootFromUrl } from '../../../testDir/repoRoot.js';
 import {
   MAX_ARCHIVE_STAGING_SESSIONS,
   MAX_RESTORE_STAGING_SESSIONS,
+  MAX_BACKUP_STAGING_SESSIONS,
   STAGING_SESSION_TTL,
 } from '../../utils/limits.js';
 import {
@@ -240,17 +241,31 @@ describe('new contract: both registries consume the SSOT cap constants', () => {
     join(repoRoot, 'src/offscreen/opfsWorker/restoreStaging.ts'),
     'utf-8',
   );
+  const backupSource = readFileSync(
+    join(repoRoot, 'src/offscreen/opfsWorker/backupStaging.ts'),
+    'utf-8',
+  );
 
   it('archiveStaging gates on MAX_ARCHIVE_STAGING_SESSIONS + STAGING_SESSION_TTL', () => {
     expect(archiveSource).toContain('MAX_ARCHIVE_STAGING_SESSIONS');
     expect(archiveSource).toContain('STAGING_SESSION_TTL');
-    // Caps stay path-scoped: the archive registry must not read the restore cap.
+    // Caps stay path-scoped: the archive registry must not read the restore/backups caps.
     expect(archiveSource).not.toContain('MAX_RESTORE_STAGING_SESSIONS');
+    expect(archiveSource).not.toContain('MAX_BACKUP_STAGING_SESSIONS');
   });
 
   it('restoreStaging gates on MAX_RESTORE_STAGING_SESSIONS + STAGING_SESSION_TTL', () => {
     expect(restoreSource).toContain('MAX_RESTORE_STAGING_SESSIONS');
     expect(restoreSource).toContain('STAGING_SESSION_TTL');
     expect(restoreSource).not.toContain('MAX_ARCHIVE_STAGING_SESSIONS');
+    expect(restoreSource).not.toContain('MAX_BACKUP_STAGING_SESSIONS');
+    expect(restoreSource).not.toContain('MAX_BACKUP_STAGING_SESSIONS');
+  });
+
+  it('backupStaging gates on MAX_BACKUP_STAGING_SESSIONS + STAGING_SESSION_TTL', () => {
+    expect(backupSource).toContain('MAX_BACKUP_STAGING_SESSIONS');
+    expect(backupSource).toContain('STAGING_SESSION_TTL');
+    expect(backupSource).not.toContain('MAX_ARCHIVE_STAGING_SESSIONS');
+    expect(backupSource).not.toContain('MAX_RESTORE_STAGING_SESSIONS');
   });
 });

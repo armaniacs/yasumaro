@@ -184,26 +184,34 @@ describe('SqliteClient', () => {
     });
   });
 
-  describe('maintain backup', () => {
-    it('reconstructs Uint8Array from the base64 bytes returned by offscreen', async () => {
-      // PBI 2026-11-27-04: the offscreen runner ships the backup as base64 —
-      // the gateway decodes it without materializing a number[] array.
+  describe('maintain backup session', () => {
+    it('begins a session and decodes staging totals', async () => {
       mockTransport = createMockTransport(async () => ({
-        success: true, data: 'U1FMaXRl', // "SQLite"
+        success: true, stagingName: 'backup_outgoing_x.db', totalBytes: 3,
       } as OffscreenResponse));
       client = new SqliteClient(mockTransport);
 
-      const result = await client.maintain({ type: 'backup' });
-      expect(result).toEqual({ success: true, data: new Uint8Array([83, 81, 76, 105, 116, 101]) });
+      const result = await client.maintain({ type: 'backupBegin' });
+      expect(result).toEqual({ success: true, data: { stagingName: 'backup_outgoing_x.db', totalBytes: 3 } });
     });
 
-    it('returns failure result when backup fails', async () => {
+    it('passes a chunk through as base64 and decodes nothing', async () => {
+      mockTransport = createMockTransport(async () => ({
+        success: true, data: 'AQID',
+      } as OffscreenResponse));
+      client = new SqliteClient(mockTransport);
+
+      const result = await client.maintain({ type: 'backupChunk', stagingName: 's.db', offset: 0, length: 8 });
+      expect(result).toEqual({ success: true, data: 'AQID' });
+    });
+
+    it('returns failure result when backup begin fails', async () => {
       mockTransport = createMockTransport(async () => ({
         success: false, error: 'backup failed',
       } as OffscreenResponse));
       client = new SqliteClient(mockTransport);
 
-      const result = await client.maintain({ type: 'backup' });
+      const result = await client.maintain({ type: 'backupBegin' });
       expect(result.success).toBe(false);
     });
   });

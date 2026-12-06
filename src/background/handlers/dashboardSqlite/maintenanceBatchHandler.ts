@@ -1,7 +1,6 @@
 import { StorageKeys } from '../../../utils/storage/types.js';
 import type { DashboardSqliteRequest, DashboardSqliteSubtype } from '../../../messaging/dashboardSqliteProtocol.js';
 import { validateImportRow } from '../../../messaging/validators.js';
-import { bytesToBase64 } from '../../../utils/crypto/index.js';
 import { logWarn } from '../../../utils/logger/api.js';
 import type { DepsResult, MaintenanceBatchDeps } from './deps.js';
 import { toFailure, MAX_IMPORT_ROWS } from './deps.js';
@@ -15,7 +14,7 @@ const MAX_EXCLUSION_REASONS = 5;
  * here via the router's fallthrough and is reported by the `default` case).
  */
 export const MAINTENANCE_BATCH_SUBTYPES: ReadonlySet<DashboardSqliteSubtype> = new Set([
-  'migrate', 'import', 'backup_db', 'backfill_metadata', 'resync_legacy', 'cleanup_legacy', 'purge_now', 'content_purge_now',
+  'migrate', 'import', 'backfill_metadata', 'resync_legacy', 'cleanup_legacy', 'purge_now', 'content_purge_now',
 ]);
 
 /**
@@ -208,13 +207,6 @@ export function createMaintenanceBatchHandler(deps: MaintenanceBatchDeps) {
             includeStarred ?? false,
           ),
         );
-      case 'backup_db': {
-        const result = await deps.backupDb();
-        if (result.success) {
-          return { success: true, data: bytesToBase64(result.data) };
-        }
-        return toFailure(result);
-      }
       case 'backfill_metadata': {
         try {
           const backfillResult = await deps.runBackfill();

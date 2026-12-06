@@ -1,6 +1,5 @@
 // src/offscreen/FallbackStorageAdapter.ts
-import type { StorageBackend, InsertResult, InsertBatchResult, QuerySearchResult, MutationResult, StarResult, PurgeResult, FtsSizeResult, BackupResult, SerializeResult, CountResult, HealthResult, AuditLogQueryResult, StatusResult, BackendOrError } from './StorageBackend.js';
-import { BINARY_BACKUP_UNSUPPORTED_ERROR } from './StorageBackend.js';
+import type { StorageBackend, InsertResult, InsertBatchResult, QuerySearchResult, MutationResult, StarResult, PurgeResult, FtsSizeResult, SerializeResult, CountResult, HealthResult, AuditLogQueryResult, StatusResult, BackendOrError } from './StorageBackend.js';
 import { FallbackStorage } from './storageFallback.js';
 import { buildExportEnvelope } from './exportEnvelope.js';
 import type { BrowsingLogRecord, StorageQuery, AuditLogRecord } from '../utils/sqlite-types.js';
@@ -66,10 +65,6 @@ export class FallbackStorageAdapter implements StorageBackend {
     const result = await this.fallback.exportAllRecords();
     if (!result.success) return { success: false, error: result.error };
     return { success: true, data: buildExportEnvelope(result.rows as unknown as Parameters<typeof buildExportEnvelope>[0]) };
-  }
-
-  async backupDb(): Promise<BackendOrError<BackupResult>> {
-    return { success: false, error: BINARY_BACKUP_UNSUPPORTED_ERROR };
   }
 
   async healthCheck(): Promise<BackendOrError<HealthResult>> {

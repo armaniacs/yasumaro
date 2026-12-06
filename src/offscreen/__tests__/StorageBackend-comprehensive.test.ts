@@ -30,7 +30,6 @@ describe('NoopBackend', () => {
     { name: 'purgeOldRecords', args: [90, 1000] },
     { name: 'purgeContent', args: [] },
     { name: 'getFtsIndexSize', args: [] },
-    { name: 'backupDb', args: [] },
     { name: 'healthCheck', args: [] },
     { name: 'getStatus', args: [] },
     { name: 'insertAuditLog', args: [{ provider: 'test', url: 'https://test.com', created_at: 1000 }] },
@@ -62,7 +61,7 @@ describe('NoopBackend', () => {
     const requiredMethods = [
       'insert', 'insertBatch', 'query', 'update', 'delete',
       'toggleStar', 'purgeOldRecords', 'purgeContent', 'getFtsIndexSize',
-      'backupDb', 'healthCheck', 'getStatus',
+      'healthCheck', 'getStatus',
       'insertAuditLog', 'queryAuditLog', 'getCount', 'clearAll',
     ];
     for (const method of requiredMethods) {

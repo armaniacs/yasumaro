@@ -19,7 +19,10 @@ import {
 } from './recordsRepo.js';
 import {
   sqliteHealthCheck,
-  backupDb as sqliteBackupDb,
+  backupBegin as sqliteBackupBegin,
+  backupChunk as sqliteBackupChunk,
+  backupFinish as sqliteBackupFinish,
+  backupAbort as sqliteBackupAbort,
   restorePrepareIncoming as sqliteRestorePrepareIncoming,
   restoreAppend as sqliteRestoreAppend,
   restoreCommit as sqliteRestoreCommit,
@@ -199,21 +202,6 @@ async function handleStatus(_msg: SqliteMessage, sendResponse: (r: unknown) => v
 async function handleClearAll(_msg: SqliteMessage, sendResponse: (r: unknown) => void): Promise<void> {
   const result = await sqliteClearAll();
   sendResponse(result);
-}
-
-async function handleBackup(_msg: SqliteMessage, sendResponse: (r: unknown) => void): Promise<void> {
-  const result = await sqliteBackupDb();
-  if (result.success && result.data instanceof Uint8Array) {
-    // VULN-002 (PBI 2026-11-27-04): bytes ride as base64, not Array.from —
-    // a plain number[] re-materialized every DB byte as a boxed JS number
-    // (~8x amplification) on this JSON-serialized hop. The byte budget is
-    // enforced at the OPFS read (backupHandlers.handleBackup), so anything
-    // reaching here is already within MAX_BACKUP_FILE_BYTES. The SW-side
-    // decode that consumes this field lives in the wire table's backup row.
-    sendResponse({ success: true, data: bytesToBase64(result.data) });
-  } else {
-    sendResponse(result);
-  }
 }
 
 /**
@@ -489,7 +477,32 @@ type SqliteMaintainRunnerName = SqliteMaintainWireDescriptor['offscreenRunner'];
  */
 export const MAINTAIN_RUNNERS: Record<SqliteMaintainRunnerName, SqliteHandler> = {
   init: handleInit,
-  backup: handleBackup,
+  // Chunked backup-download session (PBI 2026-12-02-03): the base64 chunk
+  // stays text through the SW hop (same codec placement as the restore
+  // direction) and is decoded once here; the worker sends real bytes.
+  backupBegin: async (msg, sendResponse) => {
+    const result = await sqliteBackupBegin();
+    sendResponse(result);
+  },
+  backupChunk: async (msg, sendResponse) => {
+    const payload = (msg as Extract<SqliteMessage, { type: 'SQLITE_BACKUP_CHUNK' }>).payload;
+    const result = await sqliteBackupChunk(String(payload.stagingName), Number(payload.offset), Number(payload.length));
+    if (result.success) {
+      sendResponse({ success: true, data: bytesToBase64(result.data) });
+      return;
+    }
+    sendResponse(result);
+  },
+  backupFinish: async (msg, sendResponse) => {
+    const payload = (msg as Extract<SqliteMessage, { type: 'SQLITE_BACKUP_FINISH' }>).payload;
+    const result = await sqliteBackupFinish(String(payload.stagingName), Number(payload.totalBytes));
+    sendResponse(result);
+  },
+  backupAbort: async (msg, sendResponse) => {
+    const payload = (msg as Extract<SqliteMessage, { type: 'SQLITE_BACKUP_ABORT' }>).payload;
+    const result = await sqliteBackupAbort(String(payload.stagingName));
+    sendResponse(result);
+  },
   restorePrepareIncoming: async (msg, sendResponse) => {
     const payload = (msg as Extract<SqliteMessage, { type: 'SQLITE_RESTORE_BEGIN' }>).payload;
     const result = await sqliteRestorePrepareIncoming(Number(payload.totalBytes), Number(payload.totalChunks));

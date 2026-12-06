@@ -227,7 +227,7 @@ describe('Staging-name subtype coverage (PBI 2026-09-17-18)', () => {
       'cleanup_legacy',
       'backfill_metadata',
       'resync_legacy',
-      'backup_db',
+      'backup_begin',
       'purge_now',
       'content_purge_now',
       'audit_log_query',

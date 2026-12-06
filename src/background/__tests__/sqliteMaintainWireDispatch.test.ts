@@ -43,14 +43,34 @@ describe('background/sqliteMaintainWireDispatch: table-driven maintain routing',
     ]);
   });
 
-  it('backup sends SQLITE_BACKUP with {} and decodes base64 to Uint8Array', async () => {
-    // PBI 2026-11-27-04: the offscreen runner ships the backup as base64.
+  it('backupBegin sends SQLITE_BACKUP_BEGIN with {} and decodes staging totals', async () => {
+    const transport = recordingTransport({ success: true, stagingName: 's.db', totalBytes: 10 } as OffscreenResponse);
+    const client = new SqliteClient(transport);
+
+    const result = await client.maintain({ type: 'backupBegin' });
+    expect(result).toEqual({ success: true, data: { stagingName: 's.db', totalBytes: 10 } });
+    expect(transport.calls).toEqual([{ type: 'SQLITE_BACKUP_BEGIN', payload: {} }]);
+  });
+
+  it('backupChunk sends SQLITE_BACKUP_CHUNK with staging/offset/length and passes base64 through', async () => {
     const transport = recordingTransport({ success: true, data: 'AQID' } as OffscreenResponse);
     const client = new SqliteClient(transport);
 
-    const result = await client.maintain({ type: 'backup' });
-    expect(result).toEqual({ success: true, data: new Uint8Array([1, 2, 3]) });
-    expect(transport.calls).toEqual([{ type: 'SQLITE_BACKUP', payload: {} }]);
+    const result = await client.maintain({ type: 'backupChunk', stagingName: 's.db', offset: 0, length: 8 });
+    expect(result).toEqual({ success: true, data: 'AQID' });
+    expect(transport.calls).toEqual([{ type: 'SQLITE_BACKUP_CHUNK', payload: { stagingName: 's.db', offset: 0, length: 8 } }]);
+  });
+
+  it('backupFinish sends SQLITE_BACKUP_FINISH and backupAbort sends SQLITE_BACKUP_ABORT', async () => {
+    const transport = recordingTransport({ success: true } as OffscreenResponse);
+    const client = new SqliteClient(transport);
+
+    expect(await client.maintain({ type: 'backupFinish', stagingName: 's.db', totalBytes: 10 })).toEqual({ success: true, data: undefined });
+    expect(await client.maintain({ type: 'backupAbort', stagingName: 's.db' })).toEqual({ success: true, data: undefined });
+    expect(transport.calls).toEqual([
+      { type: 'SQLITE_BACKUP_FINISH', payload: { stagingName: 's.db', totalBytes: 10 } },
+      { type: 'SQLITE_BACKUP_ABORT', payload: { stagingName: 's.db' } },
+    ]);
   });
 
   it('clearAll sends SQLITE_CLEAR_ALL with {} and decodes to undefined', async () => {

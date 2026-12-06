@@ -28,7 +28,6 @@ function makeDeps(overrides: Partial<MaintenanceBatchDeps> = {}): MaintenanceBat
     getSettings: vi.fn(async () => ({})),
     purgeOldRecords: vi.fn(),
     purgeContent: vi.fn(),
-    backupDb: vi.fn(),
     runMigration: vi.fn(),
     runBackfill: vi.fn(),
     runCleanup: vi.fn(),

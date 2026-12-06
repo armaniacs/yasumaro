@@ -36,7 +36,17 @@ const RETRY_POLICY_TABLE: Record<TransportMessageType, TransportRetryPolicy> = {
   SQLITE_COUNT: RETRY_SAFE,
   SQLITE_STATUS: RETRY_SAFE,
   SQLITE_INIT: RETRY_SAFE,
-  SQLITE_BACKUP: RETRY_SAFE,
+  // Chunked backup-download session (PBI 2026-12-02-03). BEGIN copies the
+  // live DB to staging and issues a fresh staging name, so a retried begin
+  // would orphan the first staging file — same rule as the restore direction.
+  // FINISH deletes staging after a size cross-check; a lost response must not
+  // trigger a second deletion of an already-freed name. CHUNK reads are
+  // idempotent slices and ABORT is an idempotent removal, so both tolerate
+  // a transport retry.
+  SQLITE_BACKUP_BEGIN: RETRY_UNSAFE,
+  SQLITE_BACKUP_CHUNK: RETRY_SAFE,
+  SQLITE_BACKUP_FINISH: RETRY_UNSAFE,
+  SQLITE_BACKUP_ABORT: RETRY_SAFE,
   // Staging session transport. BEGIN issues a fresh staging name, so a
   // retried begin would orphan the first staging file — same rule as the
   // archive prepare-incoming row. COMMIT swaps the live DB: a lost response
