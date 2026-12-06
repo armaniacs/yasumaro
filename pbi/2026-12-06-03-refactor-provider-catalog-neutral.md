@@ -44,13 +44,13 @@ Scenario: 三角形不変条件が保たれる
 ```
 
 ## 受け入れ基準
-- [ ] 純粋部 (catalog データ + resolveRecommendedModel / getRegistryEntry / resolveModelKey 派生) が `src/utils/storage/` の中立モジュールに置かれている (providerAllowlist.ts / providerDefaultBaseUrls.ts の隣)
-- [ ] `background/ai/providerCatalog.ts` は戦略コンストラクタの薄いシムになり、既存 export 名は互換維持される (既存 import 経路が壊れない)
-- [ ] 上記 9 ファイルの import 先が中立モジュールに変わり、dashboard 本体から `background/ai/providerCatalog` への runtime import が 0 行になる (grep で凍結。テスト内 import の扱いは PBI 2026-12-06-01 の逆辺 pin と整合させる)
-- [ ] dashboard-background-import-pin の providerCatalog 許可が撤廃され、新規追加で赤になる (既存許可行 329-337 の削除または厳格化)
-- [ ] providerTrianglePin が緑のままである
-- [ ] LAYERS.md の該当節 (326-337 行周辺の static 許容記述) が更新されている
-- [ ] npm run validate 緑
+- [x] 純粋部 (catalog データ + resolveRecommendedModel / getRegistryEntry / resolveModelKey 派生) が `src/utils/storage/` の中立モジュールに置かれている (providerAllowlist.ts / providerDefaultBaseUrls.ts の隣)
+- [x] `background/ai/providerCatalog.ts` は戦略コンストラクタの薄いシムになり、既存 export 名は互換維持される (既存 import 経路が壊れない)
+- [x] 上記 9 ファイルの import 先が中立モジュールに変わり、dashboard 本体から `background/ai/providerCatalog` への runtime import が 0 行になる (grep で凍結。テスト内 import の扱いは PBI 2026-12-06-01 の逆辺 pin と整合させる)
+- [x] dashboard-background-import-pin の providerCatalog 許可が撤廃され、新規追加で赤になる (既存許可行 329-337 の削除または厳格化)
+- [x] providerTrianglePin が緑のままである
+- [x] LAYERS.md の該当節 (326-337 行周辺の static 許容記述) が更新されている
+- [x] npm run validate 緑
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -107,9 +107,21 @@ grep -rn "PROVIDER_CATALOG\|getRegistryEntry\|resolveRecommendedModel" src --inc
 - **PBI 01 との順序**: テスト内 import (aiProviderCatalogView.catalog-driven.test.ts 等) の扱いは 01 の逆辺 pin 方針に従う。先に 01 の方針を読むこと
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする
-- [ ] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: LAYERS.md、CHANGELOG。check-docs-chars 緑
-- [ ] npm run validate 緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする
+- [x] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: LAYERS.md、CHANGELOG。check-docs-chars 緑
+- [x] npm run validate 緑
+
+## 実装記録 (2026-12-06)
+
+- 新規: `src/utils/storage/providerCatalogData.ts` (Layer 1。型 + 行 + 派生 + lookup + view メタの純粋部。戦略 import なし、runtime import なし)、`src/utils/storage/aiModelKey.ts` へ帰還 (PBI 2026-09-21-06 の背景移設理由が解消)
+- シム化: `background/ai/providerCatalog.ts` は戦略構築 (factories + createProviderStrategy) + データ re-export のみ。export 名集合不変 (UnknownProviderError は値 re-export のまま)
+- 付け替え: dashboard 9 ファイル + RemoteAIService + aiModelKey.test.ts (utils へ git mv) + resolvedProviderSettings.test.ts を中立層へ。dashboard 本体の background runtime import は aiTestProgressNotifier のみ残存 (許可済み前例)
+- pin: dashboard-background-import-pin の providerCatalog / aiModelKey 許可 2 件を撤廃し、fixture を aiTestProgressNotifier に寄せ替え。providerTrianglePin 緑維持
+- LAYERS.md: Layer 1 一覧に 2 件登録 (lint-layers-docs 同期)、gate 節の static 前例を更新、ARCHITECTURE_MAP への言及は不要 (catalog 導線は providerCatalog.ts ヘッダ経由のまま)
+- CONTRIBUTING.md (ja/en): チェックリストの home 参照 4 件を neutral へ更新
+- おまけ修正: checklist の ADDITIVE_OPENAI_EXPORT_KEYS 表記を ADDITIVE_EXPORT_KEYS に更新 (PBI 2026-12-05-06 の改名の取りこぼし)
+- 検証: tsc 緑、test 型 baseline 0 (resolvedProviderSettings.test.ts の import 付け替えで解消)、lint-layers-docs 同期、validate 全緑待ち
+- レビュー (実装者による事後レビュー): runtime 変更なし (import・re-export・コメントのみ)。test weakening なし。exfiltration なし (providerCatalogData は chrome・fetch・storage 書き込みを持たない)

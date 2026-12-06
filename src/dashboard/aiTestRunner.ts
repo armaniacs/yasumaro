@@ -17,8 +17,8 @@ import { subscribeAiTestProgress, generateAiTestRunId } from './aiTestProgressCl
 import { clearElement } from '../utils/domClear.js';
 import { getMessageOr } from '../utils/i18n.js';
 import { isModelNotFoundError } from '../utils/modelNotFoundError.js';
-import { resolveRecommendedModel } from '../background/ai/providerCatalog.js';
-import { resolveModelKey } from '../background/ai/aiModelKey.js';
+import { resolveRecommendedModel } from '../utils/storage/providerCatalogData.js';
+import { resolveModelKey } from '../utils/storage/aiModelKey.js';
 import { requestModelReset } from './modelReset.js';
 import {
   buildAiTestProgressView,

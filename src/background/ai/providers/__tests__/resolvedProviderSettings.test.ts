@@ -62,7 +62,7 @@ import { StorageKeys, type Settings } from '../../../../utils/storage/types.js';
 import {
   resolveProviderSettings,
 } from '../providerSettingsResolver.js';
-import { AiModelKey, resolveModelKey } from '../../aiModelKey.js';
+import { AiModelKey, resolveModelKey } from '../../../../utils/storage/aiModelKey.js';
 import { GenericOpenAICompatibleProvider } from '../OpenAIProvider.js';
 import { GeminiProvider } from '../GeminiProvider.js';
 

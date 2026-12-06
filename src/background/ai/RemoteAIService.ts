@@ -10,7 +10,7 @@ import {
 import { settingsRepository, type SettingsReader } from '../../utils/storage/SettingsRepository.js';
 import { DEFAULT_SETTINGS } from '../../utils/storage/defaults.js';
 import { StorageKeys, Settings, ProviderSlot } from '../../utils/storage/types.js';
-import { AiModelKey, resolveModelKey } from './aiModelKey.js';
+import { AiModelKey, resolveModelKey } from '../../utils/storage/aiModelKey.js';
 import { type AIProviderStrategy } from './providers/index.js';
 import { createProviderStrategy, UnknownProviderError, type CreateProviderStrategyFn } from './providerCatalog.js';
 import { LogType } from '../../utils/logger/types.js';

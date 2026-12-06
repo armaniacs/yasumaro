@@ -19,10 +19,10 @@
  * 許可リストは空が正規形: 新規辺は中立層への hoist で解消すること。
  * LAYERS.md 機械検査節に記録。
  *
- * 自己言及の扱い: 本ファイル自身は収集対象外 (SELF_FILE)。detector の
- * 単体テスト文字列が offscreen 宛リテラルを含むため、正規表現スキャンでは
- * 実辺と区別できない。除外は本ファイル 1 件に限定し、load-bearing 性を
- * 下の guard テストで固定する (除外を外すと gate 自身が赤になる)。
+ * 注意: detector 単体テストのリテラルは、本ファイル自身の深さ
+ * (src/dashboard/__tests__ = 2 段) から解決しない段数で書くこと。
+ * 解決してしまうリテラルを足すと tree scan が本ファイルを違反として
+ * 検出する (正規表現スキャンは string リテラル内を区別できない)。
  */
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync, statSync, type Stats } from 'node:fs';
@@ -60,11 +60,6 @@ const ALLOWED_OFFSCREEN_EDGES: readonly AllowEntry[] = [];
 
 const REPO_ROOT = repoRootFromUrl(import.meta.url);
 const DASHBOARD_DIR = join(REPO_ROOT, 'src', 'dashboard');
-
-/** This pin file itself: its detector unit-test strings contain offscreen
- *  literals (string context, not real edges) that the regex scanner cannot
- *  distinguish. The only collection exemption in this gate. */
-const SELF_FILE = 'src/dashboard/__tests__/dashboard-offscreen-import-pin.test.ts';
 
 const COMMENT_LINE_RE = /^\s*(?:\/\/|\/\*|\*|#|<!--)/;
 
@@ -157,9 +152,7 @@ function collectDashboardSources(dir: string = DASHBOARD_DIR, acc: string[] = []
     if (st.isDirectory()) {
       collectDashboardSources(full, acc);
     } else if (st.isFile() && entry.endsWith('.ts')) {
-      const rel = relative(REPO_ROOT, full).split(sep).join('/');
-      if (rel === SELF_FILE) continue; // detector unit-test strings, not edges
-      acc.push(rel);
+      acc.push(relative(REPO_ROOT, full).split(sep).join('/'));
     }
   }
   return acc;
@@ -185,17 +178,6 @@ describe('dashboard → offscreen layer gate (PBI 2026-12-06-01)', () => {
     expect(files).toContain(
       'src/dashboard/panels/asyncData/__tests__/sqliteHistoryQuery.test.ts',
     );
-    // The only collection exemption is this pin file itself (its detector
-    // strings are string literals, not edges).
-    expect(files).not.toContain(SELF_FILE);
-  });
-
-  it('keeps the self-exemption load-bearing: this file really does contain an offscreen literal', () => {
-    const selfSource = readFileSync(join(REPO_ROOT, SELF_FILE), 'utf-8');
-    // Detector unit-test strings mention offscreen paths (string context, not
-    // real edges). If this ever becomes false, the SELF_FILE exemption is dead
-    // weight: remove it from the collector.
-    expect(selfSource).toContain('offscreen/queryPlan.js');
   });
 
   it('keeps src/dashboard free of runtime imports into offscreen', () => {

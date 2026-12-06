@@ -60,17 +60,6 @@ interface AllowEntry {
 
 const ALLOWED_BACKGROUND_EDGES: readonly AllowEntry[] = [
   {
-    spec: 'background/ai/providerCatalog.js',
-    kind: 'static',
-    reason:
-      'PROVIDER_CATALOG / PROVIDER_VIEW_METADATA / resolveRecommendedModel / getRegistryEntry / ProviderCatalog ― カタログ表とその派生関数 (宣言済み前例、現行 9 辺)',
-  },
-  {
-    spec: 'background/ai/aiModelKey.js',
-    kind: 'static',
-    reason: 'resolveModelKey ― モデルキー派生関数 (providerCatalog カタログ族の前例、aiTestRunner.ts)',
-  },
-  {
     spec: 'background/aiTestProgressNotifier.js',
     kind: 'static',
     reason: 'AI_TEST_PROGRESS_MESSAGE_TYPE メッセージ型定数 (カタログ表族の前例、aiTestProgressClient.ts)',
@@ -326,15 +315,15 @@ describe('allowlist matching pins (direct input, no tree fixtures)', () => {
 
   it('normalizes relative depth so different ../ depths hit the same entry', () => {
     const shallow = edgeOf(
-      "import { PROVIDER_CATALOG } from '../background/ai/providerCatalog.js';",
+      "import { AI_TEST_PROGRESS_MESSAGE_TYPE } from '../background/aiTestProgressNotifier.js';",
       'src/dashboard/cspSettings.ts',
     );
     const deep = edgeOf(
-      "import { PROVIDER_CATALOG } from '../../../background/ai/providerCatalog.js';",
+      "import { AI_TEST_PROGRESS_MESSAGE_TYPE } from '../../../background/aiTestProgressNotifier.js';",
       'src/dashboard/panels/diagnostic/diagnosticsPanel.ts',
     );
-    expect(normalizeTarget(shallow.spec, shallow.file)).toBe('src/background/ai/providerCatalog.js');
-    expect(normalizeTarget(deep.spec, deep.file)).toBe('src/background/ai/providerCatalog.js');
+    expect(normalizeTarget(shallow.spec, shallow.file)).toBe('src/background/aiTestProgressNotifier.js');
+    expect(normalizeTarget(deep.spec, deep.file)).toBe('src/background/aiTestProgressNotifier.js');
     expect(isAllowedEdge(shallow)).toBe(true);
     expect(isAllowedEdge(deep)).toBe(true);
   });
@@ -348,9 +337,9 @@ describe('allowlist matching pins (direct input, no tree fixtures)', () => {
     expect(isAllowedEdge(edge)).toBe(false);
   });
 
-  it('binds static entries to static edges: dynamic use of a catalog module is a violation', () => {
+  it('binds static entries to static edges: dynamic use of a static-only module is a violation', () => {
     const edge = edgeOf(
-      "const m = await import('../background/ai/providerCatalog.js');",
+      "const m = await import('../background/aiTestProgressNotifier.js');",
       'src/dashboard/sample.ts',
     );
     expect(edge.kind).toBe('dynamic');

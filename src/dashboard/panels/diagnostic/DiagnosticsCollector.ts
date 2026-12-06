@@ -26,7 +26,7 @@ import { retryWithExponentialBackoff } from '../../utils/retry.js';
 import { getDebugMode } from './debugModeStore.js';
 import { isOpfsWorkerStatus } from './opfsWorkerStatus.js';
 import type { EncryptedData } from '../../../utils/crypto/types.js';
-import { ProviderCatalog, getRegistryEntry } from '../../../background/ai/providerCatalog.js';
+import { ProviderCatalog, getRegistryEntry } from '../../../utils/storage/providerCatalogData.js';
 import { readLastCaptureOutcome, type LastCaptureOutcome } from '../../../utils/captureOutcome.js';
 
 /**

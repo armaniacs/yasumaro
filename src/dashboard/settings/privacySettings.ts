@@ -1,4 +1,4 @@
-import { PROVIDER_CATALOG } from '../../background/ai/providerCatalog.js';
+import { PROVIDER_CATALOG } from '../../utils/storage/providerCatalogData.js';
 /**
  * privacySettings.ts
  * Privacy settings functionality for the popup UI.
