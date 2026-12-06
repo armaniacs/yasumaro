@@ -122,6 +122,11 @@ grep -n "MAX_RESTORE_CHUNK_BASE64\|MAX_BACKUP_FILE_BYTES\|MAX_ARCHIVE_EXPORT_CHU
 ## 引き継ぎ
 状態: 実装完了 (2026-12-06 arch-delivery-loop Wave 5。Red→Green の Outside-In TDD、Red は dashboard ドライバテスト 5 件)。2026-12-02 PBI 化時点のフェーズ0既実装確認・追加調査の統合ポイント表どおりに実装 (staging 名・scope hash バインド・hashed wire 行・deletion test を含む全項目を反映)。validate 全緑 (1417 files / 19877 tests)
 
+### 追記 (2026-12-07 PR #242 CI E2E 失敗の修正)
+- 現象: `testDir/e2e/encrypted-backup-split.spec.ts` 3 件が CI で同一失敗 (`files.total` が 1。begin/chunk/finish 自体は成功)。ローカル再現で chunk 応答の `data` が空文字 (`""`) と確定
+- 根本原因: `OpfsWorkerBackend.backupChunk` が worker 応答を素の `Uint8Array` と誤認 (`SERIALIZE` の投影をコピー)。実ワーカー `handleStageBackupChunk` は `{ data: Uint8Array }` のラップ形状を返すため、二重ラップ `{ data: { data } }` になったオブジェクトに `bytesToBase64` が `btoa('')` → `""` を返していた
+- 修正: 投影を `(result) => ({ success: true, data: result.data })` に (2 行)。`dbMaintenance.test.ts` のモックも実形状 `({ data })` に修正 (旧モックは誤形状を固定化していた)。ローカル e2e 3 件 green を確認
+
 ## 実装記録 (2026-12-06)
 
 - 新規: `src/offscreen/opfsWorker/backupStaging.ts` (staging registry + copy/check)、`src/offscreen/opfsWorker/backupSessionHandlers.ts` (begin/chunk/finish/abort)、`src/offscreen/backupStagingTransport.ts` (OPFS-only capability seam)、`src/background/handlers/dashboardSqlite/backupSessionHandler.ts` + `BACKUP_SESSION_SUBTYPES` (+ index へ登録)、`src/offscreen/opfsWorker/__tests__/backupSessionHandlers.test.ts` (11 tests)、pin 拡張 (transportRetryPolicy / wireTable / validators / operationSecurity / limits-parity / cap pin / allowlist)

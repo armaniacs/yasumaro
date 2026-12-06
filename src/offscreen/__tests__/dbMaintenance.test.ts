@@ -100,7 +100,7 @@ describe('dbMaintenance — wrapper delegation (re-audit 2026-08-02)', () => {
   it('backupChunk forwards staging/offset/length and returns bytes', async () => {
     const { OpfsWorkerBackend } = await import('../OpfsWorkerBackend.js');
     const data = new Uint8Array([1, 2, 3]);
-    const proxy = vi.fn(async () => data);
+    const proxy = vi.fn(async () => ({ data }));
     const opfs = new OpfsWorkerBackend({ tryOpfsProxy: proxy } as never);
     engineMock.getBackend.mockResolvedValueOnce(opfs as never);
     const result = await backupChunk('s.db', 0, 8);

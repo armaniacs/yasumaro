@@ -264,10 +264,10 @@ export class OpfsWorkerBackend implements StorageBackend, ArchiveStaging, Backup
   }
 
   async backupChunk(stagingName: string, offset: number, length: number): Promise<BackendOrError<BackupChunkResult>> {
-    return this.callWorkerOk<Uint8Array, BackupChunkResult>(
+    return this.callWorkerOk<{ data: Uint8Array }, BackupChunkResult>(
       'STAGE_BACKUP_CHUNK',
       { stagingName, offset, length },
-      (data) => ({ success: true, data }),
+      (result) => ({ success: true, data: result.data }),
     );
   }
 
