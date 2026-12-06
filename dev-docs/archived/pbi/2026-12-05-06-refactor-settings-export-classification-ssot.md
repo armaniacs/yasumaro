@@ -47,15 +47,15 @@ Scenario: 非 sensitive キーの復元漏れは pin テストで Red になる
 ```
 
 ## 受け入れ基準
-- [ ] 分類タグ (required / additive / sensitive / 非復元) を 1 箇所で書ける。types.ts の StorageKeys 定義脇 (JSDoc タグ) または専用 spec テーブルのいずれかを選び、実装手順 2 で決定する
-- [ ] REQUIRED_EXPORT_KEYS の派生が分類 SSOT から行われる。既存キーの required / additive 分類結果は 1 つも変わらない (凍結 pin)
-- [ ] ADDITIVE_OPENAI_EXPORT_KEYS が分類 SSOT の additive タグから派生する形に置き換わる (定数名の変更可。export 形式への影響のないことを pin で担保)
-- [ ] 「非 sensitive な DEFAULT_SETTINGS キーは復元 spec テーブルか意図的除外リストのどちらかにある」不変 pin を restorableSettings 側に追加
-- [ ] 旧 1.1.0 バックアップ (obsidian_daily_filename 欠落等) の import 可否テストが無変更で通る (PBI 2026-12-03-02 の往復テストの形を踏襲)
-- [ ] settingsSchemas.ts:7-9 の死に宣言を、実際の接触面一覧 (10 箇所) への差し替えまたは ARCHITECTURE_MAP への誘導に書き換える
-- [ ] RESTORABLE_KEYS が spec テーブル派生であることの既存 pin (restorableSettings-spec-table.test.ts) が無変更で通る
-- [ ] EXPORT_VERSION (1.1.0 固定) と LEGACY_REQUIRED_EXPORT_KEYS は無変更
-- [ ] npm run validate 緑、check-docs-chars 緑、CHANGELOG 更新
+- [x] 分類タグ (required / additive / sensitive / 非復元) を 1 箇所で書ける。types.ts の StorageKeys 定義脇 (JSDoc タグ) または専用 spec テーブルのいずれかを選び、実装手順 2 で決定する
+- [x] REQUIRED_EXPORT_KEYS の派生が分類 SSOT から行われる。既存キーの required / additive 分類結果は 1 つも変わらない (凍結 pin)
+- [x] ADDITIVE_OPENAI_EXPORT_KEYS が分類 SSOT の additive タグから派生する形に置き換わる (定数名の変更可。export 形式への影響のないことを pin で担保)
+- [x] 「非 sensitive な DEFAULT_SETTINGS キーは復元 spec テーブルか意図的除外リストのどちらかにある」不変 pin を restorableSettings 側に追加
+- [x] 旧 1.1.0 バックアップ (obsidian_daily_filename 欠落等) の import 可否テストが無変更で通る (PBI 2026-12-03-02 の往復テストの形を踏襲)
+- [x] settingsSchemas.ts:7-9 の死に宣言を、実際の接触面一覧 (10 箇所) への差し替えまたは ARCHITECTURE_MAP への誘導に書き換える
+- [x] RESTORABLE_KEYS が spec テーブル派生であることの既存 pin (restorableSettings-spec-table.test.ts) が無変更で通る
+- [x] EXPORT_VERSION (1.1.0 固定) と LEGACY_REQUIRED_EXPORT_KEYS は無変更
+- [x] npm run validate 緑、check-docs-chars 緑、CHANGELOG 更新
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -127,12 +127,12 @@ grep -n "CONSENT_RECORD_KEYS" src/utils/storage/settingsMigrationState.ts | head
 - 含めない: settingsExportImport.ts (956 行) のファイル分割 (台帳の様子見リスト: 次の export 形式変更の Change が来た時に再評価)、encryptedBackupService の復元フロー変更、EXPORT_VERSION の変更、judges テーブルの predicate 派生 (任意)、10 箇所接触面の機械化そのもの
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (分類凍結 pin / additive 欠落バックアップの受理 / DEFAULT_SETTINGS 網羅 pin。E2E は不要、統合 + 単体で代替)
-- [ ] カバレッジ基準: 分類派生コードと pin が settingsExportImport / restorableSettings の変更時に必ず実行される (npm run validate 経由)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新 (CHANGELOG、check-docs-chars 緑)
-- [ ] npm run validate 緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (分類凍結 pin / additive 欠落バックアップの受理 / DEFAULT_SETTINGS 網羅 pin。E2E は不要、統合 + 単体で代替)
+- [x] カバレッジ基準: 分類派生コードと pin が settingsExportImport / restorableSettings の変更時に必ず実行される (npm run validate 経由)
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新 (CHANGELOG、check-docs-chars 緑)
+- [x] npm run validate 緑
 
 ## 実装記録 (2026-12-05)
 

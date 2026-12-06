@@ -50,12 +50,12 @@ Scenario: resolver が追えない helper の allowlist エントリは理由必
 ```
 
 ## 受け入れ基準
-- [ ] alias 検出が存在する: 本番コード (src / entrypoints の非テスト .ts) で chrome.storage.local (省略記法 `chrome?.storage?.local` を含む) を識別子へ束ねる形を検出し、pin が file 名指しで失敗する
-- [ ] alias 検出はコメント除去後のテキストに適用され、コメント内の chrome.storage.local 言及では失敗しない (テストで固定)
-- [ ] 文字列リテラル内の記述の扱い (検出しない) がテストで固定されている
-- [ ] KEY_PARAMETERIZED_HELPERS の全エントリ (現行 16 件) の理由が「静的 resolver が追えない」ことに触れており、理由の欠落や空欄があれば pin がエントリ名指しで失敗する
-- [ ] 既存 allowlist エントリ 16 件は分類として不変 (理由文の言い回し調整は許容) で pin が緑
-- [ ] npm run validate 緑
+- [x] alias 検出が存在する: 本番コード (src / entrypoints の非テスト .ts) で chrome.storage.local (省略記法 `chrome?.storage?.local` を含む) を識別子へ束ねる形を検出し、pin が file 名指しで失敗する
+- [x] alias 検出はコメント除去後のテキストに適用され、コメント内の chrome.storage.local 言及では失敗しない (テストで固定)
+- [x] 文字列リテラル内の記述の扱い (検出しない) がテストで固定されている
+- [x] KEY_PARAMETERIZED_HELPERS の全エントリ (現行 16 件) の理由が「静的 resolver が追えない」ことに触れており、理由の欠落や空欄があれば pin がエントリ名指しで失敗する
+- [x] 既存 allowlist エントリ 16 件は分類として不変 (理由文の言い回し調整は許容) で pin が緑
+- [x] npm run validate 緑
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -124,13 +124,13 @@ grep -rn "return chrome.storage.local" src --include="*.ts" | grep -v __tests__ 
 - 含めない: AST パーサへの置換 (ts-morph 等。将来候補)、TOP_LEVEL_ONLY_KEYS / DECLARED_MIGRATABLE_RAW_READS / BLOB_TIER_READERS の分類変更、静的 resolver の追跡能力拡張 (withBlobTierKeys を解決できるようにする等)、PBI 10 (concurrency-tier-registry) の実装
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (E2E は本 PBI のとおり統合 + 単体テストで代替)
-- [ ] 新規・変更コードがカバレッジ基準 (testDir/vitest.config.ts の thresholds: lines 80 / branches 80) を満たす
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: CHANGELOG への記載、`node scripts/check-docs-chars.mjs` 0 違反
-- [ ] npm run validate 緑
-- [ ] 台帳 (pbi/2026-12-05-00-backlog-holistic-review.md) の 02 行を完了状態へ更新
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (E2E は本 PBI のとおり統合 + 単体テストで代替)
+- [x] 新規・変更コードがカバレッジ基準 (testDir/vitest.config.ts の thresholds: lines 80 / branches 80) を満たす
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: CHANGELOG への記載、`node scripts/check-docs-chars.mjs` 0 違反
+- [x] npm run validate 緑
+- [x] 台帳 (pbi/2026-12-05-00-backlog-holistic-review.md) の 02 行を完了状態へ更新
 
 ## 実装記録 (2026-12-05)
 

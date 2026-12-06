@@ -48,13 +48,13 @@ Scenario: 追加手順文書に存在しないファイルが現れない
 ```
 
 ## 受け入れ基準
-- [ ] (a) CONTRIBUTING.md の追加手順 (ja :227-248 付近 / en :705-726 付近) が実態に書き換えられる: providerAllowlist 行 → catalog 行 (+ 属性) → types / defaults / baseUrls / aiLimits / apiKeyFields / schemas / customPromptManager / exportImport (additive) → i18n → SETUP_GUIDE。存在しない settingsStore.ts への言及が消える
-- [ ] (a) チェックリストを providerCatalog.ts のヘッダコメント (:1-11) に集約し、CONTRIBUTING.md からリンクする。:3 の宣言を実際の接触面一覧に拡張する
-- [ ] (b) PROVIDER_MAX_TOKENS が catalog 行の maxTokens 属性から派生する (aiLimits.ts は派生で受ける)
-- [ ] (b) 既存 8 プロバイダの cap 値 (gemini 8192 / openai-official 16384 / openai 16384 / openai2 16384 / lm-studio 16000 / ollama 32000 / openai-compatible 16000 / built-in-ai 16384) が 1 つも変わらない pin
-- [ ] (c) providerCatalog.test.ts:130 (dropdown 順序) と :125 (supportsCustomPrompt) の equality pin のうち、挿入順・行属性から派生できるものを派生テストへ寄せる (テスト名でも「複製の維持」から「派生の正当性検証」への変化を表現)
-- [ ] 三角形 pin (providerTrianglePin.test.ts) が無変更で通る
-- [ ] check-docs-chars 緑 (CONTRIBUTING.md は root *.md 対象)、npm run validate 緑、CHANGELOG 更新
+- [x] (a) CONTRIBUTING.md の追加手順 (ja :227-248 付近 / en :705-726 付近) が実態に書き換えられる: providerAllowlist 行 → catalog 行 (+ 属性) → types / defaults / baseUrls / aiLimits / apiKeyFields / schemas / customPromptManager / exportImport (additive) → i18n → SETUP_GUIDE。存在しない settingsStore.ts への言及が消える
+- [x] (a) チェックリストを providerCatalog.ts のヘッダコメント (:1-11) に集約し、CONTRIBUTING.md からリンクする。:3 の宣言を実際の接触面一覧に拡張する
+- [x] (b) PROVIDER_MAX_TOKENS が catalog 行の maxTokens 属性から派生する (aiLimits.ts は派生で受ける)
+- [x] (b) 既存 8 プロバイダの cap 値 (gemini 8192 / openai-official 16384 / openai 16384 / openai2 16384 / lm-studio 16000 / ollama 32000 / openai-compatible 16000 / built-in-ai 16384) が 1 つも変わらない pin
+- [x] (c) providerCatalog.test.ts:130 (dropdown 順序) と :125 (supportsCustomPrompt) の equality pin のうち、挿入順・行属性から派生できるものを派生テストへ寄せる (テスト名でも「複製の維持」から「派生の正当性検証」への変化を表現)
+- [x] 三角形 pin (providerTrianglePin.test.ts) が無変更で通る
+- [x] check-docs-chars 緑 (CONTRIBUTING.md は root *.md 対象)、npm run validate 緑、CHANGELOG 更新
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -126,12 +126,12 @@ sed -n '78,90p' src/dashboard/settings/customPromptManager.ts   # provider union
 - 含めない: 新プロバイダの追加作業そのもの、cspDomains.ts / providerAllowlist.ts の派生構造の変更 (派生済みで問題なしと台帳が確認済み)、カスタムプロバイダ (provider_type) の接触面、apiKeyFields.ts の派生化 (PBI 2026-12-05-06 が settingsExportImport 側の分類 SSOT を扱う)、cap 値の見直し
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (cap 派生 / cap 凍結は統合 + 単体テスト。文書の実在性シナリオは (a) のレビューで確認、リポジトリ前例の docs pin テスト (src/__tests__/agent-poll-interval.test.ts 形) に寄せる場合はその限りではない。E2E は不要)
-- [ ] カバレッジ基準: cap 派生コードと凍結 pin が aiLimits / providerCatalog の変更時に必ず実行される (npm run validate 経由)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新 (CONTRIBUTING.md、providerCatalog.ts ヘッダ、CHANGELOG、check-docs-chars 緑)
-- [ ] npm run validate 緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (cap 派生 / cap 凍結は統合 + 単体テスト。文書の実在性シナリオは (a) のレビューで確認、リポジトリ前例の docs pin テスト (src/__tests__/agent-poll-interval.test.ts 形) に寄せる場合はその限りではない。E2E は不要)
+- [x] カバレッジ基準: cap 派生コードと凍結 pin が aiLimits / providerCatalog の変更時に必ず実行される (npm run validate 経由)
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新 (CONTRIBUTING.md、providerCatalog.ts ヘッダ、CHANGELOG、check-docs-chars 緑)
+- [x] npm run validate 緑
 
 ## 実装記録 (2026-12-05)
 
