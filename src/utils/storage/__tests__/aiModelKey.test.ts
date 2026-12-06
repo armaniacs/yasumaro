@@ -1,8 +1,9 @@
 /**
- * aiModelKey.test.ts (background/ai)
+ * aiModelKey.test.ts (utils/storage)
  * Verifies the shared provider → model-settings-key mapping at its canonical
- * location (relocated from src/utils/aiModelKey.ts by PBI 2026-09-21-06 so
- * the utils layer no longer statically depends on the background catalog).
+ * location (returned here from background/ai by PBI 2026-12-06-03: the catalog's
+ * pure core moved to the neutral ./providerCatalogData.ts, so the PBI 2026-09-21-06
+ * reason no longer holds).
  *
  * PBI 06 (2026-09-03b): the string-derivation fallback was removed — the
  * provider catalog is the single source of truth and unknown providers

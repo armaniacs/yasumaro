@@ -19,7 +19,7 @@ import {
   resolveRecommendedModel,
   type ProviderCatalogEntry,
   type ProviderViewMetadata,
-} from '../background/ai/providerCatalog.js';
+} from '../utils/storage/providerCatalogData.js';
 import type { ProviderId } from '../utils/storage/types.js';
 import { getMessageOr } from '../utils/i18n.js';
 import { applyI18n } from '../utils/i18n-dom.js';

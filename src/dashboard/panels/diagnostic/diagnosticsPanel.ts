@@ -22,7 +22,7 @@ import type { DiagnosticsSnapshot } from './DiagnosticsCollector.js';
 import { isOpfsWorkerStatus } from './opfsWorkerStatus.js';
 import { getDebugMode, setDebugMode } from './debugModeStore.js';
 import { createDiagnosticActions, type DiagnosticActionElements } from './diagnosticsActions.js';
-import { PROVIDER_CATALOG } from '../../../background/ai/providerCatalog.js';
+import { PROVIDER_CATALOG } from '../../../utils/storage/providerCatalogData.js';
 import { registerReportBugButton } from './issueReportEntry.js';
 import { ReloadGuard } from '../asyncData/reloadGuard.js';
 import {

@@ -18,7 +18,7 @@ import { errorMessage } from '../utils/errorUtils.js';
 import { getMessage } from '../utils/i18n.js';
 import { showConfirmDialog } from '../utils/ui/confirmDialog.js';
 import { showStatus, type StatusType } from '../utils/ui/settingsUiHelper.js';
-import { getRegistryEntry } from '../background/ai/providerCatalog.js';
+import { getRegistryEntry } from '../utils/storage/providerCatalogData.js';
 
 /**
  * CSP設定UIのDOM参照インターフェース。

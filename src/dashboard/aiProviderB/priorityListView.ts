@@ -1,7 +1,7 @@
 import type { ProviderSlot } from '../../utils/storage/types.js';
 import { getMessageOr, getMessageWithSubstitutions } from '../../utils/i18n.js';
 import { clearElement } from '../../utils/domClear.js';
-import { getRegistryEntry } from '../../background/ai/providerCatalog.js';
+import { getRegistryEntry } from '../../utils/storage/providerCatalogData.js';
 import { renderProviderOptions } from '../aiProviderCatalogView.js';
 
 /** Settings-like record for model resolution — keyed by StorageKeys values. */

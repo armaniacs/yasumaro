@@ -152,6 +152,14 @@ const LAYER1_FILES = [
   'src/utils/storage/trancoConsent.ts',
   'src/utils/storage/providerAllowlist.ts',
   'src/utils/storage/providerDefaultBaseUrls.ts',
+  // Provider catalog pure data (rows, derivation, lookups, view metadata):
+  // moved from background/ai so UI code never imports the provider strategy
+  // graph. Strategy construction stays in background/ai (PBI 2026-12-06-03).
+  'src/utils/storage/providerCatalogData.ts',
+  // Provider → settings-key resolution, returned to the low tier next to the
+  // rows it reads (PBI 2026-09-21-06 moved it to background/ai; the reason
+  // is gone since the catalog core is neutral). (PBI 2026-12-06-03)
+  'src/utils/storage/aiModelKey.ts',
   'src/utils/storage/storagePort.ts',
   'src/utils/storage/structuredCloneBoundary.ts',
   'src/utils/storage/SettingsRepository.ts',

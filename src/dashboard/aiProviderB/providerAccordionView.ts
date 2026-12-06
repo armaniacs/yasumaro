@@ -1,6 +1,6 @@
 import { getMessageOr } from '../../utils/i18n.js';
 import { clearElement } from '../../utils/domClear.js';
-import { PROVIDER_CATALOG, PROVIDER_VIEW_METADATA } from '../../background/ai/providerCatalog.js';
+import { PROVIDER_CATALOG, PROVIDER_VIEW_METADATA } from '../../utils/storage/providerCatalogData.js';
 import { providerIdsInOrder, renderProviderSettings } from '../aiProviderCatalogView.js';
 
 export interface BProviderAccordionView {

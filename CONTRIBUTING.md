@@ -220,7 +220,7 @@ WCAG 2.1 Level AA準拠を目指してください：
 
 ### セキュリティとAIプロバイダーの追加
 
-この拡張機能は、ユーザー設定のURLへのアクセスを制限する動的URL検証機能を備えています。新しいAIプロバイダーの追加は、1 プロバイダーあたり表 1 行と属性の追記で完結します。**ファイル単位の最新のチェックリストは `src/background/ai/providerCatalog.ts` の先頭コメントに集約されています** (PBI 2026-12-05-07)。このセクションは手順の概要であり、正確な一覧はヘッダコメントを正としてください。
+この拡張機能は、ユーザー設定のURLへのアクセスを制限する動的URL検証機能を備えています。新しいAIプロバイダーの追加は、1 プロバイダーあたり表 1 行と属性の追記で完結します。**ファイル単位の最新のチェックリストは `src/utils/storage/providerCatalogData.ts` の先頭コメントに集約されています** (PBI 2026-12-05-07)。このセクションは手順の概要であり、正確な一覧はヘッダコメントを正としてください。
 
 #### 手編集しない派生済みの定数
 
@@ -250,7 +250,7 @@ WCAG 2.1 Level AA準拠を目指してください：
    },
    ```
 
-2. **catalog 行を追加** (`src/background/ai/providerCatalog.ts`):
+2. **catalog 行を追加** (`src/utils/storage/providerCatalogData.ts`):
    - `PROVIDER_CATALOG` に `defineCatalogEntry()` で 1 行追加します (ストレージキー、モデル、プレースホルダー、`supportsCustomPrompt`、`settingsBlockKind`)。allowlist 行との不整合 (`labelI18nKey` / `maxTokens` なし、`requiresApiKey` なのに `apiKeyKey` なし) はモジュール読み込み時に例外で止まります。
 
 3. **型と既定値**:
@@ -719,7 +719,7 @@ Aim for WCAG 2.1 Level AA compliance:
 
 ### Security and Adding AI Providers
 
-This extension features dynamic URL validation to restrict access to user-configured URLs. Adding a new AI provider comes down to one table row plus its attributes across a handful of files. **The canonical per-file checklist lives in the header comment of `src/background/ai/providerCatalog.ts`** (PBI 2026-12-05-07). This section is the walkthrough; the header comment is the source of truth.
+This extension features dynamic URL validation to restrict access to user-configured URLs. Adding a new AI provider comes down to one table row plus its attributes across a handful of files. **The canonical per-file checklist lives in the header comment of `src/utils/storage/providerCatalogData.ts`** (PBI 2026-12-05-07). This section is the walkthrough; the header comment is the source of truth.
 
 #### Derived Constants You Must Not Hand-Edit
 
@@ -749,7 +749,7 @@ The triangle pin (`src/__tests__/providerTrianglePin.test.ts`) verifies all thre
    },
    ```
 
-2. **Add the catalog row** (`src/background/ai/providerCatalog.ts`):
+2. **Add the catalog row** (`src/utils/storage/providerCatalogData.ts`):
    - Append one `defineCatalogEntry()` row to `PROVIDER_CATALOG` (storage keys, model, placeholders, `supportsCustomPrompt`, `settingsBlockKind`). Inconsistencies against the allowlist row (missing `labelI18nKey` / `maxTokens`, `requiresApiKey` without `apiKeyKey`) throw at module load.
 
 3. **Types and defaults**:
