@@ -7,7 +7,7 @@
  * No side effects — fully testable in isolation.
  */
 
-import type { VfsStrategy } from '../offscreen/opfsCapabilities.js';
+import type { VfsStrategy } from '../utils/vfsCapabilities.js';
 
 /** Input for the deficiency diagnosis function. */
 export interface DiagnosticInput {

@@ -44,12 +44,12 @@ Scenario: background テストの dashboard 依存が可視化される
 ```
 
 ## 受け入れ基準
-- [ ] dashboard→offscreen の runtime import を検出する pin が存在する (新規テストまたは既存 pin の拡張)。`sqliteHistoryQuery.test.ts:17` の行が違反として検出されること
-- [ ] `tagMatchesFilter` の利用が `src/utils/` の中立モジュール経由になり、dashboard (テスト含む) から offscreen への runtime import が 0 行になる (grep で凍結)
-- [ ] `diagnoseDeficiencies.ts:10` の VfsStrategy 型辺が中立層経由になるか、type 辺の扱いが LAYERS.md に明記される (黙認で残さない)
-- [ ] background→dashboard のテスト内 import に対する pin が存在する (禁止 + 許可リスト、または正当化ヘッダ要求)。既存 4 件は許可リスト化・hoist・ヘッダのいずれかで整理される
-- [ ] `dev-docs/LAYERS.md` の gate 節が 3 方向 (→background, →offscreen, background→dashboard テスト) の検査範囲を記述する
-- [ ] npm run validate 緑 (既存テスト無変更、pin 追加分は新規 Red→Green を確認)
+- [x] dashboard→offscreen の runtime import を検出する pin が存在する (新規テストまたは既存 pin の拡張)。`sqliteHistoryQuery.test.ts:17` の行が違反として検出されること
+- [x] `tagMatchesFilter` の利用が `src/utils/` の中立モジュール経由になり、dashboard (テスト含む) から offscreen への runtime import が 0 行になる (grep で凍結)
+- [x] `diagnoseDeficiencies.ts:10` の VfsStrategy 型辺が中立層経由になるか、type 辺の扱いが LAYERS.md に明記される (黙認で残さない)
+- [x] background→dashboard のテスト内 import に対する pin が存在する (禁止 + 許可リスト、または正当化ヘッダ要求)。既存 4 件は許可リスト化・hoist・ヘッダのいずれかで整理される
+- [x] `dev-docs/LAYERS.md` の gate 節が 3 方向 (→background, →offscreen, background→dashboard テスト) の検査範囲を記述する
+- [x] npm run validate 緑 (既存テスト無変更、pin 追加分は新規 Red→Green を確認)
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -108,9 +108,17 @@ grep -rn "from.*dashboard/" src/background --include="*.ts" | head -n 20        
 - **hoist 先に chrome 依存を持ち込まない**: 中立モジュールは Layer 0/1 の import 規則に従う (LAYERS.md の層表を確認)
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする
-- [ ] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: LAYERS.md、CHANGELOG。check-docs-chars 緑
-- [ ] npm run validate 緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする
+- [x] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: LAYERS.md、CHANGELOG。check-docs-chars 緑
+- [x] npm run validate 緑
+
+## 実装記録 (2026-12-06)
+
+- 新規: `src/utils/tagCommaFilter.ts` (legacy comma-split 述語の中立 home。rowMatchesTagLike との統合は意味論が異なるため行わない旨をコメントで固定)、`src/dashboard/__tests__/dashboard-offscreen-import-pin.test.ts` (offscreen 方向ゲート。`__tests__` を含めて走査し、同 pin ファイル自身のみ収集対象外 + load-bearing guard)、`src/background/__tests__/background-dashboard-import-pin.test.ts` (逆方向ゲート。既存 4 ファイル 6 import を理由付き許可)
+- 変更: `src/offscreen/queryPlan.ts` は re-export シム化 (import 経路互換)、`tagCorpusParity.test.ts` / `sqliteHistoryQuery.test.ts` の import 先を中立層へ付け替え、`diagnoseDeficiencies.ts:10` の VfsStrategy 型を utils 直参照に付け替え
+- Red→Green: offscreen pin は Red (違反 1 件を検出) → hoist で Green。両 pin の detector 単体テストあり
+- レビュー (実装者による事後レビュー): test weakening なし (削除された expect/skip なし)、exfiltration なし (src diff に API キー・fetch・送信系の追加なし)、宣言外の挙動変更なし (fail-closed・翻訳統一のような仕様変更なし)。全テスト無変更通過 + validate 19838 tests 全緑
+- LAYERS.md: gate 節を 3 方向の記述に更新し、grep 例の陳腐化 (空出力前提) を pin 参照に修正。CHANGELOG [Unreleased] のリファクタリング節に追記

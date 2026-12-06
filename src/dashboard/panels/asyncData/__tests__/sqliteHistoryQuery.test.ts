@@ -14,7 +14,7 @@ import {
   dateRangeFromSelectedDate,
   queryHistory,
 } from '../sqliteHistoryQuery.js';
-import { tagMatchesFilter } from '../../../../offscreen/queryPlan.js';
+import { tagMatchesFilter } from '../../../../utils/tagCommaFilter.js';
 import type { BrowsingLogEntry } from '../../../../utils/sqlite-types.js';
 import type { SavedUrlEntry } from '../../../../utils/storageUrls.js';
 import type { HistoryQuerySources, UnifiedHistoryQueryData, UnifiedHistoryQueryResult } from '../sqliteHistoryQuery.js';

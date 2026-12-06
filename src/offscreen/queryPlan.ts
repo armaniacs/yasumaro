@@ -173,12 +173,13 @@ export function selectTagFilter(
  * (SQL-parity; now imported from sqliteQueryBuilder's re-export). This function
  * remains for direct callers that explicitly want the legacy comma-split
  * semantics.
+ *
+ * PBI 2026-12-06-01: the implementation lives in the neutral
+ * utils/tagCommaFilter.ts (dashboard tests must not import the offscreen
+ * SQL layer); this module keeps re-exporting it so existing import paths
+ * keep working unchanged.
  */
-export function tagMatchesFilter(tags: string | null | undefined, tagFilter: string): boolean {
-  const tagsString = tags || '';
-  if (typeof tagsString !== 'string') return false;
-  return tagsString.split(',').some(tag => tag.trim().includes(tagFilter));
-}
+export { tagMatchesFilter } from '../utils/tagCommaFilter.js';
 
 /**
  * Both-sided LIMIT clamp for the trust boundary.

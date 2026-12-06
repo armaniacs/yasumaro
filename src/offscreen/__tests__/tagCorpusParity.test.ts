@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { rowMatchesTagLike } from '../../utils/tagLike.js';
-import { tagMatchesFilter } from '../queryPlan.js';
+import { tagMatchesFilter } from '../../utils/tagCommaFilter.js';
 
 /**
  * Tag-corpus test — the executable contract for cross-backend tag semantics
