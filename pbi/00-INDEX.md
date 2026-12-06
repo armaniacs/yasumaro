@@ -20,7 +20,7 @@
 
 | NN | PBI | 診断候補 | RICE | SP | 備考 |
 |---|---|---|---:|---:|---|
-| ⬜ 01 | [2026-12-06-01-fix-layer-edge-pins.md](2026-12-06-01-fix-layer-edge-pins.md) | 候補5 未検査方向 | 3.00 | 2 | 未着手。dashboard→offscreen pin + background→dashboard テスト pin + tagMatchesFilter hoist |
+| 🔶 01 | [2026-12-06-01-fix-layer-edge-pins.md](2026-12-06-01-fix-layer-edge-pins.md) | 候補5 未検査方向 | 3.00 | 2 | 実装済み (validate 19838 tests 全緑)。tagCommaFilter 中立 hoist + offscreen/逆方向の 2 pin 新設 + VfsStrategy 型付け替え + LAYERS.md/CHANGELOG 更新。Red→Green 実証済み |
 | ⬜ 02 | [2026-12-06-02-refactor-message-envelope-home.md](2026-12-06-02-refactor-message-envelope-home.md) | 候補2 union 二重定義 | 1.60 | 3 | 未着手。PBI 05 の前提 (先行実施) |
 | ⬜ 03 | [2026-12-06-03-refactor-provider-catalog-neutral.md](2026-12-06-03-refactor-provider-catalog-neutral.md) | 候補1 catalog fan-out | 1.28 | 5 | 未着手。01 の逆辺 pin 方針と整合させること |
 | ⬜ 04 | [2026-12-06-04-refactor-ask-report-response-seam.md](2026-12-06-04-refactor-ask-report-response-seam.md) | 候補3 調査先行 | 0.20 | 5 | 未着手。スパイク分離 (集約実装は別 PBI) |

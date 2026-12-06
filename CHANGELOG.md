@@ -25,6 +25,7 @@
 
 ### リファクタリング
 
+- 層ゲートの未検査 2 方向を機械検査化し、dashboard→offscreen 辺を中立層へ hoist(dashboard→offscreen の runtime import を検出する pin を新設し、唯一の実例だったテスト内の `tagMatchesFilter` 参照を `src/utils/tagCommaFilter.ts` の中立述語へ移設。offscreen/queryPlan.ts は re-export シム化。`import type` の VfsStrategy 辺も中立 `src/utils/vfsCapabilities.ts` 直参照に付け替え。background→dashboard 方向はテスト内 6 import を理由付き許可リストで固定する pin を新設。いずれも挙動変更なし)
 - 本番未使用の URL パスヘルパー `sanitizePathForUrl` / `encodePathForUrl` を削除(URL パス実装は `dailyNotePathBuilder` に一本化済みで、エスケープ技法進化時の修正漏れ温床を解消。挙動変更なし)
 - SQLite wire 結果語彙 `SqliteResult` / `CallResult` の home を中立 messaging 層 (`src/messaging/sqliteResults.ts`) へ移設(dashboardGateway から background 実装モジュールへの type import が消え、層境界 pin が messageTypes.js シム以外を拒否。挙動変更なし)
 - asyncData パネル群の重複ヘルパー(queryById / loadError 表示 / エラー翻訳)を共通モジュールへ統合(queryById 定義を全リポジトリで 1 箇所にし、複製の再発をソーススキャン pin で防止。CSS クラス名と既存パネル pin は不変)

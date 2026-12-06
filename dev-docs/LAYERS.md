@@ -224,6 +224,8 @@ Barrel → Layer 0/1/2 を再エクスポートのみ
 逆方向依存 (utils → background) は禁止（PBI 2026-09-05-01 で cspValidator/urlWhitelist の providerCatalog 逆辺を解消し、`src/utils/storage/providerAllowlist.ts` の中立テーブルに反転済み。PBI 2026-12-05-03 で webhookExport の共有部 (settings / destinations / history / crypto / payload) も `src/utils/storage/` へ移設済み。移設先から background への import は runtime / type ともにない）。
 対称形の逆転（background → popup 等の UI 層への上向き依存）も禁止。同意状態ロジックは `src/popup/privacyConsent.ts` から `src/utils/storage/privacyConsent.ts` に移動し、background 4箇所・popup 2箇所・dashboard 1箇所が中立層を直接 import する形に解消済み（2026-08-20-utils-layer-circular-dependency の循環とは別件）。
 dashboard → background の runtime import は、静的は純粋定数・型・カタログ表に限り許容し、動的 (`import('...')`) と side-effect (`import '...'`) は本節に記録済みの例外的経路のみ許容する（静的の既存前例: providerCatalog、aiModelKey、aiTestProgressNotifier。かつて前例に数えられた CURRENT_PROTOCOL_VERSION は wire 語彙の中立層移設で `src/messaging/protocol.js` 参照になり、現行の background 辺は存在しない。PBI 2026-09-24-09 の dashboard → utils/summaryFallback.ts 直接 import も静的許容に該当）。webhookExport の送信実行 (Sender) のみ `src/background/webhookExport/webhookExportSender.ts` に残り、dashboard の resend 経路 (`src/dashboard/webhookExportSettings.ts` の `defaultResend`) が動的 import する。この動的 1 件と gist / offscreenGateway / aiServiceFactory の既存動的 3 辺は dashboard → background の例外的経路で、resend の送信コンテキストを SW 実行へ寄せる将来課題 (auditLogGateway の `loadSharedClient` 遅延解決パターン適用候補、`src/messaging/auditLogGateway.ts` 参照) および各動的辺の SW 寄せ（別テーマ）とは区別して現状維持とする。機械検査は `src/dashboard/__tests__/dashboard-background-import-pin.test.ts`（PBI 2026-12-05-04 ゲート。静的 + 動的 + side-effect の runtime 辺を検出し、`import type` と `__tests__` は対象外。許可リストの全エントリと理由は下記「機械検査」節）。
+dashboard → offscreen の runtime import は禁止（例外なしが正規形）。唯一の実例だったテスト内の `tagMatchesFilter` 参照は PBI 2026-12-06-01 で `src/utils/tagCommaFilter.ts` の中立述語へ hoist し、offscreen/queryPlan.ts は re-export シムに薄くした（tagLike.ts 前例 PBI 2026-11-02-02 と同型）。`import type` の offscreen 辺（diagnoseDeficiencies.ts の VfsStrategy）は PBI 2026-12-06-01 で中立 `src/utils/vfsCapabilities.ts` 直参照に付け替え、型辺も中立層経由に寄せた。機械検査は `src/dashboard/__tests__/dashboard-offscreen-import-pin.test.ts`（静的 + 動的 + side-effect の runtime 辺を検出。違反実例がテスト内にあったため `__tests__` を含めて走査する。許可リストは空が正規形。同 pin ファイル自身のみ収集対象外とし、load-bearing 性を guard テストで固定）。
+background → dashboard の runtime import は禁止（テスト含む）。既存 4 件（providerCatalog.test.ts の customPromptManager / aiProviderCatalogView、sessionReminderCandidates.test.ts の sessionTimelineAggregate / sessionTimelinePanel、markdownJoinSafety.test.ts の markdownExport、dashboardSqliteHandlers-append.test.ts の obsidianFormatter）はいずれもテスト内の純粋関数借用で、PBI 2026-12-06-01 で理由付き許可リストとして固定した。新規辺は `src/utils/` への hoist で解消すること。機械検査は `src/background/__tests__/background-dashboard-import-pin.test.ts`（許可 6 エントリは上記 4 ファイルの 6 import に対応）。
 ```
 
 違反検出:
@@ -238,9 +240,10 @@ grep -rn "from.*storage" src/utils/errorUtils.ts src/utils/objectUtils.ts src/ut
 # 循環 import が dynamic import であることを検証
 grep -n "await import" src/utils/storage/SettingsRepository.ts src/utils/trustDb/TrustDbKernel.ts
 
-# background から UI 層 (popup/dashboard) への上向き import がないことを検証 (出力がなければ正常)
+# background から UI 層 (popup/dashboard) への上向き import は pin で検査 (出力がなければ正常ではなく、pin が緑であること。テスト内の 6 件は理由付き許可)
 grep -rn "from.*popup/" src/background/
-grep -rn "from.*dashboard/" src/background/
+# dashboard 方向は background-dashboard-import-pin.test.ts が検査 (許可リスト外が出れば赤)
+npx vitest run src/background/__tests__/background-dashboard-import-pin.test.ts
 ```
 
 ## 機械検査（PBI 2026-09-17-05）
