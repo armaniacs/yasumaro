@@ -50,13 +50,13 @@ GitHub issue #221 (Gemini の既定モデルが古い) の調査 (2026-12-02) �
 |---|---|---|---:|---:|---|
 | 🔶 04 | [2026-12-02-04-fix-ai-model-reset-guidance.md](2026-12-02-04-fix-ai-model-reset-guidance.md) | 🔧非機能追加 | 1.6 | 3 | 実装済み (PR #231 マージ、issue #221 クローズ済み)。モデル欄の「推奨モデルに戻す」と接続テストのモデル不在エラー復旧案内。SSOT 整合 (openai/openai2 を defaults.ts 値へ) と保存ガード調整込み。残: リリース後の実 API 手動確認 |
 
-### 2026-12-02 Issue #214 残差 (.db エクスポートの 64MiB 上限) issue214 (1件) ― ⬜ 未着手 🔧非機能追加
+### 2026-12-02 Issue #214 残差 (.db エクスポートの 64MiB 上限) issue214 (1件) ― ✅ 1件完了・アーカイブ済み 🔧非機能追加
 
 GitHub issue #214 の残差分析 (2026-12-02) から起票した 1 件。報告の本体 (backup 応答の number[] 増幅、~8x) は v6.9.81 で修正済みだが、エクスポート経路は単一メッセージ転送のままなので DB 約 48MiB 超 (base64 4/3 増幅に対する chrome 1 メッセージ上限 64MiB から算出。サポート内のインポート 10 万行で到達しうる帯域、フルフィデリティ 50,000 行 = 27.8MB 実測ピンあり) で同じエラーが再現する。復元ホップ (v6.9.79) と対称の staging チャンク転送で閉じる方針。fallback/IDB 経路はバイナリバックアップ非対応 (BINARY_BACKUP_UNSUPPORTED_ERROR) で fail-closed 済み、対応不要を確認済み。PBI は [2026-12-02-03-fix-db-export-chunked-transfer.md](2026-12-02-03-fix-db-export-chunked-transfer.md) を参照。
 
 | NN | PBI | 種別 | RICE | SP | 備考 |
 |---|---|---|---:|---:|---|
-| 🔶 03 | [2026-12-02-03-fix-db-export-chunked-transfer.md](2026-12-02-03-fix-db-export-chunked-transfer.md) | 🔧非機能追加 | 0.7 | 5 | 実装済み (validate 19877 tests 全緑)。backup_begin/chunk/finish/abort のセッション転送に置換、単一応答経路は残存なし (grep 確認)。暗号化バックアップ (同一 exportDb 経路) も同時に治る。E2E encrypted-backup-split をセッション経路に更新済み |
+| ~~03~~ | [2026-12-02-03-fix-db-export-chunked-transfer.md](../dev-docs/archived/pbi/2026-12-02-03-fix-db-export-chunked-transfer.md) | 🔧非機能追加 | 0.7 | 5 | ✅ 完了 (PR #242 マージ。staging チャンク転送 + 空チャンク修正 03e1fc1。validate 19877 tests 全緑、CI 全緑)。暗号化バックアップ (同一 exportDb 経路) も同時に治る |
 
 ### 2026-12-02 夜間型負債返済フォローアップ followup-1202 (2件) ― ✅ 2件完了・アーカイブ済み 🔧非機能追加
 
@@ -986,6 +986,12 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
+
+### 2026-12-07 .db エクスポート 64MiB 上限 (issue #214 残差) 1 件完了 ― 1件
+
+issue #214 の残差 (単一メッセージ転送で DB 約 48MiB 超が 64MiB 上限に当たる) を restore 対称の staging チャンク転送で閉じた。PR #242 マージ (実装 b37ec95e7 + 空チャンク修正 03e1fc1)。CI E2E で発覚した chunk 応答の二重ラップ (`{ data: { data } }` → `bytesToBase64` 空文字) を投影修正で解消。validate 19877 tests 全緑、CI 全緑。
+
+- **2026-12-02-03-fix-db-export-chunked-transfer** (PR #242): backup_begin/chunk/finish/abort セッション転送、単一応答経路の残留なし。暗号化バックアップ (同一 exportDb 経路) も同時に治る
 
 ### 2026-12-06 大局的コードレビュー round4 11 件完了 ― 11件
 
