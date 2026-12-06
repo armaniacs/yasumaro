@@ -106,23 +106,32 @@ async function seedHistoryAndMarker(page: Page): Promise<void> {
   }, MARKER_VALUE);
 }
 
-function bytesToBase64(data: unknown): string {
-  if (typeof data === 'string') return data;
-  if (data instanceof Uint8Array) return Buffer.from(data).toString('base64');
-  if (Array.isArray(data)) return Buffer.from(data as number[]).toString('base64');
-  return Buffer.from(Object.values(data as Record<string, number>)).toString('base64');
-}
-
 /** Real page state (settings plus DB bytes) for the split export. */
 async function readBackupPayload(page: Page): Promise<{ settings: unknown; historyDbBase64: string }> {
   const settings = await page.evaluate(() => {
     return chrome.storage.local.get('settings').then((stored) => stored['settings'] ?? {});
   });
   const client = createDashboardSqliteClient(page);
-  const backupToken = await client.tokenFor('backup_db', []);
-  const backup = await client.dashboardMsg({ subtype: 'backup_db', confirmToken: backupToken });
-  expect(backup?.success, `backup_db failed: ${JSON.stringify(backup)?.slice(0, 200)}`).toBe(true);
-  return { settings, historyDbBase64: bytesToBase64(backup?.data) };
+  const beginToken = await client.tokenFor('backup_begin', []);
+  const begin = await client.dashboardMsg({ subtype: 'backup_begin', confirmToken: beginToken });
+  expect(begin?.success, `backup_begin failed: ${JSON.stringify(begin)?.slice(0, 200)}`).toBe(true);
+  const stagingName = (begin as { stagingName: string }).stagingName;
+  const totalBytes = (begin as { totalBytes: number }).totalBytes;
+  const chunks: string[] = [];
+  let offset = 0;
+  const CHUNK_BYTES = 8 * 1024 * 1024;
+  while (offset < totalBytes) {
+    const length = Math.min(CHUNK_BYTES, totalBytes - offset);
+    const chunkToken = await client.tokenFor('backup_chunk', [stagingName]);
+    const chunk = await client.dashboardMsg({ subtype: 'backup_chunk', stagingName, offset, length, confirmToken: chunkToken });
+    expect(chunk?.success, `backup_chunk failed: ${JSON.stringify(chunk)?.slice(0, 200)}`).toBe(true);
+    chunks.push((chunk as { data: string }).data);
+    offset += length;
+  }
+  const finishToken = await client.tokenFor('backup_finish', [stagingName]);
+  const finish = await client.dashboardMsg({ subtype: 'backup_finish', stagingName, totalBytes, confirmToken: finishToken });
+  expect(finish?.success, `backup_finish failed: ${JSON.stringify(finish)?.slice(0, 200)}`).toBe(true);
+  return { settings, historyDbBase64: chunks.join('') };
 }
 
 /**

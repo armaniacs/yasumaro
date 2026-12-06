@@ -3,10 +3,9 @@ import type { SqliteEngine, SqliteValue } from './sqliteEngine.js';
 import type {
   StorageBackend, InsertResult, InsertBatchResult, QuerySearchResult,
   MutationResult, StarResult, PurgeResult, FtsSizeResult,
-  BackupResult, CountResult, HealthResult, AuditLogQueryResult,
+  CountResult, HealthResult, AuditLogQueryResult,
   StatusResult, BackendOrError,
 } from './StorageBackend.js';
-import { BINARY_BACKUP_UNSUPPORTED_ERROR } from './StorageBackend.js';
 import type { BrowsingLogRecord, BrowsingLogEntry, StorageQuery, AuditLogRecord, AuditLogEntry } from '../utils/sqlite-types.js';
 import { INSERT_RETURNING_SQL, INSERT_IGNORE_SQL, buildInsertParams } from './schema.js';
 import { extractDomain, DB_FILENAME } from './sqliteEngineHost.js';
@@ -279,10 +278,6 @@ export class IdbVfsBackend implements StorageBackend {
     this.ensureDb();
     const count = await this.scalar('SELECT COUNT(*) FROM browsing_logs_fts');
     return { success: true, count };
-  }
-
-  async backupDb(): Promise<BackendOrError<BackupResult>> {
-    return { success: false, error: BINARY_BACKUP_UNSUPPORTED_ERROR };
   }
 
   async healthCheck(): Promise<BackendOrError<HealthResult>> {

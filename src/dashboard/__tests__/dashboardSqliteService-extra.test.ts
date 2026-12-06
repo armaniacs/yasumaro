@@ -30,11 +30,12 @@ import {
   backupDb,
   restoreDb,
   RESTORE_CHUNK_BYTES,
+  BACKUP_CHUNK_BYTES,
   importLogs,
   appendToLogs,
   queryAuditLogs,
 } from '../dashboardSqliteService.js';
-import { base64ToBytes } from '../../utils/crypto/index.js';
+import { base64ToBytes, bytesToBase64 } from '../../utils/crypto/index.js';
 
 describe('dashboardSqliteService — additional exports', () => {
   beforeEach(() => {
@@ -321,40 +322,99 @@ describe('dashboardSqliteService — additional exports', () => {
     });
   });
 
-  describe('backupDb', () => {
-    it('returns Uint8Array from response data', async () => {
-      givenResponse({ success: true, data: 'AQID' });
+  describe('backupDb (chunked staging session)', () => {
+    const STAGING = 'backup_outgoing_3f2504e0-4f89-41d3-9a0c-0305e82c3301.db';
+    const TOKEN = 'test-confirm-token';
+
+    /** Install a sendMessage mock scripted per subtype (independent of call order).
+     *  A script value may be a function receiving the payload for per-call answers. */
+    function givenBackupScript(script: Record<string, unknown>): { opCalls: Array<Record<string, unknown>> } {
+      const opCalls: Array<Record<string, unknown>> = [];
+      (globalThis as any).chrome.runtime.sendMessage = vi.fn((message: any) => {
+        const subtype = message?.payload?.subtype;
+        if (subtype === 'create_confirm_token') {
+          return Promise.resolve({ success: true, confirmToken: TOKEN });
+        }
+        opCalls.push(message.payload);
+        const scripted = script[subtype as string];
+        const response = typeof scripted === 'function' ? (scripted as (p: unknown) => unknown)(message.payload) : scripted;
+        if (response instanceof Error) return Promise.reject(response);
+        return Promise.resolve(response);
+      });
+      return { opCalls };
+    }
+
+    const SIZE = BACKUP_CHUNK_BYTES * 2 + 1;
+    const DATA = (() => {
+      const data = new Uint8Array(SIZE);
+      for (let i = 0; i < SIZE; i++) data[i] = i % 251;
+      return data;
+    })();
+
+    it('sends begin -> chunk -> finish and assembles the bytes', async () => {
+      const { opCalls } = givenBackupScript({
+        backup_begin: { success: true, stagingName: STAGING, totalBytes: 3, totalChunks: 1 },
+        backup_chunk: { success: true, data: 'AQID' },
+        backup_finish: { success: true },
+      });
       const result = await backupDb();
       expect(result).toEqual({ data: new Uint8Array([1, 2, 3]) });
+      expect(opCalls.map((c) => c.subtype)).toEqual(['backup_begin', 'backup_chunk', 'backup_finish']);
+      expect(opCalls[1]).toMatchObject({ subtype: 'backup_chunk', stagingName: STAGING, offset: 0 });
+      expect(opCalls[2]).toMatchObject({ subtype: 'backup_finish', stagingName: STAGING, totalBytes: 3 });
     });
 
-    it('reports an error when a successful response carries no data', async () => {
-      // Returning null here would let the caller offer the user an empty file
-      // as a completed backup.
-      givenResponse({ success: true });
+    it('splits larger databases into bounded chunks and round-trips exactly', async () => {
+      const { opCalls } = givenBackupScript({
+        backup_begin: { success: true, stagingName: STAGING, totalBytes: SIZE, totalChunks: 3 },
+        backup_chunk: (payload: unknown) => {
+          const pl = payload as { offset: number; length: number };
+          return { success: true, data: bytesToBase64(DATA.subarray(pl.offset, pl.offset + pl.length)) };
+        },
+        backup_finish: { success: true },
+      });
       const result = await backupDb();
-      expect(result).toEqual({ error: 'Backup returned no data' });
+      expect(result).toEqual({ data: DATA });
+      const chunks = opCalls.filter((c) => c.subtype === 'backup_chunk');
+      expect(chunks).toHaveLength(3);
+      expect(chunks.map((c) => c.offset)).toEqual([0, BACKUP_CHUNK_BYTES, BACKUP_CHUNK_BYTES * 2]);
+      for (const chunk of chunks) {
+        expect(chunk.length as number).toBeLessThanOrEqual(BACKUP_CHUNK_BYTES);
+        expect(chunk.length as number).toBeGreaterThan(0);
+      }
+      expect(opCalls[opCalls.length - 1]).toMatchObject({ subtype: 'backup_finish', stagingName: STAGING });
     });
 
-    it('surfaces the failure reason instead of collapsing it to null', async () => {
-      givenResponse({ success: false, error: 'Storage quota exceeded.' });
+    it('aborts the staging once and surfaces the reason when a chunk fails', async () => {
+      const { opCalls } = givenBackupScript({
+        backup_begin: { success: true, stagingName: STAGING, totalBytes: 3, totalChunks: 1 },
+        backup_chunk: { success: false, error: 'staging file disappeared' },
+        backup_abort: { success: true },
+      });
       const result = await backupDb();
-      expect(result).toEqual({ error: 'Storage quota exceeded.' });
+      expect(result).toEqual({ error: 'staging file disappeared' });
+      expect(opCalls.map((c) => c.subtype)).toEqual(['backup_begin', 'backup_chunk', 'backup_abort']);
     });
 
-    it('falls back to a generic message when the failure has no error text', async () => {
-      givenResponse({ success: false });
+    it('aborts the staging once and surfaces the reason when finish fails', async () => {
+      const { opCalls } = givenBackupScript({
+        backup_begin: { success: true, stagingName: STAGING, totalBytes: 1, totalChunks: 1 },
+        backup_chunk: { success: true, data: 'AQ==' },
+        backup_finish: { success: false, error: 'staged size mismatch' },
+        backup_abort: { success: true },
+      });
       const result = await backupDb();
-      expect(result).toEqual({ error: 'Backup failed' });
+      expect(result).toEqual({ error: 'staged size mismatch' });
+      expect(opCalls.map((c) => c.subtype)).toEqual(['backup_begin', 'backup_chunk', 'backup_finish', 'backup_abort']);
     });
 
-    it('carries the reason on rejection', async () => {
-      // The catch branch used to swallow the reason into a bare null; a
-      // rejection is exactly the case exportLogsService needs to distinguish
-      // from "nothing to back up".
-      givenLastError('Failed');
+    it('surfaces the budget reason without downloading when begin is rejected', async () => {
+      const { opCalls } = givenBackupScript({
+        backup_begin: { success: false, error: 'backup: database file size (52428801) exceeds the backup budget (52428800)' },
+      });
       const result = await backupDb();
-      expect(result).toEqual({ error: expect.stringContaining('Failed') });
+      expect(result).toEqual({ error: expect.stringContaining('exceeds the backup budget') });
+      expect(opCalls.filter((c) => c.subtype === 'backup_abort')).toHaveLength(0);
     });
   });
 

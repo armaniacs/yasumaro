@@ -30,7 +30,10 @@ export {
 export {
   purgeOldRecords,
   purgeContent,
-  backupDb,
+  backupBegin,
+  backupChunk,
+  backupFinish,
+  backupAbort,
   sqliteHealthCheck,
 } from '../dbMaintenance.js';
 

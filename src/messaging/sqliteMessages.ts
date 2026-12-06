@@ -26,7 +26,10 @@ export type SqliteMessage =
   | { type: 'SQLITE_COUNT'; payload?: never; traceId?: string }
   | { type: 'SQLITE_STATUS'; payload?: never; traceId?: string }
   | { type: 'SQLITE_CLEAR_ALL'; payload?: never; traceId?: string }
-  | { type: 'SQLITE_BACKUP'; payload?: never; traceId?: string }
+  | { type: 'SQLITE_BACKUP_BEGIN'; payload?: never; traceId?: string }
+  | { type: 'SQLITE_BACKUP_CHUNK'; payload: { stagingName: string; offset: number; length: number }; traceId?: string }
+  | { type: 'SQLITE_BACKUP_FINISH'; payload: { stagingName: string; totalBytes: number }; traceId?: string }
+  | { type: 'SQLITE_BACKUP_ABORT'; payload: { stagingName: string }; traceId?: string }
   | { type: 'SQLITE_RESTORE_BEGIN'; payload: { totalBytes: number; totalChunks: number }; traceId?: string }
   | { type: 'SQLITE_RESTORE_APPEND'; payload: { stagingName: string; offset: number; data: string }; traceId?: string }
   | { type: 'SQLITE_RESTORE_COMMIT'; payload: { stagingName: string; totalBytes: number }; traceId?: string }
@@ -72,7 +75,10 @@ export const SQLITE_MESSAGE_TYPES = [
   'SQLITE_COUNT',
   'SQLITE_STATUS',
   'SQLITE_CLEAR_ALL',
-  'SQLITE_BACKUP',
+  'SQLITE_BACKUP_BEGIN',
+  'SQLITE_BACKUP_CHUNK',
+  'SQLITE_BACKUP_FINISH',
+  'SQLITE_BACKUP_ABORT',
   'SQLITE_RESTORE_BEGIN',
   'SQLITE_RESTORE_APPEND',
   'SQLITE_RESTORE_COMMIT',
@@ -159,6 +165,9 @@ export type OffscreenRestoreAppendResponse = { success: true; written: number } 
 
 /** RESTORE_ABORT: cleanup acknowledged. */
 export type OffscreenRestoreAbortResponse = { success: true } | OffscreenFailure;
+
+/** BACKUP_BEGIN: the worker-issued staging name plus the staged total. */
+export type OffscreenBackupBeginResponse = { success: true; stagingName: string; totalBytes: number } | OffscreenFailure;
 
 /** TOGGLE_STAR: returns the new star state. */
 export type OffscreenToggleStarResponse = { success: true; is_starred: number } | OffscreenFailure;
@@ -368,6 +377,7 @@ export type OffscreenResponse =
   | OffscreenRestoreBeginResponse
   | OffscreenRestoreAppendResponse
   | OffscreenRestoreAbortResponse
+  | OffscreenBackupBeginResponse
   | OffscreenPurgeResponse
   | OffscreenContentPurgeResponse
   | OffscreenArchivePreviewResponse

@@ -10,7 +10,7 @@
  */
 
 import { DAY_MS } from './localDate.js';
-import { RESTORE_STAGING_NAME_PREFIX } from './limits.js';
+import { RESTORE_STAGING_NAME_PREFIX, BACKUP_STAGING_NAME_PREFIX } from './limits.js';
 
 /** Hard cap for a single archive/staging .db file (200 MiB). */
 export const MAX_ARCHIVE_FILE_BYTES = 200 * 1024 * 1024;
@@ -80,6 +80,34 @@ export function decodeRestoreStagingName(name: unknown): RestoreStagingName {
     throw new Error(`Invalid restore staging name: ${String(name)}`);
   }
   return name as RestoreStagingName;
+}
+
+// ---------------------------------------------------------------------------
+// Backup-download staging names (PBI 2026-12-02-03)
+//
+// The chunked backup-download transport stages a copy of the live DB as
+// `backup_outgoing_<uuid>.db` — same shape discipline as the restore family,
+// with its own prefix so the families sweep/validate independently. The live
+// DB is copied (not read in place) so chunk reads cannot observe WAL
+// appends that land after the checkpoint.
+// ---------------------------------------------------------------------------
+
+export const BACKUP_STAGING_NAME_RE = new RegExp(
+  `^${BACKUP_STAGING_NAME_PREFIX}[A-Za-z0-9-]{36}\\.db$`,
+);
+
+export function isValidBackupStagingName(name: unknown): boolean {
+  return typeof name === 'string' && BACKUP_STAGING_NAME_RE.test(name);
+}
+
+/** Branded backup staging name — crossed the shape boundary above. */
+export type BackupStagingName = string & { readonly __backupStagingNameBrand: unique symbol };
+
+export function decodeBackupStagingName(name: unknown): BackupStagingName {
+  if (!isValidBackupStagingName(name)) {
+    throw new Error(`Invalid backup staging name: ${String(name)}`);
+  }
+  return name as BackupStagingName;
 }
 
 /**

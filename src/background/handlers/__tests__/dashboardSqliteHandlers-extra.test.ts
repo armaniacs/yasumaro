@@ -28,6 +28,7 @@ vi.mock('../../../utils/logger/types.js', async () =>
   (await import('../../../../testDir/mocks/logger.js')).createLoggerModuleMock({
     logError: 'fn',
     logInfo: 'fn',
+    logWarn: 'fn',
     ErrorCode: { UNKNOWN_ERROR: 'UNKNOWN_ERROR', INTERNAL_ERROR: 'INTERNAL_ERROR' },
   }),
 );
@@ -35,6 +36,7 @@ vi.mock('../../../utils/logger/core.js', async () =>
   (await import('../../../../testDir/mocks/logger.js')).createLoggerModuleMock({
     logError: 'fn',
     logInfo: 'fn',
+    logWarn: 'fn',
     ErrorCode: { UNKNOWN_ERROR: 'UNKNOWN_ERROR', INTERNAL_ERROR: 'INTERNAL_ERROR' },
   }),
 );
@@ -42,6 +44,7 @@ vi.mock('../../../utils/logger/api.js', async () =>
   (await import('../../../../testDir/mocks/logger.js')).createLoggerModuleMock({
     logError: 'fn',
     logInfo: 'fn',
+    logWarn: 'fn',
     ErrorCode: { UNKNOWN_ERROR: 'UNKNOWN_ERROR', INTERNAL_ERROR: 'INTERNAL_ERROR' },
   }),
 );
@@ -623,26 +626,25 @@ describe('handleDashboardSqlite — content_purge_now', () => {
   });
 });
 
-describe('handleDashboardSqlite — backup_db', () => {
-  it('rejects backup_db without confirmToken', async () => {
+describe('handleDashboardSqlite — backup session', () => {
+  it('rejects backup_begin without confirmToken', async () => {
     const mock = createMockSqliteClient();
-    const result = await dispatchDashboardSqlite({ subtype: 'backup_db' }, mock as any);
+    const result = await dispatchDashboardSqlite({ subtype: 'backup_begin' }, mock as any);
     expect(result).toEqual({ success: false, error: expect.stringContaining('token') });
     expect(mock.maintain).not.toHaveBeenCalled();
   });
 
-  it('returns backup data as array with valid token', async () => {
+  it('begins a session with valid token', async () => {
     const mock = createMockSqliteClient();
-    const buffer = new Uint8Array([10, 20, 30]);
-    mock.maintain.mockResolvedValue({ success: true, data: buffer });
-    const result = await dispatchDashboardSqlite({ subtype: 'backup_db', confirmToken: VALID_TOKEN }, mock as any, { createConfirmToken: async () => VALID_TOKEN, verifyConfirmToken: async (token: string) => token === VALID_TOKEN });
-    expect(result).toEqual({ success: true, data: 'ChQe' });
+    mock.maintain.mockResolvedValue({ success: true, data: { stagingName: 's.db', totalBytes: 3 } });
+    const result = await dispatchDashboardSqlite({ subtype: 'backup_begin', confirmToken: VALID_TOKEN }, mock as any, { createConfirmToken: async () => VALID_TOKEN, verifyConfirmToken: async (token: string) => token === VALID_TOKEN });
+    expect(result).toEqual({ success: true, stagingName: 's.db', totalBytes: 3 });
   });
 
   it('returns error when backup maintain fails', async () => {
     const mock = createMockSqliteClient();
     mock.maintain.mockResolvedValue({ success: false, error: { kind: 'unknown', message: 'Backup failed', retriable: false } });
-    const result = await dispatchDashboardSqlite({ subtype: 'backup_db', confirmToken: VALID_TOKEN }, mock as any, { createConfirmToken: async () => VALID_TOKEN, verifyConfirmToken: async (token: string) => token === VALID_TOKEN });
+    const result = await dispatchDashboardSqlite({ subtype: 'backup_chunk', stagingName: 'backup_outgoing_3f2504e0-4f89-41d3-9a0c-0305e82c3301.db', offset: 0, length: 8, confirmToken: VALID_TOKEN }, mock as any, { createConfirmToken: async () => VALID_TOKEN, verifyConfirmToken: async (token: string) => token === VALID_TOKEN });
     expect(result).toEqual({ success: false, error: 'Backup failed', retriable: false });
   });
 });

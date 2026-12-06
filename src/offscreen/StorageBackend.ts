@@ -122,7 +122,10 @@ export interface Mutable {
    * purgeOldRecords takes it: there is nothing to purge without a window.
    */
   purgeAuditLog(retentionDays?: number | undefined): Promise<BackendOrError<PurgeResult>>;
-  backupDb(): Promise<BackendOrError<BackupResult>>;
+  // Binary backup has no Mutable method: the single-shot transport was
+  // removed (PBI 2026-12-02-03, same as the single-shot restore in
+  // PBI 2026-11-26-14) and the staging session (backupStagingTransport.ts,
+  // implemented only by OpfsWorkerBackend) is the only backup path.
   // OPFS-exclusive capability groups are NOT part of this interface — they
   // live in their own seams implemented only by OpfsWorkerBackend, and the
   // delegation/dispatch layer narrows via supports*() and fails closed:
@@ -327,7 +330,6 @@ export class NoopBackend implements StorageBackend {
   async purgeContent(_retentionDays?: number, _maxRecords?: number, _includeStarred?: boolean) { return this.err(); }
   async purgeAuditLog(_retentionDays?: number | undefined) { return this.err(); }
   async getFtsIndexSize() { return this.err(); }
-  async backupDb() { return this.err(); }
   async healthCheck() { return this.err(); }
   async getStatus() { return this.err(); }
   async insertAuditLog() { return this.err(); }

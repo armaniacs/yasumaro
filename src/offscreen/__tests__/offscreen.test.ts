@@ -27,7 +27,10 @@ vi.mock('../recordsRepo.js', () => ({
 }));
 
 vi.mock('../dbMaintenance.js', () => ({
-    backupDb: vi.fn(),
+    backupBegin: vi.fn(),
+    backupChunk: vi.fn(),
+    backupFinish: vi.fn(),
+    backupAbort: vi.fn(),
     purgeOldRecords: vi.fn(),
     purgeContent: vi.fn(),
     sqliteHealthCheck: vi.fn(),
@@ -167,7 +170,7 @@ describe('handleOffscreenMessage - Firefox extension pages in tabs (PBI 2026-09-
     });
 });
 
-describe('handleOffscreenMessage - SQLITE_BACKUP', () => {
+describe('handleOffscreenMessage - SQLITE_BACKUP_* (chunked session)', () => {
     beforeEach(() => {
         (globalThis as unknown as Record<string, unknown>).chrome = {
             runtime: { id: 'test-extension-id' },
@@ -178,14 +181,32 @@ describe('handleOffscreenMessage - SQLITE_BACKUP', () => {
         delete (globalThis as unknown as Record<string, unknown>).chrome;
     });
 
-    it('sends the backup bytes as base64 so Chrome message passing serializes them correctly', async () => {
-        const { backupDb } = await import('../dbMaintenance.js');
-        const mockData = new Uint8Array([83, 81, 76, 105, 116, 101]); // "SQLite" bytes
-        vi.mocked(backupDb).mockResolvedValue({ success: true, data: mockData });
+    it('begins a session and returns the staging totals', async () => {
+        const { backupBegin } = await import('../dbMaintenance.js');
+        vi.mocked(backupBegin).mockResolvedValue({ success: true, stagingName: 's.db', totalBytes: 3 });
 
         const responses: unknown[] = [];
         handleOffscreenMessage(
-            makeMessage('SQLITE_BACKUP'),
+            makeMessage('SQLITE_BACKUP_BEGIN', {}),
+            { id: 'test-extension-id' } as chrome.runtime.MessageSender,
+            (r) => responses.push(r)
+        );
+        await vi.waitFor(() => expect(responses.length).toBe(1));
+
+        const resp = responses[0] as { success: boolean; stagingName: string; totalBytes: number };
+        expect(resp.success).toBe(true);
+        expect(resp.stagingName).toBe('s.db');
+        expect(resp.totalBytes).toBe(3);
+    });
+
+    it('sends a chunk as base64 so Chrome message passing serializes it correctly', async () => {
+        const { backupChunk } = await import('../dbMaintenance.js');
+        const mockData = new Uint8Array([83, 81, 76, 105, 116, 101]); // "SQLite" bytes
+        vi.mocked(backupChunk).mockResolvedValue({ success: true, data: mockData });
+
+        const responses: unknown[] = [];
+        handleOffscreenMessage(
+            makeMessage('SQLITE_BACKUP_CHUNK', { stagingName: 's.db', offset: 0, length: 8 }),
             { id: 'test-extension-id' } as chrome.runtime.MessageSender,
             (r) => responses.push(r)
         );
@@ -193,19 +214,19 @@ describe('handleOffscreenMessage - SQLITE_BACKUP', () => {
 
         const resp = responses[0] as { success: boolean; data: string };
         expect(resp.success).toBe(true);
-        // PBI 2026-11-27-04 (VULN-002): the bytes ride as a base64 string —
-        // a plain number[] used to re-materialize every byte (~8x on this hop).
+        // Chunk bytes ride as a base64 string on this JSON-serialized hop,
+        // same codec placement as the single-shot path (VULN-002).
         expect(typeof resp.data).toBe('string');
         expect(resp.data).toBe('U1FMaXRl');
     });
 
     it('passes through failure response unchanged', async () => {
-        const { backupDb } = await import('../dbMaintenance.js');
-        vi.mocked(backupDb).mockResolvedValue({ success: false, error: 'OPFS unavailable' });
+        const { backupBegin } = await import('../dbMaintenance.js');
+        vi.mocked(backupBegin).mockResolvedValue({ success: false, error: 'OPFS unavailable' });
 
         const responses: unknown[] = [];
         handleOffscreenMessage(
-            makeMessage('SQLITE_BACKUP'),
+            makeMessage('SQLITE_BACKUP_BEGIN', {}),
             { id: 'test-extension-id' } as chrome.runtime.MessageSender,
             (r) => responses.push(r)
         );

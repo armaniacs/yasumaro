@@ -47,6 +47,14 @@ export const MAX_RESTORE_CHUNK_BASE64 = 4 * 1024 * 1024;
  */
 export const RESTORE_STAGING_NAME_PREFIX = 'restore_incoming_';
 
+/**
+ * Prefix of backup-download staging file names, issued by the OPFS worker
+ * at backup_begin. The live DB is copied to staging so later chunk reads
+ * cannot observe WAL appends (same reason the restore direction stages the
+ * incoming file before commit).
+ */
+export const BACKUP_STAGING_NAME_PREFIX = 'backup_outgoing_';
+
 /** archive_export chunk length; base64 hops stay under the 10MB message ceiling. */
 export const MAX_ARCHIVE_EXPORT_CHUNK_BYTES = 8 * 1024 * 1024;
 
@@ -200,6 +208,9 @@ export const MAX_RESTORE_SESSION_BYTES = MAX_BACKUP_FILE_BYTES;
  */
 export const MAX_ARCHIVE_STAGING_SESSIONS = 16;
 export const MAX_RESTORE_STAGING_SESSIONS = 4;
+/** Backup-download staging sessions (PBI 2026-12-02-03): separate cap so
+ * spamming one staging path cannot starve the others (VULN-001 pattern). */
+export const MAX_BACKUP_STAGING_SESSIONS = 4;
 
 /**
  * Time-to-live for a staging-session registry entry, in milliseconds: an

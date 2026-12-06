@@ -25,11 +25,14 @@ export const WORKER_MESSAGE_TYPES = [
   'CONTENT_PURGE',
   'CLEAR_ALL',
   'SERIALIZE',
-  'BACKUP',
   'STAGE_RESTORE_BEGIN',
   'STAGE_RESTORE_APPEND',
   'STAGE_RESTORE_COMMIT',
   'STAGE_RESTORE_ABORT',
+  'STAGE_BACKUP_BEGIN',
+  'STAGE_BACKUP_CHUNK',
+  'STAGE_BACKUP_FINISH',
+  'STAGE_BACKUP_ABORT',
   'FTS_INDEX_SIZE',
   'INSERT_BATCH',
   'HEALTH_CHECK',
@@ -110,6 +113,35 @@ export interface StageRestoreCommitPayload {
 }
 
 export interface StageRestoreAbortPayload {
+  stagingName: string;
+}
+
+// ---------------------------------------------------------------------------
+// Backup-download staging session (PBI 2026-12-02-03)
+//
+// Download direction: the worker stages a copy of the live DB at begin and
+// serves capped slices. STAGE_BACKUP_BEGIN takes the dashboard's chunk
+// length (validated against MAX_ARCHIVE_EXPORT_CHUNK_BYTES, same cap as the
+// archive_export download path) and returns the staging name plus totals so
+// the dashboard can loop without a separate size probe.
+// ---------------------------------------------------------------------------
+
+export interface StageBackupBeginPayload {
+  // No payload: the worker stages a copy of the live DB and reports its size.
+}
+
+export interface StageBackupChunkPayload {
+  stagingName: string;
+  offset: number;
+  length: number;
+}
+
+export interface StageBackupFinishPayload {
+  stagingName: string;
+  totalBytes: number;
+}
+
+export interface StageBackupAbortPayload {
   stagingName: string;
 }
 

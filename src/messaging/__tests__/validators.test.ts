@@ -169,7 +169,7 @@ describe('DashboardSqliteValidator', () => {
     expect(() => v.validate({ subtype: 'get_count' })).not.toThrow();
   });
 
-  it('accepts all 23 subtypes without throwing for minimal valid shape', () => {
+  it('accepts all 26 subtypes without throwing for minimal valid shape', () => {
     const staging = 'restore_incoming_3f2504e0-4f89-41d3-9a0c-0305e82c3301.db';
     const validSamples: Array<Record<string, unknown>> = [
       { subtype: 'create_confirm_token', action: 'delete', id: 1 },
@@ -185,7 +185,10 @@ describe('DashboardSqliteValidator', () => {
       { subtype: 'cleanup_legacy' },
       { subtype: 'backfill_metadata' },
       { subtype: 'resync_legacy' },
-      { subtype: 'backup_db' },
+      { subtype: 'backup_begin' },
+      { subtype: 'backup_chunk', stagingName: 'backup_outgoing_3f2504e0-4f89-41d3-9a0c-0305e82c3301.db', offset: 0, length: 8 },
+      { subtype: 'backup_finish', stagingName: 'backup_outgoing_3f2504e0-4f89-41d3-9a0c-0305e82c3301.db', totalBytes: 8 },
+      { subtype: 'backup_abort', stagingName: 'backup_outgoing_3f2504e0-4f89-41d3-9a0c-0305e82c3301.db' },
       { subtype: 'restore_begin', totalBytes: 1, totalChunks: 1 },
       { subtype: 'restore_chunk', stagingName: staging, offset: 0, data: 'base64' },
       { subtype: 'restore_commit', stagingName: staging, totalBytes: 6 },

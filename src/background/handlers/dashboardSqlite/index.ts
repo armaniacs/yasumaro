@@ -9,6 +9,7 @@ import { CORE_CRUD_SUBTYPES, createCoreCrudHandler } from './coreCrudHandler.js'
 import { MAINTENANCE_BATCH_SUBTYPES, createMaintenanceBatchHandler } from './maintenanceBatchHandler.js';
 import { ARCHIVE_SUBTYPES, createArchiveHandler } from './archiveHandler.js';
 import { RESTORE_SESSION_SUBTYPES, createRestoreSessionHandler } from './restoreSessionHandler.js';
+import { BACKUP_SESSION_SUBTYPES, createBackupSessionHandler } from './backupSessionHandler.js';
 import type { ArchiveDeps } from './deps.js';
 
 // Fail fast if the subtype partition ever drifts from the protocol union:
@@ -24,6 +25,7 @@ const GROUPED_SUBTYPES: readonly DashboardSqliteSubtype[] = [
   ...READ_ONLY_SUBTYPES,
   ...CORE_CRUD_SUBTYPES,
   ...MAINTENANCE_BATCH_SUBTYPES,
+  ...BACKUP_SESSION_SUBTYPES,
   ...RESTORE_SESSION_SUBTYPES,
   ...ARCHIVE_SUBTYPES,
 ];
@@ -42,6 +44,7 @@ export function createDashboardSqliteHandler(deps: DashboardSqliteHandlerDeps) {
   const coreCrudHandler = createCoreCrudHandler(deps);
   const maintenanceBatchHandler = createMaintenanceBatchHandler(deps);
   const restoreSessionHandler = createRestoreSessionHandler(deps);
+  const backupSessionHandler = createBackupSessionHandler(deps);
   const archiveHandler = createArchiveHandler(deps as DashboardSqliteHandlerDeps & ArchiveDeps);
 
   return async (
@@ -74,6 +77,9 @@ export function createDashboardSqliteHandler(deps: DashboardSqliteHandlerDeps) {
       }
       if (RESTORE_SESSION_SUBTYPES.has(subtype)) {
         return await restoreSessionHandler(payload);
+      }
+      if (BACKUP_SESSION_SUBTYPES.has(subtype)) {
+        return await backupSessionHandler(payload);
       }
       return await maintenanceBatchHandler(payload);
     } catch (error) {

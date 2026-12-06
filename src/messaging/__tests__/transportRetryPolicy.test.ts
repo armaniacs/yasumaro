@@ -28,7 +28,8 @@ const EXPECTED_RETRY_SAFE = [
   'SQLITE_COUNT',
   'SQLITE_STATUS',
   'SQLITE_INIT',
-  'SQLITE_BACKUP',
+  'SQLITE_BACKUP_CHUNK',
+  'SQLITE_BACKUP_ABORT',
   'SQLITE_CLEAR_ALL',
   'SQLITE_HEALTH_CHECK',
   'SQLITE_RESTORE_APPEND',
@@ -49,6 +50,8 @@ const EXPECTED_RETRY_UNSAFE = [
   'SQLITE_AUDIT_LOG_INSERT',
   'SQLITE_RESTORE_BEGIN',
   'SQLITE_RESTORE_COMMIT',
+  'SQLITE_BACKUP_BEGIN',
+  'SQLITE_BACKUP_FINISH',
   'SQLITE_PURGE',
   'CONTENT_PURGE',
   'SQLITE_AUDIT_LOG_PURGE',
@@ -62,10 +65,10 @@ const EXPECTED_RETRY_UNSAFE = [
 ] as const;
 
 describe('messaging transport retry policy', () => {
-  it('classifies all 36 wire operations without an unconfigured policy', () => {
-    expect(routes).toHaveLength(36);
-    expect(routes.filter((route) => route.retryPolicy === RETRY_SAFE)).toHaveLength(20);
-    expect(routes.filter((route) => route.retryPolicy === RETRY_UNSAFE)).toHaveLength(16);
+  it('classifies all 39 wire operations without an unconfigured policy', () => {
+    expect(routes).toHaveLength(39);
+    expect(routes.filter((route) => route.retryPolicy === RETRY_SAFE)).toHaveLength(21);
+    expect(routes.filter((route) => route.retryPolicy === RETRY_UNSAFE)).toHaveLength(18);
     expect(routes.every((route) => route.retryPolicy !== RETRY_UNCONFIGURED)).toBe(true);
     for (const route of routes) {
       expect(route.retryPolicy).toBe(getTransportRetryPolicy(route.messageType));
@@ -73,8 +76,8 @@ describe('messaging transport retry policy', () => {
   });
 
   it('matches the explicit safe and unsafe message contract', () => {
-    expect(EXPECTED_RETRY_SAFE).toHaveLength(19);
-    expect(EXPECTED_RETRY_UNSAFE).toHaveLength(16);
+    expect(EXPECTED_RETRY_SAFE).toHaveLength(20);
+    expect(EXPECTED_RETRY_UNSAFE).toHaveLength(18);
     for (const type of EXPECTED_RETRY_SAFE) {
       expect(getTransportRetryPolicy(type)).toBe(RETRY_SAFE);
     }
@@ -119,13 +122,15 @@ describe('messaging transport retry policy', () => {
       'SQLITE_COUNT',
       'SQLITE_STATUS',
       'SQLITE_INIT',
-      'SQLITE_BACKUP',
       'SQLITE_CLEAR_ALL',
       'SQLITE_HEALTH_CHECK',
       // APPEND re-writes the same bytes at the same declared offset;
-      // ABORT is an idempotent removal.
+      // ABORT is an idempotent removal. Same contract holds for the
+      // backup-download direction (PBI 2026-12-02-03).
       'SQLITE_RESTORE_APPEND',
       'SQLITE_RESTORE_ABORT',
+      'SQLITE_BACKUP_CHUNK',
+      'SQLITE_BACKUP_ABORT',
     ]) {
       expect(getTransportRetryPolicy(type)).toBe(RETRY_SAFE);
     }

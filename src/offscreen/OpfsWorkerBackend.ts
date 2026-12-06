@@ -1,8 +1,10 @@
 // src/offscreen/OpfsWorkerBackend.ts
 import type { SqliteEngineHost } from './sqliteEngineHost.js';
-import type { StorageBackend, InsertResult, InsertBatchResult, QuerySearchResult, MutationResult, StarResult, PurgeResult, FtsSizeResult, BackupResult, SerializeResult, CountResult, HealthResult, AuditLogQueryResult, StatusResult, BackendOrError, RestorePrepareResult, RestoreAppendResult, ArchivePreviewResult, ArchiveCreateResult, ArchiveCleanupResult, ArchiveExportChunkResult, ArchiveCreateParams, ArchivePrepareIncomingResult, ArchiveRestorePreviewResult, ArchiveRestoreResult, ArchiveDeleteByStagingResult, ArchiveOpenResult, ArchiveQueryResult, ArchiveUpdateResult, ArchiveSaveResult, ArchiveCloseResult, ArchiveStatusResult } from './StorageBackend.js';
+import type { StorageBackend, InsertResult, InsertBatchResult, QuerySearchResult, MutationResult, StarResult, PurgeResult, FtsSizeResult, SerializeResult, CountResult, HealthResult, AuditLogQueryResult, StatusResult, BackendOrError, RestorePrepareResult, RestoreAppendResult, ArchivePreviewResult, ArchiveCreateResult, ArchiveCleanupResult, ArchiveExportChunkResult, ArchiveCreateParams, ArchivePrepareIncomingResult, ArchiveRestorePreviewResult, ArchiveRestoreResult, ArchiveDeleteByStagingResult, ArchiveOpenResult, ArchiveQueryResult, ArchiveUpdateResult, ArchiveSaveResult, ArchiveCloseResult, ArchiveStatusResult } from './StorageBackend.js';
 import type { BrowsingLogRecord, BrowsingLogEntry, StorageQuery, AuditLogRecord, AuditLogEntry } from '../utils/sqlite-types.js';
 import type { ArchiveStaging } from './archiveStaging.js';
+import type { BackupStagingTransport } from './backupStagingTransport.js';
+import type { BackupBeginResult, BackupChunkResult } from '../messaging/sqliteRpcClient.js';
 import { ARCHIVE_DESCRIPTORS, type ArchiveDescriptor, type ArchiveOpType, type DescriptorResponse } from '../messaging/archiveWireTable.js';
 import { planQueryMode } from './queryPlan.js';
 import type { WorkerMessageType } from './opfsWorker/types.js';
@@ -75,7 +77,7 @@ type _BackendPacksLive = Exclude<ArchiveBackendPackMethod, ArchiveDescriptor['ba
   : never;
 const _checkBackendPacksLive: _BackendPacksLive = true;
 
-export class OpfsWorkerBackend implements StorageBackend, ArchiveStaging {
+export class OpfsWorkerBackend implements StorageBackend, ArchiveStaging, BackupStagingTransport {
   #consecutiveFailures = 0;
   #degradeSignalled = false;
 
@@ -253,8 +255,28 @@ export class OpfsWorkerBackend implements StorageBackend, ArchiveStaging {
     }));
   }
 
-  async backupDb(): Promise<BackendOrError<BackupResult>> {
-    return this.callWorkerOk<Uint8Array, BackupResult>('BACKUP', undefined, (data) => ({ success: true, data }));
+  async backupBegin(): Promise<BackendOrError<BackupBeginResult>> {
+    return this.callWorkerOk<{ stagingName: string; totalBytes: number }, BackupBeginResult>(
+      'STAGE_BACKUP_BEGIN',
+      undefined,
+      (result) => ({ success: true, ...result }),
+    );
+  }
+
+  async backupChunk(stagingName: string, offset: number, length: number): Promise<BackendOrError<BackupChunkResult>> {
+    return this.callWorkerOk<Uint8Array, BackupChunkResult>(
+      'STAGE_BACKUP_CHUNK',
+      { stagingName, offset, length },
+      (data) => ({ success: true, data }),
+    );
+  }
+
+  async backupFinish(stagingName: string, totalBytes: number): Promise<BackendOrError<MutationResult>> {
+    return this.callWorkerOk<unknown, MutationResult>('STAGE_BACKUP_FINISH', { stagingName, totalBytes }, () => ({ success: true }));
+  }
+
+  async backupAbort(stagingName: string): Promise<BackendOrError<MutationResult>> {
+    return this.callWorkerOk<unknown, MutationResult>('STAGE_BACKUP_ABORT', { stagingName }, () => ({ success: true }));
   }
 
   declare archivePreview: (cutoffDate: string, cutoffMs: number, includeDeleted: boolean) => Promise<BackendOrError<ArchivePreviewResult>>;

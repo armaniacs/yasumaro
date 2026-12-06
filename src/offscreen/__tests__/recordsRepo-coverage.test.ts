@@ -27,7 +27,10 @@ const mockBackend = vi.hoisted(() => ({
   purgeAuditLog: vi.fn().mockResolvedValue({ success: true, purged: 0 }),
   purgeOldRecords: vi.fn().mockResolvedValue({ success: true, purged: 0 }),
   purgeContent: vi.fn().mockResolvedValue({ success: true, purged: 0 }),
-  backupDb: vi.fn().mockResolvedValue({ success: true, data: new Uint8Array() }),
+  backupBegin: vi.fn().mockResolvedValue({ success: true, stagingName: 's.db', totalBytes: 3 }),
+  backupChunk: vi.fn().mockResolvedValue({ success: true, data: new Uint8Array([1]) }),
+  backupFinish: vi.fn().mockResolvedValue({ success: true }),
+  backupAbort: vi.fn().mockResolvedValue({ success: true }),
   healthCheck: vi.fn().mockResolvedValue({ success: true }),
   serialize: vi.fn().mockResolvedValue({ success: true, data: new Uint8Array() }),
 }));
@@ -74,7 +77,7 @@ vi.mock('../../utils/logger/api.js', async () =>
   }),
 );
 
-import { query, insert, insertBatch, update, hardDelete, toggleStar, getCount, getStatus, clearAll, serialize, insertAuditLog, queryAuditLog, purgeAuditLog, purgeOldRecords, purgeContent, backupDb, sqliteHealthCheck } from '../recordsRepo.js';
+import { query, insert, insertBatch, update, hardDelete, toggleStar, getCount, getStatus, clearAll, serialize, insertAuditLog, queryAuditLog, purgeAuditLog, purgeOldRecords, purgeContent, backupBegin, backupChunk, backupFinish, backupAbort, sqliteHealthCheck } from '../recordsRepo.js';
 import { FTS_QUERY_MAX_LENGTH } from '../schema.js';
 
 describe('recordsRepo — coverage 90% (PBI 10)', () => {
@@ -86,7 +89,6 @@ describe('recordsRepo — coverage 90% (PBI 10)', () => {
     mockBackend.queryAuditLog.mockResolvedValue({ success: true, rows: [], total: 0 });
     mockBackend.purgeOldRecords.mockResolvedValue({ success: true, purged: 0 });
     mockBackend.purgeContent.mockResolvedValue({ success: true, purged: 0 });
-    mockBackend.backupDb.mockResolvedValue({ success: true, data: new Uint8Array() });
     mockBackend.healthCheck.mockResolvedValue({ success: true });
     engineMock.getBackend.mockResolvedValue(mockBackend as never);
     engineMock.tryOpfsProxy.mockResolvedValue(null);
@@ -369,12 +371,12 @@ describe('recordsRepo — coverage 90% (PBI 10)', () => {
       expect(result).toEqual({ success: true, purged: 0 });
     });
 
-    it('delegates backupDb and returns binary data', async () => {
-      const data = new Uint8Array([1, 2, 3]);
-      mockBackend.backupDb.mockResolvedValue({ success: true, data } as never);
-      const result = await backupDb();
-      expect(mockBackend.backupDb).toHaveBeenCalled();
-      expect(result).toEqual({ success: true, data });
+    it('backupBegin fails closed on a non-OPFS backend without touching it', async () => {
+      const plainSpy = vi.fn();
+      (mockBackend as { backupBegin: unknown }).backupBegin = plainSpy;
+      const result = await backupBegin();
+      expect(result).toEqual({ success: false, error: 'Binary backup requires OPFS storage.' });
+      expect(plainSpy).not.toHaveBeenCalled();
     });
 
     it('sqliteHealthCheck maps backend success to boolean', async () => {

@@ -26,7 +26,7 @@ const INTENTIONALLY_UNSPECIFIED: Readonly<Record<string, string>> = {
   cleanup_legacy: 'optional-only payload (confirmToken)',
   backfill_metadata: 'optional-only payload (confirmToken)',
   resync_legacy: 'optional-only payload (maxRecords, confirmToken)',
-  backup_db: 'optional-only payload (confirmToken)',
+  backup_begin: 'no payload (begin carries no client-controlled fields; the worker issues the staging name)',
   purge_now: 'no payload',
   content_purge_now: 'no payload',
   audit_log_query: 'optional-only payload (limit, offset)',
