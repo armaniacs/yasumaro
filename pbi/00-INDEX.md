@@ -14,6 +14,18 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
+### 2026-12-06 arch-delivery-loop round (5件) ― ⬜ 未着手 🔧非機能追加
+
+2026-12-06 のアーキテクチャ診断 (arch-delivery-loop Phase 0。codebase-design 語彙 + 設計約束との乖離) で確定した改善候補の PBI セット。診断の主眼は「round3 でコードの重複は大きく減り、round4 (11 PBI) で宣言と実装・検査の乖離の主峰を潰した。残る主峰は wire 層の中立性を巡る二重定義と層ゲートの未検査方向」。診断報告書は `/tmp/architecture-review-2026-12-06.md`。RICE 採点表・依存関係・様子見リストは [2026-12-06-00-backlog-archloop-1206.md](2026-12-06-00-backlog-archloop-1206.md) を参照。計画は [2026-12-06-archloop-1206-plan.md](../dev-docs/plans/2026-12-06-archloop-1206-plan.md)。
+
+| NN | PBI | 診断候補 | RICE | SP | 備考 |
+|---|---|---|---:|---:|---|
+| ⬜ 01 | [2026-12-06-01-fix-layer-edge-pins.md](2026-12-06-01-fix-layer-edge-pins.md) | 候補5 未検査方向 | 3.00 | 2 | 未着手。dashboard→offscreen pin + background→dashboard テスト pin + tagMatchesFilter hoist |
+| ⬜ 02 | [2026-12-06-02-refactor-message-envelope-home.md](2026-12-06-02-refactor-message-envelope-home.md) | 候補2 union 二重定義 | 1.60 | 3 | 未着手。PBI 05 の前提 (先行実施) |
+| ⬜ 03 | [2026-12-06-03-refactor-provider-catalog-neutral.md](2026-12-06-03-refactor-provider-catalog-neutral.md) | 候補1 catalog fan-out | 1.28 | 5 | 未着手。01 の逆辺 pin 方針と整合させること |
+| ⬜ 04 | [2026-12-06-04-refactor-ask-report-response-seam.md](2026-12-06-04-refactor-ask-report-response-seam.md) | 候補3 調査先行 | 0.20 | 5 | 未着手。スパイク分離 (集約実装は別 PBI) |
+| ⬜ 05 | [2026-12-06-05-refactor-sqlite-hop-codec-unify.md](2026-12-06-05-refactor-sqlite-hop-codec-unify.md) | 候補4 4-hop Epic | 0.19 | 8 | 未着手。02 完了後に着手 (並列不可) |
+
 ### 2026-12-05 大局的コードレビュー round4 (11件) ― ✅ 実装済み (11/11) 🔧非機能追加
 
 2026-12-05 の大局的コードレビュー (holistic-code-review、4 観点並列調査 + 全証拠再検証) で確定した改善テーマの PBI セット。診断の主眼は「round3 でコードの重複は大きく減った。残る主峰は宣言 (docs/コメント) と実装・検査の乖離」: 層ルールが dashboard → background 方向で機械検査されず webhookExport が実行時逸脱として固定化、設定キー・プロバイダ追加の接触面が文書宣言 (10 箇所 / 39 ファイル) より大きく文書は削除済みファイルを指したまま、防御機構自体 (MessageRouter validator、raw-keys audit pin) が fail-open。RICE 採点表・依存関係・様子見リストは [2026-12-05-00-backlog-holistic-review.md](2026-12-05-00-backlog-holistic-review.md) を参照。**全 11 PBI 実装完了 (validate 19751 tests 全緑、挙動変更は fail-closed 化とエラー翻訳統一のみで CHANGELOG 記載済み)**。アーカイブは pbi-cleanup で実施。
