@@ -41,7 +41,9 @@ const messageTypesSource = readFileSync(
     // Source-scanning gate: always read the real repo tree, even when this
     // test itself runs from inside a Stryker sandbox copy (instrumentation
     // embeds mutant-altered literals that would poison the pin).
-    join(repoRootFromUrl(import.meta.url), 'src/background/messageTypes.ts'),
+    // PBI 2026-12-06-02: the union home moved to the neutral wire layer;
+    // background/messageTypes.ts is a re-export shim with no union text.
+    join(repoRootFromUrl(import.meta.url), 'src/messaging/messageEnvelope.ts'),
     'utf-8',
 );
 
@@ -114,7 +116,7 @@ function unionMemberTypeNames(): string[] {
     const unionBlock = messageTypesSource.match(
         /export type ExtensionMessage = \(([\s\S]*?)\) & \{/,
     );
-    if (!unionBlock) throw new Error('ExtensionMessage union not found in messageTypes.ts');
+    if (!unionBlock) throw new Error('ExtensionMessage union not found in messageEnvelope.ts');
 
     const memberInterfaceNames = [...unionBlock[1]!.matchAll(/\|\s*(\w+)/g)].map(m => m[1]!);
     return memberInterfaceNames.map(interfaceName => {

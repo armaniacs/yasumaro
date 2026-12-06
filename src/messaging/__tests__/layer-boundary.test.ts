@@ -1,9 +1,13 @@
 /**
  * layer-boundary.test.ts
- * Mechanical check that the neutral wire layer has no static runtime edge
- * to background. `import type` is allowed by the runtime gate but pinned
- * separately: only the background/messageTypes.js re-export shim may be
- * referenced (PBI 2026-12-05-09). Dynamic import is out of scope.
+ * Mechanical check that the neutral wire layer has no static edge
+ * to background — runtime or type (PBI 2026-12-06-02).
+ *
+ * The ExtensionMessage union home moved to src/messaging/messageEnvelope.ts,
+ * so the former messageTypes.js shim exception (PBI 2026-12-05-09) is gone:
+ * messaging must not import background at all. Dynamic import is out of scope
+ * (no dynamic background import exists in messaging; the runtime gate above
+ * would catch a static one).
  */
 import { describe, it, expect } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -12,12 +16,12 @@ import { repoRootFromUrl } from '../../../testDir/repoRoot.js';
 
 const STATIC_RUNTIME_EDGE = /^(?:import|export)\s+(?:\{|\*)[^;]*?from\s+'\.\.\/background[^']*'/m;
 
-// `import type` slips past STATIC_RUNTIME_EDGE by design, which once let
+// `import type` used to slip past STATIC_RUNTIME_EDGE by design, which once let
 // dashboardGateway import the offscreenGateway implementation module for
-// SqliteResult. The vocabulary's home moved to the neutral layer
-// (src/messaging/sqliteResults.ts), so the only permitted type edge is the
-// messageTypes.js re-export shim (LAYERS.md); any other background path must
-// fail here.
+// SqliteResult (fixed by PBI 2026-12-05-09) and the whole messaging layer
+// type-import background/messageTypes.ts for the wire contract (fixed by
+// PBI 2026-12-06-02: the union home is now messageEnvelope.ts). No background
+// path — runtime or type — may remain.
 const TYPE_BACKGROUND_EDGE = /(?:import|export)\s+type\s[^;]*?from\s+'(\.\.\/background[^']*)'/;
 
 function collectMessagingSources(root: string): string[] {
@@ -42,7 +46,7 @@ describe('messaging layer boundary', () => {
         expect(violations).toEqual([]);
     });
 
-    it('allows type imports from background only for the messageTypes.js shim', () => {
+    it('allows no type imports from background either (union home is messageEnvelope.ts)', () => {
         const root = join(repoRootFromUrl(import.meta.url), 'src/messaging');
         const files = collectMessagingSources(root);
         expect(files.length).toBeGreaterThan(0);
@@ -50,9 +54,9 @@ describe('messaging layer boundary', () => {
         // between readFileSync calls.
         const globalEdge = new RegExp(TYPE_BACKGROUND_EDGE.source, 'g');
         const violations = files.flatMap((file) =>
-            (readFileSync(file, 'utf8').match(globalEdge) ?? [])
-                .map((statement) => `${file}: ${statement}`)
-                .filter((statement) => !statement.includes('../background/messageTypes.js')),
+            (readFileSync(file, 'utf8').match(globalEdge) ?? []).map(
+                (statement) => `${file}: ${statement}`,
+            ),
         );
         expect(violations).toEqual([]);
     });

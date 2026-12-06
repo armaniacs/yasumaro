@@ -45,13 +45,13 @@ Scenario: 既存の import 経路は壊れない
 ```
 
 ## 受け入れ基準
-- [ ] messaging 側に union 実体の home が作られ (例: messageEnvelope.ts 新設、または messageTypeRegistry.ts への型統合)、全 30 type の union がそこに置かれている
-- [ ] background/messageTypes.ts の union 実体は削除され、新 home からの re-export に置き換わっている (二重実体を書かない。PBI 2026-12-05-09 の落とし穴「構造的型付けは二重宣言を検出できない」を踏襲)
-- [ ] 上記 4 ファイルの import 先が messaging 内に変わり、messaging 配下の `../background/` import が 0 行になる (grep で凍結)
-- [ ] union/registry parity assert は新 home 側で維持される (片側追加で赤になる性質を保つ)
-- [ ] layer-boundary pin が「messaging の background import は 0 件」に強化される (messageTypes.js シム例外の撤廃を反映)
-- [ ] dev-docs/LAYERS.md の該当節が更新されている
-- [ ] npm run validate 緑 (既存テスト無変更)
+- [x] messaging 側に union 実体の home が作られ (例: messageEnvelope.ts 新設、または messageTypeRegistry.ts への型統合)、全 30 type の union がそこに置かれている
+- [x] background/messageTypes.ts の union 実体は削除され、新 home からの re-export に置き換わっている (二重実体を書かない。PBI 2026-12-05-09 の落とし穴「構造的型付けは二重宣言を検出できない」を踏襲)
+- [x] 上記 4 ファイルの import 先が messaging 内に変わり、messaging 配下の `../background/` import が 0 行になる (grep で凍結)
+- [x] union/registry parity assert は新 home 側で維持される (片側追加で赤になる性質を保つ)
+- [x] layer-boundary pin が「messaging の background import は 0 件」に強化される (messageTypes.js シム例外の撤廃を反映)
+- [x] dev-docs/LAYERS.md の該当節が更新されている
+- [x] npm run validate 緑 (既存テスト無変更)
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -107,9 +107,19 @@ grep -rn "from.*background/messageTypes" src --include="*.ts" | wc -l  # 互換�
 - **parity assert の置き場所**: 新 home 側で union/registry の対応が壊れたら赤になる性質を維持する。assert を消して終わりにしない
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする
-- [ ] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: LAYERS.md、CHANGELOG。check-docs-chars 緑
-- [ ] npm run validate 緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする
+- [x] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: LAYERS.md、CHANGELOG。check-docs-chars 緑
+- [x] npm run validate 緑
+
+## 実装記録 (2026-12-06)
+
+- 新規: `src/messaging/messageEnvelope.ts` (union + 全 30 メッセージ型 + AiTestProgressMessage + parity assert の単一 home。`import type` のみで runtime import なし)
+- シム化: `src/background/messageTypes.ts` は type-only re-export のみ (export 名集合不変。`AiTestProgress` は移設元 AIService が re-export するため既存 import 経路も互換)
+- 付け替え: messaging 内 4 件 (messageTransport / pendingRecordGateway / types / validators) + content 送信側 1 件を messageEnvelope 直参照へ。messaging 配下の `../background/` import は 0 行 (grep 凍結)
+- pin: layer-boundary.test.ts を 0 件検査に強化 (messageTypes.js シム例外を撤廃)。drift pin と consistency pin の読み取り先を messageEnvelope.ts へ更新
+- 検証: tsc 緑、messaging 686 tests 緑、validate 19838 tests 全緑
+- レビュー (実装者による事後レビュー): runtime コード無変更 (型・import・コメントのみ)。test weakening なし (pin 2 件は読み取り先更新のみ)。exfiltration なし。OwE2eProbeQueryMessage (小文字 e) / OwE2EProbeStateMessage (大文字 E2E) の casing 不整合は原文のまま温存 (修正は別 PBI の範囲。parity assert が結束するため drift しない)
+- LAYERS.md: messaging 中立節を 0 件検査の記述に更新、grep 例の陳腐化を pin 参照に修正。CHANGELOG [Unreleased] のリファクタリング節に追記

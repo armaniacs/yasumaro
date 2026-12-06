@@ -5,7 +5,7 @@
  */
 
 import { CURRENT_PROTOCOL_VERSION } from './protocol.js';
-import type { ExtensionMessage } from '../background/messageTypes.js';
+import type { ExtensionMessage } from './messageEnvelope.js';
 import { isKnownMessageType, isValidEnvelopeShape } from './envelopeShape.js';
 import { backoffDelayMs } from '../utils/backoff.js';
 import { errorMessage } from '../utils/errorUtils.js';

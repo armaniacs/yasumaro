@@ -169,7 +169,7 @@ import type { CleansedReason } from '../utils/urlEntry.js';
 // protocolVersion stamping lives in MessageTransport.send (Checking Team
 // 2026-09-22: System Architect Medium — single owner for version stamping).
 import { isValidEnvelopeShape } from './envelopeShape.js';
-import type { ExtensionMessage, TestObsidianResponse } from '../background/messageTypes.js';
+import type { ExtensionMessage, TestObsidianResponse } from './messageEnvelope.js';
 import type { PrivacyInfo } from '../utils/privacyChecker.js';
 
 /**

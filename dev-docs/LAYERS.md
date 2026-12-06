@@ -169,12 +169,15 @@ utils 側は再 export シムだけになった。シムが指すのは sibling 
 `src/messaging/**/*.ts` ブロック（`@typescript-eslint/no-restricted-imports`、
 `allowTypeImports: true`）と `src/messaging/__tests__/layer-boundary.test.ts` が
 機械的に検査する。メッセージ種別の runtime 定数は `src/messaging/messageTypeRegistry.ts`、
-DASHBOARD_SQLITE の wire 契約は `src/messaging/dashboardSqliteProtocol.ts` に配置し、
-`src/background/messageTypes.ts` は re-export シムである。
+DASHBOARD_SQLITE の wire 契約は `src/messaging/dashboardSqliteProtocol.ts`、
+ExtensionMessage union と全メッセージ型は `src/messaging/messageEnvelope.ts` に配置し、
+`src/background/messageTypes.ts` は type-only re-export シムである
+（PBI 2026-12-06-02。それまで messageTypes.js シムに許されていた 4 件の
+type import も messageEnvelope.js 直参照に付け替え、pin は background 参照
+0 件検査に強化した）。
 
-`import type` も例外だが、許される background 参照は messageTypes.js シムへの
-4 件のみで、layer-boundary.test.ts の type import pin が messageTypes.js 以外の
-background path（実装モジュール直参照）を検出する。かつて
+`import type` も例外ではない。かつて許されていた messageTypes.js シムへの
+4 件は消滅した。かつて
 `dashboardGateway.ts` が offscreenGateway から `SqliteResult` を type import して
 いた実体参照は、wire 結果語彙（`SqliteResult` / `CallResult`）の home を
 `src/messaging/sqliteResults.ts` へ移設したことで消滅した（PBI 2026-12-05-09）。

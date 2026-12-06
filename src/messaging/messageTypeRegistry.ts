@@ -2,7 +2,9 @@
  * messageTypeRegistry.ts
  * Leaf module holding the message-type runtime constants so the neutral
  * wire layer never imports runtime values from background. This file must
- * stay import-free; background/messageTypes.ts re-exports these values.
+ * stay import-free; background/messageTypes.ts re-exports these values
+ * (types: PBI 2026-12-06-02 moved the union home to messageEnvelope.ts,
+ * background/messageTypes.ts is now a type-only re-export shim).
  */
 
 // ----------------------------------------------------------------------------
@@ -66,7 +68,7 @@ export const VALID_MESSAGE_TYPES = [
  *
  * Single-row edit point: adding a message type means appending one literal
  * above. Parity with the `ExtensionMessage` union is enforced by the
- * compile assert in src/background/messageTypes.ts — drift on either side
+ * compile assert in src/messaging/messageEnvelope.ts — drift on either side
  * fails `npm run type-check`.
  */
 export type ValidMessageType = (typeof VALID_MESSAGE_TYPES)[number];
