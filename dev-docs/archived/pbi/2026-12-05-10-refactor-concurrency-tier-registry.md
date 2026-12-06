@@ -49,12 +49,12 @@ Scenario: CAS-tier 鍵への生書き込みは宣言不一致として pin が�
 ```
 
 ## 受け入れ基準
-- [ ] 鍵単位の「同時実行 tier 表」(CAS-tier / counter-tier / session-tier / blob-tier) が 1 箇所に定義されている
-- [ ] 網羅 pin が存在し、StorageKeys の全メンバー (および生アクセスされるモジュールローカル鍵) のうち表に無いものがあれば失敗する。新規鍵は未宣言だと pin が落ちる (未宣言の扱いは最も厳格な tier と同等)
-- [ ] audit pin (raw-owned-keys-audit-pin.test.ts) が、raw アクセス検出時に「その鍵の宣言 tier と一致するか」まで検証する
-- [ ] withCounterLock (aiUsageTracker) が「CAS 不要の承認済み例外」として表内に明示されている
-- [ ] 既存実装 (aiUsageTracker の promise chain、RateLimitService の CAS) は 1 行も変わらない (diff に src 配下の実装変更が含まれない)
-- [ ] npm run validate 緑
+- [x] 鍵単位の「同時実行 tier 表」(CAS-tier / counter-tier / session-tier / blob-tier) が 1 箇所に定義されている
+- [x] 網羅 pin が存在し、StorageKeys の全メンバー (および生アクセスされるモジュールローカル鍵) のうち表に無いものがあれば失敗する。新規鍵は未宣言だと pin が落ちる (未宣言の扱いは最も厳格な tier と同等)
+- [x] audit pin (raw-owned-keys-audit-pin.test.ts) が、raw アクセス検出時に「その鍵の宣言 tier と一致するか」まで検証する
+- [x] withCounterLock (aiUsageTracker) が「CAS 不要の承認済み例外」として表内に明示されている
+- [x] 既存実装 (aiUsageTracker の promise chain、RateLimitService の CAS) は 1 行も変わらない (diff に src 配下の実装変更が含まれない)
+- [x] npm run validate 緑
 
 ## テスト戦略 (t_wadaスタイル)
 (E2E なし。宣言表と pin のみの変更で、実行時挙動が変わらないため統合 + 単体で判定する)
@@ -128,12 +128,12 @@ grep -n 'withAtomic\|withLock' src/utils/storage/storageTransaction.ts | head -1
 - 含めない: aiUsageTracker の CAS 化など既存実装の変更 (将来候補: promise chain lock の CAS 統一は、同様の in-memory 限界を持つ他サイトと一緒に評価する)、CAS seam 自体の改変、storage 鍵の追加・削除、round4 PBI 02 の alias 検出強化
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (pin のメタテストを含む)
-- [ ] カバレッジ: 新規 pin ロジックの分岐 (未宣言 / 宣言不一致 / 承認済み例外) がテストで網羅されている
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: CHANGELOG への記載、DESIGN_SPECIFICATIONS への宣言反映、check-docs-chars 緑
-- [ ] npm run validate が緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (pin のメタテストを含む)
+- [x] カバレッジ: 新規 pin ロジックの分岐 (未宣言 / 宣言不一致 / 承認済み例外) がテストで網羅されている
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: CHANGELOG への記載、DESIGN_SPECIFICATIONS への宣言反映、check-docs-chars 緑
+- [x] npm run validate が緑
 
 ## 実装記録 (2026-12-05)
 

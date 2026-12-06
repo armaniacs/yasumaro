@@ -46,13 +46,13 @@ Scenario: 動的 import も検出対象になる
 ```
 
 ## 受け入れ基準
-- [ ] dashboard → background の runtime import (静的 + 動的) を検出するゲートが npm run validate 経路に組み込まれている
-- [ ] import type は検出対象外 (messaging ゲートと同一の方針)
-- [ ] 許可リストの初期値が 03 完了後の実コード走査で確定され、各エントリに理由が付き、LAYERS.md に記録されている
-- [ ] 検出器の自己 pin: 検出すべき構文形 (静的 import / export from / 動的 import) と非検出形 (import type) を検出器への直接入力で固定する
-- [ ] 走査漏れの自壊防止: 収集ファイル数 0 で落ちる (messaging 前例どおり)、実ツリーを常時読む (Stryker サンドボックス配下でも)
-- [ ] コメント内のパス言及を誤検出しない (tagcooccur-layer-direction.test.ts 前例と同型の pin)
-- [ ] npm run validate 緑 (03 完了直後のツリーで 0 違反)
+- [x] dashboard → background の runtime import (静的 + 動的) を検出するゲートが npm run validate 経路に組み込まれている
+- [x] import type は検出対象外 (messaging ゲートと同一の方針)
+- [x] 許可リストの初期値が 03 完了後の実コード走査で確定され、各エントリに理由が付き、LAYERS.md に記録されている
+- [x] 検出器の自己 pin: 検出すべき構文形 (静的 import / export from / 動的 import) と非検出形 (import type) を検出器への直接入力で固定する
+- [x] 走査漏れの自壊防止: 収集ファイル数 0 で落ちる (messaging 前例どおり)、実ツリーを常時読む (Stryker サンドボックス配下でも)
+- [x] コメント内のパス言及を誤検出しない (tagcooccur-layer-direction.test.ts 前例と同型の pin)
+- [x] npm run validate 緑 (03 完了直後のツリーで 0 違反)
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -129,12 +129,12 @@ grep -rn "repoRootFromUrl" testDir/repoRoot.ts         # 実ツリー読み替�
 - 含めない: 既存辺の解消 (webhookExport 系は pbi/2026-12-05-03 が解消、providerCatalog / aiModelKey / aiTestProgressNotifier の静的 3 種は宣言どおりの許容前例として残す。gist / offscreenGateway / aiServiceFactory の動的辺の SW 寄せは別テーマ)、popup / options など dashboard 以外へのゲート拡張 (将来拡張の余地は LAYERS.md に記録する)、wasm/offscreen 既有ルール (eslint.config.js:393-416) や messaging 既有ゲートの変更、validate の所要時間目標の変更
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (E2E は PBI 許容のとおり統合 + 単体で代替)
-- [ ] カバレッジ: 検出器と許可リスト照合の分岐が pin テストで埋まっている
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: LAYERS.md (機械検査節・許可リスト)、CHANGELOG、check-docs-chars 緑
-- [ ] npm run validate 緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (E2E は PBI 許容のとおり統合 + 単体で代替)
+- [x] カバレッジ: 検出器と許可リスト照合の分岐が pin テストで埋まっている
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: LAYERS.md (機械検査節・許可リスト)、CHANGELOG、check-docs-chars 緑
+- [x] npm run validate 緑
 
 ## 実装記録 (2026-12-05)
 

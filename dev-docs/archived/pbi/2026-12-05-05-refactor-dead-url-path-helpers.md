@@ -45,13 +45,13 @@ Scenario: URL パス生成は dailyNotePathBuilder の SSOT のみで動く
 ```
 
 ## 受け入れ基準
-- [ ] sanitizePathForUrl (pathSanitizer.ts:193-226) と encodePathForUrl (pathSanitizer.ts:234-244) が削除されている
-- [ ] pathSanitizer.ts 冒頭の import 3 件 (:7-9、errorMessage / logWarn / ErrorCode) は削除後に未使用になるため一緒に削除されている
-- [ ] pathSanitizer.test.ts の該当 describe のみ削除されている: sanitizePathForUrl (:150-207) と encodePathForUrl (:209-241)、および「既存コードとの統合検証」(:243-278) のうち sanitizePathForUrl を使う 2 テスト (:244-257 と :259-270)。:272-277 (sanitizePathSegment の再現テスト) は維持
-- [ ] テストファイル冒頭の import (:7) から sanitizePathForUrl / encodePathForUrl の specifier が除かれている
-- [ ] sanitizePathSegment / resolveSafeExportDir / isSafeExportDir は 1 行も変更されていない (実行時 SSOT、PBI 2026-12-04-01 の依存先)
-- [ ] 削除後、リポジトリ全体で sanitizePathForUrl / encodePathForUrl の参照が 0 件
-- [ ] npm run validate 緑 (pathSanitizer 系の残存テスト全件を含む)
+- [x] sanitizePathForUrl (pathSanitizer.ts:193-226) と encodePathForUrl (pathSanitizer.ts:234-244) が削除されている
+- [x] pathSanitizer.ts 冒頭の import 3 件 (:7-9、errorMessage / logWarn / ErrorCode) は削除後に未使用になるため一緒に削除されている
+- [x] pathSanitizer.test.ts の該当 describe のみ削除されている: sanitizePathForUrl (:150-207) と encodePathForUrl (:209-241)、および「既存コードとの統合検証」(:243-278) のうち sanitizePathForUrl を使う 2 テスト (:244-257 と :259-270)。:272-277 (sanitizePathSegment の再現テスト) は維持
+- [x] テストファイル冒頭の import (:7) から sanitizePathForUrl / encodePathForUrl の specifier が除かれている
+- [x] sanitizePathSegment / resolveSafeExportDir / isSafeExportDir は 1 行も変更されていない (実行時 SSOT、PBI 2026-12-04-01 の依存先)
+- [x] 削除後、リポジトリ全体で sanitizePathForUrl / encodePathForUrl の参照が 0 件
+- [x] npm run validate 緑 (pathSanitizer 系の残存テスト全件を含む)
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -114,12 +114,12 @@ grep -rn "resolveSafeExportDir\|isSafeExportDir" src --include="*.ts" | grep -v 
 - 含めない: sanitizePathSegment / resolveSafeExportDir / isSafeExportDir への一切の変更 (実行時 SSOT)、dailyNotePathBuilder.ts への変更、pathSanitizer.ts のリネーム・再配置、エクスポートフォルダ保存時バリデーション (PBI 2026-12-04-01) の領域
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (シナリオ 1 は grep 検証、シナリオ 2 と 3 は既存テスト群の無変更通過で代替)
-- [ ] カバレッジ: 削除後も src/utils のカバレッジ指標が現状を下回らない (死蔵コード分の低下は実質的カバーの消失ではないため、指標の低下が出た場合は PR で説明する)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後。本 PBI 自体がリファクタリングのため、追加の refactor 相当は原則不要)
-- [ ] ドキュメント更新の要否判定: CHANGELOG への削除明記。check-docs-chars 緑
-- [ ] npm run validate 緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (シナリオ 1 は grep 検証、シナリオ 2 と 3 は既存テスト群の無変更通過で代替)
+- [x] カバレッジ: 削除後も src/utils のカバレッジ指標が現状を下回らない (死蔵コード分の低下は実質的カバーの消失ではないため、指標の低下が出た場合は PR で説明する)
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後。本 PBI 自体がリファクタリングのため、追加の refactor 相当は原則不要)
+- [x] ドキュメント更新の要否判定: CHANGELOG への削除明記。check-docs-chars 緑
+- [x] npm run validate 緑
 
 ## 実装記録 (2026-12-05)
 

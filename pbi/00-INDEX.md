@@ -26,24 +26,6 @@
 | ⬜ 04 | [2026-12-06-04-refactor-ask-report-response-seam.md](2026-12-06-04-refactor-ask-report-response-seam.md) | 候補3 調査先行 | 0.20 | 5 | 未着手。スパイク分離 (集約実装は別 PBI) |
 | ⬜ 05 | [2026-12-06-05-refactor-sqlite-hop-codec-unify.md](2026-12-06-05-refactor-sqlite-hop-codec-unify.md) | 候補4 4-hop Epic | 0.19 | 8 | 未着手。02 完了後に着手 (並列不可) |
 
-### 2026-12-05 大局的コードレビュー round4 (11件) ― ✅ 実装済み (11/11) 🔧非機能追加
-
-2026-12-05 の大局的コードレビュー (holistic-code-review、4 観点並列調査 + 全証拠再検証) で確定した改善テーマの PBI セット。診断の主眼は「round3 でコードの重複は大きく減った。残る主峰は宣言 (docs/コメント) と実装・検査の乖離」: 層ルールが dashboard → background 方向で機械検査されず webhookExport が実行時逸脱として固定化、設定キー・プロバイダ追加の接触面が文書宣言 (10 箇所 / 39 ファイル) より大きく文書は削除済みファイルを指したまま、防御機構自体 (MessageRouter validator、raw-keys audit pin) が fail-open。RICE 採点表・依存関係・様子見リストは [2026-12-05-00-backlog-holistic-review.md](2026-12-05-00-backlog-holistic-review.md) を参照。**全 11 PBI 実装完了 (validate 19751 tests 全緑、挙動変更は fail-closed 化とエラー翻訳統一のみで CHANGELOG 記載済み)**。アーカイブは pbi-cleanup で実施。
-
-| NN | PBI | 元テーマ | RICE | SP | 備考 |
-|---|---|---|---:|---:|---|
-| 🔶 01 | [2026-12-05-01-fix-messagerouter-validator-pin.md](2026-12-05-01-fix-messagerouter-validator-pin.md) | テーマ3 前半 | 1.60 | 3 | 実装済み (validate 19685 tests 全緑)。VALIDATOR_EXEMPT_TYPES 例外テーブル + fail-closed dispatch + handlers⇔validators parity pin + TEST_AI runId validator。fail-closed 化は CHANGELOG [Unreleased] に仕様変更として明記 |
-| 🔶 02 | [2026-12-05-02-fix-raw-keys-audit-alias-detection.md](2026-12-05-02-fix-raw-keys-audit-alias-detection.md) | テーマ3 後半 | 1.20 | 2 | 実装済み。alias 束ね形検出 (STORAGE_AREA_ALIAS_RE) + allowlist 理由必須化 (RESOLVER_LIMIT_KEYWORDS 12 語固定)。メタテストでバイパス検出を実証 |
-| 🔶 03 | [2026-12-05-03-refactor-webhook-export-neutral-layer.md](2026-12-05-03-refactor-webhook-export-neutral-layer.md) | テーマ1a | 0.96 | 5 | 実装済み (validate 19686 tests 全緑)。webhookExport 共有部 5 モジュールを git mv で utils/storage へ移設、履歴 I/O は StoragePort 委譲、wire 形式・判定・送信挙動は pin で凍結。dashboard 先行 pin 新設 (04 の簡易版)。resend の動的 import 1 件は例外経路として LAYERS.md に記録 |
-| 🔶 04 | [2026-12-05-04-fix-dashboard-background-layer-gate.md](2026-12-05-04-fix-dashboard-background-layer-gate.md) | テーマ1b | 1.20 | 3 | 実装済み (validate 19716 tests 全緑)。案A ソース走査ゲート (side-effect import 検出含む)、許可リスト 7 エントリは 03 完了後の実測辺で固定・LAYERS.md に理由付き記録。Red 再現テスト済み |
-| 🔶 05 | [2026-12-05-05-refactor-dead-url-path-helpers.md](2026-12-05-05-refactor-dead-url-path-helpers.md) | Quick Win | 1.00 | 1 | 実装済み。sanitizePathForUrl / encodePathForUrl 削除 (185 行、追加 0 行)。実行時 SSOT は 1 行も未変更 |
-| 🔶 06 | [2026-12-05-06-refactor-settings-export-classification-ssot.md](2026-12-05-06-refactor-settings-export-classification-ssot.md) | テーマ2a | 0.96 | 5 | 実装済み。settingsClassification.ts 新設 (4 面 SSOT)、REQUIRED_EXPORT_KEYS 派生化、既存 184 キーの分類凍結 pin、DEFAULT_SETTINGS 網羅 pin。旧 1.1.0 バックアップ import 可否は無変更を pin で担保 |
-| 🔶 07 | [2026-12-05-07-refactor-provider-addition-surface.md](2026-12-05-07-refactor-provider-addition-surface.md) | テーマ2b | 0.80 | 3 | 実装済み。CONTRIBUTING 手順を実接触面に再構成 (settingsStore.ts 参照除去)、maxTokens キャップを allowlist 行派生化 (層境界により catalog 直接派生から設計変更、全 8 値は凍結 pin で担保)、equality pin を派生検証へ |
-| 🔶 08 | [2026-12-05-08-refactor-staging-registry-factory.md](2026-12-05-08-refactor-staging-registry-factory.md) | テーマ4 | 0.64 | 5 | 実装済み。createStagingRegistry ファクトリ新設 (シェル部 10 機能集約)、両サイトはレコード型とドメイン操作のみ。evict/sweep タイミング差は共通化前に pin で凍結、既存 pin 群は無変更で全緑 |
-| 🔶 09 | [2026-12-05-09-refactor-sqlite-result-vocabulary-home.md](2026-12-05-09-refactor-sqlite-result-vocabulary-home.md) | Quick Win | 0.40 | 2 | 実装済み。messaging/sqliteResults.ts 新設、dashboardGateway → background 直参照解消、layer-boundary pin 追加 |
-| 🔶 10 | [2026-12-05-10-refactor-concurrency-tier-registry.md](2026-12-05-10-refactor-concurrency-tier-registry.md) | テーマ5 | 0.30 | 5 | 実装済み。CONCURRENCY_TIERS 表 (cas/counter/session/blob/plain) を audit pin 内に新設、網羅 pin 4 種 + tier 一致検査 + メタテスト 11 件。既存実装 (promise chain / CAS) は 1 行も未変更 |
-| 🔶 11 | [2026-12-05-11-refactor-panel-micro-infra.md](2026-12-05-11-refactor-panel-micro-infra.md) | Quick Win | 0.27 | 3 | 実装済み。panelDomHelpers / panelErrorTranslation 新設、queryById を全リポジトリで 1 定義化、エラー翻訳は多数派 (スペースあり) に統一 (CHANGELOG 修正節に明記)。複製再発はソーススキャン pin で防止 |
-
 ### 2026-12-04 ローカル Markdown 書き出しフォルダの保存時バリデーション (1件) ― 🔶 部分実装 🔧非機能追加
 2026-12-04 のユーザー指摘 (書き出しフォルダに `../Yasumaro` を入れるとどうなるか) から起票した 1 件。保存時バリデーションが存在せず、実行時に `resolveSafeExportDir` が `..` を検出して**無音で既定フォルダにフォールバック**する不整合 (保存は通るのに書き出しは別場所) を、デイリーノート堅牢化 (PBI 2026-12-03-01) と同型の保存時バリデーションで構造的に排除する。セキュリティ問題ではない (Chrome downloads API が `..`・絶対パスを拒否するためダウンロードフォルダ外には出られない)。絶対パス受付はサンドボックス制約により不可能。付随して `v1.2` 等の「保存できたが実際には無音フォールバックしていた」値も保存拒否に統一 (仕様変更として CHANGELOG 記載)。
 
@@ -1004,6 +986,22 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
+
+### 2026-12-06 大局的コードレビュー round4 11 件完了 ― 11件
+
+2026-12-05 の大局的コードレビュー round4 の 11 PBI をアーカイブ。診断の主眼は「宣言と実装・検査の乖離」で、層ゲート新設 (04)、webhook 中立化 (03)、validator fail-closed 化 (01)、audit alias 強化 (02) を含む。全 PBI の受け入れ基準・DoD は実装証跡 (pin テスト・validate 全緑・CHANGELOG 記載) で確認済み。事後レビュー (no test weakening、exfiltration なし、宣言外の挙動変更なし) で critical / major 指摘ゼロ。実装コミット: 9835c2ccb (01)、3e31f2b7e (02)、f1008fbc1 (03)、e78fab6ac (04)、e2e9d040c (05)、e93210d60 (06)、0f551ff26 (07)、fe6856d1b (08)、fb019bda9 (09)、04addccf3 (10)、2e7552c51 (11)。台帳 [2026-12-05-00-backlog-holistic-review.md](2026-12-05-00-backlog-holistic-review.md) は `pbi/` に残し次ラウンドの起点とする。
+
+- **2026-12-05-01-fix-messagerouter-validator-pin**: VALIDATOR_EXEMPT_TYPES + fail-closed dispatch + parity pin (CHANGELOG の仕様変更節に明記)
+- **2026-12-05-02-fix-raw-keys-audit-alias-detection**: STORAGE_AREA_ALIAS_RE + 理由必須化、バイパス実証のメタテスト
+- **2026-12-05-03-refactor-webhook-export-neutral-layer**: 共有部 5 モジュールを utils/storage へ移設、wire 形式 pin 凍結
+- **2026-12-05-04-fix-dashboard-background-layer-gate**: ソース走査ゲート、許可 7 エントリを LAYERS.md に理由付き記録
+- **2026-12-05-05-refactor-dead-url-path-helpers**: 死蔵ヘルパー 2 件削除 (185 行)
+- **2026-12-05-06-refactor-settings-export-classification-ssot**: settingsClassification.ts 新設、184 キー凍結 pin
+- **2026-12-05-07-refactor-provider-addition-surface**: maxTokens 派生化、CONTRIBUTING 再構成
+- **2026-12-05-08-refactor-staging-registry-factory**: createStagingRegistry 集約、タイミング差は pin 凍結
+- **2026-12-05-09-refactor-sqlite-result-vocabulary-home**: messaging/sqliteResults.ts 新設、逆辺解消
+- **2026-12-05-10-refactor-concurrency-tier-registry**: CONCURRENCY_TIERS 表を audit pin 内に新設
+- **2026-12-05-11-refactor-panel-micro-infra**: panelDomHelpers / panelErrorTranslation 新設、重複再発 pin
 
 ### 2026-12-03 リファクタリング診断 round3 17 件完了 (yasumaro-refactor) ― 17件
 

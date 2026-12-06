@@ -56,15 +56,15 @@ Scenario: エラー翻訳の raw 通過契約は 1 述語に凍結される
 ```
 
 ## 受け入れ基準
-- [ ] `queryById` が asyncData 配下の小モジュール 1 本に集約され、現 3 定義 (sqliteHistoryConfirmDialogs.ts:11-13 / sqliteHistoryChromeWiring.ts:23-25 / sqliteHistoryPanelView.ts:408-410) が import へ置き換わっている
-- [ ] loadError / previewError 表示が `renderAlert(container, className, error)` (clear を含む) 1 本に集約され、4 ペアの複製が消えている
-- [ ] エラー翻訳が共通述語 1 本に集約され、'Error: ' 接頭判定が 1 述語になっている。ドリフト ('Error: ' vs 'Error:') の統一先は判断材料ごと実装前に記録され、pin テストで凍結されている
-- [ ] 既存の CSS クラス名 (.ask-history-load-error / .research-report-load-error / .saved-collections-load-error / .saved-collections-preview-error)、role="alert"、テキスト内容 (errorMessage) は全く変わらない
-- [ ] 各パネルの既存テスト (askHistoryPanel / researchReportPanel / savedCollectionsPanel / sqliteHistoryPanelRegenerate 等) が無変更で通る (挙動変更を選んだ場合のみ、該当 pin を仕様変更として明示更新)
-- [ ] sqliteHistoryPanelView.ts の再エクスポート名集合 (:40-51、:52-61) は不変で、既存 import 経路が壊れない
-- [ ] 「function-moved verbatim」コメント (sqliteHistoryConfirmDialogs.ts:4-9、sqliteHistoryChromeWiring.ts:13-21) は統合後の実態を指すよう更新されている
-- [ ] PanelNotices.ts は 1 行も変更されていない (別機構)
-- [ ] npm run validate 緑
+- [x] `queryById` が asyncData 配下の小モジュール 1 本に集約され、現 3 定義 (sqliteHistoryConfirmDialogs.ts:11-13 / sqliteHistoryChromeWiring.ts:23-25 / sqliteHistoryPanelView.ts:408-410) が import へ置き換わっている
+- [x] loadError / previewError 表示が `renderAlert(container, className, error)` (clear を含む) 1 本に集約され、4 ペアの複製が消えている
+- [x] エラー翻訳が共通述語 1 本に集約され、'Error: ' 接頭判定が 1 述語になっている。ドリフト ('Error: ' vs 'Error:') の統一先は判断材料ごと実装前に記録され、pin テストで凍結されている
+- [x] 既存の CSS クラス名 (.ask-history-load-error / .research-report-load-error / .saved-collections-load-error / .saved-collections-preview-error)、role="alert"、テキスト内容 (errorMessage) は全く変わらない
+- [x] 各パネルの既存テスト (askHistoryPanel / researchReportPanel / savedCollectionsPanel / sqliteHistoryPanelRegenerate 等) が無変更で通る (挙動変更を選んだ場合のみ、該当 pin を仕様変更として明示更新)
+- [x] sqliteHistoryPanelView.ts の再エクスポート名集合 (:40-51、:52-61) は不変で、既存 import 経路が壊れない
+- [x] 「function-moved verbatim」コメント (sqliteHistoryConfirmDialogs.ts:4-9、sqliteHistoryChromeWiring.ts:13-21) は統合後の実態を指すよう更新されている
+- [x] PanelNotices.ts は 1 行も変更されていない (別機構)
+- [x] npm run validate 緑
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -140,12 +140,12 @@ sed -n '1,30p' src/dashboard/panels/PanelNotices.ts                            #
 - 含めない: PanelNotices.ts への変更、asyncData 以外 (panels 直下、popup、content) の同型ヘルパーの調査・統合、sqliteHistoryPanelView.ts の構造変更 (再エクスポート維持のみ)、i18n メッセージの追加・変更、mapRegenerateError 自体のマッピング表の再設計 (:90 の接頭判定の共通化のみ)
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (シナリオ 1 はソーススキャン pin、シナリオ 2 は既存パネル テストの無変更通過、シナリオ 3 は翻訳述語の新 pin)
-- [ ] カバレッジ: 統合ヘルパーが既存パネル テスト経由で実行され、新規分岐 (翻訳述語の境界) は新 pin でカバー
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: CHANGELOG (ドリフト統一が挙動変更になる場合はその明記)。check-docs-chars 緑
-- [ ] npm run validate 緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (シナリオ 1 はソーススキャン pin、シナリオ 2 は既存パネル テストの無変更通過、シナリオ 3 は翻訳述語の新 pin)
+- [x] カバレッジ: 統合ヘルパーが既存パネル テスト経由で実行され、新規分岐 (翻訳述語の境界) は新 pin でカバー
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: CHANGELOG (ドリフト統一が挙動変更になる場合はその明記)。check-docs-chars 緑
+- [x] npm run validate 緑
 
 ## 実装記録 (2026-12-05 実装サブエージェント)
 

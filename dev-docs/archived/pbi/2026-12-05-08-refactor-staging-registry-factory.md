@@ -69,14 +69,14 @@ Scenario: 孤児 sweep は staging 名パターンに一致する未登録ファ
 ```
 
 ## 受け入れ基準
-- [ ] `src/offscreen/opfsWorker/` 配下に共有モジュール (例: stagingRegistryFactory.ts) が作られ、`createStagingRegistry<TRecord extends { createdAt: number }>({ namePattern, validator, issuePrefix, maxSessions, ttl, fullMessage })` が shell 部 (registry Map、dirProvider / getRoot、cap ガード、TTL evict、orphan sweep、best-effort remove、fail-closed 発行) を提供する
-- [ ] archiveStaging.ts はレコード型 (ArchiveStagingRecord) と archive 固有部 (2 kind の名前組み立て、scope patch、exclude 付き sweep の保護集合) のみを保持する
-- [ ] restoreStaging.ts はレコード型 (RestoreStagingRecord) と restore 固有部 (offset 会計、begin 時のファイル生成と truncate) のみを保持する
-- [ ] archive 側の exclude 付き sweep はファクトリのオプション引数で表現される
-- [ ] 挙動不変: stagingRegistryCap.test.ts (ソーステキスト pin :233-256 を含む)、archiveStaging.test.ts、restoreStagingHandlers.test.ts、restoreStagingHandlers-hardening.test.ts、各 archive handlers テストが無変更で緑
-- [ ] 2 つの evict / sweep タイミングの差が、共通化の前に新規 pin テストで固定されている
-- [ ] removeEntry 失敗時の best-effort 契約 (missing file を握って無視する) がファクトリで維持される
-- [ ] npm run validate 緑
+- [x] `src/offscreen/opfsWorker/` 配下に共有モジュール (例: stagingRegistryFactory.ts) が作られ、`createStagingRegistry<TRecord extends { createdAt: number }>({ namePattern, validator, issuePrefix, maxSessions, ttl, fullMessage })` が shell 部 (registry Map、dirProvider / getRoot、cap ガード、TTL evict、orphan sweep、best-effort remove、fail-closed 発行) を提供する
+- [x] archiveStaging.ts はレコード型 (ArchiveStagingRecord) と archive 固有部 (2 kind の名前組み立て、scope patch、exclude 付き sweep の保護集合) のみを保持する
+- [x] restoreStaging.ts はレコード型 (RestoreStagingRecord) と restore 固有部 (offset 会計、begin 時のファイル生成と truncate) のみを保持する
+- [x] archive 側の exclude 付き sweep はファクトリのオプション引数で表現される
+- [x] 挙動不変: stagingRegistryCap.test.ts (ソーステキスト pin :233-256 を含む)、archiveStaging.test.ts、restoreStagingHandlers.test.ts、restoreStagingHandlers-hardening.test.ts、各 archive handlers テストが無変更で緑
+- [x] 2 つの evict / sweep タイミングの差が、共通化の前に新規 pin テストで固定されている
+- [x] removeEntry 失敗時の best-effort 契約 (missing file を握って無視する) がファクトリで維持される
+- [x] npm run validate 緑
 
 ## テスト戦略 (t_wadaスタイル)
 (E2E なし。UI 変更がなく、挙動不変の共通化のため統合 + 単体で判定する)
@@ -144,12 +144,12 @@ grep -rn 'opfsWorker/archiveStaging.js\|opfsWorker/restoreStaging.js' src --incl
 - 含めない: evict / sweep タイミングの統一 (挙動変更になるため)、restore の offset 会計や truncate の一般化、cap・TTL 定数の値変更、opfsWorker 以外への汎用化、`src/offscreen/archiveStaging.ts` (別 seam) の変更
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (凍結 pin + ファクトリ単体テスト + 既存 pin 無変更で緑)
-- [ ] カバレッジ: 新規ファクトリの分岐 (cap ガード / TTL 境界 / randomUUID 不在 / sweep 保護集合 / best-effort catch) が新規テストで網羅されている
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: CHANGELOG への記載、check-docs-chars 緑
-- [ ] npm run validate が緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (凍結 pin + ファクトリ単体テスト + 既存 pin 無変更で緑)
+- [x] カバレッジ: 新規ファクトリの分岐 (cap ガード / TTL 境界 / randomUUID 不在 / sweep 保護集合 / best-effort catch) が新規テストで網羅されている
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: CHANGELOG への記載、check-docs-chars 緑
+- [x] npm run validate が緑
 
 ## 実装記録 (2026-12-05)
 

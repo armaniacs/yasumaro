@@ -45,14 +45,14 @@ Scenario: 既存の import 経路は壊れない
 ```
 
 ## 受け入れ基準
-- [ ] `src/messaging/` に新モジュール (例: sqliteResults.ts) が作られ、`SqliteResult<T>` と `CallResult<T>` の宣言 (type alias) がそこに置かれている
-- [ ] offscreenGateway.ts:31 のローカル宣言は削除され、新モジュールからの re-export に置き換わっている (declare を二重に書かない)
-- [ ] offscreenGateway.ts:228 の CallResult 別名 re-export も新モジュール経由に置き換わり、offscreenGateway からの export 名集合は不変 (既存 import 経路の互換)
-- [ ] dashboardGateway.ts:22 の import 先が messaging 内の兄弟モジュールに変わり、dashboardGateway.ts から `../background/` を指す import が 0 行になる
-- [ ] dashboardGateway.ts:23 の `export type { SqliteResult };` 再エクスポートは維持される (dashboardSqliteService.ts:24, 50 の互換)
-- [ ] messaging から `../background/` への import (runtime + type) は background/messageTypes.js への 4 件のみになる (pin テストまたは grep 検証で凍結)
-- [ ] dev-docs/LAYERS.md:159-167 の例外記述が更新されている (dashboardGateway の実装モジュール直参照の消滅を反映)
-- [ ] npm run validate 緑 (既存テスト無変更)
+- [x] `src/messaging/` に新モジュール (例: sqliteResults.ts) が作られ、`SqliteResult<T>` と `CallResult<T>` の宣言 (type alias) がそこに置かれている
+- [x] offscreenGateway.ts:31 のローカル宣言は削除され、新モジュールからの re-export に置き換わっている (declare を二重に書かない)
+- [x] offscreenGateway.ts:228 の CallResult 別名 re-export も新モジュール経由に置き換わり、offscreenGateway からの export 名集合は不変 (既存 import 経路の互換)
+- [x] dashboardGateway.ts:22 の import 先が messaging 内の兄弟モジュールに変わり、dashboardGateway.ts から `../background/` を指す import が 0 行になる
+- [x] dashboardGateway.ts:23 の `export type { SqliteResult };` 再エクスポートは維持される (dashboardSqliteService.ts:24, 50 の互換)
+- [x] messaging から `../background/` への import (runtime + type) は background/messageTypes.js への 4 件のみになる (pin テストまたは grep 検証で凍結)
+- [x] dev-docs/LAYERS.md:159-167 の例外記述が更新されている (dashboardGateway の実装モジュール直参照の消滅を反映)
+- [x] npm run validate 緑 (既存テスト無変更)
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -124,12 +124,12 @@ sed -n '26,32p' src/background/messageTypes.ts                # 前例 PBI 2026-
 - 含めない: SqliteResult と SqliteRpcResult の名前統合 (呼び出し側の改名。互換のため別名は維持)、DepsResult / ServiceResult 等の後続別名の整理、messageTypes.ts シム経由の 4 件 type import の向き修正 (シム実体は messaging 側で既に中立)、sqliteRpcClient.ts の再構成、eslint 設定の変更 (検査強化は layer-boundary.test.ts 側で行う)
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (シナリオ 1 は grep / 新 pin、シナリオ 2 は grep + layer-boundary 無変更通過、シナリオ 3 は既存テスト群の無変更通過で代替)
-- [ ] カバレッジ: 型のみの変更のため既存カバレッジを維持 (低下時は PR で説明)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: LAYERS.md、CHANGELOG。check-docs-chars 緑
-- [ ] npm run validate 緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (シナリオ 1 は grep / 新 pin、シナリオ 2 は grep + layer-boundary 無変更通過、シナリオ 3 は既存テスト群の無変更通過で代替)
+- [x] カバレッジ: 型のみの変更のため既存カバレッジを維持 (低下時は PR で説明)
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: LAYERS.md、CHANGELOG。check-docs-chars 緑
+- [x] npm run validate 緑
 
 ## 実装記録 (2026-12-05)
 

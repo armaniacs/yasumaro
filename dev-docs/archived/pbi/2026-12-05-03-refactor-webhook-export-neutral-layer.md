@@ -50,16 +50,16 @@ Scenario: Sender は background に残り、SW の送信経路は変わらない
 ```
 
 ## 受け入れ基準
-- [ ] webhookExport の正規化・判定・StoragePort 経由 I/O (settings / destinations / history / crypto / payload) が `src/utils/storage/` 配下に移設され、ファイル先頭に前例 (savedCollections.ts / autoTagRules.ts) と同形式の `@layer` コメントがある
-- [ ] 移設先モジュールは background を import しない (runtime / type ともに。`dev-docs/LAYERS.md:210` の逆方向依存禁止)
-- [ ] `src/background/webhookExport/` には Sender のみが残る
-- [ ] `src/dashboard/webhookExportSettings.ts` の `../background/` 静的 runtime import が 0 件 (type も移設先から取る)
-- [ ] 実行時挙動不変の pin: storage キー名 (webhook_export_settings_v1 / webhook_export_history_v1)、保存 JSON 形式、正規化結果、宛先判定結果、暗号化エンベロープと AAD (WEBHOOK_EXPORT_URL_FIELD) が移設前と同一
-- [ ] webhookExportHistory の chrome.storage.local 直アクセスが StoragePort 委譲に置き換わり、`eslint.config.js:196-199` の no-raw-storage 許可エントリが削除される
-- [ ] `src/utils/storage/__tests__/raw-owned-keys-audit-pin.test.ts:246-253` の file 宣言が移設後パスに更新される
-- [ ] 関連テスト 6 ファイル (src/background/webhookExport/__tests__/ のうち sender 以外) の移設と import 更新、dashboard seam テストの緑
-- [ ] `dev-docs/LAYERS.md` の中立層リストと依存ルール節に移設後の配置と resend 動的 import の例外を反映
-- [ ] npm run validate 緑
+- [x] webhookExport の正規化・判定・StoragePort 経由 I/O (settings / destinations / history / crypto / payload) が `src/utils/storage/` 配下に移設され、ファイル先頭に前例 (savedCollections.ts / autoTagRules.ts) と同形式の `@layer` コメントがある
+- [x] 移設先モジュールは background を import しない (runtime / type ともに。`dev-docs/LAYERS.md:210` の逆方向依存禁止)
+- [x] `src/background/webhookExport/` には Sender のみが残る
+- [x] `src/dashboard/webhookExportSettings.ts` の `../background/` 静的 runtime import が 0 件 (type も移設先から取る)
+- [x] 実行時挙動不変の pin: storage キー名 (webhook_export_settings_v1 / webhook_export_history_v1)、保存 JSON 形式、正規化結果、宛先判定結果、暗号化エンベロープと AAD (WEBHOOK_EXPORT_URL_FIELD) が移設前と同一
+- [x] webhookExportHistory の chrome.storage.local 直アクセスが StoragePort 委譲に置き換わり、`eslint.config.js:196-199` の no-raw-storage 許可エントリが削除される
+- [x] `src/utils/storage/__tests__/raw-owned-keys-audit-pin.test.ts:246-253` の file 宣言が移設後パスに更新される
+- [x] 関連テスト 6 ファイル (src/background/webhookExport/__tests__/ のうち sender 以外) の移設と import 更新、dashboard seam テストの緑
+- [x] `dev-docs/LAYERS.md` の中立層リストと依存ルール節に移設後の配置と resend 動的 import の例外を反映
+- [x] npm run validate 緑
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -139,12 +139,12 @@ head -20 src/utils/storage/autoTagRules.ts                              # 同上
 - 含めない: resend の送信コンテキスト変更 (dashboard 実行 → SW 実行への寄せ)。将来候補の第二案として、遅延解決をメッセージ経由に寄せる auditLogGateway 前例 (`src/messaging/auditLogGateway.ts:26-30` の loadSharedClient パターン) を CHANGELOG か LAYERS.md の将来課題に記載する。privacy 判定の resend での欠落 (isPrivate: false) も本 PBI では触らない (現行コメントの意図を pin で凍結する)。manifest / 権限・storage キー・wire 形式の変更、UI の見た目変更
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (E2E は PBI 許容のとおり統合 + 単体で代替)
-- [ ] カバレッジ: 移設モジュールの既存カバレッジが低下しない (テストは移設で行数を維持)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: LAYERS.md (中立層リスト・依存ルール節・将来課題)、CHANGELOG、check-docs-chars 緑
-- [ ] npm run validate 緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (E2E は PBI 許容のとおり統合 + 単体で代替)
+- [x] カバレッジ: 移設モジュールの既存カバレッジが低下しない (テストは移設で行数を維持)
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: LAYERS.md (中立層リスト・依存ルール節・将来課題)、CHANGELOG、check-docs-chars 緑
+- [x] npm run validate 緑
 
 ## 実装記録 (2026-12-05)
 

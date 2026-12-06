@@ -58,13 +58,13 @@ Scenario: TEST_AI の runId は検査を通って handler に届く
 ```
 
 ## 受け入れ基準
-- [ ] handlers⇔validators parity pin が存在する: handlers Record の各キーは「validator 登録済み / payload を持たない型への分類含有 / 明示的理由付き例外リスト含有」のいずれかであることをソース走査で assert する (message-types-consistency.test.ts:111-132 と同じ手法)
-- [ ] pin の例外リストは理由文字列必須で、現時点の例外は PAUSE_RECORDING のみ (理由: handler 内自己検証 pauseHandlers.ts:41-45 の validatePauseMinutes)
-- [ ] TEST_AI に runIdValidator (省略可、文字列限定) が登録され、正当 runId / 省略 / 非文字列の 3 系統がテストされている
-- [ ] dispatch が fail-closed: validator 未登録かつ payload を持たない型でなく例外リスト外の型は、handler 実行前に `sendResponse({ success: false, error: ... })` で拒否する
-- [ ] 既存 17 validator 型 + payload 無し 10 型 + PAUSE_RECORDING の dispatch 挙動は本 PBI 以前と同一 (既存テストが緑。fail-open を暗黙前提にする既存テストがあれば仕様変更として更新し、その旨を CHANGELOG に記載)
-- [ ] pin が赤くなる状況の再現テストが存在する (pin 抽出ロジックを純関数化し、drift したソースサンプルで失敗することを確認)
-- [ ] npm run validate 緑
+- [x] handlers⇔validators parity pin が存在する: handlers Record の各キーは「validator 登録済み / payload を持たない型への分類含有 / 明示的理由付き例外リスト含有」のいずれかであることをソース走査で assert する (message-types-consistency.test.ts:111-132 と同じ手法)
+- [x] pin の例外リストは理由文字列必須で、現時点の例外は PAUSE_RECORDING のみ (理由: handler 内自己検証 pauseHandlers.ts:41-45 の validatePauseMinutes)
+- [x] TEST_AI に runIdValidator (省略可、文字列限定) が登録され、正当 runId / 省略 / 非文字列の 3 系統がテストされている
+- [x] dispatch が fail-closed: validator 未登録かつ payload を持たない型でなく例外リスト外の型は、handler 実行前に `sendResponse({ success: false, error: ... })` で拒否する
+- [x] 既存 17 validator 型 + payload 無し 10 型 + PAUSE_RECORDING の dispatch 挙動は本 PBI 以前と同一 (既存テストが緑。fail-open を暗黙前提にする既存テストがあれば仕様変更として更新し、その旨を CHANGELOG に記載)
+- [x] pin が赤くなる状況の再現テストが存在する (pin 抽出ロジックを純関数化し、drift したソースサンプルで失敗することを確認)
+- [x] npm run validate 緑
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -137,13 +137,13 @@ grep -c "setValidator(" src/background/handlers/MessageRouter.ts   # 18 (呼び�
 - 含めない: `message: any` の型付け変更 (round3 対象外裁定済み)、TEST_AI の runId を payload へ移設する wire format 変更、trust level / senderTrust の変更、envelopePolicy (payload shape ゲート) の変更、NO_PAYLOAD_TYPES 所属 10 型への新 validator 追加 (現行分類を維持)、既存 validator 自体の検査内容変更
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする (E2E は本 PBI のとおり統合 + 単体テストで代替)
-- [ ] 新規・変更コードがカバレッジ基準 (testDir/vitest.config.ts の thresholds: lines 80 / branches 80) を満たす
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: CHANGELOG への仕様変更記載、`node scripts/check-docs-chars.mjs` 0 違反
-- [ ] npm run validate 緑
-- [ ] 台帳 (pbi/2026-12-05-00-backlog-holistic-review.md) の 01 行を完了状態へ更新
+- [x] 全 BDD シナリオが自動テストとして実装されパスする (E2E は本 PBI のとおり統合 + 単体テストで代替)
+- [x] 新規・変更コードがカバレッジ基準 (testDir/vitest.config.ts の thresholds: lines 80 / branches 80) を満たす
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: CHANGELOG への仕様変更記載、`node scripts/check-docs-chars.mjs` 0 違反
+- [x] npm run validate 緑
+- [x] 台帳 (pbi/2026-12-05-00-backlog-holistic-review.md) の 01 行を完了状態へ更新
 
 ## 実装記録 (2026-12-05)
 
