@@ -79,6 +79,12 @@ const ALLOWED_DASHBOARD_EDGES: readonly AllowEntry[] = [
 const REPO_ROOT = repoRootFromUrl(import.meta.url);
 const BACKGROUND_DIR = join(REPO_ROOT, 'src', 'background');
 
+/** Detector fixture note: unit-test literals below use 3-level specs that
+ * resolve to src/dashboard/* only from the 3-deep sample file. From this
+ * pin file's own depth (src/background/__tests__ = 2 deep) they resolve
+ * above src/ and never match, so no self-exemption is needed. If you add a
+ * fixture literal, keep it non-resolving from this file's depth. */
+
 const COMMENT_LINE_RE = /^\s*(?:\/\/|\/\*|\*|#|<!--)/;
 
 const STATIC_FROM_SRC =
