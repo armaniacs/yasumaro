@@ -537,8 +537,8 @@ describe('renderBPriorityWarnings', () => {
 });
 
 describe('GENERAL_SETTINGS_VALIDATION_FIELDS', () => {
-  it('contains 9 entries (7 legacy + dailyPath + dailyFilename)', () => {
-    expect(GENERAL_SETTINGS_VALIDATION_FIELDS).toHaveLength(9);
+  it('contains 10 entries (7 legacy + dailyPath + dailyFilename + localMarkdownExportPath)', () => {
+    expect(GENERAL_SETTINGS_VALIDATION_FIELDS).toHaveLength(10);
   });
 
   it('projects the descriptor table so cleared errorIds cannot drift from the raisers', () => {

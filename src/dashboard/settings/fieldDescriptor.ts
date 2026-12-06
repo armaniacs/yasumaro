@@ -23,6 +23,7 @@ import { StorageKeys } from '../../utils/storage/types.js';
 import type { StorageKeys as StorageKeysType } from '../../utils/storage/types.js';
 import { validateMaxTokens as clampMaxTokens } from '../../utils/aiLimits.js';
 import { getUnsafePathReason, getUnsafeFilenameReason } from '../../utils/dailyNotePathBuilder.js';
+import { isSafeExportDir } from '../../utils/pathSanitizer.js';
 import {
   validateObsidianProtocol,
   validateObsidianPort,
@@ -186,6 +187,20 @@ export function validateDailyFilenameValue(raw: string): string | null {
   return getUnsafeFilenameReason(raw) !== null ? 'dailyFilenameError' : null;
 }
 
+/**
+ * Export-folder decision delegates to the runtime fallback predicate
+ * (pathSanitizer.isSafeExportDir, PBI 2026-12-04-01): save-time validation and
+ * the export-time choke point (resolveSafeExportDir) share the same
+ * sanitizePathSegment judgment, so a value that saves can never be silently
+ * redirected to the default folder at export time. Empty stays valid — it
+ * selects the default Yasumaro folder. A leading slash stays valid too: the
+ * sanitizer strips it and the stripped name has always been the effective
+ * export folder.
+ */
+export function validateExportPathValue(raw: string): string | null {
+  return isSafeExportDir(raw) ? null : 'exportPathError';
+}
+
 // ---------------------------------------------------------------------------
 // Descriptor table. elementId/errorId must stay identical to the DOM ids in
 // entrypoints/options/index.html. Row order carries no contract: consumers
@@ -266,6 +281,16 @@ export const GENERAL_SETTINGS_FIELDS: ReadonlyArray<GeneralSettingDescriptor> = 
     // SSOT delegation: 1-segment enforcement plus the same predicate the
     // record-time filename resolver applies (PBI 2026-12-03-02).
     validate: validateDailyFilenameValue,
+  },
+  {
+    storageKey: StorageKeys.LOCAL_MARKDOWN_EXPORT_PATH,
+    elementId: 'localMarkdownExportPath',
+    errorId: 'localMarkdownExportPathError',
+    parse: (raw: string) => raw,
+    // SSOT delegation: the same sanitizePathSegment judgment the export-time
+    // fallback (resolveSafeExportDir) applies, so a saved value can never be
+    // silently redirected to the default folder (PBI 2026-12-04-01).
+    validate: validateExportPathValue,
   },
 ];
 

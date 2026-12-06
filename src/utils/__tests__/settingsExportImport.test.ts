@@ -673,6 +673,45 @@ describe('settingsExportImport', () => {
             expect(result).toBeNull();
         });
 
+        test('rejects a payload whose local markdown export folder is unsafe (PBI 2026-12-04-01)', async () => {
+            const exportData = {
+                version: EXPORT_VERSION,
+                exportedAt: new Date().toISOString(),
+                apiKeyExcluded: true,
+                settings: sanitizedFullSettings({ local_markdown_export_path: '../Escape' })
+            };
+
+            const { signature, ...dataForSig } = exportData as any;
+            const dataJson = JSON.stringify(dataForSig, null, 2);
+            const computedSig = await computeHMAC('test_hmac_secret', dataJson);
+
+            const signedData = { ...exportData, signature: computedSig };
+            // 保存時バリデーションで拒否される値が import を経由して持ち込まれると
+            // 書き出しごとに無音で既定フォルダへフォールバックするため、
+            // unsafe_daily_note_path と同一の fail-closed 方針で拒否する。
+            const result = await importSettings(JSON.stringify(signedData));
+
+            expect(result).toBeNull();
+        });
+
+        test('rejects a legacy payload whose local markdown export folder is unsafe (value check is format-agnostic)', async () => {
+            const exportData = {
+                version: LEGACY_EXPORT_VERSION,
+                exportedAt: new Date().toISOString(),
+                apiKeyExcluded: true,
+                settings: sanitizedFullSettings({ local_markdown_export_path: '../Escape' })
+            };
+
+            const { signature, ...dataForSig } = exportData as any;
+            const dataJson = JSON.stringify(dataForSig, null, 2);
+            const computedSig = await computeHMAC('test_hmac_secret', dataJson);
+
+            const signedData = { ...exportData, signature: computedSig };
+            const result = await importSettings(JSON.stringify(signedData));
+
+            expect(result).toBeNull();
+        });
+
         test('returns null for invalid JSON', async () => {
             const result = await importSettings('not json');
             expect(result).toBeNull();

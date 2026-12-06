@@ -156,6 +156,34 @@ describe('exportEncryptedBackup / importEncryptedBackup', () => {
     expect(restoreDb).toHaveBeenCalledExactlyOnceWith(FAKE_DB_BYTES);
   });
 
+  it('drops an unsafe local markdown export folder from the restore instead of importing it (PBI 2026-12-04-01)', async () => {
+    const sourceSettings = {
+      local_markdown_export_path: '../Escape',
+      local_markdown_export_enabled: true,
+      obsidian_protocol: 'https',
+      obsidian_port: '27124',
+    } as Settings;
+    vi.mocked(settingsRepository.getAll).mockResolvedValue(sourceSettings);
+    vi.mocked(exportDb).mockResolvedValue(new Blob([FAKE_DB_BYTES]));
+    vi.mocked(restoreDb).mockResolvedValue({ data: undefined });
+
+    const envelope = await exportEncryptedBackup('correct-password');
+    const result = await importEncryptedBackup(envelope, 'correct-password');
+
+    // 型検査を素通しする危険な書き出しフォルダも daily path と同一方針で復元時に
+    // 落とし、現行の安全な値を維持する (skippedKeys で可視化)。
+    expect(result).toEqual({
+      success: true,
+      skippedKeys: ['local_markdown_export_path'],
+    });
+    expect(settingsRepository.setAll).toHaveBeenCalledExactlyOnceWith({
+      local_markdown_export_enabled: true,
+      obsidian_protocol: 'https',
+      obsidian_port: '27124',
+    });
+    expect(restoreDb).toHaveBeenCalledExactlyOnceWith(FAKE_DB_BYTES);
+  });
+
   it('surfaces the restoreDb failure reason instead of a fixed message', async () => {
     vi.mocked(settingsRepository.getAll).mockResolvedValue(FAKE_SETTINGS);
     vi.mocked(exportDb).mockResolvedValue(new Blob([FAKE_DB_BYTES]));

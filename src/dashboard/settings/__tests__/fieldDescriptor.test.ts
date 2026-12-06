@@ -25,6 +25,7 @@ import {
 } from '../../../utils/aiLimits.js';
 import { StorageKeys } from '../../../utils/storage/types.js';
 import { sanitizePathComponent, resolveDailyNoteFilename } from '../../../utils/dailyNotePathBuilder.js';
+import { resolveSafeExportDir } from '../../../utils/pathSanitizer.js';
 import type { FieldDescriptor, ValidationContext } from '../fieldDescriptor.js';
 
 /**
@@ -44,7 +45,7 @@ function validateParsed(
 }
 
 describe('GENERAL_SETTINGS_FIELDS shape (DOM ids / storage keys are pinned)', () => {
-  it('holds the legacy general-settings rows plus the daily-note rows in pipeline order', () => {
+  it('holds the legacy general-settings rows plus the daily-note and export-folder rows in pipeline order', () => {
     expect(GENERAL_SETTINGS_FIELDS.map((d) => d.elementId)).toEqual([
       'protocol',
       'port',
@@ -55,6 +56,7 @@ describe('GENERAL_SETTINGS_FIELDS shape (DOM ids / storage keys are pinned)', ()
       'maxTokensPerPrompt',
       'dailyPath',
       'dailyFilename',
+      'localMarkdownExportPath',
     ]);
   });
 
@@ -69,6 +71,7 @@ describe('GENERAL_SETTINGS_FIELDS shape (DOM ids / storage keys are pinned)', ()
       [StorageKeys.MAX_TOKENS_PER_PROMPT, 'maxTokensPerPrompt', 'maxTokensError'],
       [StorageKeys.OBSIDIAN_DAILY_PATH, 'dailyPath', 'dailyPathError'],
       [StorageKeys.OBSIDIAN_DAILY_FILENAME, 'dailyFilename', 'dailyFilenameError'],
+      [StorageKeys.LOCAL_MARKDOWN_EXPORT_PATH, 'localMarkdownExportPath', 'localMarkdownExportPathError'],
     ]);
   });
 
@@ -256,6 +259,53 @@ describe('daily path row delegates to the runtime sanitizer predicate (PBI 2026-
       }
       expect(`${sample} -> ${decision === null ? 'accept' : 'reject'}`).toBe(
         `${sample} -> ${threw ? 'reject' : 'accept'}`
+      );
+    }
+  });
+});
+
+describe('export folder row delegates to the runtime fallback predicate (PBI 2026-12-04-01)', () => {
+  it('accepts the default selection, free-form names, and a leading slash (挙動不変 pin)', () => {
+    const exportPath = getDescriptorByElementId('localMarkdownExportPath');
+    // 従来どおり保存・書き出しできる値
+    expect(validateParsed(exportPath, 'Yasumaro')).toBeNull();
+    expect(validateParsed(exportPath, 'My Notes')).toBeNull();
+    expect(validateParsed(exportPath, '日記')).toBeNull();
+    expect(validateParsed(exportPath, '')).toBeNull(); // 空欄 = 既定フォルダ選択
+    expect(validateParsed(exportPath, '   ')).toBeNull();
+    // 先頭 / は sanitizePathSegment が黙って剥がし、今日も foo として機能するため許容
+    expect(validateParsed(exportPath, '/abs')).toBeNull();
+  });
+
+  it('rejects every value the runtime would silently fall back for', () => {
+    const exportPath = getDescriptorByElementId('localMarkdownExportPath');
+    // 実行時に無音で既定フォルダへフォールバックする値は保存時に拒否する
+    expect(validateParsed(exportPath, '../Yasumaro')).toBe('exportPathError');
+    expect(validateParsed(exportPath, '/')).toBe('exportPathError');
+    // v1.2 / Notes.old 等は「以前は保存できたが実際には既定フォルダに落ちていた」値。
+    // 保存拒否への変更は意図的な仕様変更 (CHANGELOG 記載対象)。
+    expect(validateParsed(exportPath, 'v1.2')).toBe('exportPathError');
+    expect(validateParsed(exportPath, 'Notes.old')).toBe('exportPathError');
+    expect(validateParsed(exportPath, '%20foo')).toBe('exportPathError');
+    // `..` を含む無害そうな名前も拒否。デイリーノート欄は内部ドットを許すため、
+    // これは「各欄の SSOT が違う」ことの pin になる
+    expect(validateParsed(exportPath, 'my..dir')).toBe('exportPathError');
+  });
+
+  it('never diverges from resolveSafeExportDir (保存は通るが書き出しが別フォルダ を防ぐ)', () => {
+    const exportPath = getDescriptorByElementId('localMarkdownExportPath');
+    const samples = [
+      'Yasumaro', 'My Notes', '日記', 'my folder', 'with_punctuation!', '/abs', 'a/b',
+      '../Yasumaro', 'v1.2', 'Notes.old', '%20foo', '/', 'my..dir', 'http://x',
+      'notes#1', 'a\x00b', 'a\nb',
+    ];
+    for (const sample of samples) {
+      const decision = validateParsed(exportPath, sample);
+      // 実行時 choke point: 非空の入力でフォールバックに倒れるなら保存も拒否する
+      // (空欄は既定選択として有効なのでサンプルに含めない)
+      const fellBack = resolveSafeExportDir(sample, '__FALLBACK__') === '__FALLBACK__';
+      expect(`${sample} -> ${decision === null ? 'accept' : 'reject'}`).toBe(
+        `${sample} -> ${fellBack ? 'reject' : 'accept'}`
       );
     }
   });

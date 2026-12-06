@@ -19,7 +19,7 @@ import {
 import type { Settings } from '../utils/storage/types.js';
 import { errorMessage } from '../utils/errorUtils.js';
 import { validateRestorableSettings } from '../utils/storage/restorableSettings.js';
-import { DAILY_NOTE_PATH_JUDGES } from '../utils/settingsExportImport.js';
+import { DAILY_NOTE_PATH_JUDGES, EXPORT_PATH_JUDGES } from '../utils/settingsExportImport.js';
 import { bytesToBase64, base64ToBytes } from '../utils/crypto/index.js';
 import { isMasterPasswordEnabled, unlockWithPassword } from '../utils/storage/encryptionSession.js';
 import { isLocked } from '../utils/storage/authGuard.js';
@@ -203,19 +203,21 @@ async function restorePayloadObject(
   // type is not verified, so the validator re-checks every key before restore.
   const { sanitized, skippedKeys } = validateRestorableSettings(payload.settings);
 
-  // Review follow-up (PBI 2026-12-03-01/-02): the allowlist checks types
-  // only, so a type-valid but unsafe daily note path/filename would survive
-  // restore and make every recording throw. Drop such keys here the same way
-  // the type validation drops bad keys: setAll then keeps the current safe
-  // value instead of importing a broken configuration. The key -> judge
-  // mapping is the shared DAILY_NOTE_PATH_JUDGES table (settingsExportImport);
-  // only the policy differs (drop key here, reject the payload there).
-  for (const [dailyKey, judge] of DAILY_NOTE_PATH_JUDGES) {
-    const dailyValue = sanitized[dailyKey];
-    if (dailyValue === undefined) continue;
-    if (typeof dailyValue !== 'string' || judge(dailyValue) !== null) {
-      delete sanitized[dailyKey];
-      skippedKeys.push(dailyKey);
+  // Review follow-up (PBI 2026-12-03-01/-02 daily note path/filename,
+  // PBI 2026-12-04-01 export folder): the allowlist checks types only, so a
+  // type-valid but unsafe path value would survive restore — making every
+  // recording throw (daily) or silently redirect the export folder (export).
+  // Drop such keys here the same way the type validation drops bad keys:
+  // setAll then keeps the current safe value instead of importing a broken
+  // configuration. The key -> judge mapping is the shared path-judge tables
+  // (settingsExportImport); only the policy differs (drop key here, reject
+  // the payload there).
+  for (const [pathKey, judge] of [...DAILY_NOTE_PATH_JUDGES, ...EXPORT_PATH_JUDGES]) {
+    const pathValue = sanitized[pathKey];
+    if (pathValue === undefined) continue;
+    if (typeof pathValue !== 'string' || judge(pathValue) !== null) {
+      delete sanitized[pathKey];
+      skippedKeys.push(pathKey);
     }
   }
 

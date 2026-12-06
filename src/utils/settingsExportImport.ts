@@ -30,6 +30,7 @@ import { ErrorCode } from './logger/types.js';
 import { logError, logInfo, logWarn } from './logger/api.js';
 import { errorMessage } from './errorUtils.js';
 import { getUnsafeFilenameReason, getUnsafePathReason } from './dailyNotePathBuilder.js';
+import { isSafeExportDir } from './pathSanitizer.js';
 import { downloadJsonFile, timestampedExportFilename } from './exportDownload.js';
 import { DEFAULT_IMPORT_SIZE_CAP_BYTES } from './importPipeline.js';
 // NOTE (PBI 2026-10-16-01): only the size-cap constant is shared with
@@ -347,6 +348,23 @@ export const DAILY_NOTE_PATH_JUDGES: ReadonlyArray<readonly [keyof Settings & st
   ['obsidian_daily_filename', getUnsafeFilenameReason],
 ];
 
+/** Judge for the local markdown export folder (PBI 2026-12-04-01): delegates
+ *  to the save-time/runtime SSOT predicate (pathSanitizer.isSafeExportDir) so
+ *  import, save-time validation, and the export-time fallback share one
+ *  judgment. The reason string mirrors the judges-table contract; the
+ *  user-facing text lives in the locale key exportPathError. */
+const judgeExportDir = (value: string): string | null =>
+  isSafeExportDir(value) ? null : 'unsafe export folder name';
+
+/** Local markdown export folder judged by the same SSOT predicate the
+ *  export-time fallback applies (PBI 2026-12-04-01). Shared with the
+ *  encrypted settings restore the same way DAILY_NOTE_PATH_JUDGES is:
+ *  plaintext export import rejects the payload (fail-closed), the encrypted
+ *  restore drops the key and keeps the current safe value. */
+export const EXPORT_PATH_JUDGES: ReadonlyArray<readonly [keyof Settings & string, (value: string) => string | null]> = [
+  ['local_markdown_export_path', judgeExportDir],
+];
+
 /**
  * Frozen required-key contract of pre-1.1.0 export files. Never add keys
  * here: it mirrors what old releases actually wrote, and rejecting on keys
@@ -621,7 +639,8 @@ export type ExportValidationReason =
   | 'missing_required_key'
   | 'missing_api_key'
   | 'unknown_privacy_mode'
-  | 'unsafe_daily_note_path';
+  | 'unsafe_daily_note_path'
+  | 'unsafe_export_path';
 
 export interface ExportValidationError {
   /** Top-level field or `settings.<key>` that failed validation. */
@@ -768,23 +787,34 @@ export function getExportValidationError(data: unknown): ExportValidationError |
     };
   }
 
-  // Value-safety check for the daily note path fields (review follow-up,
-  // PBI 2026-12-03-01/-02): save-time validation rejects traversal, protocol
-  // schemes, and absolute paths, but an import would otherwise bypass it and
-  // carry a value every recording then throws on. Reject the payload instead
-  // of silently repairing it (same fail-closed policy as privacy_mode above).
-  for (const [dailyKey, judge] of DAILY_NOTE_PATH_JUDGES) {
-    const dailyValue = settings[dailyKey];
-    if (dailyValue === undefined) continue;
-    if (typeof dailyValue !== 'string' || judge(dailyValue) !== null) {
+  // Value-safety check for path-like settings fields (review follow-up,
+  // PBI 2026-12-03-01/-02 daily note path/filename, PBI 2026-12-04-01 export
+  // folder): save-time validation rejects traversal, protocol schemes, and
+  // absolute paths, but an import would otherwise bypass it and carry a value
+  // that silently falls back (export folder) or throws on every recording
+  // (daily note path). Reject the payload instead of silently repairing it
+  // (same fail-closed policy as privacy_mode above). Each table carries the
+  // reason its field group reports.
+  const unsafePathChecks: ReadonlyArray<readonly [
+    keyof Settings & string,
+    (value: string) => string | null,
+    ExportValidationReason,
+  ]> = [
+    ...DAILY_NOTE_PATH_JUDGES.map((entry) => [...entry, 'unsafe_daily_note_path'] as const),
+    ...EXPORT_PATH_JUDGES.map((entry) => [...entry, 'unsafe_export_path'] as const),
+  ];
+  for (const [pathKey, judge, reason] of unsafePathChecks) {
+    const pathValue = settings[pathKey];
+    if (pathValue === undefined) continue;
+    if (typeof pathValue !== 'string' || judge(pathValue) !== null) {
       return {
-        field: `settings.${dailyKey}`,
-        reason: 'unsafe_daily_note_path',
-        receivedType: typeName(dailyValue),
-        ...(typeof dailyValue === 'string'
+        field: `settings.${pathKey}`,
+        reason,
+        receivedType: typeName(pathValue),
+        ...(typeof pathValue === 'string'
           ? {
-              receivedLength: dailyValue.length,
-              receivedPreview: dailyValue.slice(0, INVALID_VALUE_PREVIEW_LIMIT),
+              receivedLength: pathValue.length,
+              receivedPreview: pathValue.slice(0, INVALID_VALUE_PREVIEW_LIMIT),
             }
           : {}),
         exportVersion,

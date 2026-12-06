@@ -150,3 +150,32 @@ export function resolveSafeExportDir(raw: string, fallback = 'Yasumaro'): string
     return fallback;
   }
 }
+
+/**
+ * ユーザー設定の書き出し先フォルダを保存してよいか判定する述語
+ * (PBI 2026-12-04-01)。resolveSafeExportDir と同一の sanitizePathSegment を
+ * 用いる実行時フォールバックと同一 SSOT:
+ * - trim 後空なら true (既定フォルダ選択として有効)
+ * - sanitizePathSegment が throw せず結果が非空なら true
+ * - それ以外 (throw / 空文字化 = 実行時の無音フォールバック) は false
+ *
+ * 注意: `resolveSafeExportDir(raw) === raw.trim()` との一致比較では判定しない。
+ * 既定フォルダ名と同一文字列の入力はフォールバック結果と区別できず、偽の証明に
+ * なるため sanitizePathSegment の throw / 空判定を直接使う。先頭 `/` は
+ * sanitizePathSegment が黙って剥がすため許容する (`/foo` は従来どおり `foo` と
+ * して書き出される)。`v1.2` / `Notes.old` のようなドット含みの値は本述語の導入
+ * により保存拒否になる (意図的な仕様変更。これらは以前から書き出し時には既定
+ * フォルダへ無音フォールバックしていた)。
+ * @param raw - 保存しようとしている書き出し先フォルダの自由文字列
+ * @returns 実行時に無音フォールバックせず、その値のまま書き出せるなら true
+ */
+export function isSafeExportDir(raw: string): boolean {
+  if (!raw || typeof raw !== 'string' || raw.trim() === '') {
+    return true; // 未設定は既定フォルダ選択
+  }
+  try {
+    return sanitizePathSegment(raw.trim()) !== '';
+  } catch {
+    return false;
+  }
+}
