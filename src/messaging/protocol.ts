@@ -7,6 +7,8 @@
  *
  * background/messageTypes.ts はメッセージの型定義（discriminated union）を担い、
  * 本ファイルはその型に付随するバージョン番号のみを担う。
+ * （型定義の実体は PBI 2026-12-06-02 で src/messaging/messageEnvelope.ts へ
+ * 移設。background/messageTypes.ts は re-export シム）
  *
  * NOTE: src/content/loader.ts は Content Script エントリポイントであり
  * 実行時 import ができないため、同じ値をハードコード複製しないこと。

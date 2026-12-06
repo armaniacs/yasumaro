@@ -1,6 +1,12 @@
 import type { AISummaryResult } from './providers/ProviderStrategy.js';
+import type { AiTestProgress } from '../../messaging/messageEnvelope.js';
 
 export type { AISummaryResult } from './providers/ProviderStrategy.js';
+
+// Canonical home is the neutral wire layer (PBI 2026-12-06-02):
+// AiTestProgressMessage carries it on the wire. Re-exported here so
+// existing importers keep working.
+export type { AiTestProgress } from '../../messaging/messageEnvelope.js';
 
 export type AISummaryMode = 'full_pipeline' | 'local_only' | 'masked_cloud' | 'auto';
 
@@ -17,22 +23,8 @@ export interface AISummaryOptions {
 }
 
 /**
- * Progress notification emitted while a connection test walks the provider
- * priority list. Structurally identical to AIClient's AiTestProgress; declared
- * here so AIService stays independent of the aiClient module.
+ * Outcome of testing a single provider slot.
  */
-export interface AiTestProgress {
-  /** Correlation id so a receiver only renders progress from its own run. */
-  runId?: string;
-  provider: string;
-  model?: string;
-  /** 0-based index of the slot currently being tested. */
-  index: number;
-  /** Total number of slots in the priority list. */
-  total: number;
-}
-
-/** Outcome of testing a single provider slot. */
 export interface AiProviderTestResult {
   provider: string;
   model?: string;

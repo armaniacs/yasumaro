@@ -16,7 +16,7 @@
  */
 
 import { RECORD_GATEWAY_TIMEOUT_MS, defineGateway } from './gatewayFactory.js';
-import type { ManualRecordMessage } from '../background/messageTypes.js';
+import type { ManualRecordMessage } from './messageEnvelope.js';
 
 export interface PendingRecordRequest {
   title: string;

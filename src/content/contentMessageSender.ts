@@ -8,7 +8,7 @@
  */
 
 import { MessageTransport, ChromeTransport } from '../messaging/messageTransport.js';
-import type { ExtensionMessage } from '../background/messageTypes.js';
+import type { ExtensionMessage } from '../messaging/messageEnvelope.js';
 import { isServiceWorkerResponse, type MessageSender, type ServiceWorkerResponse } from './visitReporter.js';
 
 const CONTENT_RETRIES = 2;

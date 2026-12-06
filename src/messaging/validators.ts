@@ -34,7 +34,7 @@ import type {
   GenerateReviewSummaryMessage,
   LogForwardMessage,
   TestAiMessage,
-} from '../background/messageTypes.js';
+} from './messageEnvelope.js';
 import { REGENERATE_CLEANSE_MODES } from '../utils/aiSummaryCleaner/cleanseModeLadder.js';
 import { SELECTION_CONTENT_ORIGIN } from '../utils/selectionText.js';
 import {
