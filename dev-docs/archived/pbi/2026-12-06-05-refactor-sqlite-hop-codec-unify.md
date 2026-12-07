@@ -126,7 +126,7 @@ grep -rn "retryAttempts" src --include="*.ts" | grep -v __tests__  # 呼び出�
 - [x] コードレビュー完了 (Wave 0-3 の各 PR で実施)
 - [x] リファクタリング完了 (グリーン後)
 - [x] ドキュメント更新: LAYERS.md、CHANGELOG。check-docs-chars 緑
-- [ ] npm run validate 緑 (Wave 3 PR の CI で確認)
+- [x] npm run validate 緑 (Wave 3 PR #249 の CI で確認。validate 3m30s + test 9m3s 全緑)
 
 ## 実装記録
 
