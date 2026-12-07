@@ -68,8 +68,11 @@ describe('DashboardGateway — confirm token re-issue on mismatch', () => {
     const gateway = new DashboardGateway();
     const result = await gateway.callDashboard(
       { subtype: 'delete', id: 7 } as never,
-      () => true,
-      'delete failed',
+      {
+        subtype: 'delete',
+        serviceDecode: () => true,
+        defaultError: 'delete failed',
+      },
     );
 
     expect(result.success).toBe(true);
@@ -93,8 +96,11 @@ describe('DashboardGateway — confirm token re-issue on mismatch', () => {
     const gateway = new DashboardGateway();
     const result = await gateway.callDashboard(
       { subtype: 'delete', id: 7 } as never,
-      () => true,
-      'delete failed',
+      {
+        subtype: 'delete',
+        serviceDecode: () => true,
+        defaultError: 'delete failed',
+      },
     );
 
     expect(result.success).toBe(false);
@@ -114,8 +120,11 @@ describe('DashboardGateway — confirm token re-issue on mismatch', () => {
     const gateway = new DashboardGateway();
     const result = await gateway.callDashboard(
       { subtype: 'delete', id: 7 } as never,
-      () => true,
-      'delete failed',
+      {
+        subtype: 'delete',
+        serviceDecode: () => true,
+        defaultError: 'delete failed',
+      },
     );
 
     expect(result.success).toBe(false);
@@ -141,8 +150,11 @@ describe('DashboardGateway — confirm token re-issue on mismatch', () => {
     const gateway = new DashboardGateway();
     await gateway.callDashboard(
       { subtype: 'archive_create', cutoffMs: 1_700_000_000_000, includeDeleted: false } as never,
-      () => true,
-      'archive failed',
+      {
+        subtype: 'archive_create',
+        serviceDecode: () => true,
+        defaultError: 'archive failed',
+      },
     );
 
     expect(tokenRequests).toHaveLength(2);
@@ -159,8 +171,11 @@ describe('DashboardGateway — confirm token re-issue on mismatch', () => {
     const gateway = new DashboardGateway();
     await gateway.callDashboard(
       { subtype: 'query', limit: 10, offset: 0 } as never,
-      () => true,
-      'query failed',
+      {
+        subtype: 'query',
+        serviceDecode: () => true,
+        defaultError: 'query failed',
+      },
     );
 
     expect(sendMessageMock).toHaveBeenCalledTimes(1);

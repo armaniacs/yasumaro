@@ -135,3 +135,10 @@ grep -rn "retryAttempts" src --include="*.ts" | grep -v __tests__  # 呼び出�
 - 移行: `dashboardSqliteService.test.ts` 成功系 14 件を helper 化（失敗系・decode 拒否系は意図的に raw のまま）。`resolveClientRow` は `dashboardHopFor` への委譲に縮退（既存 tests 無変更で緑＝parity 実証）
 - 構造修正: `StageBackupBeginResult` / `StageBackupChunkResult` を `opfsWorker/types.ts` に新設し、worker handler 戻り値型＋`OpfsWorkerBackend.callWorkerOk<T>`＋テスト fake 注釈の3点を同一契約に固定（2026-12-07 空チャンク事故の再発防止）
 - 層裁定の確定: wire row の serviceDecode 所有は中立性を壊さない（loose 形状＋background/dashboard/offscreen 非依存＋精密型は dashboard 層）。`timeoutMs` は row に optional field として用意し全 row absent（hop default 10s に凍結）
+
+### Wave 1 完了 (2026-12-07): gateway dumb executor + sqlite 系集約
+- `DashboardGateway.callDashboard(payload, decode, defaultError, retry?)` を `callDashboard(payload, hop: DashboardHopSpec, opts?: { sleep })` に変更。gateway は hop をそのまま実行する dumb executor となり、per-op 設定を持たない。`DashboardRetryOptions` は削除（`DashboardRetryPolicy` に一本化。sleep は test-only の `DashboardCallOptions` に分離）
+- hop/subtype mismatch の fail-closed 検査を追加（policy の異なる op への誤送を送信前に拒否＋新規テスト）
+- `timeoutMs` を thread 化（hop 値 or hop default 10s）。全 row absent のため挙動不変（golden pin で凍結済み）
+- gateway テスト 6 ファイル 41 件を hop 形式に機械移行（payload の subtype を hop に複写）。service 側は `ClientRow` を廃止し `DashboardHopSpec` に一本化（tier-cast は `callClientRow` の1箇所に集約）
+- 受け入れ基準の対応: BDD シナリオ1（wire row の単一 owner）の sqlite 系が完了。archive 系 adapter の形式化は Wave 2、maintain 系＋grep 凍結＋LAYERS/CHANGELOG は Wave 3
