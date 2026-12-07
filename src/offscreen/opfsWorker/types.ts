@@ -145,6 +145,27 @@ export interface StageBackupAbortPayload {
   stagingName: string;
 }
 
+/**
+ * Worker-side result shapes for the backup-download session
+ * (PBI 2026-12-06-05, Wave 0: contract-derived seam).
+ *
+ * These name the wire contract once so both sides of the untyped worker
+ * boundary stay pinned to it: the worker handlers declare these as their
+ * return types, and OpfsWorkerBackend declares them as its `callWorkerOk`
+ * expectation. A shape change on either side is a type error here, not a
+ * silent runtime mismatch (cf. the 2026-12-07 backupChunk incident, where
+ * the backend expected a bare Uint8Array while the worker returned
+ * `{ data }`, and only E2E caught the empty chunk).
+ */
+export interface StageBackupBeginResult {
+  stagingName: string;
+  totalBytes: number;
+}
+
+export interface StageBackupChunkResult {
+  data: Uint8Array;
+}
+
 export interface AuditLogInsertPayload {
   provider: string;
   url: string;

@@ -4,7 +4,15 @@
 yasumaro の保守担当者として、DASHBOARD_SQLITE の 1 op の記述が wire row の 1 箇所に集約されることがほしい、なぜなら現在は同一 op が sqliteWireTable 行・archiveWireTable 行・dashboardGateway hop policy・dashboardSqliteService 変換の 4 箇所に記述され、retry/timeout も transportRetryPolicy / sendRetryDefaults / dashboardGateway の 3 箇所 2 語彙に分散しており、新規 SQLITE_* op の追加が 4 記述を要求するから。
 
 ## 優先度
-- RICE スコア: 0.19 (Reach 3 × Impact 1 × Confidence 0.5 ÷ Effort 8)
+- RICE スコア: 0.19 (Reach 3 × Impact 1 × Confidence 0.5 ÷ Effort 8 → 再見積もりで 8+α。wave 分割・fake 基盤分を加算すること)
+- シニア裁定 (2026-12-07): 全面実施。ただし下記「着手の前提条件」6 項目をすべて DoD に格上げすることが条件。縮小（retry 統一のみ）・凍結は不採用
+- 着手の前提条件（5 Whys 立場別 30×3 の一致要求）:
+  1. LAYERS.md 層定義との整合性裁定を着手の前提にする（立場1）。調査結果：wire row の serviceDecode 所有は中立性を壊さない（loose な wire 形状のみ扱い、background/dashboard/offscreen への import なしが条件）。精密型は dashboard 層に置く現行規律を維持する
+  2. validator / token / staging 系の変更を明示的に範囲外化し、レビュー項目化する（立場2）
+  3. retry/timeout の値をバイト同一で凍結する（変更は別 PBI）（立場2。PBI 既述を DoD に格上げ）
+  4. wire row から派生する contract-derived fake 基盤を先行整備する（立場3。Wave 0）
+  5. sqlite / archive / maintain のグループ単位 wave に分割する（立場3）
+  6. 型 pin の弱化を禁止する（row 型は union-optional 化しない。弱化はコンパイルエラーで検出する assert を維持）（立場1）
   - Reach 3: sqlite op の追加・変更のたびに 4 記述が必要
   - Impact 1: 開発コストの削減のみ (実行時効果なし)
   - Confidence 0.5: 4-hop の責務 (codec / transport / service 変換) が分離すべき層の可能性があり、単一 owner 化の正しさが不確か
@@ -68,7 +76,14 @@ Scenario: 既存の輸送挙動は変わらない
 - **Refactor parity pin 先行**: 現行 4-hop の挙動を parity/golden テストで固定してから owner 化する。決して assertion を弱めない
 
 ## 見積もり
-8 ストーリーポイント (要チームでの見積もり。Epic 規模のため着手前にシニアと設計相談すること)
+8 ストーリーポイント + α（Wave 0 の fake 基盤 + wave 分割の parity/E2E 追加分。再見積もり必須。着手前にシニアと設計相談すること→ 2026-12-07 全面実施の裁定済み）
+
+## Wave 計画（立場3 W27-W29 の要求）
+- Wave 0: contract-derived fake 基盤（row の serviceDecode で scripted 応答を検証する helper）+ 現行挙動の parity テスト（値凍結 pin の再確認）。実装移動なし
+- Wave 1: sqlite 系（SQLITE_WIRE_TABLE 10 rows + DASHBOARD_SERVICE_TABLE の sqlite 由来行）の hop 集約。gateway dumb executor 化はここで実施
+- Wave 2: archive 系 14 ops の dashboard triple 命名統一（backend 固有部は不変。型弱化禁止）
+- Wave 3: maintain 系 16 rows + 呼び出し側 retry flag の全廃（grep 凍結）。LAYERS.md 更新・CHANGELOG [Unreleased] 追記はここで実施
+- 各 wave は独立 PR・マージ後に次へ。E2E（encrypted-backup-split）は Wave 1・3 で実経路確認に使用
 
 ## 技術的考慮事項
 - 依存関係: PBI 2026-12-06-02 の完了が必須 (先行)。並列実施不可
@@ -110,3 +125,13 @@ grep -rn "retryAttempts" src --include="*.ts" | grep -v __tests__  # 呼び出�
 - [ ] リファクタリング完了 (グリーン後)
 - [ ] ドキュメント更新: LAYERS.md、CHANGELOG。check-docs-chars 緑
 - [ ] npm run validate 緑
+
+## 実装記録
+
+### Wave 0 完了 (2026-12-07): 単一 owner 基盤 + parity 先行
+- 新規: `src/messaging/dashboardHop.ts`（`DashboardHopSpec` + `dashboardHopFor(op)`。3 Way解決の単一 owner。validator/token/staging に触れない中立層）
+- 新規: `src/messaging/__tests__/dashboardHop.test.ts`（6 tests: 39 op 解決 + 参照同一性 + retry 凍結 + timeout 実効値 10s 凍結 + 未知 op fail-closed）
+- 新規: `src/dashboard/__tests__/helpers/rowDerivedResponse.ts`（`givenRowSuccess(op, fields)`。row の実 decode で scripted 形状を検証する contract-derived fake）
+- 移行: `dashboardSqliteService.test.ts` 成功系 14 件を helper 化（失敗系・decode 拒否系は意図的に raw のまま）。`resolveClientRow` は `dashboardHopFor` への委譲に縮退（既存 tests 無変更で緑＝parity 実証）
+- 構造修正: `StageBackupBeginResult` / `StageBackupChunkResult` を `opfsWorker/types.ts` に新設し、worker handler 戻り値型＋`OpfsWorkerBackend.callWorkerOk<T>`＋テスト fake 注釈の3点を同一契約に固定（2026-12-07 空チャンク事故の再発防止）
+- 層裁定の確定: wire row の serviceDecode 所有は中立性を壊さない（loose 形状＋background/dashboard/offscreen 非依存＋精密型は dashboard 層）。`timeoutMs` は row に optional field として用意し全 row absent（hop default 10s に凍結）

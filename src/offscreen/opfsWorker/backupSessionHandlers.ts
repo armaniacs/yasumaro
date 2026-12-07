@@ -22,7 +22,9 @@
 
 import type { HandlerContext } from './handlers.js';
 import type {
+  StageBackupBeginResult,
   StageBackupChunkPayload,
+  StageBackupChunkResult,
   StageBackupFinishPayload,
   StageBackupAbortPayload,
 } from './types.js';
@@ -37,7 +39,7 @@ import {
 
 export async function handleStageBackupBegin(
   ctx: HandlerContext,
-): Promise<{ stagingName: string; totalBytes: number }> {
+): Promise<StageBackupBeginResult> {
   const checkpoint = async (): Promise<void> => {
     try {
       await ctx.engine.exec('PRAGMA wal_checkpoint(TRUNCATE)');
@@ -51,7 +53,7 @@ export async function handleStageBackupBegin(
 export async function handleStageBackupChunk(
   _ctx: HandlerContext,
   payload: StageBackupChunkPayload,
-): Promise<{ data: Uint8Array }> {
+): Promise<StageBackupChunkResult> {
   assertRegisteredBackupStagingName(payload.stagingName);
   const record = getBackupStagingRecord(payload.stagingName);
   if (!record) {

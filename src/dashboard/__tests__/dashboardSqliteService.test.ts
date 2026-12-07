@@ -8,6 +8,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { givenHandshakeResponse, givenHandshakeError } from './helpers/dashboardSqliteMock.js';
+import { givenRowSuccess } from './helpers/rowDerivedResponse.js';
 import { CURRENT_PROTOCOL_VERSION } from '../../messaging/protocol.js';
 
 vi.mock('../../utils/logger/api.js', async () =>
@@ -53,7 +54,7 @@ describe('dashboardSqliteService', () => {
 
   describe('queryLogs', () => {
     it('returns rows and total on success', async () => {
-      givenResponse({ success: true, rows: [{ id: 1, url: 'https://example.com', created_at: 1000 }], total: 1 });
+      givenRowSuccess('records', { rows: [{ id: 1, url: 'https://example.com', created_at: 1000 }], total: 1 });
 
       const result = await queryLogs({ limit: 10, offset: 0 });
 
@@ -61,7 +62,7 @@ describe('dashboardSqliteService', () => {
     });
 
     it('sends the correct message payload', async () => {
-      givenResponse({ success: true, rows: [], total: 0 });
+      givenRowSuccess('records', { rows: [], total: 0 });
 
       await queryLogs({ limit: 10, offset: 0 });
 
@@ -71,7 +72,7 @@ describe('dashboardSqliteService', () => {
     });
 
     it('forwards the ids filter on the query payload (PBI 2026-11-02-07 pin resolution)', async () => {
-      givenResponse({ success: true, rows: [], total: 0 });
+      givenRowSuccess('records', { rows: [], total: 0 });
 
       await queryLogs({ ids: [1, 2, 999] });
 
@@ -113,14 +114,14 @@ describe('dashboardSqliteService', () => {
 
   describe('searchLogs', () => {
     it('returns search results on success', async () => {
-      givenResponse({ success: true, rows: [{ id: 2, url: 'https://example.com/search', created_at: 2000 }], total: 1 });
+      givenRowSuccess('search', { rows: [{ id: 2, url: 'https://example.com/search', created_at: 2000 }], total: 1 });
 
       const result = await searchLogs('test query', 20, 0);
       expect(result).toEqual({ data: { rows: [{ id: 2, url: 'https://example.com/search', created_at: 2000 }], total: 1 } });
     });
 
     it('uses default limit and offset', async () => {
-      givenResponse({ success: true, rows: [], total: 0 });
+      givenRowSuccess('search', { rows: [], total: 0 });
 
       await searchLogs('test');
       expect((globalThis as any).chrome.runtime.sendMessage).toHaveBeenCalledWith(
@@ -138,7 +139,7 @@ describe('dashboardSqliteService', () => {
     });
 
     it('passes orderBy/orderDir through to the message payload', async () => {
-      givenResponse({ success: true, rows: [], total: 0 });
+      givenRowSuccess('search', { rows: [], total: 0 });
       await searchLogs('kddi', 20, 0, { orderBy: 'created_at', orderDir: 'ASC' });
       expect((globalThis as any).chrome.runtime.sendMessage).toHaveBeenCalledWith(
         expect.objectContaining({ payload: expect.objectContaining({ subtype: 'search', query: 'kddi', limit: 20, offset: 0, orderBy: 'created_at', orderDir: 'ASC' }) })
@@ -146,7 +147,7 @@ describe('dashboardSqliteService', () => {
     });
 
     it('omits orderBy/orderDir from the payload when not provided', async () => {
-      givenResponse({ success: true, rows: [], total: 0 });
+      givenRowSuccess('search', { rows: [], total: 0 });
       await searchLogs('kddi', 20, 0);
       const call = (globalThis as any).chrome.runtime.sendMessage.mock.calls[(globalThis as any).chrome.runtime.sendMessage.mock.calls.length - 1][0];
       expect(call.payload.orderBy).toBeUndefined();
@@ -154,7 +155,7 @@ describe('dashboardSqliteService', () => {
     });
 
     it('forwards tagFilter/since/until scope onto the search payload', async () => {
-      givenResponse({ success: true, rows: [], total: 0 });
+      givenRowSuccess('search', { rows: [], total: 0 });
       await searchLogs('AI', 1, 0, { tagFilter: 'tools', since: 1000, until: 2000 });
       expect((globalThis as any).chrome.runtime.sendMessage).toHaveBeenCalledWith(
         expect.objectContaining({ payload: expect.objectContaining({ subtype: 'search', query: 'AI', limit: 1, offset: 0, tagFilter: 'tools', since: 1000, until: 2000 }) })
@@ -162,7 +163,7 @@ describe('dashboardSqliteService', () => {
     });
 
     it('omits tagFilter/since/until from the payload when not provided', async () => {
-      givenResponse({ success: true, rows: [], total: 0 });
+      givenRowSuccess('search', { rows: [], total: 0 });
       await searchLogs('kddi', 20, 0, { orderBy: 'rank', orderDir: 'DESC' });
       const call = (globalThis as any).chrome.runtime.sendMessage.mock.calls[(globalThis as any).chrome.runtime.sendMessage.mock.calls.length - 1][0];
       expect(call.payload.tagFilter).toBeUndefined();
@@ -173,7 +174,7 @@ describe('dashboardSqliteService', () => {
 
   describe('toggleStar', () => {
     it('returns is_starred on success', async () => {
-      givenResponse({ success: true, is_starred: 1 });
+      givenRowSuccess('toggleStar', { is_starred: 1 });
 
       const result = await toggleStar(42);
       expect(result).toEqual({ data: { is_starred: 1 } });
@@ -228,7 +229,7 @@ describe('dashboardSqliteService', () => {
 
   describe('deleteLog', () => {
     it('returns ok on success', async () => {
-      givenResponse({ success: true });
+      givenRowSuccess('delete', {});
 
       const result = await deleteLog(42);
       expect(result).toEqual({ data: undefined });
@@ -258,7 +259,7 @@ describe('dashboardSqliteService', () => {
 
   describe('updateLog', () => {
     it('returns the success side on success', async () => {
-      givenResponse({ success: true });
+      givenRowSuccess('update', {});
 
       const result = await updateLog(1, { title: 'Updated' });
       expect(result).toEqual({ data: undefined });
@@ -274,7 +275,7 @@ describe('dashboardSqliteService', () => {
 
   describe('getLogCount', () => {
     it('returns count on success', async () => {
-      givenResponse({ success: true, count: 42 });
+      givenRowSuccess('count', { count: 42 });
 
       const result = await getLogCount();
       expect(result).toEqual({ data: 42 });

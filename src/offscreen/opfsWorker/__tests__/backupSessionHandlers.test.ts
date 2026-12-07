@@ -5,7 +5,7 @@
  * size cross-checked finish, fail-closed unknown names, and abort cleanup.
  * The OPFS root is a fake; no real OPFS is touched.
  */
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi, expectTypeOf } from 'vitest';
 
 interface FakeFile {
   bytes: Uint8Array;
@@ -236,5 +236,24 @@ describe('STAGE_BACKUP_ABORT', () => {
 
   it('fail-closes on an unknown staging name', async () => {
     await expect(handlers.handleStageBackupAbort(CTX, { stagingName: 'yasumaro.db' })).rejects.toThrow();
+  });
+});
+
+describe('worker/backend shape contract (PBI 2026-12-06-05, Wave 0)', () => {
+  it('begin/chunk results match the shared StageBackup*Result contract', async () => {
+    // Runtime pin: the worker answers the exact contract shape the backend
+    // projects (cf. the 2026-12-07 empty-chunk incident).
+    seedLiveDb(new Uint8Array([1, 2, 3]));
+    const begin = await handlers.handleStageBackupBegin(CTX);
+    expect(begin.totalBytes).toBe(3);
+    expect(typeof begin.stagingName).toBe('string');
+    const chunk = await handlers.handleStageBackupChunk(CTX, { stagingName: begin.stagingName, offset: 0, length: 8 });
+    expect(chunk).toEqual({ data: new Uint8Array([1, 2, 3]) });
+    // Type pin: a shape change on either side of the untyped worker
+    // boundary is a type error here. The backend side pins the same
+    // contract via OpfsWorkerBackend's callWorkerOk<StageBackup*Result>
+    // (dbMaintenance.test.ts annotates its fake proxy with the contract).
+    expectTypeOf(begin).toEqualTypeOf<import('../types.js').StageBackupBeginResult>();
+    expectTypeOf(chunk).toEqualTypeOf<import('../types.js').StageBackupChunkResult>();
   });
 });
