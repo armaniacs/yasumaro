@@ -100,7 +100,11 @@ describe('dbMaintenance — wrapper delegation (re-audit 2026-08-02)', () => {
   it('backupChunk forwards staging/offset/length and returns bytes', async () => {
     const { OpfsWorkerBackend } = await import('../OpfsWorkerBackend.js');
     const data = new Uint8Array([1, 2, 3]);
-    const proxy = vi.fn(async () => ({ data }));
+    // Contract-derived fake (PBI 2026-12-06-05, Wave 0): the fake worker
+    // answer is annotated with the shared StageBackupChunkResult contract,
+    // so a worker-side shape change breaks this mock loudly instead of
+    // shipping mock drift (cf. the 2026-12-07 empty-chunk incident).
+    const proxy = vi.fn(async (): Promise<import('../opfsWorker/types.js').StageBackupChunkResult> => ({ data }));
     const opfs = new OpfsWorkerBackend({ tryOpfsProxy: proxy } as never);
     engineMock.getBackend.mockResolvedValueOnce(opfs as never);
     const result = await backupChunk('s.db', 0, 8);

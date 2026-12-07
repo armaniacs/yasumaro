@@ -6,10 +6,8 @@
 
 import type { DashboardSqliteRequest } from '../messaging/dashboardSqliteProtocol.js';
 import type { ArchivePreviewData, ArchiveCreateData, ArchiveExportData, ArchiveRestorePreviewData, ArchiveRestoreData, ArchivePurgeData, ArchiveSessionRow, ArchiveSessionStatusData } from '../messaging/sqliteMessages.js';
-import { archiveWireFor, isArchiveOpType, type ArchiveDescriptor, type DescriptorPublic } from '../messaging/archiveWireTable.js';
+import type { ArchiveDescriptor, DescriptorPublic } from '../messaging/archiveWireTable.js';
 import {
-  sqliteWireFor,
-  dashboardServiceWireFor,
   type SqliteWireDescriptor,
   type SqliteDashboardHop,
   type DescriptorService,
@@ -22,6 +20,7 @@ import {
 // PBI 11: the DASHBOARD_SQLITE send policy (token gate, timeout, retry) lives
 // in src/messaging/dashboardGateway.ts; this service owns only conversion.
 import { dashboardGateway, type SqliteResult } from '../messaging/dashboardGateway.js';
+import { dashboardHopFor } from '../messaging/dashboardHop.js';
 import { bytesToBase64, base64ToBytes } from '../utils/crypto/index.js';
 import { MAX_RESTORE_CHUNK_BASE64, MAX_ARCHIVE_EXPORT_CHUNK_BYTES } from '../utils/limits.js';
 import { errorMessage } from '../utils/errorUtils.js';
@@ -117,18 +116,13 @@ interface ClientRow {
   serviceDecode: (response: { success: true } & Record<string, unknown>) => unknown;
 }
 
+/**
+ * Single-owner delegation (PBI 2026-12-06-05, Wave 0): the three-way
+ * resolution lives in messaging/dashboardHop.ts and is shared with the
+ * contract-derived test fakes, so the runner cannot re-spell it.
+ */
 function resolveClientRow(op: string): ClientRow | undefined {
-  const wireDashboard = sqliteWireFor(op)?.dashboard;
-  if (wireDashboard) return wireDashboard;
-  if (isArchiveOpType(op)) {
-    const entry = archiveWireFor(op);
-    // Row owns the decode (offscreenGateway references the same row — the
-    // former ARCHIVE_GATEWAY_DECODERS copy is gone). Archive ops never
-    // retry from the dashboard: no retry field, single attempt.
-    if (entry) return { defaultError: entry.defaultError, serviceDecode: (response) => entry.decodeResponse(response) };
-    return undefined;
-  }
-  return dashboardServiceWireFor(op) ?? undefined;
+  return dashboardHopFor(op) ?? undefined;
 }
 
 /**

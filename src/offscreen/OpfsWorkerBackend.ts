@@ -7,7 +7,7 @@ import type { BackupStagingTransport } from './backupStagingTransport.js';
 import type { BackupBeginResult, BackupChunkResult } from '../messaging/sqliteRpcClient.js';
 import { ARCHIVE_DESCRIPTORS, type ArchiveDescriptor, type ArchiveOpType, type DescriptorResponse } from '../messaging/archiveWireTable.js';
 import { planQueryMode } from './queryPlan.js';
-import type { WorkerMessageType } from './opfsWorker/types.js';
+import type { WorkerMessageType, StageBackupBeginResult, StageBackupChunkResult } from './opfsWorker/types.js';
 
 /**
  * The one reason string for "the worker proxy answered null". Every proxy call
@@ -256,7 +256,7 @@ export class OpfsWorkerBackend implements StorageBackend, ArchiveStaging, Backup
   }
 
   async backupBegin(): Promise<BackendOrError<BackupBeginResult>> {
-    return this.callWorkerOk<{ stagingName: string; totalBytes: number }, BackupBeginResult>(
+    return this.callWorkerOk<StageBackupBeginResult, BackupBeginResult>(
       'STAGE_BACKUP_BEGIN',
       undefined,
       (result) => ({ success: true, ...result }),
@@ -264,7 +264,7 @@ export class OpfsWorkerBackend implements StorageBackend, ArchiveStaging, Backup
   }
 
   async backupChunk(stagingName: string, offset: number, length: number): Promise<BackendOrError<BackupChunkResult>> {
-    return this.callWorkerOk<{ data: Uint8Array }, BackupChunkResult>(
+    return this.callWorkerOk<StageBackupChunkResult, BackupChunkResult>(
       'STAGE_BACKUP_CHUNK',
       { stagingName, offset, length },
       (result) => ({ success: true, data: result.data }),
