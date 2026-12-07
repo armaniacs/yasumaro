@@ -32,7 +32,7 @@ import {
   sqliteWireFor,
   dashboardServiceWireFor,
 } from './sqliteWireTable.js';
-import { archiveWireFor, isArchiveOpType } from './archiveWireTable.js';
+import { archiveWireFor, isArchiveOpType, type ArchiveDescriptor } from './archiveWireTable.js';
 
 /**
  * The dashboard-hop triple: routing discriminator, fallback message, and
@@ -63,6 +63,37 @@ export interface DashboardHopSpec {
 }
 
 /**
+ * Archive-to-hop adapter (PBI 2026-12-06-05, Wave 2): the ONLY place that
+ * reads an archive row as a dashboard triple. Backend specifics
+ * (backendMethod/backendArgs/project, and the SW-hop use of decodeResponse
+ * in offscreenGateway) stay in ARCHIVE_WIRE_TABLE and are never adapted
+ * here — the adapter would otherwise dilute the review of the still
+ * hand-driven archive backend path.
+ *
+ * Memoized per op: the hop is derived once from the static row, so every
+ * consumer (service runner, test fakes) shares the identical triple object
+ * — the same reference-identity guarantee the wire/service rows get by
+ * returning the row itself. The decode name stays `decodeResponse` (not
+ * renamed to `serviceDecode`) because the same function also serves the
+ * SW hop; renaming would mislabel that use.
+ */
+const archiveHopCache = new Map<string, DashboardHopSpec>();
+
+export function archiveDashboardHop(entry: ArchiveDescriptor): DashboardHopSpec {
+  const cached = archiveHopCache.get(entry.op);
+  if (cached) return cached;
+  // Archive ops never retry from the dashboard: no retry field, single
+  // attempt. The timeout stays at the hop default (no per-op timeoutMs).
+  const hop: DashboardHopSpec = {
+    subtype: entry.subtype,
+    defaultError: entry.defaultError,
+    serviceDecode: (response) => entry.decodeResponse(response),
+  };
+  archiveHopCache.set(entry.op, hop);
+  return hop;
+}
+
+/**
  * Resolve an op key to its dashboard-hop triple. Returns undefined for
  * unknown ops (the service runner fails closed on undefined — it throws
  * instead of sending a default).
@@ -76,15 +107,8 @@ export function dashboardHopFor(op: string): DashboardHopSpec | undefined {
   if (isArchiveOpType(op)) {
     const entry = archiveWireFor(op);
     // Row owns the decode (offscreenGateway references the same row — the
-    // former ARCHIVE_GATEWAY_DECODERS copy is gone). Archive ops never
-    // retry from the dashboard: no retry field, single attempt.
-    if (entry) {
-      return {
-        subtype: entry.subtype,
-        defaultError: entry.defaultError,
-        serviceDecode: (response) => entry.decodeResponse(response),
-      };
-    }
+    // former ARCHIVE_GATEWAY_DECODERS copy is gone).
+    if (entry) return archiveDashboardHop(entry);
     return undefined;
   }
   return dashboardServiceWireFor(op) ?? undefined;

@@ -142,3 +142,9 @@ grep -rn "retryAttempts" src --include="*.ts" | grep -v __tests__  # 呼び出�
 - `timeoutMs` を thread 化（hop 値 or hop default 10s）。全 row absent のため挙動不変（golden pin で凍結済み）
 - gateway テスト 6 ファイル 41 件を hop 形式に機械移行（payload の subtype を hop に複写）。service 側は `ClientRow` を廃止し `DashboardHopSpec` に一本化（tier-cast は `callClientRow` の1箇所に集約）
 - 受け入れ基準の対応: BDD シナリオ1（wire row の単一 owner）の sqlite 系が完了。archive 系 adapter の形式化は Wave 2、maintain 系＋grep 凍結＋LAYERS/CHANGELOG は Wave 3
+
+### Wave 2 完了 (2026-12-07): archive 系 adapter 形式化
+- `archiveDashboardHop(entry)` を `dashboardHop.ts` に新設し、archive row→triple 変換の唯一の所有者に。`dashboardHopFor` は委譲のみ。backend 固有部（backendMethod/backendArgs/project）・SW-hop の decodeResponse 使用には触れない
+- adapter を op 単位でメモ化し、wire/service 行の参照同一性と同等の保証に。golden pin で `dashboardHopFor(op) === archiveDashboardHop(entry)`（複数回解決も同一参照）を固定
+- `decodeResponse` の改名は見送り（同関数が SW-hop でも使われるため改名は誤表示になる。意図的判断として記録）
+- 監査結果: archive dashboard triple の再スペルは他に存在しない（`decodeResponse` 使用は table 定義・dashboardHop adapter・offscreenGateway SW-hop・既存 pin のみ）
