@@ -12,12 +12,12 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { dashboardHopFor } from '../dashboardHop.js';
+import { dashboardHopFor, archiveDashboardHop } from '../dashboardHop.js';
 import {
   SQLITE_WIRE_TABLE,
   DASHBOARD_SERVICE_TABLE,
 } from '../sqliteWireTable.js';
-import { ARCHIVE_WIRE_TABLE } from '../archiveWireTable.js';
+import { ARCHIVE_WIRE_TABLE, ARCHIVE_DESCRIPTORS } from '../archiveWireTable.js';
 import { DASHBOARD_SQLITE_TIMEOUT_MS } from '../sendRetryDefaults.js';
 
 describe('dashboardHopFor — single-owner resolution (PBI 2026-12-06-05)', () => {
@@ -55,7 +55,13 @@ describe('dashboardHopFor — single-owner resolution (PBI 2026-12-06-05)', () =
       expect(hop?.defaultError, `op ${entry.op}`).toBe(entry.defaultError);
       expect(hop?.retry, `op ${entry.op}`).toBeUndefined();
       expect(typeof hop?.serviceDecode, `op ${entry.op}`).toBe('function');
+      // Reference identity: the resolver returns the memoized adapter triple,
+      // not a fresh wrap per call.
+      expect(hop).toBe(archiveDashboardHop(entry));
+      expect(dashboardHopFor(entry.op)).toBe(hop);
     }
+    // The adapter covers every archive row: descriptor map and wire table agree.
+    expect(Object.keys(ARCHIVE_DESCRIPTORS).length).toBe(14);
   });
 
   it('returns undefined for unknown ops (service fails closed)', () => {
