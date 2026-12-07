@@ -92,9 +92,13 @@ describe('dashboard retry policy delegation', () => {
     const gateway = new DashboardGateway();
     const result = await gateway.callDashboard(
       { subtype: 'query' } as never,
-      (res: unknown) => (res as { total: number }).total,
-      'Query failed',
-      { retryAttempts: 2, retryDelayMs: 1000, sleep: noSleep },
+      {
+        subtype: 'query',
+        serviceDecode: (res: unknown) => (res as { total: number }).total,
+        defaultError: 'Query failed',
+        retry: { retryAttempts: 2, retryDelayMs: 1000 },
+      },
+      { sleep: noSleep },
     );
 
     expect(result).toEqual({ success: true, data: 0 });
@@ -109,9 +113,13 @@ describe('dashboard retry policy delegation', () => {
     const gateway = new DashboardGateway();
     const result = await gateway.callDashboard(
       { subtype: 'query' } as never,
-      () => undefined,
-      'Query failed',
-      { retryAttempts: 1, retryDelayMs: 1000, sleep: noSleep },
+      {
+        subtype: 'query',
+        serviceDecode: () => undefined,
+        defaultError: 'Query failed',
+        retry: { retryAttempts: 1, retryDelayMs: 1000 },
+      },
+      { sleep: noSleep },
     );
 
     expect(result.success).toBe(false);

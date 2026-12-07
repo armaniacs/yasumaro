@@ -11,7 +11,6 @@ import {
   type SqliteWireDescriptor,
   type SqliteDashboardHop,
   type DescriptorService,
-  type DashboardRetryPolicy,
   type DashboardServiceDescriptor,
   type DashboardServiceResult,
 } from '../messaging/sqliteWireTable.js';
@@ -20,7 +19,7 @@ import {
 // PBI 11: the DASHBOARD_SQLITE send policy (token gate, timeout, retry) lives
 // in src/messaging/dashboardGateway.ts; this service owns only conversion.
 import { dashboardGateway, type SqliteResult } from '../messaging/dashboardGateway.js';
-import { dashboardHopFor } from '../messaging/dashboardHop.js';
+import { dashboardHopFor, type DashboardHopSpec } from '../messaging/dashboardHop.js';
 import { bytesToBase64, base64ToBytes } from '../utils/crypto/index.js';
 import { MAX_RESTORE_CHUNK_BASE64, MAX_ARCHIVE_EXPORT_CHUNK_BYTES } from '../utils/limits.js';
 import { errorMessage } from '../utils/errorUtils.js';
@@ -109,19 +108,14 @@ type MissingClientSubtype = Exclude<DashboardSqliteRequest['subtype'], CoveredSu
 const _clientCoversSubtypes: MissingClientSubtype extends never ? true : never = true;
 void _clientCoversSubtypes;
 
-/** Loose runtime view over the three row kinds (all carry the same triple). */
-interface ClientRow {
-  defaultError: string;
-  retry?: DashboardRetryPolicy;
-  serviceDecode: (response: { success: true } & Record<string, unknown>) => unknown;
-}
-
 /**
  * Single-owner delegation (PBI 2026-12-06-05, Wave 0): the three-way
  * resolution lives in messaging/dashboardHop.ts and is shared with the
- * contract-derived test fakes, so the runner cannot re-spell it.
+ * contract-derived test fakes, so the runner cannot re-spell it. The
+ * runner keeps the precise per-op result type via the call-site cast in
+ * callClientRow (dashboard tier owns precise types per the layer note).
  */
-function resolveClientRow(op: string): ClientRow | undefined {
+function resolveClientRow(op: string): DashboardHopSpec | undefined {
   return dashboardHopFor(op) ?? undefined;
 }
 
@@ -138,16 +132,20 @@ export const sqliteClient = {
 };
 
 async function callClientRow<R>(
-  row: ClientRow,
+  row: DashboardHopSpec,
   payload: DashboardSqliteRequest,
 ): Promise<ServiceResult<R>> {
-  const result = await dashboardGateway.callDashboard(
-    payload,
-    (response) => row.serviceDecode(response) as R,
-    row.defaultError,
-    row.retry,
-  );
-  return toServiceResult(result);
+  const result = await dashboardGateway.callDashboard(payload, {
+    subtype: row.subtype,
+    defaultError: row.defaultError,
+    // Dashboard-tier precise-type seam: the row decode returns unknown and
+    // the runner narrows to the caller's R (same single cast as before
+    // Wave 1, when `row.serviceDecode(response) as R` fed the gateway).
+    serviceDecode: (response) => row.serviceDecode(response) as R,
+    ...(row.retry !== undefined ? { retry: row.retry } : {}),
+    ...(row.timeoutMs !== undefined ? { timeoutMs: row.timeoutMs } : {}),
+  });
+  return toServiceResult(result as SqliteResult<R>);
 }
 
 // ============================================================================

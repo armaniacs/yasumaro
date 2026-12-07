@@ -70,8 +70,11 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
       // Act
       const result = await gateway.callDashboard(
         { subtype: 'delete', id: 42 } as any,
-        () => ({ deleted: true }),
-        'Delete failed',
+        {
+          subtype: 'delete',
+          serviceDecode: () => ({ deleted: true }),
+          defaultError: 'Delete failed',
+        },
       );
 
       // Assert: decoded success
@@ -98,8 +101,11 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
       const gateway = new DashboardGateway();
       const result = await gateway.callDashboard(
         { subtype: 'toggle_star', id: 7 } as any,
-        (res: any) => ({ is_starred: res.is_starred }),
-        'Toggle star failed',
+        {
+          subtype: 'toggle_star',
+          serviceDecode: (res: any) => ({ is_starred: res.is_starred }),
+          defaultError: 'Toggle star failed',
+        },
       );
 
       expect(result).toEqual({ success: true, data: { is_starred: 1 } });
@@ -122,8 +128,11 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
       const gateway = new DashboardGateway();
       const result = await gateway.callDashboard(
         { subtype: 'clear_all' } as any,
-        () => undefined,
-        'Clear all failed',
+        {
+          subtype: 'clear_all',
+          serviceDecode: () => undefined,
+          defaultError: 'Clear all failed',
+        },
       );
 
       expect(result).toEqual({ success: true, data: undefined });
@@ -148,8 +157,11 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
       const gateway = new DashboardGateway();
       const result = await gateway.callDashboard(
         { subtype: 'delete', id: 99 } as any,
-        () => undefined,
-        'Delete failed',
+        {
+          subtype: 'delete',
+          serviceDecode: () => undefined,
+          defaultError: 'Delete failed',
+        },
       );
 
       // Assert: fail-closed error via categorizeError
@@ -177,8 +189,11 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
       const gateway = new DashboardGateway();
       const result = await gateway.callDashboard(
         { subtype: 'update', id: 1, changes: { title: 'x' } } as any,
-        () => undefined,
-        'Update failed',
+        {
+          subtype: 'update',
+          serviceDecode: () => undefined,
+          defaultError: 'Update failed',
+        },
       );
 
       expect(result.success).toBe(false);
@@ -198,8 +213,11 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
       const gateway = new DashboardGateway();
       const result = await gateway.callDashboard(
         { subtype: 'delete', id: 5 } as any,
-        () => undefined,
-        'Delete failed',
+        {
+          subtype: 'delete',
+          serviceDecode: () => undefined,
+          defaultError: 'Delete failed',
+        },
       );
 
       expect(result.success).toBe(false);
@@ -222,8 +240,11 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
       const gateway = new DashboardGateway();
       const promise = gateway.callDashboard(
         { subtype: 'delete', id: 123 } as any,
-        () => undefined,
-        'Delete failed',
+        {
+          subtype: 'delete',
+          serviceDecode: () => undefined,
+          defaultError: 'Delete failed',
+        },
       );
 
       // Advance past DASHBOARD_SQLITE_TIMEOUT (10000ms) to trigger the internal timeout rejection in sendDashboardRaw
@@ -257,8 +278,11 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
       const gateway = new DashboardGateway();
       const result = await gateway.callDashboard(
         { subtype: 'delete', id: 10 } as any,
-        () => undefined,
-        'Delete failed',
+        {
+          subtype: 'delete',
+          serviceDecode: () => undefined,
+          defaultError: 'Delete failed',
+        },
       );
 
       expect(result.success).toBe(false);
@@ -281,8 +305,11 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
       const gateway = new DashboardGateway();
       const result = await gateway.callDashboard(
         { subtype: 'clear_all' } as any,
-        () => undefined,
-        'Clear all failed',
+        {
+          subtype: 'clear_all',
+          serviceDecode: () => undefined,
+          defaultError: 'Clear all failed',
+        },
       );
 
       expect(result.success).toBe(false);
@@ -298,8 +325,11 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
       const gateway = new DashboardGateway();
       const promise = gateway.callDashboard(
         { subtype: 'migrate' } as any,
-        () => undefined,
-        'Migrate failed',
+        {
+          subtype: 'migrate',
+          serviceDecode: () => undefined,
+          defaultError: 'Migrate failed',
+        },
       );
 
       await vi.advanceTimersByTimeAsync(10000);
@@ -328,8 +358,11 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
       const gateway = new DashboardGateway();
       const result = await gateway.callDashboard(
         { subtype: 'query', limit: 10 } as any,
-        (res: any) => ({ rows: res.rows, total: res.total }),
-        'Query failed',
+        {
+          subtype: 'query',
+          serviceDecode: (res: any) => ({ rows: res.rows, total: res.total }),
+          defaultError: 'Query failed',
+        },
       );
 
       expect(result).toEqual({ success: true, data: { rows: [], total: 0 } });
@@ -349,8 +382,11 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
       const gateway = new DashboardGateway();
       const result = await gateway.callDashboard(
         { subtype: 'search', query: 'hello' } as any,
-        (res: any) => ({ rows: res.rows, total: res.total }),
-        'Search failed',
+        {
+          subtype: 'search',
+          serviceDecode: (res: any) => ({ rows: res.rows, total: res.total }),
+          defaultError: 'Search failed',
+        },
       );
 
       expect(result).toEqual({ success: true, data: { rows: [], total: 0 } });
@@ -373,7 +409,11 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
         (globalThis as any).chrome.runtime.sendMessage = sendMessageMock;
 
         const gateway = new DashboardGateway();
-        const result = await gateway.callDashboard(payload, decode, 'failed');
+        const result = await gateway.callDashboard(payload, {
+          subtype: payload.subtype,
+          serviceDecode: decode,
+          defaultError: 'failed',
+        });
         expect(result.success).toBe(true);
         expect(sendMessageMock).toHaveBeenCalledTimes(1);
       }
@@ -390,8 +430,11 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
       const gateway = new DashboardGateway();
       const result = await gateway.callDashboard(
         { subtype: 'create_confirm_token', action: 'delete', id: 1 } as any,
-        (r: any) => r.confirmToken,
-        'Create token failed',
+        {
+          subtype: 'create_confirm_token',
+          serviceDecode: (r: any) => r.confirmToken,
+          defaultError: 'Create token failed',
+        },
       );
 
       expect(result).toEqual({ success: true, data: 'new-token' });
@@ -417,9 +460,12 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
         const gateway = new DashboardGateway();
         const promise = gateway.callDashboard(
           { subtype: 'query', limit: 10 } as any,
-          (res: any) => ({ rows: res.rows, total: res.total }),
-          'Query failed',
-          { retryAttempts: 2, retryDelayMs: 1000 },
+          {
+            subtype: 'query',
+            serviceDecode: (res: any) => ({ rows: res.rows, total: res.total }),
+            defaultError: 'Query failed',
+            retry: { retryAttempts: 2, retryDelayMs: 1000 },
+          },
         );
         await vi.advanceTimersByTimeAsync(1000);
         const result = await promise;
@@ -444,9 +490,12 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
         const gateway = new DashboardGateway();
         const promise = gateway.callDashboard(
           { subtype: 'search', query: 'hello' } as any,
-          (res: any) => ({ rows: res.rows, total: res.total }),
-          'Query failed',
-          { retryAttempts: 2, retryDelayMs: 1000 },
+          {
+            subtype: 'search',
+            serviceDecode: (res: any) => ({ rows: res.rows, total: res.total }),
+            defaultError: 'Query failed',
+            retry: { retryAttempts: 2, retryDelayMs: 1000 },
+          },
         );
         await vi.advanceTimersByTimeAsync(1000);
         const result = await promise;
@@ -465,9 +514,12 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
       const gateway = new DashboardGateway();
       const result = await gateway.callDashboard(
         { subtype: 'query' } as any,
-        () => { throw new Error('Invalid SQLite response: rows'); },
-        'Query failed',
-        { retryAttempts: 2, retryDelayMs: 1000 },
+        {
+          subtype: 'query',
+          serviceDecode: () => { throw new Error('Invalid SQLite response: rows'); },
+          defaultError: 'Query failed',
+          retry: { retryAttempts: 2, retryDelayMs: 1000 },
+        },
       );
 
       expect(result).toEqual({
@@ -487,9 +539,12 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
         const gateway = new DashboardGateway();
         const promise = gateway.callDashboard(
           { subtype: 'query' } as any,
-          () => undefined,
-          'Query failed',
-          { retryAttempts: 2, retryDelayMs: 1000 },
+          {
+            subtype: 'query',
+            serviceDecode: () => undefined,
+            defaultError: 'Query failed',
+            retry: { retryAttempts: 2, retryDelayMs: 1000 },
+          },
         );
         await vi.advanceTimersByTimeAsync(1000);
         const result = await promise;
@@ -515,7 +570,14 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
         throw new Error('should not be called');
       });
       const gateway = new DashboardGateway();
-      const result = await gateway.callDashboard({ subtype: 'delete', id: 1 } as any, () => undefined, 'Delete failed');
+      const result = await gateway.callDashboard(
+        { subtype: 'delete', id: 1 } as any,
+        {
+          subtype: 'delete',
+          serviceDecode: () => undefined,
+          defaultError: 'Delete failed',
+        },
+      );
       expect(result).toEqual({
         success: false,
         error: { kind: 'unknown', message: 'Unexpected error: Dashboard confirm token unavailable', retriable: false },
@@ -525,8 +587,38 @@ describe('DashboardGateway — PBI 03 confirm-token fail-closed', () => {
     it('Given exempt op returns failure response, Then it returns the response error as unknown retriable false', async () => {
       (globalThis as any).chrome.runtime.sendMessage = vi.fn(async () => ({ success: false, error: 'DB locked' }));
       const gateway = new DashboardGateway();
-      const result = await gateway.callDashboard({ subtype: 'query' } as any, () => undefined, 'Query failed');
+      const result = await gateway.callDashboard(
+        { subtype: 'query' } as any,
+        {
+          subtype: 'query',
+          serviceDecode: () => undefined,
+          defaultError: 'Query failed',
+        },
+      );
       expect(result).toEqual({ success: false, error: { kind: 'unknown', message: 'DB locked', retriable: false } });
+    });
+
+    it('Given hop subtype differs from payload subtype, Then it fails closed without sending', async () => {
+      const sendMessageMock = vi.fn(async () => ({ success: true }));
+      (globalThis as any).chrome.runtime.sendMessage = sendMessageMock;
+      const gateway = new DashboardGateway();
+      const result = await gateway.callDashboard(
+        { subtype: 'query' } as any,
+        {
+          subtype: 'delete',
+          serviceDecode: () => undefined,
+          defaultError: 'Delete failed',
+        },
+      );
+      expect(result).toEqual({
+        success: false,
+        error: {
+          kind: 'unknown',
+          message: "Dashboard hop mismatch: hop subtype 'delete' does not match payload subtype 'query'",
+          retriable: false,
+        },
+      });
+      expect(sendMessageMock).not.toHaveBeenCalled();
     });
   });
 });

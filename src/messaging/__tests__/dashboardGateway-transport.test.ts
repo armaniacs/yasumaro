@@ -40,8 +40,11 @@ describe('dashboardGateway transport wiring (PBI 10)', () => {
     });
     const result = await dashboardGateway.callDashboard(
       { subtype: 'search', query: 'hi' } as never,
-      (r) => r as never,
-      'fallback',
+      {
+        subtype: 'search',
+        serviceDecode: (r) => r as never,
+        defaultError: 'fallback',
+      },
     );
     expect(result.success).toBe(true);
     expect(sent).toHaveLength(1);
@@ -63,8 +66,11 @@ describe('dashboardGateway transport wiring (PBI 10)', () => {
     });
     await dashboardGateway.callDashboard(
       { subtype: 'query', query: 'hi' } as never,
-      (r) => r as never,
-      'fallback',
+      {
+        subtype: 'query',
+        serviceDecode: (r) => r as never,
+        defaultError: 'fallback',
+      },
     );
     expect(sent).toHaveLength(1);
     // The injected port receives the version stamped by the contract send(),
@@ -84,8 +90,11 @@ describe('dashboardGateway transport wiring (PBI 10)', () => {
     setDashboardTransportForTesting({ send: () => new Promise(() => {}) });
     const promise = dashboardGateway.callDashboard(
       { subtype: 'search', query: 'hi' } as never,
-      (r) => r as never,
-      'fallback',
+      {
+        subtype: 'search',
+        serviceDecode: (r) => r as never,
+        defaultError: 'fallback',
+      },
     );
     await vi.advanceTimersByTimeAsync(10000);
     const result = await promise;
@@ -105,8 +114,11 @@ describe('dashboardGateway transport wiring (PBI 10)', () => {
     });
     const result = await dashboardGateway.callDashboard(
       { subtype: 'delete', id: 7 } as never,
-      (r) => r as never,
-      'fallback',
+      {
+        subtype: 'delete',
+        serviceDecode: (r) => r as never,
+        defaultError: 'fallback',
+      },
     );
     expect(result.success).toBe(true);
     expect(sent).toHaveLength(2);
@@ -123,8 +135,11 @@ describe('dashboardGateway transport wiring (PBI 10)', () => {
     });
     const result = await dashboardGateway.callDashboard(
       { subtype: 'search', query: 'hi' } as never,
-      (r) => r as never,
-      'fallback',
+      {
+        subtype: 'search',
+        serviceDecode: (r) => r as never,
+        defaultError: 'fallback',
+      },
     );
     expect(result.success).toBe(true);
     expect(vi.getTimerCount()).toBe(0);
@@ -147,8 +162,11 @@ describe('dashboardGateway transport wiring (PBI 10)', () => {
     try {
       const promise = dashboardGateway.callDashboard(
         { subtype: 'search', query: 'hi' } as never,
-        (r) => r as never,
-        'fallback',
+        {
+          subtype: 'search',
+          serviceDecode: (r) => r as never,
+          defaultError: 'fallback',
+        },
       );
       await vi.advanceTimersByTimeAsync(10000);
       const result = await promise;

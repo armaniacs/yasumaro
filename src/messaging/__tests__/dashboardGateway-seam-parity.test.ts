@@ -45,8 +45,11 @@ describe('DashboardGateway seam parity (pre-rewire pins)', () => {
     const gateway = new DashboardGateway();
     const result = await gateway.callDashboard(
       { subtype: 'query', limit: 10 } as never,
-      (res: unknown) => ({ rows: (res as { rows: number[] }).rows }),
-      'Query failed',
+      {
+        subtype: 'query',
+        serviceDecode: (res: unknown) => ({ rows: (res as { rows: number[] }).rows }),
+        defaultError: 'Query failed',
+      },
     );
 
     expect(result).toEqual({ success: true, data: { rows: [1, 2] } });
@@ -60,8 +63,11 @@ describe('DashboardGateway seam parity (pre-rewire pins)', () => {
     const gateway = new DashboardGateway();
     const result = await gateway.callDashboard(
       { subtype: 'query' } as never,
-      () => undefined,
-      'Query failed',
+      {
+        subtype: 'query',
+        serviceDecode: () => undefined,
+        defaultError: 'Query failed',
+      },
     );
 
     expect(result).toEqual({
@@ -88,8 +94,11 @@ describe('DashboardGateway seam parity (pre-rewire pins)', () => {
     const gateway = new DashboardGateway();
     const result = await gateway.callDashboard(
       { subtype: 'delete', id: 7 } as never,
-      () => true,
-      'delete failed',
+      {
+        subtype: 'delete',
+        serviceDecode: () => true,
+        defaultError: 'delete failed',
+      },
     );
 
     expect(result).toEqual({ success: true, data: true });
@@ -109,11 +118,15 @@ describe('DashboardGateway seam parity (pre-rewire pins)', () => {
     const gateway = new DashboardGateway();
     const result = await gateway.callDashboard(
       { subtype: 'query' } as never,
-      () => {
+      {
+        subtype: 'query',
+        serviceDecode: () => {
         throw new Error('Invalid SQLite response: rows');
       },
-      'Query failed',
-      { retryAttempts: 2, retryDelayMs: 1000, sleep: noSleep },
+        defaultError: 'Query failed',
+        retry: { retryAttempts: 2, retryDelayMs: 1000 },
+      },
+      { sleep: noSleep },
     );
 
     expect(result).toEqual({
@@ -132,9 +145,13 @@ describe('DashboardGateway seam parity (pre-rewire pins)', () => {
     const gateway = new DashboardGateway();
     const result = await gateway.callDashboard(
       { subtype: 'query' } as never,
-      () => undefined,
-      'Query failed',
-      { retryAttempts: 1, retryDelayMs: 1000, sleep: noSleep },
+      {
+        subtype: 'query',
+        serviceDecode: () => undefined,
+        defaultError: 'Query failed',
+        retry: { retryAttempts: 1, retryDelayMs: 1000 },
+      },
+      { sleep: noSleep },
     );
 
     expect(result.success).toBe(false);

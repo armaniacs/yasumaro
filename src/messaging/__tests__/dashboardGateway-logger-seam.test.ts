@@ -25,8 +25,11 @@ describe('dashboardGateway logger seam (PBI 06)', () => {
       .mockResolvedValueOnce({ success: false, error: 'nope' });
     const result = await dashboardGateway.callDashboard(
       { subtype: 'delete', id: 1 } as never,
-      (r) => r as never,
-      'fallback message',
+      {
+        subtype: 'delete',
+        serviceDecode: (r) => r as never,
+        defaultError: 'fallback message',
+      },
     );
     expect(result).toEqual({
       success: false,
@@ -42,10 +45,13 @@ describe('dashboardGateway logger seam (PBI 06)', () => {
       .mockResolvedValueOnce({ success: true });
     const result = await dashboardGateway.callDashboard(
       { subtype: 'delete', id: 1 } as never,
-      () => {
+      {
+        subtype: 'delete',
+        serviceDecode: () => {
         throw new Error('bad shape');
       },
-      'fallback message',
+        defaultError: 'fallback message',
+      },
     );
     expect(result).toEqual({
       success: false,
@@ -66,8 +72,11 @@ describe('dashboardGateway logger seam (PBI 06)', () => {
       .mockRejectedValueOnce(new Error('transport down'));
     const result = await dashboardGateway.callDashboard(
       { subtype: 'delete', id: 1 } as never,
-      (r) => r as never,
-      'fallback message',
+      {
+        subtype: 'delete',
+        serviceDecode: (r) => r as never,
+        defaultError: 'fallback message',
+      },
     );
     expect(result.success).toBe(false);
     expect(logError).toHaveBeenCalledWith('delete failed', expect.objectContaining({}), expect.anything(), 'dashboardGateway');

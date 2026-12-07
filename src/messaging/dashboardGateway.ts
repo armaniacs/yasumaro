@@ -24,6 +24,7 @@ export type { SqliteResult };
 import { MessageTransport, type TransportPort } from './messageTransport.js';
 import { tokenExempt, deriveScopeHash, CONFIRM_TOKEN_MISMATCH_ERROR } from './sqliteOperationSecurity.js';
 import type { DashboardSqliteRequest, DashboardSqliteResponseFor } from './dashboardSqliteProtocol.js';
+import type { DashboardHopSpec } from './dashboardHop.js';
 
 /**
  * Send transport for the dashboard → service worker hop (PBI 2026-09-18-10).
@@ -45,21 +46,19 @@ export function resetDashboardTransportForTesting(): void {
   dashboardTransport = new MessageTransport();
 }
 
-export interface DashboardRetryOptions {
-  retryAttempts?: number;
-  retryDelayMs?: number;
+export interface DashboardCallOptions {
   /**
    * Injected inter-attempt wait (PBI 19 / AGENTS.md wait policy: production
    * waits on purpose, tests never wait in real time). Defaults to the same
    * real setTimeout wrapper the loop used before this seam existed, so the
-   * retry series is unchanged.
+   * retry series is unchanged. Test-only: production calls omit `opts`.
    */
   sleep?: SleepFn;
 }
 
 /**
  * Default inter-attempt wait: the real setTimeout wrapper every retry loop
- * uses. Tests inject `DashboardRetryOptions.sleep` instead, so the delay path
+ * uses. Tests inject `DashboardCallOptions.sleep` instead, so the delay path
  * never forces a real-time wait.
  */
 const defaultSleep: SleepFn = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -80,7 +79,7 @@ async function getDashboardConfirmToken(action: string, id?: number, scopeHash?:
   return null;
 }
 
-async function sendDashboardRaw<T extends DashboardSqliteRequest>(payload: T): Promise<DashboardSqliteResponseFor<T['subtype']>> {
+async function sendDashboardRaw<T extends DashboardSqliteRequest>(payload: T, timeoutMs: number = DASHBOARD_SQLITE_TIMEOUT_MS): Promise<DashboardSqliteResponseFor<T['subtype']>> {
   // Single seam (PBI 2026-10-24-06): envelope + timeout + normalize live in
   // sendWithPolicy. The dashboard hop supplies only its budget, its swappable
   // transport, and identity normalize. DASHBOARD_INNER_TRANSPORT_RETRIES keeps
@@ -91,7 +90,7 @@ async function sendDashboardRaw<T extends DashboardSqliteRequest>(payload: T): P
   const raw = await sendWithPolicy(
     { type: 'DASHBOARD_SQLITE', payload },
     {
-      timeoutMs: DASHBOARD_SQLITE_TIMEOUT_MS,
+      timeoutMs,
       timeoutError: new Error(DASHBOARD_SQLITE_TIMEOUT_MESSAGE),
       retries: DASHBOARD_INNER_TRANSPORT_RETRIES,
       transport: dashboardTransport,
@@ -143,14 +142,14 @@ function isConfirmTokenMismatch(response: unknown): boolean {
   );
 }
 
-async function sendDashboard<T extends DashboardSqliteRequest>(payload: T): Promise<DashboardSqliteResponseFor<T['subtype']>> {
+async function sendDashboard<T extends DashboardSqliteRequest>(payload: T, timeoutMs: number): Promise<DashboardSqliteResponseFor<T['subtype']>> {
   if (tokenExempt.has(payload.subtype)) {
     // Reuse sendDashboardRaw's single race — the actual send must not build a
     // second parallel timer/message pair (PBI 07: duplicate fetch/race removal).
-    return sendDashboardRaw(payload as T & { confirmToken?: string });
+    return sendDashboardRaw(payload as T & { confirmToken?: string }, timeoutMs);
   }
 
-  const response = await sendDashboardRaw(await dashboardPreSendHook(payload));
+  const response = await sendDashboardRaw(await dashboardPreSendHook(payload), timeoutMs);
   if (!isConfirmTokenMismatch(response)) return response;
 
   // The token went missing between issuance and verification. The common cause
@@ -163,40 +162,62 @@ async function sendDashboard<T extends DashboardSqliteRequest>(payload: T): Prom
   // from the same payload, so the retry cannot authorize anything the first
   // attempt could not. One retry only — a second mismatch is a real rejection
   // and is surfaced to the caller.
-  return sendDashboardRaw(await dashboardPreSendHook(payload));
+  return sendDashboardRaw(await dashboardPreSendHook(payload), timeoutMs);
 }
 
 export class DashboardGateway {
   /**
-   * Retry policy contract (PBI 11 — owner is this gateway; moved from the
-   * queryLogs/searchLogs-local `withRetry` in dashboardSqliteService):
-   * - Opt-in via the 4th argument; without it the call is a single attempt.
+   * Dumb executor (PBI 2026-12-06-05, Wave 1): retry/decode/fallback policy
+   * arrives as one row-owned triple (`DashboardHopSpec`) — the gateway owns
+   * the loop, the timeout race, and the token re-issue, never per-op
+   * settings. (PBI 11 moved the loop here from the queryLogs/searchLogs-local
+   * `withRetry`; Wave 1 moves the per-op settings into the rows.)
+   * - The hop's `retry` opts in; without it the call is a single attempt.
    * - An attempt is retried (up to `retryAttempts` total) iff the send throws
    *   or the response is a failure carrying `retriable: true`.
    * - Decode failures are never retried.
    * - Waits `retryDelayMs` (default DASHBOARD_GATEWAY_RETRY_DELAY_MS)
-   *   between attempts.
-   * There is intentionally no subtype → retry-setting policy table; reassess
-   * when a third retrying op appears.
+   *   between attempts. `opts.sleep` is test-only (production waits on purpose).
+   * - Timeout is the hop's `timeoutMs` or the hop default
+   *   (DASHBOARD_SQLITE_TIMEOUT_MS); every row is at the default today.
    */
-  async callDashboard<T extends DashboardSqliteRequest, R>(payload: T, decode: (response: Extract<DashboardSqliteResponseFor<T['subtype']>, { success: true }>) => R, defaultErrorMessage: string, retry?: DashboardRetryOptions): Promise<SqliteResult<R>> {
+  async callDashboard<T extends DashboardSqliteRequest>(
+    payload: T,
+    hop: DashboardHopSpec,
+    opts?: DashboardCallOptions,
+  ): Promise<SqliteResult<unknown>> {
+    // Fail closed on a caller wiring error: the hop must describe the
+    // payload it executes. The service runner pairs them by construction;
+    // direct callers (tests) get a named rejection instead of a send whose
+    // retry/decode/timeout policy belongs to a different op.
+    if (hop.subtype !== payload.subtype) {
+      return {
+        success: false,
+        error: {
+          kind: 'unknown',
+          message: `Dashboard hop mismatch: hop subtype '${hop.subtype}' does not match payload subtype '${payload.subtype}'`,
+          retriable: false,
+        },
+      };
+    }
     // The retry series is a policy argument, not a private loop: the shared
     // runner owns the loop and the constant inter-attempt delay via
     // DASHBOARD_GATEWAY_RETRY_MULTIPLIER, while this method only decides per
     // attempt whether the outcome is final. Defaults keep the long-standing
-    // single-attempt values, so omitting the argument changes nothing.
+    // single-attempt values, so a hop without retry changes nothing.
     const policy: GatewayRetryPolicy = {
-      attempts: Math.max(1, retry?.retryAttempts ?? DASHBOARD_GATEWAY_RETRY_ATTEMPTS),
-      delayMs: retry?.retryDelayMs ?? DASHBOARD_GATEWAY_RETRY_DELAY_MS,
+      attempts: Math.max(1, hop.retry?.retryAttempts ?? DASHBOARD_GATEWAY_RETRY_ATTEMPTS),
+      delayMs: hop.retry?.retryDelayMs ?? DASHBOARD_GATEWAY_RETRY_DELAY_MS,
       multiplier: DASHBOARD_GATEWAY_RETRY_MULTIPLIER,
-      sleep: retry?.sleep ?? defaultSleep,
+      sleep: opts?.sleep ?? defaultSleep,
     };
-    return runWithRetryPolicy<SqliteResult<R>>(
+    const timeoutMs = hop.timeoutMs ?? DASHBOARD_SQLITE_TIMEOUT_MS;
+    return runWithRetryPolicy<SqliteResult<unknown>>(
       policy,
-      async (isLast): Promise<RetryAttemptOutcome<SqliteResult<R>>> => {
+      async (isLast): Promise<RetryAttemptOutcome<SqliteResult<unknown>>> => {
         let response: DashboardSqliteResponseFor<T['subtype']>;
         try {
-          response = await sendDashboard(payload);
+          response = await sendDashboard(payload, timeoutMs);
         } catch (error) {
           if (!isLast) return { action: 'retry' };
           const classified = categorizeError(errorMessage(error));
@@ -207,19 +228,19 @@ export class DashboardGateway {
         if (!response.success) {
           const retriable = (response as { retriable?: boolean }).retriable ?? false;
           if (retriable && !isLast) return { action: 'retry' };
-          const msg = String((response as { error?: string }).error || defaultErrorMessage);
+          const msg = String((response as { error?: string }).error || hop.defaultError);
           // PBI 2026-09-18-06: logger seam (was console.warn).
           await logWarn(`${payload.subtype} failed`, { error: msg }, ErrorCode.API_REQUEST_FAILURE, 'dashboardGateway');
           return { action: 'return', result: { success: false, error: { kind: 'unknown', message: msg, retriable } } };
         }
-        try { return { action: 'return', result: { success: true, data: decode(response as Extract<DashboardSqliteResponseFor<T['subtype']>, { success: true }>) } }; } catch (error) {
+        try { return { action: 'return', result: { success: true, data: hop.serviceDecode(response as { success: true } & Record<string, unknown>) } }; } catch (error) {
           const raw = errorMessage(error);
           // PBI 2026-09-18-06: logger seam (was console.warn).
           await logWarn(`${payload.subtype} decode failed`, { error: raw }, ErrorCode.API_REQUEST_FAILURE, 'dashboardGateway');
           return { action: 'return', result: { success: false, error: { kind: 'unknown', message: raw, retriable: false } } };
         }
       },
-      () => ({ success: false, error: { kind: 'unknown', message: defaultErrorMessage, retriable: false } }),
+      () => ({ success: false, error: { kind: 'unknown', message: hop.defaultError, retriable: false } }),
     );
   }
 }
