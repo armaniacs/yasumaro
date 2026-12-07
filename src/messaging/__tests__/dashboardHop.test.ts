@@ -29,9 +29,8 @@ describe('dashboardHopFor — single-owner resolution (PBI 2026-12-06-05)', () =
       expect(hop, `op ${row.op}`).toBeDefined();
       expect(hop?.subtype, `op ${row.op}`).toBe(row.dashboard?.subtype);
       expect(hop?.defaultError, `op ${row.op}`).toBe(row.dashboard?.defaultError);
-      // Reference equality: the hop IS the row's triple, not a copy.
-      expect(hop?.retry, `op ${row.op}`).toBe(row.dashboard?.retry);
-      expect(hop?.serviceDecode, `op ${row.op}`).toBe(row.dashboard?.serviceDecode);
+      // Reference equality: the hop IS the row's triple, not a copy or wrap.
+      expect(hop).toBe(row.dashboard ?? undefined);
     }
   });
 
@@ -42,8 +41,8 @@ describe('dashboardHopFor — single-owner resolution (PBI 2026-12-06-05)', () =
       expect(hop, `op ${row.op}`).toBeDefined();
       expect(hop?.subtype, `op ${row.op}`).toBe(row.subtype);
       expect(hop?.defaultError, `op ${row.op}`).toBe(row.defaultError);
-      expect(hop?.retry, `op ${row.op}`).toBe(row.retry);
-      expect(hop?.serviceDecode, `op ${row.op}`).toBe(row.serviceDecode);
+      // Reference equality: the hop IS the row, not a copy or wrap.
+      expect(hop).toBe(row);
     }
   });
 

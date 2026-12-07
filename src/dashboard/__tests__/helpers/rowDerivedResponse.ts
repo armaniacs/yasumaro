@@ -35,7 +35,7 @@ export function givenRowSuccess(
   if (!hop) {
     throw new Error(`givenRowSuccess: unknown dashboard op: ${op}`);
   }
-  const response = { success: true, ...fields };
+  const response = { success: true as const, ...fields };
   // Validate through the real decode. The return value is discarded — the
   // service under test runs the same decode on the same shape; what matters
   // is that an invalid shape throws here, at mock setup.
