@@ -24,7 +24,7 @@
 | 🔶 02 | [2026-12-06-02-refactor-message-envelope-home.md](2026-12-06-02-refactor-message-envelope-home.md) | 候補2 union 二重定義 | 1.60 | 3 | 実装済み (validate 19838 tests 全緑)。messageEnvelope.ts 新設 + shim 化 + 5 件付け替え + pin 0 件強化。Red→Green 不要の移設 (既存 pin 群が無変更通過で parity を証明) |
 | 🔶 03 | [2026-12-06-03-refactor-provider-catalog-neutral.md](2026-12-06-03-refactor-provider-catalog-neutral.md) | 候補1 catalog fan-out | 1.28 | 5 | 実装済み (validate 19837 tests 全緑)。providerCatalogData 新設 + aiModelKey 帰還 + shim 化 + 10 件付け替え + pin 許可撤廃。Red→Green 不要の移設 (既存 pin 群が無変更通過で parity を証明) |
 | 🔶 04 | [2026-12-06-04-refactor-ask-report-response-seam.md](2026-12-06-04-refactor-ask-report-response-seam.md) | 候補3 調査先行 | 0.20 | 5 | 調査完了、裁定は集約しない (現状維持)。responseSeamDirections pin 新設で分散を凍結 (validate 19840 tests 全緑) |
-| ⛔ 05 | [2026-12-06-05-refactor-sqlite-hop-codec-unify.md](2026-12-06-05-refactor-sqlite-hop-codec-unify.md) | 候補4 4-hop Epic | 0.19 | 8 | 着手条件付き駐留: Epic 規模のため着手前にシニアと設計相談すること (PBI の技術的考慮事項)。02 完了で依存は解消済み |
+| ~~05~~ | [2026-12-06-05-refactor-sqlite-hop-codec-unify.md](../dev-docs/archived/pbi/2026-12-06-05-refactor-sqlite-hop-codec-unify.md) | 候補4 4-hop Epic | 0.19 | 8 | ✅ 完了 (Wave 0-3 の4 PR: #246 基盤+parity、#247 gateway dumb executor、#248 archive adapter、#249 flag 凍結+docs。validate・test 全緑)。全面実施の裁定通り、6 条件を DoD に格上げして実施 |
 
 ### 2026-12-04 ローカル Markdown 書き出しフォルダの保存時バリデーション (1件) ― 🔶 部分実装 🔧非機能追加
 2026-12-04 のユーザー指摘 (書き出しフォルダに `../Yasumaro` を入れるとどうなるか) から起票した 1 件。保存時バリデーションが存在せず、実行時に `resolveSafeExportDir` が `..` を検出して**無音で既定フォルダにフォールバック**する不整合 (保存は通るのに書き出しは別場所) を、デイリーノート堅牢化 (PBI 2026-12-03-01) と同型の保存時バリデーションで構造的に排除する。セキュリティ問題ではない (Chrome downloads API が `..`・絶対パスを拒否するためダウンロードフォルダ外には出られない)。絶対パス受付はサンドボックス制約により不可能。付随して `v1.2` 等の「保存できたが実際には無音フォールバックしていた」値も保存拒否に統一 (仕様変更として CHANGELOG 記載)。
@@ -986,6 +986,12 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
+
+### 2026-12-07 DASHBOARD_SQLITE 4-hop codec/retry 単一 owner 化 (arch-loop 候補4) 完了 ― 1件
+
+arch-delivery-loop 診断の候補4 (RICE 0.19・推奨強度「弱」・Confidence 0.5) を、全面実施の裁定のもと 6 条件を DoD に格上げして Wave 0-3 の 4 PR で実施。Wave 0: dashboardHop 単一 owner + golden pin + contract-derived fake + worker/backend 形状契約。Wave 1: gateway dumb executor + DashboardRetryOptions 廃止 + hop/subtype mismatch fail-closed。Wave 2: archive adapter 形式化 + メモ化。Wave 3: 呼び出し側 flag 凍結 + LAYERS/CHANGELOG。retry/timeout 値はバイト同一凍結、validator/token/staging・型 pin は不変。全 wave で挙動不変・CI 全緑。
+
+- **2026-12-06-05-refactor-sqlite-hop-codec-unify** (PR #246/#247/#248/#249): dashboard-hop triple の単一 owner 化、gateway dumb executor、archive adapter、flag 凍結
 
 ### 2026-12-07 .db エクスポート 64MiB 上限 (issue #214 残差) 1 件完了 ― 1件
 
