@@ -185,6 +185,20 @@ type import も messageEnvelope.js 直参照に付け替え、pin は background
 `src/messaging/sqliteResults.ts` へ移設したことで消滅した（PBI 2026-12-05-09）。
 offscreenGateway と dashboardGateway はいずれも sqliteResults から re-export する。
 
+#### dashboard-hop triple の単一 owner（PBI 2026-12-06-05）
+
+DASHBOARD_SQLITE op の dashboard-hop 記述（subtype / defaultError / serviceDecode /
+retry / timeoutMs）は `src/messaging/dashboardHop.ts` の `DashboardHopSpec` と
+`dashboardHopFor(op)` に集約する。service runner
+（`src/dashboard/dashboardSqliteService.ts`）と contract-derived test fake は
+この解決を共有し、独自に再スペルしない。archive 行の backend 固有部
+（backendMethod / backendArgs / project）と SW-hop の decode 使用には触れない。
+`serviceDecode` は loose な wire 形状のみ扱い、background / dashboard /
+offscreen への import（runtime・type とも）を持たない。精密な per-op 型は
+dashboard 層が `unknown` からの narrowing で持つ。retry 値は row が唯一の
+owner で、呼び出し側 flag の再導入は
+`src/messaging/__tests__/dashboardCallerFlags-freeze.test.ts` が落とす。
+
 ### Layer 2 ― High-level Utilities (Layer 0/1 依存)
 
 ```

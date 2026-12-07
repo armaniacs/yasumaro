@@ -51,11 +51,13 @@ Scenario: 既存の輸送挙動は変わらない
 ```
 
 ## 受け入れ基準
-- [ ] wire row が `{subtype, codec, retry, timeout, serviceDecode}` を所有し、同一 op の archiveWireTable 側の重複記述が row 参照に一本化されている
-- [ ] `dashboardGateway` が dumb executor (`send(row, payload)`) になっている (hop 固有 policy の手書きが無い)
-- [ ] `dashboardSqliteService` の手書き per-op switch が row からの生成委譲になっている (手書き switch が無い)
-- [ ] retry/timeout が単一源で、呼び出し側 `retryAttempts` flag が 0 件になる (grep で凍結)
-- [ ] archive/restore staging チャンク輸送と backup byte 予算の既存テストが無変更で緑 (parity)
+- [x] wire row が `{subtype, codec, retry, timeout, serviceDecode}` を所有し、同一 op の archiveWireTable 側の重複記述が row 参照に一本化されている (DashboardHopSpec + dashboardHopFor。archive は adapter + メモ化で同一性まで固定)
+- [x] `dashboardGateway` が dumb executor (`send(row, payload)`) になっている (hop 固有 policy の手書きが無い。hop/subtype mismatch の fail-closed 検査つき)
+- [x] `dashboardSqliteService` の手書き per-op switch が row からの生成委譲になっている (手書き switch が無い。ClientRow 廃止→DashboardHopSpec 一本化)
+- [x] retry/timeout が単一源で、呼び出し側 `retryAttempts` flag が 0 件になる (grep で凍結。dashboardCallerFlags-freeze.test.ts)
+- [x] archive/restore staging チャンク輸送と backup byte 予算の既存テストが無変更で緑 (parity。輸送テスト・byte 予算テストとも無変更)
+- [x] dev-docs/LAYERS.md の該当節が更新されている (dashboard-hop triple の単一 owner 節を追加)
+- [ ] npm run validate 緑 (Wave 3 PR の CI で確認。Wave 0-2 は各 PR で緑済み)
 - [ ] dev-docs/LAYERS.md の該当節が更新されている
 - [ ] npm run validate 緑
 
@@ -119,12 +121,12 @@ grep -rn "retryAttempts" src --include="*.ts" | grep -v __tests__  # 呼び出�
 - **staging チャンク輸送を壊さない**: archive/restore の輸送テストが無変更で緑であることが先行条件
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする
-- [ ] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: LAYERS.md、CHANGELOG。check-docs-chars 緑
-- [ ] npm run validate 緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする
+- [x] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
+- [x] コードレビュー完了 (Wave 0-3 の各 PR で実施)
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: LAYERS.md、CHANGELOG。check-docs-chars 緑
+- [ ] npm run validate 緑 (Wave 3 PR の CI で確認)
 
 ## 実装記録
 
@@ -148,3 +150,9 @@ grep -rn "retryAttempts" src --include="*.ts" | grep -v __tests__  # 呼び出�
 - adapter を op 単位でメモ化し、wire/service 行の参照同一性と同等の保証に。golden pin で `dashboardHopFor(op) === archiveDashboardHop(entry)`（複数回解決も同一参照）を固定
 - `decodeResponse` の改名は見送り（同関数が SW-hop でも使われるため改名は誤表示になる。意図的判断として記録）
 - 監査結果: archive dashboard triple の再スペルは他に存在しない（`decodeResponse` 使用は table 定義・dashboardHop adapter・offscreenGateway SW-hop・既存 pin のみ）
+
+### Wave 3 完了 (2026-12-07): 呼び出し側 flag 凍結 + docs
+- 新規: `src/messaging/__tests__/dashboardCallerFlags-freeze.test.ts`（ツリー走査ゲート。非テストコードの `retryAttempts` 出現を row 定義＋gateway 実行点のみに限定。コメント・文字列は除外）
+- `dev-docs/LAYERS.md` に dashboard-hop triple 単一 owner 節を追加。`CHANGELOG.md [Unreleased]` のリファクタリング節に集約エントリを追記（バージョン bump なし）
+- maintain 系の dashboard 覆盖は Wave 0 ですで完了（service rows 経由で `dashboardHopFor` が解決。SW→offscreen hop の maintain rows は dashboard-hop の範囲外のため対象外）
+- 受け入れ基準・DoD のチェックを更新（`npm run validate` 緑のみ Wave 3 PR の CI で確認）
