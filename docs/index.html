@@ -250,8 +250,11 @@
       display: grid; grid-template-columns: 240px 1fr; gap: 6px 40px;
       padding: 22px 0; border-top: 1px solid var(--paper-line);
     }
-    .ledger-row h3 {
+    .ledger-row h4 {
       font-size: var(--fs-body); font-weight: 700; line-height: 1.6;
+    }
+    .ledger-group {
+      font-size: var(--fs-body); color: var(--seal); margin-block: 2.5rem 0.5rem;
     }
     .ledger-body p { color: var(--muted-ink); }
     .ledger-body a {
@@ -531,6 +534,7 @@
         <div class="install-actions reveal">
           <a class="link-arrow" href="guides.html?doc=SETUP_GUIDE.md" target="_blank" rel="noopener noreferrer"><span data-i18n="install.cta.setup">詳細セットアップガイド</span></a>
           <a class="link-arrow" href="guides.html?doc=OBSIDIAN_SETUP_GUIDE.md" target="_blank" rel="noopener noreferrer"><span data-i18n="install.cta.obsidian">Obsidian連携ガイド</span></a>
+          <a class="link-arrow" href="guides.html?doc=CHANGELOG.md"><span data-i18n="install.cta.changes">最近の変化を見る</span></a>
         </div>
         <p class="install-note reveal" data-i18n="install.note">Obsidian も API キーも必須ではありません。まずは記録と検索だけではじめて、あとから連携を追加できます。</p>
       </div>
@@ -597,6 +601,7 @@
         "install.cta.releases": "GitHub Releases からダウンロード",
         "install.cta.setup": "詳細セットアップガイド",
         "install.cta.obsidian": "Obsidian連携ガイド",
+        "install.cta.changes": "最近の変化を見る",
         "install.note": "Obsidian も API キーも必須ではありません。まずは記録と検索だけではじめて、あとから連携を追加できます。",
         "faq.title": "よくある質問",
         "faq.sub": "利用前の疑問から設定トラブルまで、よく寄せられる質問をまとめています。",
@@ -634,6 +639,7 @@
         "install.cta.releases": "Download from GitHub Releases",
         "install.cta.setup": "Detailed setup guide",
         "install.cta.obsidian": "Obsidian setup guide",
+        "install.cta.changes": "See what changed recently",
         "install.note": "Neither Obsidian nor an API key is required. Start with recording and search alone, then add integrations whenever you like.",
         "faq.title": "Frequently Asked Questions",
         "faq.sub": "Answers to common questions, from first setup to troubleshooting.",
@@ -648,37 +654,71 @@
 
     const FEATURES = {
       ja: [
-        { title: "AIによる自動要約", desc: "ページを読むだけでAIが内容を要約。Groq・Gemini・OpenAI・Anthropic・ローカルLLM（Ollama、LM Studio）に対応。", link: "guides.html?doc=AI_SUMMARY_GUIDE.md", linkText: "AI自動要約ガイド →" },
-        { title: "スマート検出", desc: "滞在時間とスクロール深度で「実際に読んだページ」のみを保存。ウィンドウ切り替えは時間カウント外。", link: "guides.html?doc=RECORDING_CONDITIONS.md", linkText: "スマート検出の仕組み →" },
-        { title: "マルチ出力に対応", desc: "Obsidian のデイリーノートに「🌐 ブラウザ閲覧履歴」セクションを自動管理し、既存ノートには追記のみで上書きしません。SQLite データベースへの保存も標準で並行実行されます。", link: "guides.html?doc=STORAGE_MODES.md", linkText: "ストレージモードの違い →" },
-        { title: "Obsidian不要のMarkdown書き出し", desc: "Obsidianを導入していなくても、ブラウザのダウンロードフォルダに日次のMarkdownファイルを自動保存できます。書き出しタイミングは手動のみ・即時・アイドル時・日付が変わったときの4種類から選択可能。", link: "guides.html?doc=MARKDOWN_DOWNLOAD.md", linkText: "ローカルMarkdown書き出しガイド →" },
-        { title: "プライバシー保護", desc: "4段階のPIIマスクモード。銀行・メールなどのプライベートページは自動検出し確認ダイアログを表示。", link: "guides.html?doc=PII_FEATURE_GUIDE.md", linkText: "PIIマスク機能の詳細 →" },
-        { title: "ドメインフィルター", desc: "ホワイトリスト / ブラックリストでドメインを制御。uBlock Origin形式のフィルターリストも直接インポート可能。", link: "guides.html?doc=USER-GUIDE-UBLOCK-IMPORT.md", linkText: "uBlockインポートガイド →" },
-        { title: "AIプロンプトカスタマイズ", desc: "要約プロンプトを自由に編集・保存。5種類の組み込みプリセット（タグ付き / 箇条書き / 英語 / 技術的観点など）を搭載。", link: "guides.html?doc=USER-GUIDE-AI-PROMPT.md", linkText: "プロンプトカスタマイズガイド →" },
-        { title: "手動記録", desc: "「今すぐ記録」ボタンで任意のページを即座に記録。ブラックリストドメインも「それでも記録」で上書き可能。", link: "guides.html?doc=SETUP_GUIDE.md#手動記録機能", linkText: "手動記録機能の詳細 →" },
-        { title: "ツールバーバッジ通知", desc: "自動保存完了で青い「◎」、プライバシーヘッダー検出でオレンジの「!」をアイコンに表示。ポップアップ不要で状態確認。", link: "guides.html?doc=TOOLBAR_BADGE_GUIDE.md", linkText: "ツールバーバッジガイド →" },
-        { title: "設定の暗号化エクスポート", desc: "マスターパスワードでAES-GCM暗号化してバックアップ。APIキーを含む設定を安全に移行できます。", link: "guides.html?doc=PRIVACY.md", linkText: "プライバシーポリシー →" },
-        { title: "タグの関連グラフ表示", desc: "記録したページに付いたタグ同士の関連性をグラフで可視化。ノードをクリックすると該当タグで履歴を絞り込み、マウスホイールでのズームやドラッグでのパンにも対応。", link: "guides.html?doc=TAG_CLUSTER_GUIDE.md", linkText: "Tag Clusterガイド →" },
-        { title: "監査ログで操作を追跡", desc: "AI要約の生成・保存操作を記録し、いつ何が送信されたかを後から確認できます。", link: "guides.html?doc=AUDIT_LOG_GUIDE.md", linkText: "監査ログガイド →" },
-        { title: "GitHub Gistとの同期", desc: "Obsidianの代わりに、または併用してGitHub Gistにクラウド同期できます。GitHub PAT（Personal Access Token）で認証し、Obsidian連携とは独立して並行動作します。", link: "guides.html?doc=GITHUB_GIST_SYNC_GUIDE.md", linkText: "GitHub Gist連携ガイド →" },
-        { title: "MCP ブリッジ", desc: "ローカルで動く小さなブリッジを経由して、MCP クライアントから記録に問い合わせられます。既存の webhook エクスポート（opt-in・既定OFF）を使用し、拡張機能側のコード追加は不要です。", link: "guides.html?doc=MCP_BRIDGE_RECIPE.md", linkText: "MCP ブリッジレシピ →" },
+        { group: "記録する", items: [
+          { title: "AIによる自動要約", desc: "ページを読むだけでAIが内容を要約します。Groq・Gemini・OpenAI・Anthropic・ローカルLLM（Ollama、LM Studio）に対応しています。", link: "guides.html?doc=AI_SUMMARY_GUIDE.md", linkText: "AI自動要約ガイド →" },
+          { title: "スマート検出", desc: "滞在時間とスクロール深度で「実際に読んだページ」を保存します。非表示のタブに放置しただけのページは記録されません。", link: "guides.html?doc=RECORDING_CONDITIONS.md", linkText: "スマート検出の仕組み →" },
+          { title: "手動記録", desc: "「今すぐ記録」ボタンや Alt+Shift+Y で任意のページを記録できます。ページの一部を選択していれば、その範囲だけを記録します。", link: "guides.html?doc=SETUP_GUIDE.md#手動記録機能", linkText: "手動記録機能の詳細 →" },
+          { title: "自動保存の一時停止", desc: "ポップアップから自動保存を30分ずつ、最大120分まで止められます。停止中も手動記録はできます。", link: "guides.html?doc=RECORDING_CONDITIONS.md", linkText: "記録条件ガイド →" },
+          { title: "AIプロンプトカスタマイズ", desc: "要約プロンプトを自由に編集・保存できます。タグ付き・箇条書き・英語・技術的観点などの組み込みプリセットもあります。", link: "guides.html?doc=USER-GUIDE-AI-PROMPT.md", linkText: "プロンプトカスタマイズガイド →" },
+          { title: "ツールバーバッジ通知", desc: "自動保存の完了は青い「◎」、プライベートページの検出はオレンジの「!」で表示します。ポップアップを開かずに状態が分かります。", link: "guides.html?doc=TOOLBAR_BADGE_GUIDE.md", linkText: "ツールバーバッジガイド →" },
+        ] },
+        { group: "振り返る", items: [
+          { title: "履歴の全文検索", desc: "記録したページをURL・タイトル・要約からまとめて検索できます。Obsidianがなくても使えます。", link: "guides.html?doc=SETUP_GUIDE.md", linkText: "セットアップガイド →" },
+          { title: "データ分析パネル", desc: "時間帯ヒートマップやドメイン分析で読書傾向を確認できます。パネルの集計は端末内で行います。", link: "guides.html?doc=DATA_ANALYTICS_GUIDE.md", linkText: "データ分析ガイド →" },
+          { title: "タグの関連グラフ表示", desc: "ページに付いたタグ同士の関連をグラフで表示します。ノードをクリックすると、そのタグで履歴を絞り込めます。", link: "guides.html?doc=TAG_CLUSTER_GUIDE.md", linkText: "Tag Clusterガイド →" },
+          { title: "類似記事クラスタ", desc: "タイトルの似た記録をまとめて表示します。比較するのは新しい順に最大200件です。", link: "guides.html?doc=DATA_ANALYTICS_GUIDE.md", linkText: "データ分析ガイド →" },
+          { title: "読みかけの復元", desc: "検索やリンクからたどったページをセッションとして振り返れます。読みかけのページは翌日に通知します（1日1件）。", link: "guides.html?doc=SETUP_GUIDE.md", linkText: "セットアップガイド →" },
+          { title: "週次・月次サマリ", desc: "有効にすると、振り返りをMarkdownファイルとして作成します。作成時は期間内の記録の要約を、設定中のAIプロバイダーに送ります。", link: "guides.html?doc=DATA_ANALYTICS_GUIDE.md", linkText: "データ分析ガイド →" },
+        ] },
+        { group: "守る", items: [
+          { title: "プライバシー保護", desc: "4つのプライバシーモードとPIIマスクを備えています。プライベートページを検出したときの動作は、保存（既定）・スキップ・確認から選べます。", link: "guides.html?doc=PII_FEATURE_GUIDE.md", linkText: "PIIマスク機能の詳細 →" },
+          { title: "ドメインフィルター", desc: "ホワイトリスト / ブラックリストで記録するサイトを制御します。uBlock Origin形式のフィルターリストもインポートできます。", link: "guides.html?doc=USER-GUIDE-UBLOCK-IMPORT.md", linkText: "uBlockインポートガイド →" },
+          { title: "ドメイン別のAI送信政策", desc: "サイトごとに「送信を許可」「要約なしで記録」「マスク必須」を選べます。", link: "guides.html?doc=SETUP_GUIDE.md", linkText: "セットアップガイド →" },
+          { title: "監査ログで送信を追跡", desc: "AIへの送信ごとに日時・プロバイダー・URLなどを端末内に記録します。7日間保持し、TSVでダウンロードできます。", link: "guides.html?doc=AUDIT_LOG_GUIDE.md", linkText: "監査ログガイド →" },
+          { title: "マスターパスワード保護", desc: "APIキーを自分のパスワードで保護できます。パスワードを忘れると、保護とAPIキーを削除して設定し直すことになります。", link: "guides.html?doc=PRIVACY.md", linkText: "プライバシーポリシー →" },
+        ] },
+        { group: "持ち出す", items: [
+          { title: "Obsidianへの追記", desc: "デイリーノートの「🌐 ブラウザ閲覧履歴」セクションに追記し、既存の内容は上書きしません。端末内のSQLiteにも保存します。", link: "guides.html?doc=STORAGE_MODES.md", linkText: "ストレージモードの違い →" },
+          { title: "Obsidian不要のMarkdown書き出し", desc: "ダウンロードフォルダに日次のMarkdownファイルを保存できます。タイミングは手動のみ・即時・アイドル時・日付が変わったときから選べます。", link: "guides.html?doc=MARKDOWN_DOWNLOAD.md", linkText: "ローカルMarkdown書き出しガイド →" },
+          { title: "暗号化バックアップ", desc: "マスターパスワードで履歴と設定を暗号化して保存し、別のブラウザで復元できます。APIキーは復元されないため、入力し直してください。", link: "guides.html?doc=ENCRYPTED_BACKUP_USER_GUIDE.md", linkText: "暗号化バックアップガイド →" },
+          { title: "ログと設定のエクスポート", desc: "履歴はJSON・CSV・Markdown・SQLiteで書き出せます。設定のエクスポートは暗号化されないJSONで、APIキーは含みません。", link: "guides.html?doc=LOG_EXPORT_IMPORT_GUIDE.md", linkText: "ログのエクスポートガイド →" },
+          { title: "GitHub Gistとの同期", desc: "最新の記録をSecret Gistに同期できます。GitHub PATで認証し、Obsidian連携とは独立して動作します。", link: "guides.html?doc=GITHUB_GIST_SYNC_GUIDE.md", linkText: "GitHub Gist連携ガイド →" },
+          { title: "MCP ブリッジ（開発中の機能）", desc: "自分で用意するローカルブリッジを経由して、MCPクライアントから記録に問い合わせます。Webhookエクスポート（開発中の機能、既定はオフ）を使います。", link: "guides.html?doc=MCP_BRIDGE_RECIPE.md", linkText: "MCP ブリッジレシピ →" },
+        ] },
       ],
       en: [
-        { title: "AI-Powered Summaries", desc: "Just read a page and AI summarizes it. Supports Groq, Gemini, OpenAI, Anthropic, Ollama, LM Studio, and any OpenAI-compatible endpoint.", link: "guides.html?doc=AI_SUMMARY_GUIDE.md", linkText: "AI Summarization guide →" },
-        { title: "Smart Detection", desc: "Only saves pages you actually read, measured by time spent and scroll depth. Inactive windows don't count.", link: "guides.html?doc=RECORDING_CONDITIONS.md", linkText: "How Smart Detection works →" },
-        { title: "Multi-Output Storage", desc: "Automatically manages a '🌐 Browser History' section in your Obsidian daily notes and appends to existing notes without overwriting. Also saves in parallel to a local SQLite database by default.", link: "guides.html?doc=STORAGE_MODES.md", linkText: "Storage Modes guide →" },
-        { title: "Local Markdown Export Without Obsidian", desc: "Even without Obsidian installed, save daily Markdown files directly to your browser's download folder. Choose from four export timings: manual only, immediate, idle/every 30 min, or on date change.", link: "guides.html?doc=MARKDOWN_DOWNLOAD.md", linkText: "Local Markdown Export guide →" },
-        { title: "Privacy Protection", desc: "Four PII masking levels. Private pages (banking, email, etc.) are auto-detected with a confirmation dialog before saving.", link: "guides.html?doc=PII_FEATURE_GUIDE.md", linkText: "PII Masking Feature guide →" },
-        { title: "Domain Filtering", desc: "Whitelist or blacklist domains. Import existing uBlock Origin format filter lists (EasyList, etc.) directly.", link: "guides.html?doc=USER-GUIDE-UBLOCK-IMPORT.md", linkText: "uBlock Import guide →" },
-        { title: "Custom AI Prompts", desc: "Edit and save summarization prompts freely. Five built-in presets: with tags, bullet points, English summary, technical perspective, and more.", link: "guides.html?doc=USER-GUIDE-AI-PROMPT.md", linkText: "AI Prompt Customization guide →" },
-        { title: "Manual Recording", desc: "Record any page instantly with the 'Record Now' button. Override blacklisted domains with 'Record Anyway'.", link: "guides.html?doc=SETUP_GUIDE.md#manual-recording-feature", linkText: "Manual Recording details →" },
-        { title: "Toolbar Badge Notifications", desc: "A blue '◎' badge appears on auto-save; an orange '!' appears when privacy headers are detected. No need to open the popup.", link: "guides.html?doc=TOOLBAR_BADGE_GUIDE.md", linkText: "Toolbar Badge guide →" },
-        { title: "Encrypted Settings Export", desc: "Back up settings with AES-GCM encryption via a master password. Safely migrate API keys and configuration across devices.", link: "guides.html?doc=PRIVACY.md", linkText: "Privacy Policy →" },
-        { title: "Tag Relationship Graph", desc: "Visualize how tags on your recorded pages relate to each other as a graph. Click a node to filter history by that tag, with mouse-wheel zoom and drag-to-pan support.", link: "guides.html?doc=TAG_CLUSTER_GUIDE.md", linkText: "Tag Cluster guide →" },
-        { title: "Audit Log for Traceability", desc: "Records every AI summary generation and save operation, so you can review what was sent and when.", link: "guides.html?doc=AUDIT_LOG_GUIDE.md", linkText: "Audit Log guide →" },
-        { title: "GitHub Gist Sync", desc: "Sync your history to GitHub Gist instead of, or alongside, Obsidian. Authenticate with a GitHub PAT (Personal Access Token); runs independently in parallel with Obsidian sync.", link: "guides.html?doc=GITHUB_GIST_SYNC_GUIDE.md", linkText: "GitHub Gist Sync guide →" },
-        { title: "MCP Bridge", desc: "Query your records from MCP clients through a small bridge that runs locally. Uses the existing webhook export (opt-in, OFF by default); no extension code changes required.", link: "guides.html?doc=MCP_BRIDGE_RECIPE.md", linkText: "MCP Bridge recipe →" },
-      ]
+        { group: "Capture", items: [
+          { title: "AI-Powered Summaries", desc: "Just read a page and AI summarizes it. Supports Groq, Gemini, OpenAI, Anthropic, Ollama, LM Studio, and any OpenAI-compatible endpoint.", link: "guides.html?doc=AI_SUMMARY_GUIDE.md", linkText: "AI Summarization guide →" },
+          { title: "Smart Detection", desc: "Saves the pages you actually read, judged by time spent and scroll depth. Pages left in a hidden tab are not recorded.", link: "guides.html?doc=RECORDING_CONDITIONS.md", linkText: "How Smart Detection works →" },
+          { title: "Manual Recording", desc: "Record any page with the 'Record Now' button or Alt+Shift+Y. If you have text selected, only the selection is recorded.", link: "guides.html?doc=SETUP_GUIDE.md#manual-recording-feature", linkText: "Manual Recording details →" },
+          { title: "Pause Auto-save", desc: "Pause auto-save from the popup in 30-minute steps, up to 120 minutes. Manual recording still works while paused.", link: "guides.html?doc=RECORDING_CONDITIONS.md", linkText: "Recording Conditions guide →" },
+          { title: "Custom AI Prompts", desc: "Edit and save summarization prompts freely. Built-in presets include tags, bullet points, English summary, and a technical perspective.", link: "guides.html?doc=USER-GUIDE-AI-PROMPT.md", linkText: "AI Prompt Customization guide →" },
+          { title: "Toolbar Badge Notifications", desc: "A blue '◎' shows a completed auto-save and an orange '!' shows a detected private page. No need to open the popup.", link: "guides.html?doc=TOOLBAR_BADGE_GUIDE.md", linkText: "Toolbar Badge guide →" },
+        ] },
+        { group: "Revisit", items: [
+          { title: "Full-Text History Search", desc: "Search your recorded pages by URL, title, and summary. It works without Obsidian.", link: "guides.html?doc=SETUP_GUIDE.md", linkText: "Setup guide →" },
+          { title: "Data Analytics Panels", desc: "See your reading habits with a time heatmap and domain analysis. The panels are computed on your device.", link: "guides.html?doc=DATA_ANALYTICS_GUIDE.md", linkText: "Data Analytics guide →" },
+          { title: "Tag Relationship Graph", desc: "See how the tags on your pages relate to each other as a graph. Click a node to filter history by that tag.", link: "guides.html?doc=TAG_CLUSTER_GUIDE.md", linkText: "Tag Cluster guide →" },
+          { title: "Similar Stories", desc: "Groups records with similar titles. It compares up to the 200 newest records.", link: "guides.html?doc=DATA_ANALYTICS_GUIDE.md", linkText: "Data Analytics guide →" },
+          { title: "Session Playback", desc: "Look back at pages you followed from a search or a link as one session. Unfinished pages are brought up the next day (one reminder a day).", link: "guides.html?doc=SETUP_GUIDE.md", linkText: "Setup guide →" },
+          { title: "Weekly & Monthly Summaries", desc: "When enabled, creates a review as a Markdown file. To do so, it sends the summaries of records in that period to your configured AI provider.", link: "guides.html?doc=DATA_ANALYTICS_GUIDE.md", linkText: "Data Analytics guide →" },
+        ] },
+        { group: "Protect", items: [
+          { title: "Privacy Protection", desc: "Four privacy modes plus PII masking. For detected private pages, choose save (default), skip, or confirm.", link: "guides.html?doc=PII_FEATURE_GUIDE.md", linkText: "PII Masking Feature guide →" },
+          { title: "Domain Filtering", desc: "Control which sites are recorded with a whitelist or blacklist. You can import uBlock Origin format filter lists.", link: "guides.html?doc=USER-GUIDE-UBLOCK-IMPORT.md", linkText: "uBlock Import guide →" },
+          { title: "Per-Domain AI Egress Policy", desc: "For each site, choose to allow sending, record without a summary, or require masking.", link: "guides.html?doc=SETUP_GUIDE.md", linkText: "Setup guide →" },
+          { title: "Audit Log for Traceability", desc: "Each request sent to an AI is logged on your device with its time, provider, and URL. Entries are kept for 7 days and can be downloaded as TSV.", link: "guides.html?doc=AUDIT_LOG_GUIDE.md", linkText: "Audit Log guide →" },
+          { title: "Master Password Protection", desc: "Protect your API keys with your own password. If you forget it, you have to delete the protection and the API keys and set them up again.", link: "guides.html?doc=PRIVACY.md", linkText: "Privacy Policy →" },
+        ] },
+        { group: "Take out", items: [
+          { title: "Append to Obsidian", desc: "Appends to the '🌐 Browser History' section of your daily note without overwriting existing content. Records are also saved to SQLite on your device.", link: "guides.html?doc=STORAGE_MODES.md", linkText: "Storage Modes guide →" },
+          { title: "Local Markdown Export Without Obsidian", desc: "Save daily Markdown files to your download folder. Choose manual only, immediate, when idle, or on date change.", link: "guides.html?doc=MARKDOWN_DOWNLOAD.md", linkText: "Local Markdown Export guide →" },
+          { title: "Encrypted Backup", desc: "Encrypt your history and settings with a master password and restore them in another browser. API keys are not restored, so enter them again.", link: "guides.html?doc=ENCRYPTED_BACKUP_USER_GUIDE.md", linkText: "Encrypted Backup guide →" },
+          { title: "Log and Settings Export", desc: "Export history as JSON, CSV, Markdown, or SQLite. The settings export is unencrypted JSON and contains no API keys.", link: "guides.html?doc=LOG_EXPORT_IMPORT_GUIDE.md", linkText: "Log Export guide →" },
+          { title: "GitHub Gist Sync", desc: "Sync your latest record to a Secret Gist. It authenticates with a GitHub PAT and runs independently of Obsidian sync.", link: "guides.html?doc=GITHUB_GIST_SYNC_GUIDE.md", linkText: "GitHub Gist Sync guide →" },
+          { title: "MCP Bridge (in development)", desc: "Query your records from MCP clients through a local bridge that you provide. It uses webhook export (in development, off by default).", link: "guides.html?doc=MCP_BRIDGE_RECIPE.md", linkText: "MCP Bridge recipe →" },
+        ] },
+      ],
     };
 
     const PROVIDERS = {
@@ -711,15 +751,15 @@
     const STEPS = {
       ja: [
         { title: "拡張機能をインストール", desc: "Chrome Web Store・Edge Add-ons・Firefox Add-ons からインストールするか、GitHubからリポジトリをクローンし、<code>npm run build</code>でビルド。手動読み込みの場合はChromeの「パッケージ化されていない拡張機能を読み込む」で<code>dist/chromium-mv3</code>を選択します。" },
-        { title: "保存先とAIの設定", desc: "保存先（Obsidian / SQLite / Markdown のいずれか）とAIプロバイダーを選択し、APIキーを入力します。Obsidianを選ぶ場合は <a href=\"https://github.com/coddingtonbear/obsidian-local-rest-api\">Local REST API プラグイン</a> のインストールとAPIキーの設定が必要です（<a href=\"guides.html?doc=OBSIDIAN_SETUP_GUIDE.md\">詳しい手順はこちら</a>）。" },
-        { title: "ブラウジングするだけ", desc: "5秒以上滞在し、50%以上スクロールしたページが自動で検出・要約・保存されます。ノートに履歴が積み上がっていきます。" },
-        { title: "必要に応じて手動記録", desc: "ツールバーの「今すぐ記録」ボタンで任意のページも即座に保存できます。ドメインフィルター設定で記録するサイトを細かく制御することもできます。" },
+        { title: "使い方を選ぶ", desc: "初回の画面で「まず試す」「Obsidian連携」「AI要約」から選びます。記録は端末内のSQLiteに保存されるため、ObsidianもAPIキーもあとから追加できます。Obsidian連携には <a href=\"https://github.com/coddingtonbear/obsidian-local-rest-api\">Local REST API プラグイン</a> とそのAPIキーが必要です（<a href=\"guides.html?doc=OBSIDIAN_SETUP_GUIDE.md\">詳しい手順はこちら</a>）。" },
+        { title: "ブラウジングするだけ", desc: "既定では、5秒以上滞在し50%以上スクロールしたページが自動で保存されます。AIを設定していれば要約も付きます。" },
+        { title: "必要に応じて手動記録", desc: "ポップアップの「今すぐ記録」ボタンで任意のページも保存できます。記録するサイトはドメインフィルターで制御できます。" },
       ],
       en: [
         { title: "Install the extension", desc: "Install from Chrome Web Store, Edge Add-ons, or Firefox Add-ons, or clone the repo and run <code>npm run build</code>. For a manual load in Chrome, go to <code>chrome://extensions</code>, enable Developer mode, click 'Load unpacked', and select <code>dist/chromium-mv3</code>." },
-        { title: "Configure Storage & AI", desc: "Pick your storage (Obsidian / SQLite / Markdown) and AI provider, then enter the API keys. For Obsidian, install the <a href=\"https://github.com/coddingtonbear/obsidian-local-rest-api\">Local REST API plugin</a> and enter its API key (<a href=\"guides.html?doc=OBSIDIAN_SETUP_GUIDE.md\">detailed guide</a>)." },
-        { title: "Just browse the web", desc: "Any page you read for 5+ seconds with 50%+ scroll depth is automatically detected, summarized, and saved to your chosen storage." },
-        { title: "Manual recording when needed", desc: "Use the 'Record Now' button in the toolbar popup to save any page instantly. Fine-tune what gets recorded with the domain filter settings." },
+        { title: "Choose how to start", desc: "On first launch, pick 'Try it first', 'Obsidian', or 'AI summaries'. Records are saved to SQLite on your device, so you can add Obsidian or an API key later. Obsidian needs the <a href=\"https://github.com/coddingtonbear/obsidian-local-rest-api\">Local REST API plugin</a> and its API key (<a href=\"guides.html?doc=OBSIDIAN_SETUP_GUIDE.md\">detailed guide</a>)." },
+        { title: "Just browse the web", desc: "By default, a page you stay on for 5+ seconds and scroll 50%+ is saved automatically. With AI set up, it also gets a summary." },
+        { title: "Manual recording when needed", desc: "Use the 'Record Now' button in the popup to save any page. Control which sites are recorded with the domain filter." },
       ]
     };
 
@@ -761,14 +801,16 @@
 
     function renderFeatures() {
       const grid = document.getElementById('features-grid');
-      grid.innerHTML = FEATURES[currentLang].map(f => `
-        <div class="ledger-row">
-          <h3>${f.title}</h3>
-          <div class="ledger-body">
-            <p>${f.desc}</p>
-            <a href="${f.link}">${f.linkText}</a>
-          </div>
-        </div>`).join('');
+      grid.innerHTML = FEATURES[currentLang].map(g => `
+        <h3 class="ledger-group">${g.group}</h3>
+        ${g.items.map(f => `
+          <div class="ledger-row">
+            <h4>${f.title}</h4>
+            <div class="ledger-body">
+              <p>${f.desc}</p>
+              <a href="${f.link}">${f.linkText}</a>
+            </div>
+          </div>`).join('')}`).join('');
     }
 
     function renderProviders() {
@@ -847,12 +889,12 @@
         {
           category: "プライバシーとデータ",
           q: "データはどこに保存されますか？外部サーバーに送られますか？",
-          a: "すべてのデータはユーザーのデバイス内で処理されます。AI要約を利用する場合のみ、選択したAIプロバイダーのAPIに送信されます。詳細は <a href='guides.html?doc=PRIVACY.md'>プライバシーポリシー</a> を参照してください。"
+          a: "記録はお使いの端末内に保存されます。外部へ送られるのは、外部のAIプロバイダーで要約（週次・月次サマリを含む）する場合や、GitHub Gist同期などを自分で有効にした場合です。詳細は <a href='guides.html?doc=PRIVACY.md'>プライバシーポリシー</a> を参照してください。"
         },
         {
           category: "プライバシーとデータ",
           q: "個人情報（PII）が記録されないか心配です。",
-          a: "PII マスク機能があり、氏名・メールアドレス・電話番号などを自動的に置換できます。銀行・メールなどのプライベートページは自動検出し確認ダイアログを表示します。詳細は <a href='guides.html?doc=PII_FEATURE_GUIDE.md'>PIIマスク機能ガイド</a> へ。"
+          a: "PII マスク機能があり、メールアドレス・電話番号・クレジットカード番号・マイナンバーなどを自動的に置換できます。銀行・メールなどのプライベートページを検出したときの動作は、保存（既定）・スキップ・確認から選べます。詳細は <a href='guides.html?doc=PII_FEATURE_GUIDE.md'>PIIマスク機能ガイド</a> へ。"
         },
         {
           category: "プライバシーとデータ",
@@ -877,7 +919,7 @@
         {
           category: "トラブルシューティング",
           q: "ページを開いても自動記録が全く実行されません。",
-          a: "以下を確認してください。(1) ドメインフィルターでそのドメインがブラックリストに入っていないか。(2) 滞在時間やスクロール深度の閾値を満たしているか。(3) プライベートページ検出でスキップされていないか（History タブの「Skipped」フィルターで確認）。詳細は <a href='guides.html?doc=RECORDING_CONDITIONS.md'>スマート検出ガイド</a> を参照してください。"
+          a: "以下を確認してください。(1) ドメインフィルターでそのドメインがブラックリストに入っていないか。(2) 滞在時間やスクロール深度の閾値を満たしているか。(3) プライベートページ検出でスキップされていないか（履歴パネルの保留セクションで確認）。詳細は <a href='guides.html?doc=RECORDING_CONDITIONS.md'>スマート検出ガイド</a> を参照してください。"
         },
         {
           category: "トラブルシューティング",
@@ -887,7 +929,7 @@
         {
           category: "その他の機能",
           q: "履歴の全文検索はどう使いますか？",
-          a: "ダッシュボードの History タブの検索ボックスにキーワードを入力すると、URL・タイトル・AI 要約の全体を SQLite FTS5 で高速検索できます。日本語にも対応しています。"
+          a: "ダッシュボードの「履歴」パネルの検索ボックスにキーワードを入力すると、URL・タイトル・AI 要約の全体を SQLite FTS5 で高速検索できます。日本語にも対応しています。"
         },
         {
           category: "その他の機能",
@@ -959,12 +1001,12 @@
         {
           category: "Privacy & Data",
           q: "Where is my data stored? Is anything sent to external servers?",
-          a: "All data is processed on your device. Content is sent to the AI provider's API only if you have configured one. See the <a href='guides.html?doc=PRIVACY.md'>Privacy Policy</a> for details."
+          a: "Records are stored on your device. Data leaves it when you summarize with an external AI provider (including weekly and monthly summaries) or enable integrations such as GitHub Gist sync. See the <a href='guides.html?doc=PRIVACY.md'>Privacy Policy</a> for details."
         },
         {
           category: "Privacy & Data",
           q: "I'm worried about personal information (PII) being recorded.",
-          a: "Yasumaro has a built-in PII masking feature that replaces names, email addresses, phone numbers, etc. Private pages such as banking and email are auto-detected and show a confirmation dialog. See the <a href='guides.html?doc=PII_FEATURE_GUIDE.md'>PII Feature Guide</a>."
+          a: "Yasumaro has a built-in PII masking feature that replaces email addresses, phone numbers, credit card numbers, Japanese My Number, and more. For detected private pages such as banking and email, you can choose save (default), skip, or confirm. See the <a href='guides.html?doc=PII_FEATURE_GUIDE.md'>PII Feature Guide</a>."
         },
         {
           category: "Privacy & Data",
@@ -989,7 +1031,7 @@
         {
           category: "Troubleshooting",
           q: "Automatic recording never happens, even after opening a page.",
-          a: "Check the following: (1) whether the domain is on your blacklist, (2) whether you met the visit duration and scroll depth thresholds, (3) whether the page was skipped by private page detection (check the 'Skipped' filter in the History tab). See the <a href='guides.html?doc=RECORDING_CONDITIONS.md'>Smart Detection guide</a> for details."
+          a: "Check the following: (1) whether the domain is on your blacklist, (2) whether you met the visit duration and scroll depth thresholds, (3) whether the page was skipped by private page detection (check the pending section of the History panel). See the <a href='guides.html?doc=RECORDING_CONDITIONS.md'>Smart Detection guide</a> for details."
         },
         {
           category: "Troubleshooting",
@@ -999,7 +1041,7 @@
         {
           category: "Other Features",
           q: "How do I use full-text search on my history?",
-          a: "Type keywords into the search box on the dashboard's History tab to search across URLs, titles, and AI summaries using SQLite FTS5. Japanese text is fully supported."
+          a: "Type keywords into the search box on the dashboard's History panel to search across URLs, titles, and AI summaries using SQLite FTS5. Japanese text is fully supported."
         },
         {
           category: "Other Features",
