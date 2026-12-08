@@ -516,7 +516,7 @@ The text content of the page is sent to the API of your chosen provider to gener
 
 **Q25. Are my API keys stored securely?**
 
-When a master password is configured, API keys are encrypted with AES-GCM (PBKDF2 key derivation) before being stored in Chrome's local storage. Without a master password, API keys are still encrypted with AES-GCM using a key the extension generates automatically. Setting a master password adds protection with a key derived from the password, so it is recommended. Setting, changing, or removing the master password re-encrypts and keeps your stored API keys, so you do not need to enter them again: enable "Master Password Protection" in the Privacy tab of the dashboard. Settings export files are not encrypted (they contain no API keys; see Q28). See [PRIVACY.md](PRIVACY.md) for details.
+When a master password is configured, API keys are encrypted with AES-GCM (PBKDF2 key derivation) before being stored in Chrome's local storage. Without a master password, API keys are still encrypted with AES-GCM using a key the extension generates automatically. Setting a master password protects them with a key derived from the password, so it is recommended. Setting, changing, or removing the master password re-encrypts and keeps your stored API keys, so you do not need to enter them again: enable "Master Password Protection" in the Privacy tab of the dashboard. Settings export files are not encrypted (they contain no API keys; see Q28). See [PRIVACY.md](PRIVACY.md) for details.
 
 **Q26. Saving succeeds but only the AI test fails. Why?**
 
