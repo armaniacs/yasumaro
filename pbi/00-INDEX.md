@@ -24,7 +24,7 @@
 | 🔶 02 | [月次サマリの対象期間](2026-12-09-02-fix-monthly-summary-period.md) | 2 | 🟡 | 🟡 |
 | 🔶 03 | [サマリの理由表示と再試行](2026-12-09-03-fix-summary-skip-reason-and-retry.md) | 3 | 🔴 | 🟡 |
 | 🔶 04 | [パスワード忘れの文言の多言語化](2026-12-09-04-fix-forgot-password-i18n.md) | 1 | 🟢 | 🟢 |
-| ⬜ 05 | [サイトの翻訳同期スクリプト](2026-12-09-05-fix-docs-translation-sync.md) | 1 | 🟢 | 🟢 |
+| 🔶 05 | [サイトの翻訳同期スクリプト](2026-12-09-05-fix-docs-translation-sync.md) | 1 | 🟢 | 🟢 |
 | ⬜ 06 | [ショートカット等の記録と除外設定](2026-12-09-06-fix-explicit-entry-recording-policy.md) | 3 | 🔴 | 🔴 |
 | ⬜ 07 | [刷新で未確認だった点の確認](2026-12-09-07-fix-verify-docs-refresh-gaps.md) | 3 | 🔴 | 🟢 |
 
