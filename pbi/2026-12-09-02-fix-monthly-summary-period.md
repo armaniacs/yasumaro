@@ -55,4 +55,4 @@ Scenario: 短い月の翌月
 ## Definition of Done
 - [x] 全シナリオが自動テストでパスする
 - [x] `npm run validate` が通る
-- [x] コードレビューと文書更新が完了
+- [x] コードレビューと文書更新が完了（タスクレビュー Spec PASS / Quality APPROVED、Minor 3 箇所の修正反映済み。実機での月またぎ動作確認は未実施のため PR に記録）
