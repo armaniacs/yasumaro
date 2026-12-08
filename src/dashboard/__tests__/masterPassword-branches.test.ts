@@ -97,6 +97,7 @@ function emptyDomRefs(): MasterPasswordDomRefs {
     masterPasswordEnabled: null,
     masterPasswordOptions: null,
     masterPasswordWarning: null,
+    encryptOnExport: null,
     setMasterPasswordNowBtn: null,
     changeMasterPasswordBtn: null,
     forgotMasterPasswordBtn: null,

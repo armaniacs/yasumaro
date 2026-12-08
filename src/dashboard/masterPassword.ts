@@ -24,6 +24,8 @@ import {
   PendingRotationMismatchError,
   RotationInProgressError,
 } from '../utils/storage/encryptionSession.js';
+import { settingsRepository } from '../utils/storage/SettingsRepository.js';
+import { StorageKeys } from '../utils/storage/types.js';
 import {
   validateAndSetPasswordErrors,
   validateAndSetMatchErrors,
@@ -42,6 +44,7 @@ export interface MasterPasswordDomRefs {
   masterPasswordEnabled: HTMLInputElement | null;
   masterPasswordOptions: HTMLElement | null;
   masterPasswordWarning: HTMLElement | null;
+  encryptOnExport: HTMLInputElement | null;
   setMasterPasswordNowBtn: HTMLButtonElement | null;
   changeMasterPasswordBtn: HTMLButtonElement | null;
   forgotMasterPasswordBtn: HTMLButtonElement | null;
@@ -75,6 +78,7 @@ function resolveDefaultDomRefs(): MasterPasswordDomRefs {
     masterPasswordEnabled: document.getElementById('masterPasswordEnabled') as HTMLInputElement | null,
     masterPasswordOptions: document.getElementById('masterPasswordOptions') as HTMLElement | null,
     masterPasswordWarning: document.getElementById('masterPasswordWarning') as HTMLElement | null,
+    encryptOnExport: document.getElementById('encryptOnExport') as HTMLInputElement | null,
     setMasterPasswordNowBtn: document.getElementById('setMasterPasswordNowBtn') as HTMLButtonElement | null,
     changeMasterPasswordBtn: document.getElementById('changeMasterPassword') as HTMLButtonElement | null,
     forgotMasterPasswordBtn: document.getElementById('forgotMasterPasswordBtn') as HTMLButtonElement | null,
@@ -574,6 +578,12 @@ export class MasterPasswordController {
       await this.beginSetOrChange();
     });
 
+    // PBI 2026-12-09-01: 「エクスポート時に暗号化」チェックの読み書き配線。
+    // 表示は loadSettings が保存値から決め、操作はここで即時保存する。
+    dom.encryptOnExport?.addEventListener('change', () => {
+      void this.saveEncryptOnExport(dom.encryptOnExport?.checked ?? false);
+    });
+
     dom.changeMasterPasswordBtn?.addEventListener('click', () => this.beginChange());
 
     if (dom.forgotMasterPasswordBtn && !dom.forgotMasterPasswordBtn.textContent) {
@@ -605,6 +615,11 @@ export class MasterPasswordController {
 
   /**
    * 設定をロードする。
+   * encryptOnExport の表示は保存値に連動する。未保存 (getAll の既定 true)
+   * を含む false 以外はオン表示に倒す (PBI 2026-12-09-01: fail-closed)。
+   * 読み取りに失敗したら現在の表示のままにして、パネル初期化を壊さない。
+   * エクスポート実行時は handleExport が保存値を再読するため、表示だけ
+   * が古い状態にはならない。
    */
   async loadSettings(): Promise<void> {
     // Reloading re-reads storage: drop the armed confirm so a stale first
@@ -620,6 +635,31 @@ export class MasterPasswordController {
       }
     }
     this.updateMasterPasswordWarningVisibility(isSet);
+    try {
+      const settings = await settingsRepository.getAll();
+      if (this.dom.encryptOnExport) {
+        this.dom.encryptOnExport.checked = settings[StorageKeys.MP_ENCRYPT_ON_EXPORT] !== false;
+      }
+    } catch {
+      // Keep the current display; the export path re-reads the saved value
+      // at click time, so a failed load cannot cause a plaintext surprise.
+    }
+  }
+
+  /**
+   * 「エクスポート時に暗号化」チェックの保存。
+   * settingsRepository.set は単一書き込み経路 (SettingsRepository.persistMerged
+   * → StorageTransaction.withLock) を通るため、AGENTS.md の withOptimisticLock
+   * 要件を満たす。失敗時は表示を操作前に戻して状態に知らせる。
+   */
+  private async saveEncryptOnExport(checked: boolean): Promise<void> {
+    const cb = this.dom.encryptOnExport;
+    try {
+      await settingsRepository.set(StorageKeys.MP_ENCRYPT_ON_EXPORT, checked);
+    } catch (e) {
+      if (cb) cb.checked = !checked;
+      showStatus('status', `${getMessageOr('saveError', 'Failed to save settings')}: ${errorMessage(e)}`, 'error');
+    }
   }
 }
 

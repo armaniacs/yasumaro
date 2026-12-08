@@ -95,7 +95,7 @@ export const DEFAULT_SETTINGS: DeepReadonly<Settings> = {
     [StorageKeys.DOMAIN_FILTER_CACHE_TIMESTAMP]: 0,
     [StorageKeys.MP_PROTECTION_ENABLED]: false,
     [StorageKeys.MP_ENCRYPT_API_KEYS]: false,
-    [StorageKeys.MP_ENCRYPT_ON_EXPORT]: false,
+    [StorageKeys.MP_ENCRYPT_ON_EXPORT]: true,
     [StorageKeys.MP_REQUIRE_ON_IMPORT]: false,
     [StorageKeys.TAG_CATEGORIES]: [],
     [StorageKeys.TAG_SUMMARY_MODE]: false,

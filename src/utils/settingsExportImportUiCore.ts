@@ -100,7 +100,10 @@ export async function handleExport(
   }
 
   const isMpEnabled = settings.mp_protection_enabled === true;
-  const isMpEncryptOnExport = settings.mp_encrypt_on_export === true;
+  // Fail-closed: an unset or corrupted flag encrypts rather than silently
+  // writing plaintext (PBI 2026-12-09-01). getAll() default-fills true for
+  // users with no saved value, so this only bites on non-boolean garbage.
+  const isMpEncryptOnExport = settings.mp_encrypt_on_export !== false;
 
   if (isMpEnabled && isMpEncryptOnExport) {
     showPasswordAuthModal('export', async (password) => {

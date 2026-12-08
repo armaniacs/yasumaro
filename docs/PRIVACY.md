@@ -1,12 +1,13 @@
 # プライバシーポリシー / Privacy Policy
 
-**最終更新日: 2026年12月8日 / Last Updated: December 8, 2026**
+**最終更新日: 2026年12月9日 / Last Updated: December 9, 2026**
 **同意バージョン: 2026年9月8日 / Consent Version: September 8, 2026**
 
 > 最終更新日は文書の改訂日です。全利用者に再同意を求める場合は「同意バージョン」を更新します。
 > The Last Updated date is the document's revision date. Re-prompting every user is driven by the Consent Version line instead.
 
 > **更新履歴 / Update History**:
+> - **2026年12月9日**: 「エクスポート時に暗号化」チェックが設定エクスポートに反映されるようになった旨を追記し、既定がオンであることと保護無効時は平文であることを明記（表示と実装の一致のための記述更新であり収集範囲は変わらないため同意バージョンは据え置き）
 > - **2026年12月8日**: 設定のエクスポートと暗号化バックアップの扱い（暗号化の有無、API キー）の記述を訂正し、週次・月次サマリの AI 送信を追記（記述の訂正と明確化のため同意バージョンは据え置き）
 > - **2026年10月31日**: 確認ダイアログの選択肢を「ドメインを許可して保存」に統一し、「このパスのみ許可して保存」を削除（実際の許可範囲はドメイン単位のため、表示と実装の不一致を解消。収集範囲は変わらないため同意バージョンは据え置き）
 > - **2026年10月23日**: AI 送信の監査ログに送信文字数とドメイン別送信政策の判定が記録される旨を追記（記録内容の明確化であり収集範囲は変わらないため同意バージョンは据え置き）
@@ -129,7 +130,7 @@ Yasumaro（以下「本拡張機能」）はユーザーのプライバシー保
 
 - 有効にする方法: ダッシュボード → Privacy タブ → 「マスターパスワード保護を有効にする」をオンにして、パスワードを設定します
 - 暗号化方式: AES-GCM（業界標準）+ PBKDF2による鍵導出（100,000回反復）
-- 設定のエクスポート: API キーを含まない署名付き JSON ファイルです。ファイルは暗号化されません
+- 設定のエクスポート: API キーを含まない署名付き JSON ファイルです。マスターパスワード保護が有効で「エクスポート時に暗号化」がオン（既定はオン）の場合は暗号化されます。それ以外は平文です
 - 暗号化バックアップ: 閲覧履歴と、API キーを含む設定全体を暗号化して保存します。復元時に API キーは書き戻されません
   - 注意: パスワードを忘れた場合、暗号化バックアップを復号することはできません
 - パスワードを忘れた場合: 旧パスワードなしでの維持（再設定・変更）はできません。その代わり、ダッシュボード → Privacy タブ → 「パスワードを忘れた場合」から二重確認を経て削除復旧できます
@@ -319,7 +320,7 @@ With a **master password**, stored API keys are protected with a key derived fro
 
 - **How to enable**: Dashboard → Privacy tab → Enable "Master Password Protection" and set a password
 - **Encryption**: AES-GCM (industry standard) + PBKDF2 key derivation (100,000 iterations)
-- **Settings export**: a signed JSON file without API keys. The file is not encrypted
+- **Settings export**: a signed JSON file without API keys. It is encrypted when master password protection is enabled and "Encrypt settings on export" is on (default: on); otherwise it is plaintext
 - **Encrypted backup**: stores browsing history and all settings, including API keys, in encrypted form. API keys are not written back on restore
 - **Note**: If you forget your password, encrypted backups cannot be decrypted
 - **If you forget your password**: keeping protection without the old password (reset/change) is not possible. Instead, use Dashboard → Privacy tab → the forgot entry and confirm twice to recover by deletion
