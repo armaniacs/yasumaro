@@ -24,8 +24,7 @@ describe('buildCompletedMonthPeriod (PBI 2026-12-09-02)', () => {
     const period = buildCompletedMonthPeriod(new Date(2026, 1, 1, 9, 0, 0));
 
     expect(period.storageKey).toBe('2026-01');
-    expect(period.label).toContain('2026');
-    expect(period.label).toContain('1');
+    expect(period.label).toBe('2026年1月');
     const january = monthWindow(2026, 0);
     expect(period.start).toBe(january.start);
     expect(period.end).toBe(january.end);

@@ -437,8 +437,8 @@ export function createReviewSummaryGenerator(options: CreateReviewSummaryGenerat
     // of a few minutes of the new month. The date is also the filename
     // anchor, so it moves with the period (the digest is dated "Generated on:
     // <today>" inside the file, which stays the firing day).
-    const date = completedMonthDate(targetDate || new Date());
-    return generatePeriodSummary(buildMonthPeriod(date), monthlyMutex, date);
+    const now = targetDate || new Date();
+    return generatePeriodSummary(buildCompletedMonthPeriod(now), monthlyMutex, completedMonthDate(now));
   }
 
   return { generateWeeklySummary, generateMonthlySummary };

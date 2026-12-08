@@ -241,7 +241,7 @@ const createJobs = (deps: AlarmHandlerDeps): AlarmJobSpec[] => [
         await deps.reviewSummaryGenerator.generateMonthlySummary();
       } finally {
         await chrome.alarms.clear(REVIEW_MONTHLY_ALARM);
-        chrome.alarms.create(REVIEW_MONTHLY_ALARM, { when: getNextMonthFirstDayAt(9, 0) });
+        await chrome.alarms.create(REVIEW_MONTHLY_ALARM, { when: getNextMonthFirstDayAt(9, 0) });
       }
     },
   },
