@@ -183,8 +183,12 @@ async function installReviewSummary(settingsReader: SettingsReader): Promise<voi
   }
   await chrome.alarms.clear(REVIEW_WEEKLY_ALARM);
   await chrome.alarms.create(REVIEW_WEEKLY_ALARM, { when: getNextMondayAt(9, 0), periodInMinutes: 7 * 24 * 60 });
+  // PBI 2026-12-09-02: the monthly alarm is a one-shot re-armed on every
+  // firing (see the REVIEW_MONTHLY_ALARM run row): a fixed 31-day period
+  // drifts off the 1st after short months. The first arming still lands on
+  // the next 1st 09:00.
   await chrome.alarms.clear(REVIEW_MONTHLY_ALARM);
-  await chrome.alarms.create(REVIEW_MONTHLY_ALARM, { when: getNextMonthFirstDayAt(9, 0), periodInMinutes: 31 * 24 * 60 });
+  await chrome.alarms.create(REVIEW_MONTHLY_ALARM, { when: getNextMonthFirstDayAt(9, 0) });
   addLog(LogType.INFO, 'Review summary alarms installed');
 }
 
@@ -208,6 +212,10 @@ function getNextMonthFirstDayAt(hour: number, minute: number): number {
   return target.getTime();
 }
 
+// Exported for testing: the monthly re-arm date is pinned by fixed-date
+// tests (month/year boundaries, short-month rollover), not by waiting.
+export { getNextMonthFirstDayAt };
+
 // Factory, not a module constant: conditional install hooks capture deps
 // (the review-summary jobs need deps.settingsReader to read the enabled flag).
 const createJobs = (deps: AlarmHandlerDeps): AlarmJobSpec[] => [
@@ -224,7 +232,18 @@ const createJobs = (deps: AlarmHandlerDeps): AlarmJobSpec[] => [
   {
     name: REVIEW_MONTHLY_ALARM,
     install: () => installReviewSummary(deps.settingsReader),
-    run: async () => { await deps.reviewSummaryGenerator.generateMonthlySummary(); },
+    // PBI 2026-12-09-02: one-shot re-arm. Month lengths vary, so a fixed
+    // 31-day period drifts off the 1st after short months; every firing
+    // re-reserves the next 1st 09:00 instead. The re-arm runs even when the
+    // generation is skipped or fails, so the next month still fires.
+    run: async () => {
+      try {
+        await deps.reviewSummaryGenerator.generateMonthlySummary();
+      } finally {
+        await chrome.alarms.clear(REVIEW_MONTHLY_ALARM);
+        await chrome.alarms.create(REVIEW_MONTHLY_ALARM, { when: getNextMonthFirstDayAt(9, 0) });
+      }
+    },
   },
   {
     /**

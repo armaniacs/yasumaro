@@ -127,8 +127,8 @@
 
 **振り返りサマリ**: 初期設定の「週次/月次振り返りサマリ」で「週次/月次サマリを自動生成する」をオンにすると、振り返りを Markdown ファイルとしてダウンロードします。
 - 週次は終了した前週（月曜から日曜）が対象です。月曜 9 時ごろのほか、前週分が未生成なら定期確認でも作られます
-- 月次は実行した時点の当月が対象です。毎月 1 日 9 時ごろの自動生成には、その時点までの当月の記録だけが入ります
-- 「今週のサマリを生成」（対象は前週）と「今月のサマリを生成」の手動ボタンも、トグルがオンのときだけ動きます
+- 月次は終了した前月が対象です。毎月 1 日 9 時ごろの自動生成には、前月 1 か月分の記録が入ります。発火のたびに翌月 1 日 9 時を予約し直すため、短い月の後も 1 日からずれません
+- 「前週のサマリを生成」と「前月のサマリを生成」の手動ボタンも、トグルがオンのときだけ動きます
 - トグルがオフ、プライバシー同意がない、その期間は生成済み、対象期間に履歴がない、のいずれかでは作られません。この場合、画面には理由にかかわらず「対象期間の履歴がないため、サマリを生成しませんでした。」と表示されます
 - ダイジェストの作成では、期間内の記録の要約を設定中の AI プロバイダーに送ります
 
@@ -496,8 +496,8 @@ Click the "⚙" icon in the top right to open the Dashboard in a new tab. For th
 
 **Review summary**: Turn on "Auto-generate weekly/monthly summaries" under "Weekly/Monthly Review Summary" in Initial Setup to download reviews as Markdown files.
 - The weekly summary covers the completed previous week (Monday to Sunday). It is created around 9:00 on Monday, or by a periodic check while that week is still missing
-- The monthly summary covers the current month at the time it runs. The automatic run around 9:00 on the 1st only contains that month's records up to then
-- The manual buttons "Generate this week's summary" (covers the previous week) and "Generate this month's summary" also work only while the toggle is on
+- The monthly summary covers the completed previous month. The automatic run around 9:00 on the 1st contains the full previous month of records. Every firing re-reserves 9:00 on the 1st of the next month, so short months never push it off the 1st
+- The manual buttons "Generate last week's summary" and "Generate last month's summary" also work only while the toggle is on
 - Nothing is created when the toggle is off, privacy consent is missing, the period was already generated, or it has no history. The screen then says "No history for the target period, summary skipped." whatever the reason
 - To build the digest, the summaries of the records in the period are sent to your configured AI provider
 

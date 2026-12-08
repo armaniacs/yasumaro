@@ -189,10 +189,10 @@
     "message": "有効にすると、毎週月曜日と毎月1日に過去期間の閲覧履歴を要約したMarkdownファイルをダウンロードします。"
   },
   "generateWeeklySummaryBtn": {
-    "message": "今週のサマリを生成"
+    "message": "前週のサマリを生成"
   },
   "generateMonthlySummaryBtn": {
-    "message": "今月のサマリを生成"
+    "message": "前月のサマリを生成"
   },
   "reviewSummaryGenerated": {
     "message": "サマリを生成しました。"

@@ -189,10 +189,10 @@
     "message": "When enabled, downloads a Markdown summary of past browsing history every Monday and the 1st of each month."
   },
   "generateWeeklySummaryBtn": {
-    "message": "Generate this week's summary"
+    "message": "Generate last week's summary"
   },
   "generateMonthlySummaryBtn": {
-    "message": "Generate this month's summary"
+    "message": "Generate last month's summary"
   },
   "reviewSummaryGenerated": {
     "message": "Summary generated."
