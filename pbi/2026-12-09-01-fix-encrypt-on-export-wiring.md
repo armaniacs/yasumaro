@@ -64,6 +64,6 @@ Scenario: 保存値がない利用者
 2pt / 依存: なし
 
 ## Definition of Done
-- [ ] 全シナリオが自動テストでパスする
-- [ ] `npm run validate` が通る
-- [ ] コードレビューと文書更新が完了
+- [x] 全シナリオが自動テストでパスする（E2E の代替として統合テスト `src/dashboard/__tests__/encryptOnExport-wiring.test.ts` 8 件で固定。E2E 未実施の理由はレポート参照）
+- [x] `npm run validate` が通る（exit 0。Test Files 1420 / Tests 19894 全緑。test type errors 0 = pinned 0）
+- [ ] コードレビューと文書更新が完了（文書は更新済み。レビューはコーディネーターに委譲）

@@ -164,7 +164,7 @@ Priority（Failover Order）で優先度 1～3 位を設定し、複数プロバ
 
 **Q25. API キーは安全に保管されますか？**
 
-マスターパスワードを設定している場合は、API キーは AES-GCM（PBKDF2 鍵導出）で暗号化されて Chrome のローカルストレージに保存されます。マスターパスワードが未設定の場合も、API キーは拡張機能が自動生成した鍵で AES-GCM により暗号化されて保存されます。マスターパスワードを設定すると、パスワードから導出した鍵で保護されるため、設定を推奨します。マスターパスワードの設定・変更・解除では、保存済みの API キーは再暗号化されて引き継がれるため、入力し直す必要はありません。ダッシュボードの「プライバシー」タブで「マスターパスワード保護」を有効にしてください。なお、設定のエクスポートファイルは暗号化されません（API キーは含まれません。Q28 参照）。詳細は [プライバシーポリシー](PRIVACY.md) をご覧ください。
+マスターパスワードを設定している場合は、API キーは AES-GCM（PBKDF2 鍵導出）で暗号化されて Chrome のローカルストレージに保存されます。マスターパスワードが未設定の場合も、API キーは拡張機能が自動生成した鍵で AES-GCM により暗号化されて保存されます。マスターパスワードを設定すると、パスワードから導出した鍵で保護されるため、設定を推奨します。マスターパスワードの設定・変更・解除では、保存済みの API キーは再暗号化されて引き継がれるため、入力し直す必要はありません。ダッシュボードの「プライバシー」タブで「マスターパスワード保護」を有効にしてください。なお、設定のエクスポートファイルの暗号化の扱いは Q28 参照（API キーは含まれません）。詳細は [プライバシーポリシー](PRIVACY.md) をご覧ください。
 
 **Q26. 保存は成功するのに AI テストだけが失敗します。なぜですか？**
 
@@ -176,7 +176,7 @@ Priority（Failover Order）で優先度 1～3 位を設定し、複数プロバ
 
 **Q28. 設定をエクスポートしたファイルには API キーが含まれますか？**
 
-含まれません。セキュリティ上の理由から、API キーは設定エクスポートから除外されています。別のデバイスに設定を移行する際は、インポート後に API キーを手動で再入力してください。エクスポートファイルは署名付きの JSON で、マスターパスワードを設定していても暗号化されません（画面の「エクスポート時に暗号化」チェックは現在の版では反映されません）。パスワード付きのバックアップは別機能の「暗号化バックアップ」を使います。こちらはファイル内に API キーを含む設定全体を暗号化して保存しますが、復元時に API キーは書き戻されません（バックアップファイル 1 件の上限は 50MB で、超える場合は作成時に自動で分割形式になります）。詳細は [暗号化バックアップガイド](ENCRYPTED_BACKUP_USER_GUIDE.md) をご覧ください。
+含まれません。セキュリティ上の理由から、API キーは設定エクスポートから除外されています。別のデバイスに設定を移行する際は、インポート後に API キーを手動で再入力してください。エクスポートファイルは署名付きの JSON です。マスターパスワード保護が有効で、画面の「エクスポート時に暗号化」がオン（既定はオン）の場合は、エクスポート時にパスワードを聞いて暗号化されたファイルが保存されます。チェックをオフにした場合や保護が無効の場合は平文で保存されます。パスワード付きのバックアップは別機能の「暗号化バックアップ」を使います。こちらはファイル内に API キーを含む設定全体を暗号化して保存しますが、復元時に API キーは書き戻されません（バックアップファイル 1 件の上限は 50MB で、超える場合は作成時に自動で分割形式になります）。詳細は [暗号化バックアップガイド](ENCRYPTED_BACKUP_USER_GUIDE.md) をご覧ください。
 
 **Q29. PII マスキングとは何ですか？**
 
@@ -516,7 +516,7 @@ The text content of the page is sent to the API of your chosen provider to gener
 
 **Q25. Are my API keys stored securely?**
 
-When a master password is configured, API keys are encrypted with AES-GCM (PBKDF2 key derivation) before being stored in Chrome's local storage. Without a master password, API keys are still encrypted with AES-GCM using a key the extension generates automatically. Setting a master password protects them with a key derived from the password, so it is recommended. Setting, changing, or removing the master password re-encrypts and keeps your stored API keys, so you do not need to enter them again: enable "Master Password Protection" in the Privacy tab of the dashboard. Settings export files are not encrypted (they contain no API keys; see Q28). See [PRIVACY.md](PRIVACY.md) for details.
+When a master password is configured, API keys are encrypted with AES-GCM (PBKDF2 key derivation) before being stored in Chrome's local storage. Without a master password, API keys are still encrypted with AES-GCM using a key the extension generates automatically. Setting a master password protects them with a key derived from the password, so it is recommended. Setting, changing, or removing the master password re-encrypts and keeps your stored API keys, so you do not need to enter them again: enable "Master Password Protection" in the Privacy tab of the dashboard. See Q28 for how settings export encryption works (exports contain no API keys). See [PRIVACY.md](PRIVACY.md) for details.
 
 **Q26. Saving succeeds but only the AI test fails. Why?**
 
@@ -528,7 +528,7 @@ Keeping protection without the old password (reset/change) is not possible. Use 
 
 **Q28. Does the exported settings file include API keys?**
 
-No. API keys are excluded from exports for security reasons. When migrating to another device, re-enter the API keys manually after importing. The export is a signed JSON file and is not encrypted, even with a master password (the "Encrypt settings on export" checkbox currently has no effect). For a password-protected backup use "Encrypted Backup": the file holds all settings including API keys in encrypted form, but restoring does not write the API keys back (one backup file is limited to 50 MB; larger ones are split automatically). See the [Encrypted Backup Guide](ENCRYPTED_BACKUP_USER_GUIDE.md).
+No. API keys are excluded from exports for security reasons. When migrating to another device, re-enter the API keys manually after importing. The export is a signed JSON file. With master password protection enabled and "Encrypt settings on export" on (default: on), exporting asks for the password and saves an encrypted file. With the checkbox off or protection disabled, the file is saved in plaintext. For a password-protected backup use "Encrypted Backup": the file holds all settings including API keys in encrypted form, but restoring does not write the API keys back (one backup file is limited to 50 MB; larger ones are split automatically). See the [Encrypted Backup Guide](ENCRYPTED_BACKUP_USER_GUIDE.md).
 
 **Q29. What is PII masking?**
 

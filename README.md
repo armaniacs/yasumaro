@@ -105,7 +105,7 @@ Firefox に一時読み込みする（開発中のビルドを試す場合）: `
 
 - Obsidianのデイリーノートへの追記、Obsidian不要のMarkdown書き出し
 - 履歴のエクスポート（JSON・CSV・Markdown・SQLite）、アーカイブ、暗号化バックアップ
-- 設定のエクスポート（暗号化されないJSON。APIキーは含みません）
+- 設定のエクスポート（JSON。保護が有効で「エクスポート時に暗号化」がオンなら暗号化。APIキーは含みません）
 - GitHub Gistとの同期
 - 調査レポート一発生成、Webhookエクスポート、MCPブリッジ（いずれも開発中の機能）
 
@@ -230,7 +230,7 @@ See the [PII Protection Guide](docs/PII_FEATURE_GUIDE.md) and the [Audit Log Gui
 
 - Append to Obsidian daily notes, or export Markdown without Obsidian
 - History export (JSON, CSV, Markdown, SQLite), archive, encrypted backup
-- Settings export (unencrypted JSON; contains no API keys)
+- Settings export (JSON; encrypted when protection is enabled and "Encrypt settings on export" is on; contains no API keys)
 - GitHub Gist sync
 - One-shot research report, webhook export, MCP bridge (all in development)
 

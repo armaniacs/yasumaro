@@ -312,7 +312,7 @@ ollama list
 **マスターパスワード保護** (`Dashboard → Privacy → Master Password Protection`)
 - 「マスターパスワード保護を有効にする」をオンにするとパスワード設定画面が表示されます
 - 設定後は、保存している API キーがパスワードから導出した鍵で保護されます。暗号化バックアップの作成・復元にも必要です
-- 設定のエクスポートファイルは暗号化されません（API キーは含まれません）。画面の「エクスポート時に暗号化」チェックは、現在の版では反映されません。暗号化して持ち出すには [暗号化バックアップ](ENCRYPTED_BACKUP_USER_GUIDE.md) を使ってください
+- 設定のエクスポートファイルは API キーを含まない署名付き JSON ファイルです。マスターパスワード保護が有効で「エクスポート時に暗号化」がオン（既定はオン）の場合は、エクスポート時にパスワードを聞いて暗号化されたファイルが保存されます。チェックをオフにすると平文で保存されます。保護が無効の場合はチェックにかかわらず平文で保存されます。画面のチェック表示は保存値に連動します。API キーを含めて暗号化して持ち出すには [暗号化バックアップ](ENCRYPTED_BACKUP_USER_GUIDE.md) を使ってください
 - パスワード強度は設定時にリアルタイム表示（Weak / Medium / Strong）で確認できます
 - パスワードの設定・変更・解除を行っても、保存済みの API キーは再暗号化されて引き継がれるため、入力し直す必要はありません。復号できない項目が1つでもあると処理を中止し、既存のデータと画面の状態はそのまま残ります
 - パスワード設定中に拡張機能がロックされていると、バックグラウンドの要約などは「ロック中」のエラーで失敗します。ダッシュボードでパスワードを入力して解除してください
@@ -659,7 +659,7 @@ In the "Privacy" tab, you can configure detailed privacy behavior.
 **Master Password Protection** (`Dashboard → Privacy → Master Password Protection`):
 - Turn on "Enable master password protection" to set a password
 - Stored API keys are then protected with a key derived from the password. It is also required to create and restore encrypted backups
-- Settings export files are not encrypted (they contain no API keys). The "Encrypt settings on export" checkbox currently has no effect. To take data out encrypted, use [Encrypted Backup](ENCRYPTED_BACKUP_USER_GUIDE.md)
+- Settings export files are signed JSON without API keys. With master password protection enabled and "Encrypt settings on export" on (default: on), exporting asks for the password and saves an encrypted file. Turn the checkbox off for plaintext export. With protection disabled, exports are always plaintext. The checkbox reflects the saved value. To take data out encrypted including API keys, use [Encrypted Backup](ENCRYPTED_BACKUP_USER_GUIDE.md)
 - Password strength is shown in real time during setup (Weak / Medium / Strong)
 - Setting, changing, or removing the master password re-encrypts and keeps your stored API keys, so you do not need to enter them again. If even one item cannot be decrypted, the operation is aborted and existing data and the screen state are left unchanged
 - While the extension is locked with a master password, background operations such as summarization fail with a "locked" error. Enter the password in the dashboard to unlock
