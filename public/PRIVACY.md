@@ -7,6 +7,7 @@
 > The Last Updated date is the document's revision date. Re-prompting every user is driven by the Consent Version line instead.
 
 > **更新履歴 / Update History**:
+> - **2026年12月8日**: 設定のエクスポートと暗号化バックアップの扱い（暗号化の有無、API キー）の記述を訂正し、週次・月次サマリの AI 送信を追記（記述の訂正と明確化のため同意バージョンは据え置き）
 > - **2026年10月31日**: 確認ダイアログの選択肢を「ドメインを許可して保存」に統一し、「このパスのみ許可して保存」を削除（実際の許可範囲はドメイン単位のため、表示と実装の不一致を解消。収集範囲は変わらないため同意バージョンは据え置き）
 > - **2026年10月23日**: AI 送信の監査ログに送信文字数とドメイン別送信政策の判定が記録される旨を追記（記録内容の明確化であり収集範囲は変わらないため同意バージョンは据え置き）
 > - **2026年10月1日**: AI 送信の監査ログの保持期間（7日、利用者設定では延長不可）と、「すべてのデータを削除」で削除される旨を追記（保持の明確化であり収集範囲は変わらないため同意バージョンは据え置き）
@@ -69,6 +70,7 @@ Yasumaro（以下「本拡張機能」）はユーザーのプライバシー保
 1. ページ内容: 要約を作成するために、ユーザーが選択した AI プロバイダー API（Google Gemini、OpenAI互換API等）に送信されます。送信先の AI プロバイダーは、ユーザーが設定画面で選択したものです。各プロバイダーのデータ利用ポリシーが適用されます。各プロバイダーのプライバシーポリシーをご確認ください。**ブラウザ内蔵 AI（Chrome の Gemini Nano / Edge の Phi-mini）を選択した場合は、推論がデバイス内で完結し、ページ内容はデバイス外へ送信されません。**
 2. 閲覧履歴: OPFS上のSQLite DBに保存され、拡張機能のダッシュボード（履歴タブ）で確認・管理できます。Obsidian 連携を有効にした場合（オプション）は、Obsidian Local REST API を通じて Obsidian Vault にもデータが送信されます。この場合、データの取り扱いは Obsidian およびそのプラグイン（Local REST API）のポリシーに依存します。
 3. 設定: Obsidian および AI プロバイダー API への接続に使用されます。
+4. 週次・月次サマリ（オプトイン）: 有効にすると、対象期間の記録の要約文をまとめて、設定中の AI プロバイダーに送信してダイジェストを作ります。
 
 ### プライベートページ保護機能
 
@@ -309,6 +311,7 @@ Data handling for the `Dashboard → Archive` panel:
 1. **Page content**: Sent to the AI provider API selected by the user (Google Gemini, OpenAI-compatible APIs, etc.) to generate summaries. The AI provider is the one you choose in the settings; their data usage policy applies. Please review the privacy policy of your chosen provider. **If you select browser Built-in AI (Chrome's Gemini Nano / Edge's Phi-mini), inference runs on-device and page content is not sent outside the device.**
 2. **Browsing history**: Stored in the SQLite DB on OPFS and can be viewed and managed in the extension's Dashboard (SQLite History panel). If you enable Obsidian integration (optional), data is also sent to your Obsidian vault via the Obsidian Local REST API. In that case, data handling is subject to the policies of Obsidian and the Local REST API plugin.
 3. **Settings**: Used to connect to Obsidian and the AI provider API.
+4. **Weekly/monthly summaries (opt-in)**: When enabled, the summaries of the records in the period are combined and sent to your configured AI provider to build a digest.
 
 ### Master Password Protection
 

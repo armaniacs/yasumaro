@@ -117,7 +117,12 @@
 
 **監査ログ**: AI要約の生成・保存操作の記録は TSV でダウンロードできます（[監査ログガイド](AUDIT_LOG_GUIDE.md)）。
 
-**振り返りサマリ**: 初期設定の「週次/月次振り返りサマリ」で「週次/月次サマリを自動生成する」をオンにすると、毎週月曜日と毎月1日に過去期間の要約を Markdown ファイルとしてダウンロードします。「今週のサマリを生成」「今月のサマリを生成」で手動でも作れます。対象期間に履歴がない場合は作られません。生成には AI プロバイダの設定が必要です。
+**振り返りサマリ**: 初期設定の「週次/月次振り返りサマリ」で「週次/月次サマリを自動生成する」をオンにすると、振り返りを Markdown ファイルとしてダウンロードします。
+- 週次は終了した前週（月曜から日曜）が対象です。月曜 9 時ごろのほか、前週分が未生成なら定期確認でも作られます
+- 月次は実行した時点の当月が対象です。毎月 1 日 9 時ごろの自動生成には、その時点までの当月の記録だけが入ります
+- 「今週のサマリを生成」（対象は前週）と「今月のサマリを生成」の手動ボタンも、トグルがオンのときだけ動きます
+- トグルがオフ、プライバシー同意がない、その期間は生成済み、対象期間に履歴がない、のいずれかでは作られません。この場合、画面には理由にかかわらず「対象期間の履歴がないため、サマリを生成しませんでした。」と表示されます
+- ダイジェストの作成では、期間内の記録の要約を設定中の AI プロバイダーに送ります
 
 **「ツール」セクション**
 - ログをエクスポート: 履歴のエクスポート（JSON/Markdown/CSV/DB）
@@ -342,7 +347,7 @@ ollama list
 - 保存済みコレクション（`Dashboard → 保存済みコレクション`）: 検索条件（語・タグ・期間）に名前を付けて保存します。一覧の「呼び出す」はパネル内の下書きに条件を復元します（履歴一覧への適用はしません）。「改名」「複製」「削除」で管理できます
 - 自動タグ規則（同パネル内）: 条件（ドメイン末尾・URL・件名のいずれか1つ以上）と付与するタグ、優先度を登録します。新規記録のURL・件名が条件に合うと自動でタグが付きます（AIタグの後に追加され、重複は1つにまとめます）。規則の無効化・削除は今後の付与を止めます。誤って付いた場合は規則の「適用を取り消す」で、付与記録からタグを外せます
 - 履歴に聞く（`Dashboard → 履歴に聞く`）: 対象コレクション（既定は「すべての記録」）を選んで質問を入力し「聞く」を押すと、端末内のモデルが記録の抜粋を根拠に答えます。根拠3件のリンクから元の記録に移動できます。該当する記録がない場合は「分かりません」と表示されます。外部には送信しません。回答中にもう一度押しても二重実行しません。失敗時は理由が表示されるので、もう一度「聞く」で再試行できます。要求は最大60秒で打ち切られます
-- 調査レポート一発生成（`Dashboard → 調査レポート一発生成`）: 対象コレクションを選んで「レポートを生成」を押すと、要旨・時系列・引用・未読穴の4節からなる Markdown を生成します。「Obsidianにも送る」を選ぶとObsidianにも書き出します。要旨は保存済み要約だけを使い、本文そのものは入りません。引用の番号付きリンクから元の記録に飛べます。要約のない記録は未読穴に並びます。条件に合う記録がない場合は理由が表示されファイルは作られません。対象を選び直してもう一度押すと再送できます。対象は先頭200件に絞られます。Obsidian送信の失敗時は理由が表示されます
+- 調査レポート一発生成（`Dashboard → 調査レポート一発生成`）: 対象コレクションを選んで「レポートを生成」を押すと、要旨・時系列・引用・未読穴の4節からなる Markdown を生成します。「Obsidianにも送る」を選ぶとObsidianにも書き出します。要旨は保存済み要約だけを使い、本文そのものは入りません。引用の番号付きリンクから元の記録に飛べます。要約のない記録は未読穴に並びます。条件に合う記録がない場合は理由が表示されファイルは作られません。対象を選び直してもう一度押すと再送できます。対象は古い順に200件に絞られます。Obsidian送信の失敗時は理由が表示されます
 
 **絞り込み**
 - 全文検索: 検索ボックスにキーワードを入力すると、URL・タイトル・AI要約全体をFTS5で高速検索できます
@@ -472,7 +477,12 @@ Click the "⚙" icon in the top right to open the Dashboard in a new tab. For th
 
 **Audit Log**: Records of AI summary generation/save operations can be downloaded as TSV ([Audit Log Guide](AUDIT_LOG_GUIDE.md)).
 
-**Review summary**: Turn on "Auto-generate weekly/monthly summaries" under "Weekly/Monthly Review Summary" in Initial Setup to download a Markdown summary of the past period every Monday and on the 1st of each month. "Generate this week's summary" and "Generate this month's summary" create one manually. Nothing is generated when the period has no history. An AI provider must be configured.
+**Review summary**: Turn on "Auto-generate weekly/monthly summaries" under "Weekly/Monthly Review Summary" in Initial Setup to download reviews as Markdown files.
+- The weekly summary covers the completed previous week (Monday to Sunday). It is created around 9:00 on Monday, or by a periodic check while that week is still missing
+- The monthly summary covers the current month at the time it runs. The automatic run around 9:00 on the 1st only contains that month's records up to then
+- The manual buttons "Generate this week's summary" (covers the previous week) and "Generate this month's summary" also work only while the toggle is on
+- Nothing is created when the toggle is off, privacy consent is missing, the period was already generated, or it has no history. The screen then says "No history for the target period, summary skipped." whatever the reason
+- To build the digest, the summaries of the records in the period are sent to your configured AI provider
 
 **Tools section**
 - **Export Logs**: Export history (JSON/Markdown/CSV/DB)
@@ -675,7 +685,7 @@ These are standalone panels under "In Development" at the bottom of the sidebar.
 - **Saved collections** (`Dashboard → Saved collections`): Name a search condition (terms, tags, period) and save it. "Recall" restores it into the panel's draft (it does not apply to the history list). "Rename", "Duplicate", and "Delete" manage the list. "Send to collection" in the history panel packs the current filters (term, tag, single day) into the collections draft without saving there; empty filters and custom date ranges are refused with a reason shown in the history panel
 - **Auto-tag rules** (same panel): Register a condition (domain suffix, URL, and/or title) with a tag and a priority. New records whose URL or title matches get the tag automatically (appended after AI tags, deduplicated). Disabling or deleting a rule stops future tagging. "Undo apply" on a rule removes its tag from the tagged records
 - **Ask history** (`Dashboard → Ask history`): Pick a target collection (default: all records), enter a question, and press "Ask". An on-device model answers from excerpts of your records, and the links to the three supporting records open the originals. If nothing matches, it answers that it does not know. Nothing is sent externally. Pressing again while answering does not run it twice. On failure a reason is shown, so press "Ask" again to retry. Requests time out after 60 seconds
-- **One-shot research report** (`Dashboard → One-shot research report`): Pick a target collection and press "Generate report" to build a Markdown report with four sections (summary, timeline, citations, unread gaps). Choose "Also send to Obsidian" to write it to Obsidian too. The summary uses only stored summaries, never the full body text. Numbered citation links jump to the original records. Records without a summary land in the unread gaps. With no matching records a reason is shown and no file is created. Pick the target again and press once more to resend. Targets are capped at the first 200 records. Obsidian send failures show a reason
+- **One-shot research report** (`Dashboard → One-shot research report`): Pick a target collection and press "Generate report" to build a Markdown report with four sections (summary, timeline, citations, unread gaps). Choose "Also send to Obsidian" to write it to Obsidian too. The summary uses only stored summaries, never the full body text. Numbered citation links jump to the original records. Records without a summary land in the unread gaps. With no matching records a reason is shown and no file is created. Pick the target again and press once more to resend. Targets are capped at 200 records, oldest first. Obsidian send failures show a reason
 
 **Filtering**:
 - **Full-text search**: Type keywords in the search box to search across URLs, titles, and AI summaries using FTS5

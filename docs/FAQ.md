@@ -34,7 +34,7 @@ Yasumaro は Chrome で閲覧した Web ページを自動または手動で記�
 
 **Q4. AI プロバイダーのアカウントや API キーがないと使えませんか？**
 
-AI 要約を使わないのであれば不要です。ダッシュボードで「AI Provider」を設定しなければ、要約なしでページの URL・タイトル・滞在時間だけが記録されます。また、ダッシュボードの 履歴パネルにある保留セクションの「AI要約なしで記録」ボタンを使うと、AI 処理をスキップして記録することもできます。
+AI 要約を使わないのであれば不要です。ダッシュボードで「AI Provider」を設定しなければ、要約なしでページの URL・タイトル・滞在時間だけが記録されます。また、ダッシュボードの履歴パネルにある保留セクションの「AI要約なしで記録」ボタンを使うと、AI 処理をスキップして記録することもできます。
 
 **Q5. Chrome 以外のブラウザでも使えますか？**
 
@@ -95,7 +95,7 @@ Local REST API プラグインが自己署名証明書を使用しているた�
 
 **Q13. Obsidian が起動していないと記録されませんか？**
 
-Obsidian への書き込みは Obsidian が起動している必要があります。ただし、履歴データはデバイス上の SQLite DB（ダッシュボードの 履歴パネル）には Obsidian の起動状態に関わらず保存されます。後から Obsidian が起動しているときに手動再記録することも可能です。
+Obsidian への書き込みは Obsidian が起動している必要があります。ただし、履歴データはデバイス上の SQLite DB（ダッシュボードの履歴パネル）には Obsidian の起動状態に関わらず保存されます。後から Obsidian が起動しているときに手動再記録することも可能です。
 
 ---
 
@@ -188,7 +188,7 @@ HTTP レスポンスヘッダー（`Cache-Control: private`、`Set-Cookie` な�
 
 **Q31. 記録した履歴を削除できますか？**
 
-できます。ダッシュボードの 履歴パネルで個別エントリを削除できます（GDPR 第17条に準拠した物理削除）。「すべてのデータを削除」ボタンで全件一括削除も可能です。保持ポリシーを設定すれば、一定期間・件数を超えたエントリを自動的に削除することもできます。
+できます。ダッシュボードの履歴パネルで個別エントリを削除できます（GDPR 第17条に準拠した物理削除）。「すべてのデータを削除」ボタンで全件一括削除も可能です。保持ポリシーを設定すれば、一定期間・件数を超えたエントリを自動的に削除することもできます。
 
 ---
 
@@ -208,7 +208,7 @@ HTTP レスポンスヘッダー（`Cache-Control: private`、`Set-Cookie` な�
 
 **Q35. スキップされたページはどこで確認できますか？**
 
-ダッシュボードの 履歴パネルにある保留セクションで、プライバシー検出によりスキップされたページの一覧が表示されます。各エントリの「今すぐ記録」「AI要約なしで記録」ボタンからその場で手動保存することも、「完全に削除」で削除することもできます。スキップされたページは 24 時間後に自動削除されます。
+ダッシュボードの履歴パネルにある保留セクションで、プライバシー検出によりスキップされたページの一覧が表示されます。各エントリの「今すぐ記録」「AI要約なしで記録」ボタンからその場で手動保存することも、「完全に削除」で削除することもできます。スキップされたページは 24 時間後に自動削除されます。
 
 **Q36. 同じページが何度も記録されてしまいます。**
 
@@ -216,7 +216,7 @@ HTTP レスポンスヘッダー（`Cache-Control: private`、`Set-Cookie` な�
 
 **Q37. 記録完了メッセージの「(6.0秒 / AI: 2.2秒)」は何を表していますか？**
 
-最初の秒数（6.0秒）は記録開始から完了までの合計処理時間です。記録完了までの一連の処理（ページ本文の取得 → PIIマスキング → AI要約 → Obsidian/ローカルへの保存）全体にかかった時間を表します。「AI: 」に続く秒数（2.2秒）はそのうちAIプロバイダーへの要約リクエスト1回分にかかった時間です。クラウドAI（Masked Cloud / Full Pipelineモード）を使う設定の場合のみ表示され、ローカルAIのみを使う設定（Local Onlyモード）では表示されません。
+最初の秒数（6.0秒）は記録開始から完了までの合計処理時間です。記録完了までの一連の処理（ページ本文の取得 → PIIマスキング → AI要約 → Obsidian/ローカルへの保存）全体にかかった時間を表します。「AI: 」に続く秒数（2.2秒）はそのうちAIプロバイダーへの要約リクエスト1回分にかかった時間です。AI 要約が実行された場合に表示され（ローカルAIによる要約を含む）、AI が何も生成しなかった場合は表示されません。
 
 ---
 
@@ -264,7 +264,7 @@ HTTP に切り替えた場合、ポートも `27124` から `27123` に変更す
 
 **Q47. 履歴の全文検索はどう使いますか？**
 
-ダッシュボードの 履歴パネルの検索ボックスにキーワードを入力すると、URL・タイトル・AI 要約の全体を SQLite FTS5 で高速検索できます。日本語にも対応しています。
+ダッシュボードの履歴パネルの検索ボックスにキーワードを入力すると、URL・タイトル・AI 要約の全体を SQLite FTS5 で高速検索できます。日本語にも対応しています。
 
 **Q48. FTS5 とは何ですか？**
 
@@ -484,7 +484,7 @@ In the dashboard, select "OpenAI Compatible" as the AI Provider. Set Base URL to
 
 **Q18. How do I set up Gemini?**
 
-Select "Google Gemini" as the AI Provider, enter the API key from [Google AI Studio](https://aistudio.google.com/), and set a Model Name such as `gemini-3.1-flash-lite`. Model names change over time, so check the latest name. If an old saved model name keeps failing, click "Reset to recommended model" by the model field and save; the extension then follows its recommended model.
+Select "Google Gemini" as the AI Provider, enter the API key from [Google AI Studio](https://aistudio.google.com/), and set a Model Name such as `gemini-3.1-flash-lite`. Model names change over time, so check the latest name. If an old saved model name keeps failing, click "Reset to recommended model" by the model field and save; the extension then follows its recommended model. Saving with the field merely emptied keeps the stored value, to prevent accidental changes.
 
 **Q19. Can I use a local LLM like Ollama?**
 
@@ -524,11 +524,11 @@ While the master password session is locked, save and AI test diverge by design.
 
 **Q27. I forgot my master password. What should I do?**
 
-Keeping protection without the old password (reset/change) is not possible. Use the forgot entry in the dashboard Privacy panel and confirm twice to disable protection and delete the API keys. Other settings are kept, so re-enter the API keys to recover. Deleted keys cannot be restored, so review before confirming.
+Keeping protection without the old password (reset/change) is not possible. Use the "パスワードを忘れた場合" (forgot password) button in the dashboard Privacy panel (it is labeled in Japanese even in the English UI) and confirm twice to disable protection and delete the API keys. Other settings are kept, so re-enter the API keys to recover. Deleted keys cannot be restored, so review before confirming.
 
 **Q28. Does the exported settings file include API keys?**
 
-No. API keys are excluded from exports for security reasons. When migrating to another device, re-enter the API keys manually after importing. The export is a signed JSON file and is not encrypted, even with a master password (the "Encrypt settings on export" checkbox currently has no effect). For a password-protected backup use "Encrypted Backup": the file holds all settings including API keys in encrypted form, but restoring does not write the API keys back.
+No. API keys are excluded from exports for security reasons. When migrating to another device, re-enter the API keys manually after importing. The export is a signed JSON file and is not encrypted, even with a master password (the "Encrypt settings on export" checkbox currently has no effect). For a password-protected backup use "Encrypted Backup": the file holds all settings including API keys in encrypted form, but restoring does not write the API keys back (one backup file is limited to 50 MB; larger ones are split automatically). See the [Encrypted Backup Guide](ENCRYPTED_BACKUP_USER_GUIDE.md).
 
 **Q29. What is PII masking?**
 
@@ -568,7 +568,7 @@ Automatic recording does not record the same URL twice on the same day. A visit 
 
 **Q37. What does "(6.0s / AI: 2.2s)" in the completion message mean?**
 
-The first number (6.0s) is the total processing time from starting the recording to completion ― covering content extraction, PII masking, AI summarization, and saving to Obsidian/local storage. The number after "AI: " (2.2s) is the time spent on a single summarization request to the AI provider. It only appears when a cloud AI mode is configured (Masked Cloud / Full Pipeline); it does not appear in Local Only mode, which uses no cloud AI.
+The first number (6.0s) is the total processing time from starting the recording to completion ― covering content extraction, PII masking, AI summarization, and saving to Obsidian/local storage. The number after "AI: " (2.2s) is the time spent on a single summarization request to the AI provider. It appears whenever an AI summary ran (including local AI) and is omitted when the AI produced nothing.
 
 ---
 

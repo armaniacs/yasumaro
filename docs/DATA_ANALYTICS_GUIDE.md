@@ -10,7 +10,8 @@
 
 ダッシュボードの「データ」セクションには記録した閲覧履歴をダッシュボード上で分析するパネルが揃っています。曜日×時間帯のヒートマップ、ドメイン/URL の件数集計、タグの期間推移、タグ共起ペア表、キーワードクラスタ、前後半のタグクラスタ比較、SQLite の直接検索など、履歴データを複数の視点から振り返れます。
 
-すべての計算はブラウザ内のローカル SQLite（OPFS + FTS5）に対して行われ、履歴データが外部に送信されることはありません。分析に使えるのは記録済みの履歴（タグ・ドメイン・作成日時を含む）だけです。
+分析パネルの集計はすべてブラウザ内のローカル SQLite（OPFS + FTS5）に対して行われ、集計のために履歴データが外部に送信されることはありません。週次・月次サマリは例外で、記録の要約を設定中の AI プロバイダーに送ります。分析に使えるのは記録済みの履歴（タグ・ドメイン・作成日時を含む）だけです。
+
 ### 共通の操作（期間フィルタ）
 
 多くの分析パネルには共有の期間フィルタが付いています。ボタンには下表の文言がそのまま表示されます。
@@ -171,7 +172,7 @@ SQLite データベースを直接検索・閲覧するパネルです。FTS5 �
 
 ### 週次・月次サマリ
 
-「初期設定」の「週次/月次サマリを自動生成する」をオンにすると、毎週月曜日と毎月1日に過去期間の要約を Markdown ファイルとしてダウンロードします。AI プロバイダの設定が必要です。
+「初期設定」の「週次/月次サマリを自動生成する」をオンにすると、週次（終了した前週が対象）と月次（実行時点の当月が対象）の振り返りを Markdown ファイルとしてダウンロードします。手動ボタンもトグルがオンのときだけ動きます。プライバシー同意がない、生成済み、対象期間に履歴がない場合は作られません。ダイジェストの作成では、期間内の記録の要約を設定中の AI プロバイダーに送ります。詳細は [セットアップガイド](SETUP_GUIDE.md) を参照してください。
 
 ### 保存済みコレクション（開発中の機能）
 
@@ -191,11 +192,11 @@ SQLite データベースを直接検索・閲覧するパネルです。FTS5 �
 
 ### 調査レポート一発生成（開発中の機能）
 
-「開発中の機能」→「調査レポート一発生成」で対象コレクションを選び「レポートを生成」を押すと、要旨・時系列・引用・未読穴の 4 節からなる Markdown を作ります。「Obsidianにも送る」も選べます。対象は先頭 200 件です。
+「開発中の機能」→「調査レポート一発生成」で対象コレクションを選び「レポートを生成」を押すと、要旨・時系列・引用・未読穴の 4 節からなる Markdown を作ります。「Obsidianにも送る」も選べます。対象は古い順に 200 件です。
 
 ### データとプライバシー
 
-分析対象はすべて端末内のローカル SQLite データベースです。分析のために履歴・タグが外部サービスに送信されることはありません。プライバシー設計の詳細は [PRIVACY.md](PRIVACY.md) を参照してください。
+分析対象はすべて端末内のローカル SQLite データベースです。分析パネルの集計のために履歴・タグが外部サービスに送信されることはありません（週次・月次サマリは記録の要約を設定中の AI プロバイダーに送ります）。プライバシー設計の詳細は [PRIVACY.md](PRIVACY.md) を参照してください。
 
 ---
 
@@ -205,7 +206,8 @@ SQLite データベースを直接検索・閲覧するパネルです。FTS5 �
 
 The "Data" section of the dashboard contains panels for analyzing your recorded browsing history in place: a day-of-week × time-of-day heatmap, domain/URL count tables, tag timelines, a tag co-occurrence pair table, keyword clusters, side-by-side tag-cluster comparison, and direct SQLite search.
 
-All computations run against the local SQLite database (OPFS + FTS5) inside your browser; no history data is ever sent anywhere. Analytics only use what you have already recorded (tags, timestamps, domains).
+The analytics panels compute everything against the local SQLite database (OPFS + FTS5) inside your browser; no history data is sent anywhere for those aggregations. Weekly and monthly summaries are the exception: they send record summaries to your configured AI provider. Analytics only use what you have already recorded (tags, timestamps, domains).
+
 ### Common Controls (Period Filter)
 
 Most analytics panels include a period filter.
@@ -366,7 +368,7 @@ The "Session Playback" panel replays the trail of pages you left unread. At most
 
 ### Weekly and monthly summaries
 
-Turn on "Auto-generate weekly/monthly summaries" in "Initial Setup" to download a Markdown summary of the past period every Monday and on the 1st of each month. An AI provider is required.
+Turn on "Auto-generate weekly/monthly summaries" in "Initial Setup" to download weekly (completed previous week) and monthly (current month at the time of the run) reviews as Markdown files. The manual buttons also work only while the toggle is on. Nothing is created without privacy consent, when the period was already generated, or when it has no history. To build the digest, the summaries of the records in the period are sent to your configured AI provider. See the [Setup Guide](SETUP_GUIDE.md).
 
 ### Saved collections (in development)
 
@@ -386,8 +388,8 @@ Under "In Development" → "Ask history", pick a target collection, type a quest
 
 ### One-shot research report (in development)
 
-Under "In Development" → "One-shot research report", pick a target collection and press "Generate report" to create Markdown with four sections (digest, timeline, citations, unread gaps). "Also send to Obsidian" is optional. Targets are capped at the first 200 records.
+Under "In Development" → "One-shot research report", pick a target collection and press "Generate report" to create Markdown with four sections (digest, timeline, citations, unread gaps). "Also send to Obsidian" is optional. Targets are capped at 200 records, oldest first.
 
 ### Data and Privacy
 
-Everything is computed from the on-device SQLite database. No history or tags are sent to any service for analysis. See [PRIVACY.md](PRIVACY.md) for the privacy design.
+Everything is computed from the on-device SQLite database. No history or tags are sent to any service for the analytics panels (weekly and monthly summaries send record summaries to your configured AI provider). See [PRIVACY.md](PRIVACY.md) for the privacy design.
