@@ -68,7 +68,7 @@ Firefox に一時読み込みする（開発中のビルドを試す場合）: `
 
 - **自動記録**: 既定では、ページを5秒以上閲覧し、50%以上スクロールすると記録されます。同じURLの自動記録は1日1回です。
 - **手動記録**: ツールバーのアイコンを開き、「📝 今すぐ記録」を押します。同じページを何度でも記録できます。ページの一部を選択していれば、その範囲だけを記録します。
-- **ショートカット**: アドレスバーに `y` と入力して Enter、または `Alt+Shift+Y` で表示中のページを記録します（キーは `chrome://extensions/shortcuts` で変更できます）。
+- **ショートカット**: アドレスバーに `y` と入力し、Space または Tab を押してから Enter、または `Alt+Shift+Y` で表示中のページを記録します（キーは `chrome://extensions/shortcuts` で変更できます）。
 
 記録されないときは [記録条件ガイド](docs/RECORDING_CONDITIONS.md) を参照してください。
 
@@ -87,7 +87,7 @@ Firefox に一時読み込みする（開発中のビルドを試す場合）: `
 
 - 履歴の全文検索（日本語対応）、一括スター、タグ正規化の提案
 - データ分析パネル、タグの関連グラフ、類似記事クラスタ
-- 読みかけの復元と通知、週次・月次サマリ（有効にすると、期間内の記録の要約をAIプロバイダーに送ります）
+- セッション再生（読みかけの復元）と通知、週次・月次サマリ（有効にすると、期間内の記録の要約をAIプロバイダーに送ります）
 - 保存済みコレクション、履歴に聞く（いずれも開発中の機能）
 
 詳しくは [データ分析ガイド](docs/DATA_ANALYTICS_GUIDE.md)。
@@ -193,7 +193,7 @@ To build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - **Automatic recording**: by default, a page is recorded when you view it for 5+ seconds and scroll 50%+. The same URL is auto-recorded once a day.
 - **Manual recording**: open the toolbar icon and click "📝 Record Now". You can record the same page any number of times. If you have text selected, only the selection is recorded.
-- **Shortcuts**: type `y` in the address bar and press Enter, or press `Alt+Shift+Y`, to record the current page (change the key at `chrome://extensions/shortcuts`).
+- **Shortcuts**: type `y` in the address bar, press Space or Tab, then Enter, or press `Alt+Shift+Y`, to record the current page (change the key at `chrome://extensions/shortcuts`).
 
 If a page is not recorded, see the [Recording Conditions Guide](docs/RECORDING_CONDITIONS.md).
 

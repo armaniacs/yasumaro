@@ -77,14 +77,22 @@
 - 重複チェックがないため、同じページを何度でも記録可能です
 - 記録されるとChrome通知とステータスメッセージで確認できます
 - ダッシュボードを開かずに記録する入口があります。いずれも追加の権限は不要です
-  - アドレスバー: `y` に続けて Enter で今のタブを記録します。ページの URL を読み取れない場合は「ページのURLを読み取れませんでした」と通知されます
+  - アドレスバー: `y` と入力し、Space または Tab を押してから Enter で今のタブを記録します。ページの URL を読み取れない場合は「ページのURLを読み取れませんでした」と通知されます
   - キーボード: `Alt+Shift+Y` で今のタブを記録します
   - 右クリック: ページのコンテキストメニューから記録します
   - 成功時は記録した件名の通知で確認でき、失敗はパイプラインの通知方針に従います（二重通知しません）
   - http などの非セキュアなURLでは記録をスキップします
+  - これらの入口では、ドメインフィルター・プライバシーヘッダー判定・信頼ドメイン判定を適用せずに記録します
 - ステータスメッセージには「AI要約を記録しました (6.0秒 / AI: 2.2秒)」のように処理時間が表示されます
   - 最初の秒数（例: 6.0秒）は記録開始から完了までの合計時間です。ページ本文の取得、PIIマスキング、AI要約、Obsidian/ローカルへの保存まで、一連の処理全体にかかった時間を表します
   - 「AI: 」に続く秒数（例: 2.2秒）はそのうちAIプロバイダーへの要約リクエスト1回分にかかった時間です。AI要約が実行された場合に表示され、AIが何も生成しなかった場合は表示されません（ローカルAIによる要約でも、要約が実行されれば表示されます）
+
+**「それでも記録」**
+ポップアップの記録が判定で止まる場合に、利用者の操作で記録するボタンです。
+- ドメインフィルターで除外したページでは、「📝 今すぐ記録」の代わりに表示されます
+- プライベートページと検出されて止まった場合にも表示されます
+
+押すと、ドメインフィルター・プライバシーヘッダー判定・信頼ドメイン判定を適用せずに記録します。
 
 #### 選択範囲だけを記録する
 ページの一部を選択した状態で、ポップアップの「📝 今すぐ記録」を押すか `Alt+Shift+Y` を押すと、選択した文章だけを本文として記録します。選択がなければページ全体を記録します。PII マスクと AI 要約は通常の記録と同じです。記録できるのは先頭の 10,000 字までです。
@@ -440,11 +448,20 @@ Click the extension icon to open the main screen.
   - The first number (e.g. 6.0s) is the total time from starting the recording to completion ― covering content extraction, PII masking, AI summarization, and saving to Obsidian/local storage
   - The number after "AI: " (e.g. 2.2s) is the time spent on a single summarization request to the AI provider. It appears whenever an AI summary was actually produced, and is omitted when the AI produced nothing (this applies to local-AI summaries as well: if a summary ran, the time is shown)
 
+**"Record Anyway"**
+This button lets you record when a check would stop recording from the popup.
+- On a page excluded by the domain filter, it is shown instead of "📝 Record Now"
+- It is also shown when recording stops because the page was detected as private
+
+Pressing it records without applying the domain filter, privacy header, or trust-domain checks.
+
 #### Recording without opening the Dashboard
 No extra permission is needed.
-- **Address bar**: type `y` and press Enter to record the current tab. If the page URL cannot be read, a "Cannot read the page URL" notification is shown
+- **Address bar**: type `y`, press Space or Tab, then Enter to record the current tab. If the page URL cannot be read, a "Cannot read the page URL" notification is shown
 - **Keyboard**: press `Alt+Shift+Y`
 - **Right-click**: use the page context menu
+
+These entry points record without applying the domain filter, privacy header, or trust-domain checks.
 
 #### Recording only a selection
 Select part of a page, then press "📝 Record Now" in the popup or `Alt+Shift+Y` to record only the selected text. With no selection, the whole page is recorded. PII masking and AI summarization work as usual. Up to the first 10,000 characters are recorded.

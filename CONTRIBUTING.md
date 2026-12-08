@@ -36,6 +36,12 @@ npm install
 npm test
 ```
 
+4. ビルドしてブラウザに読み込む
+```bash
+npm run build
+```
+`chrome://extensions` で「デベロッパーモード」を有効にし、「パッケージ化されていない拡張機能を読み込む」から `dist/chromium-mv3` フォルダを選択します。
+
 ### CI パイプライン
 
 このプロジェクトには以下の2つの CI ワークフローが定義されています：
@@ -533,6 +539,12 @@ npm install
 ```bash
 npm test
 ```
+
+4. Build and load into the browser
+```bash
+npm run build
+```
+Enable "Developer mode" at `chrome://extensions`, click "Load unpacked", and select the `dist/chromium-mv3` folder.
 
 ### CI Pipeline
 

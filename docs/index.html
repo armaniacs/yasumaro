@@ -667,7 +667,7 @@
           { title: "データ分析パネル", desc: "時間帯ヒートマップやドメイン分析で読書傾向を確認できます。パネルの集計は端末内で行います。", link: "guides.html?doc=DATA_ANALYTICS_GUIDE.md", linkText: "データ分析ガイド →" },
           { title: "タグの関連グラフ表示", desc: "ページに付いたタグ同士の関連をグラフで表示します。ノードをクリックすると、そのタグで履歴を絞り込めます。", link: "guides.html?doc=TAG_CLUSTER_GUIDE.md", linkText: "Tag Clusterガイド →" },
           { title: "類似記事クラスタ", desc: "タイトルの似た記録をまとめて表示します。比較するのは新しい順に最大200件です。", link: "guides.html?doc=DATA_ANALYTICS_GUIDE.md", linkText: "データ分析ガイド →" },
-          { title: "読みかけの復元", desc: "検索やリンクからたどったページをセッションとして振り返れます。読みかけのページは翌日に通知します（1日1件）。", link: "guides.html?doc=SETUP_GUIDE.md", linkText: "セットアップガイド →" },
+          { title: "セッション再生（読みかけの復元）", desc: "検索やリンクからたどったページをセッションとして振り返れます。読みかけのページは翌日に通知します（1日1件）。", link: "guides.html?doc=SETUP_GUIDE.md", linkText: "セットアップガイド →" },
           { title: "週次・月次サマリ", desc: "有効にすると、振り返りをMarkdownファイルとして作成します。作成時は期間内の記録の要約を、設定中のAIプロバイダーに送ります。", link: "guides.html?doc=DATA_ANALYTICS_GUIDE.md", linkText: "データ分析ガイド →" },
         ] },
         { group: "守る", items: [
@@ -678,7 +678,7 @@
           { title: "マスターパスワード保護", desc: "APIキーを自分のパスワードで保護できます。パスワードを忘れると、保護とAPIキーを削除して設定し直すことになります。", link: "guides.html?doc=PRIVACY.md", linkText: "プライバシーポリシー →" },
         ] },
         { group: "持ち出す", items: [
-          { title: "Obsidianへの追記", desc: "デイリーノートの「🌐 ブラウザ閲覧履歴」セクションに追記し、既存の内容は上書きしません。端末内のSQLiteにも保存します。", link: "guides.html?doc=STORAGE_MODES.md", linkText: "ストレージモードの違い →" },
+          { title: "Obsidianへの追記", desc: "デイリーノートの「🌐 ブラウザ閲覧履歴」セクションに追記し、既存の内容は残します。同じノートを同じ瞬間に編集すると、条件によってはその編集が失われることがあります。端末内のSQLiteにも保存します。", link: "guides.html?doc=OBSIDIAN_SETUP_GUIDE.md", linkText: "Obsidian連携ガイド →" },
           { title: "Obsidian不要のMarkdown書き出し", desc: "ダウンロードフォルダに日次のMarkdownファイルを保存できます。タイミングは手動のみ・即時・アイドル時・日付が変わったときから選べます。", link: "guides.html?doc=MARKDOWN_DOWNLOAD.md", linkText: "ローカルMarkdown書き出しガイド →" },
           { title: "暗号化バックアップ", desc: "マスターパスワードで履歴と設定を暗号化して保存し、別のブラウザで復元できます。APIキーは復元されないため、入力し直してください。", link: "guides.html?doc=ENCRYPTED_BACKUP_USER_GUIDE.md", linkText: "暗号化バックアップガイド →" },
           { title: "ログと設定のエクスポート", desc: "履歴はJSON・CSV・Markdown・SQLiteで書き出せます。設定のエクスポートは暗号化されないJSONで、APIキーは含みません。", link: "guides.html?doc=LOG_EXPORT_IMPORT_GUIDE.md", linkText: "ログのエクスポートガイド →" },
@@ -711,7 +711,7 @@
           { title: "Master Password Protection", desc: "Protect your API keys with your own password. If you forget it, you have to delete the protection and the API keys and set them up again.", link: "guides.html?doc=PRIVACY.md", linkText: "Privacy Policy →" },
         ] },
         { group: "Take out", items: [
-          { title: "Append to Obsidian", desc: "Appends to the '🌐 Browser History' section of your daily note without overwriting existing content. Records are also saved to SQLite on your device.", link: "guides.html?doc=STORAGE_MODES.md", linkText: "Storage Modes guide →" },
+          { title: "Append to Obsidian", desc: "Appends to the '🌐 ブラウザ閲覧履歴' section of your daily note (the heading is in Japanese regardless of display language) and keeps the existing content. Editing the same note at the same moment can lose that edit in some cases. Records are also saved to SQLite on your device.", link: "guides.html?doc=OBSIDIAN_SETUP_GUIDE.md", linkText: "Obsidian setup guide →" },
           { title: "Local Markdown Export Without Obsidian", desc: "Save daily Markdown files to your download folder. Choose manual only, immediate, when idle, or on date change.", link: "guides.html?doc=MARKDOWN_DOWNLOAD.md", linkText: "Local Markdown Export guide →" },
           { title: "Encrypted Backup", desc: "Encrypt your history and settings with a master password and restore them in another browser. API keys are not restored, so enter them again.", link: "guides.html?doc=ENCRYPTED_BACKUP_USER_GUIDE.md", linkText: "Encrypted Backup guide →" },
           { title: "Log and Settings Export", desc: "Export history as JSON, CSV, Markdown, or SQLite. The settings export is unencrypted JSON and contains no API keys.", link: "guides.html?doc=LOG_EXPORT_IMPORT_GUIDE.md", linkText: "Log Export guide →" },
@@ -909,7 +909,7 @@
         {
           category: "記録の動作",
           q: "手動でページを記録することはできますか？",
-          a: "はい。拡張機能のポップアップにある「今すぐ記録」ボタンから即座に記録できます。ブラックリストドメインも「それでも記録」で上書き可能です。詳細は <a href='guides.html?doc=SETUP_GUIDE.md#手動記録機能'>セットアップガイドの手動記録機能</a> を参照してください。"
+          a: "はい。拡張機能のポップアップにある「今すぐ記録」ボタンから即座に記録できます。ドメインフィルターで除外したページでは、ボタンが「それでも記録」に変わり、押すと記録できます。詳細は <a href='guides.html?doc=SETUP_GUIDE.md#手動記録機能'>セットアップガイドの手動記録機能</a> を参照してください。"
         },
         {
           category: "記録の動作",
@@ -1021,7 +1021,7 @@
         {
           category: "Recording Behavior",
           q: "Can I record a page manually?",
-          a: "Yes. Click the 'Record Now' button in the extension popup to record any page instantly. Blacklisted domains can be overridden with 'Record Anyway'. See the <a href='guides.html?doc=SETUP_GUIDE.md#manual-recording-feature'>Manual Recording section of the Setup Guide</a> for details."
+          a: "Yes. Click the 'Record Now' button in the extension popup to record any page instantly. On a page excluded by the domain filter, the button changes to 'Record Anyway', and pressing it records the page. See the <a href='guides.html?doc=SETUP_GUIDE.md#manual-recording-feature'>Manual Recording section of the Setup Guide</a> for details."
         },
         {
           category: "Recording Behavior",
