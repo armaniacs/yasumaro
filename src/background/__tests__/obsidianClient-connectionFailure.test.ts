@@ -171,8 +171,8 @@ describe('TEST_OBSIDIAN envelope carries the kind (integration)', () => {
       autoSavedBadgeTabs: { add: vi.fn(), has: vi.fn().mockReturnValue(false) },
       initExportScheduler: vi.fn().mockResolvedValue(undefined),
       updateConsentBadge: vi.fn().mockResolvedValue(undefined),
-      generateWeeklySummary: vi.fn().mockResolvedValue(true),
-      generateMonthlySummary: vi.fn().mockResolvedValue(true),
+      generateWeeklySummary: vi.fn().mockResolvedValue({ generated: true, reason: 'generated' }),
+      generateMonthlySummary: vi.fn().mockResolvedValue({ generated: true, reason: 'generated' }),
       dashboardSqliteHandler: vi.fn(),
       offlineNetworkQueue: new NoOpOfflineNetworkQueue(),
     } as unknown as Parameters<typeof createMessageRouter>[0]);

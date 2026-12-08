@@ -726,6 +726,60 @@ describe('AI-failure retry cap (PBI 2026-12-09-03)', () => {
     expect(generateSummary).toHaveBeenCalledTimes(1);
   });
 
+  it('manual failures do not consume the automatic budget', async () => {
+    // Sequential runs observe each other's counter writes through this mirror,
+    // so the test pins the real accumulation behavior (no real-time waits).
+    const harness = createHarness();
+    let retryValue = '';
+    mockGetAll.mockImplementation(async () => ({
+      review_summary_enabled: true,
+      local_markdown_export_path: 'Yasumaro',
+      ...(retryValue ? { [RETRY_WEEK]: retryValue } : {}),
+    }) as any);
+    harness.queryMock.mockResolvedValue(mockRows([makeEntry({ summary: 'Some summary' })]));
+    harness.generateSummary.mockResolvedValue({ success: false, summary: '' });
+    mockSet.mockImplementation(async (key: string, value: unknown) => {
+      if (key === RETRY_WEEK) retryValue = value as string;
+    });
+    const date = new Date('2026-07-08');
+
+    // 3 manual failures: each still attempts the AI call but records nothing.
+    for (let i = 0; i < 3; i++) {
+      expect(await harness.generator.generateWeeklySummary(date, { manual: true })).toEqual({
+        generated: false,
+        reason: 'ai-failed',
+      });
+    }
+    expect(harness.generateSummary).toHaveBeenCalledTimes(3);
+    expect(retryValue).toBe('');
+
+    // The automatic budget is intact: the next automatic run still sends.
+    expect(await harness.generator.generateWeeklySummary(date)).toEqual({
+      generated: false,
+      reason: 'ai-failed',
+    });
+    expect(harness.generateSummary).toHaveBeenCalledTimes(4);
+    expect(retryValue).toBe('2026-W27:1');
+
+    // 2 more automatic failures exhaust the budget of 3; the 4th automatic
+    // run then skips the AI call for this period.
+    expect(await harness.generator.generateWeeklySummary(date)).toEqual({
+      generated: false,
+      reason: 'ai-failed',
+    });
+    expect(await harness.generator.generateWeeklySummary(date)).toEqual({
+      generated: false,
+      reason: 'ai-failed',
+    });
+    expect(harness.generateSummary).toHaveBeenCalledTimes(6);
+    expect(retryValue).toBe('2026-W27:3');
+    expect(await harness.generator.generateWeeklySummary(date)).toEqual({
+      generated: false,
+      reason: 'ai-failed',
+    });
+    expect(harness.generateSummary).toHaveBeenCalledTimes(6);
+  });
+
   it('a new period resets the attempt count', async () => {
     const { generator, generateSummary } = failingHarness({ [RETRY_WEEK]: '2026-W27:3' });
     // 2026-07-15 sits in ISO week 28; the completed week is 2026-W28.

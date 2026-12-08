@@ -448,12 +448,22 @@ export function createReviewSummaryGenerator(options: CreateReviewSummaryGenerat
         if (digestResult.success) {
           digest = digestResult.summary;
         } else {
-          const attempts = readAiAttempts(settings[period.retryKey], period.storageKey) + 1;
-          await repo.set(period.retryKey, `${period.storageKey}:${attempts}`);
-          addLog(LogType.WARN, `${periodNoun === 'weekly' ? 'Weekly' : 'Monthly'} summary AI digest failed, leaving period unmarked for retry`, {
-            [periodKeyLabel]: period.storageKey,
-            attempts,
-          });
+          // PBI 2026-12-09-03: manual presses neither check nor consume the
+          // automatic budget of REVIEW_SUMMARY_MAX_AI_ATTEMPTS per period —
+          // only automatic failures advance the counter.
+          if (!runOptions.manual) {
+            const attempts = readAiAttempts(settings[period.retryKey], period.storageKey) + 1;
+            await repo.set(period.retryKey, `${period.storageKey}:${attempts}`);
+            addLog(LogType.WARN, `${periodNoun === 'weekly' ? 'Weekly' : 'Monthly'} summary AI digest failed, leaving period unmarked for retry`, {
+              [periodKeyLabel]: period.storageKey,
+              attempts,
+            });
+          } else {
+            addLog(LogType.WARN, `${periodNoun === 'weekly' ? 'Weekly' : 'Monthly'} summary AI digest failed, leaving period unmarked for retry`, {
+              [periodKeyLabel]: period.storageKey,
+              manual: true,
+            });
+          }
           return { generated: false, reason: 'ai-failed' };
         }
       }
