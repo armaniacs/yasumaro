@@ -222,4 +222,23 @@ describe('encryptOnExport wiring (PBI 2026-12-09-01)', () => {
     expect(hoisted.mockExportSettings).toHaveBeenCalled();
     expect(hoisted.mockExportEncryptedSettings).not.toHaveBeenCalled();
   });
+
+  it('保護オフでは暗号化フラグがオンでも平文経路に入る', async () => {
+    hoisted.mockGetAll.mockResolvedValue({
+      mp_protection_enabled: false,
+      mp_encrypt_on_export: true,
+    });
+    const { handleExport } = await import('../../utils/settingsExportImportUiCore.js');
+    let authed = false;
+    await handleExport(
+      { showStatus: vi.fn() },
+      () => {
+        authed = true;
+      }
+    );
+    expect(authed).toBe(false);
+    expect(hoisted.mockExportSettings).toHaveBeenCalled();
+    expect(hoisted.mockExportEncryptedSettings).not.toHaveBeenCalled();
+    expect(hoisted.mockSaveEncryptedExportToFile).not.toHaveBeenCalled();
+  });
 });
