@@ -49,4 +49,4 @@ Scenario: 対象が見つからない
 ## Definition of Done
 - [x] 全シナリオが自動テストでパスする
 - [x] `npm run validate` が通る
-- [ ] コードレビュー完了
+- [x] コードレビュー完了（タスクレビュー Spec PASS / Quality APPROVED、Minor 2 件＋Nit 1 件の修正反映済み。実機確認の対象なし＝サイトスクリプトのため）
