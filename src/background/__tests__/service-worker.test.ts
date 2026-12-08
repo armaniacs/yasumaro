@@ -57,8 +57,8 @@ const { mockAddListener, mockQuery, mockGet, mockCreate, mockRemove, mockClear,
 // both the alarm path and the GENERATE_REVIEW_SUMMARY message path must observe
 // the same instance (deep-dig 子PBI 5).
 const mockReviewGenerator = vi.hoisted(() => ({
-    generateWeeklySummary: vi.fn().mockResolvedValue(false),
-    generateMonthlySummary: vi.fn().mockResolvedValue(false),
+    generateWeeklySummary: vi.fn().mockResolvedValue({ generated: false, reason: 'no-history' }),
+    generateMonthlySummary: vi.fn().mockResolvedValue({ generated: false, reason: 'no-history' }),
 }));
 
 // Mock chrome module
@@ -2919,7 +2919,7 @@ describe('service-worker handlers', () => {
 
         it('should handle GENERATE_REVIEW_SUMMARY (weekly)', async () => {
             const serviceWorker = await import('../service-worker.js');
-            vi.mocked(mockReviewGenerator.generateWeeklySummary).mockClear().mockResolvedValue(true);
+            vi.mocked(mockReviewGenerator.generateWeeklySummary).mockClear().mockResolvedValue({ generated: true, reason: 'generated' });
             vi.mocked(mockReviewGenerator.generateMonthlySummary).mockClear();
             const handler = serviceWorker.createMessageHandler();
             const sendResponse = vi.fn();
@@ -2936,13 +2936,13 @@ describe('service-worker handlers', () => {
                 { interval: 1 }
             );
             expect(mockReviewGenerator.generateMonthlySummary).not.toHaveBeenCalled();
-            expect(sendResponse).toHaveBeenCalledWith(expect.objectContaining({ success: true, generated: true }));
+            expect(sendResponse).toHaveBeenCalledWith(expect.objectContaining({ success: true, generated: true, reason: 'generated' }));
         });
 
         it('should handle GENERATE_REVIEW_SUMMARY (monthly)', async () => {
             const serviceWorker = await import('../service-worker.js');
             vi.mocked(mockReviewGenerator.generateWeeklySummary).mockClear();
-            vi.mocked(mockReviewGenerator.generateMonthlySummary).mockClear().mockResolvedValue(false);
+            vi.mocked(mockReviewGenerator.generateMonthlySummary).mockClear().mockResolvedValue({ generated: false, reason: 'no-history' });
             const handler = serviceWorker.createMessageHandler();
             const sendResponse = vi.fn();
 
@@ -2958,7 +2958,7 @@ describe('service-worker handlers', () => {
                 { interval: 1 }
             );
             expect(mockReviewGenerator.generateWeeklySummary).not.toHaveBeenCalled();
-            expect(sendResponse).toHaveBeenCalledWith(expect.objectContaining({ success: true, generated: false }));
+            expect(sendResponse).toHaveBeenCalledWith(expect.objectContaining({ success: true, generated: false, reason: 'no-history' }));
         });
 
         it('should handle REFRESH_LOCAL_MARKDOWN_SCHEDULER', async () => {

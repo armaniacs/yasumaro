@@ -86,6 +86,7 @@ import type { MessageValidator } from '../../messaging/validators.js';
 import type { RecordingAdmission, RecordingAdmit } from '../recording/recordingAdmission.js';
 import type { RegenerateCleanseMode } from '../../utils/aiSummaryCleaner/cleanseModeLadder.js';
 import type { ContentResponse } from '../../messaging/types.js';
+import type { ReviewSummaryResult } from '../../messaging/types.js';
 
 /**
  * Heterogeneous collection type: the router stores handlers for different
@@ -170,8 +171,8 @@ export interface LifecycleHandlerDeps {
   lockSession: () => Promise<void>;
   initExportScheduler: () => Promise<void>;
   updateConsentBadge: () => Promise<void>;
-  generateWeeklySummary: () => Promise<boolean>;
-  generateMonthlySummary: () => Promise<boolean>;
+  generateWeeklySummary: () => Promise<ReviewSummaryResult>;
+  generateMonthlySummary: () => Promise<ReviewSummaryResult>;
 }
 
 export type MessageRouterDeps =

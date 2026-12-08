@@ -276,7 +276,7 @@ describe('generateWeeklySummary', () => {
     const { generator } = createHarness();
     mockGetAll.mockResolvedValue({ review_summary_enabled: false } as any);
     const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
-    expect(result).toBe(false);
+    expect(result).toEqual({ generated: false, reason: 'disabled' });
     expect(addLog).toHaveBeenCalledWith('INFO', 'Weekly review summary is disabled');
   });
 
@@ -290,7 +290,7 @@ describe('generateWeeklySummary', () => {
       review_summary_last_generated_week: '2026-W27',
     } as any);
     const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
-    expect(result).toBe(false);
+    expect(result).toEqual({ generated: false, reason: 'already-generated' });
     expect(addLog).toHaveBeenCalledWith('INFO', 'Weekly summary already generated for this week', expect.any(Object));
   });
 
@@ -302,7 +302,7 @@ describe('generateWeeklySummary', () => {
       error: { kind: 'unknown', message: 'Query failed', retriable: false },
     });
     const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
-    expect(result).toBe(false);
+    expect(result).toEqual({ generated: false, reason: 'query-failed' });
   });
 
   it('returns false when entries array is empty', async () => {
@@ -310,7 +310,7 @@ describe('generateWeeklySummary', () => {
     mockGetAll.mockResolvedValue({ review_summary_enabled: true } as any);
     queryMock.mockResolvedValueOnce(mockRows([], 0));
     const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
-    expect(result).toBe(false);
+    expect(result).toEqual({ generated: false, reason: 'no-history' });
   });
 
   it('generates digest using the injected AIService when summaries exist', async () => {
@@ -325,7 +325,7 @@ describe('generateWeeklySummary', () => {
     generateSummary.mockResolvedValueOnce({ success: true, summary: 'AI digest text' });
 
     const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
-    expect(result).toBe(true);
+    expect(result).toEqual({ generated: true, reason: 'generated' });
     expect(generateSummary).toHaveBeenCalledWith(
       expect.stringContaining('週次振り返りダイジェスト')
     );
@@ -346,7 +346,7 @@ describe('generateWeeklySummary', () => {
 
     const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
 
-    expect(result).toBe(false);
+    expect(result).toEqual({ generated: false, reason: 'no-consent' });
     expect(generateSummary).not.toHaveBeenCalled();
     // Nothing is marked as generated, so a re-granted consent can still build
     // this period's digest.
@@ -364,11 +364,13 @@ describe('generateWeeklySummary', () => {
     queryMock.mockResolvedValueOnce(mockRows([makeEntry({ summary: null }), makeEntry({ summary: null })]));
 
     const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
-    expect(result).toBe(true);
+    expect(result).toEqual({ generated: true, reason: 'generated' });
     expect(generateSummary).not.toHaveBeenCalled();
   });
 
-  it('uses fallback digest when AI generation fails', async () => {
+  // PBI 2026-12-09-03 動作変更 (ユーザー可視): AI が失敗しても定型文ファイルは
+  // 保存せず、生成済みにもしない。次の実行が同じ期間をやり直せる。
+  it('does not save or mark generated when AI generation fails (動作変更)', async () => {
     const { generator, generateSummary, queryMock } = createHarness();
     mockGetAll.mockResolvedValue({
       review_summary_enabled: true,
@@ -378,8 +380,13 @@ describe('generateWeeklySummary', () => {
     generateSummary.mockResolvedValueOnce({ success: false, summary: '' });
 
     const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
-    expect(result).toBe(true);
+    expect(result).toEqual({ generated: false, reason: 'ai-failed' });
     expect(generateSummary).toHaveBeenCalled();
+    expect((globalThis as any).chrome.downloads.download).not.toHaveBeenCalled();
+    expect(mockSet).not.toHaveBeenCalledWith(
+      StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_WEEK,
+      expect.anything(),
+    );
   });
 
   it('returns false when download fails and does not save week marker', async () => {
@@ -393,7 +400,7 @@ describe('generateWeeklySummary', () => {
     (globalThis as any).chrome.downloads.download = vi.fn().mockRejectedValue(new Error('Download error'));
 
     const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
-    expect(result).toBe(false);
+    expect(result).toEqual({ generated: false, reason: 'download-failed' });
     expect(mockSet).not.toHaveBeenCalled();
   });
 
@@ -407,7 +414,7 @@ describe('generateWeeklySummary', () => {
     (globalThis as any).chrome.downloads.download = vi.fn().mockResolvedValue({});
 
     const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
-    expect(result).toBe(true);
+    expect(result).toEqual({ generated: true, reason: 'generated' });
     expect((globalThis as any).chrome.downloads.download).toHaveBeenCalledWith(
       expect.objectContaining({ filename: expect.stringContaining('Yasumaro/') })
     );
@@ -423,7 +430,7 @@ describe('generateWeeklySummary', () => {
     generateSummary.mockResolvedValueOnce({ success: true, summary: 'Digest' });
 
     const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
-    expect(result).toBe(true);
+    expect(result).toEqual({ generated: true, reason: 'generated' });
 
     // Wed 2026-07-08 sits in ISO week 28; the digest joins the week that has
     // ENDED: Mon 2026-06-29 00:00:00.000 .. Sun 2026-07-05 23:59:59.999 local.
@@ -452,7 +459,7 @@ describe('generateMonthlySummary', () => {
     const { generator } = createHarness();
     mockGetAll.mockResolvedValue({ review_summary_enabled: false } as any);
     const result = await generator.generateMonthlySummary(new Date('2026-07-15'));
-    expect(result).toBe(false);
+    expect(result).toEqual({ generated: false, reason: 'disabled' });
   });
 
   it('returns false when already generated for the completed month (動作変更)', async () => {
@@ -464,7 +471,7 @@ describe('generateMonthlySummary', () => {
       review_summary_last_generated_month: '2026-06',
     } as any);
     const result = await generator.generateMonthlySummary(new Date('2026-07-15'));
-    expect(result).toBe(false);
+    expect(result).toEqual({ generated: false, reason: 'already-generated' });
   });
 
   it('returns false when query fails', async () => {
@@ -475,7 +482,7 @@ describe('generateMonthlySummary', () => {
       error: { kind: 'unknown', message: 'Query failed', retriable: false },
     });
     const result = await generator.generateMonthlySummary(new Date('2026-07-15'));
-    expect(result).toBe(false);
+    expect(result).toEqual({ generated: false, reason: 'query-failed' });
   });
 
   it('generates monthly summary with AI digest and saves', async () => {
@@ -490,7 +497,7 @@ describe('generateMonthlySummary', () => {
     // Wed 2026-07-15 fires for the COMPLETED month 2026-06 (動作変更, PBI
     // 2026-12-09-02): the query window, marker, and filename all follow June.
     const result = await generator.generateMonthlySummary(new Date('2026-07-15'));
-    expect(result).toBe(true);
+    expect(result).toEqual({ generated: true, reason: 'generated' });
     expect(generateSummary).toHaveBeenCalledWith(
       expect.stringContaining('月次振り返りダイジェスト')
     );
@@ -514,7 +521,7 @@ describe('generateMonthlySummary', () => {
     (globalThis as any).chrome.downloads.download = vi.fn().mockRejectedValue(new Error('Fail'));
 
     const result = await generator.generateMonthlySummary(new Date('2026-07-15'));
-    expect(result).toBe(false);
+    expect(result).toEqual({ generated: false, reason: 'download-failed' });
     expect(mockSet).not.toHaveBeenCalled();
   });
 });
@@ -547,18 +554,201 @@ describe('generated marker round-trip (real SettingsRepository)', () => {
     generateSummary.mockResolvedValue({ success: true, summary: 'Digest' });
 
     const first = await generator.generateWeeklySummary(new Date('2026-07-08'));
-    expect(first).toBe(true);
+    expect(first).toEqual({ generated: true, reason: 'generated' });
     expect(generateSummary).toHaveBeenCalledTimes(1);
 
     // The marker write must land where the getAll() read can see it.
     expect(await repo.get(StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_WEEK)).toBe('2026-W27');
 
     const second = await generator.generateWeeklySummary(new Date('2026-07-08'));
-    expect(second).toBe(false);
+    expect(second).toEqual({ generated: false, reason: 'already-generated' });
     expect(generateSummary).toHaveBeenCalledTimes(1);
   });
 });
 
+describe('skip reasons (PBI 2026-12-09-03)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (globalThis as any).chrome.downloads = {
+      download: vi.fn().mockResolvedValue({}),
+    };
+    (globalThis as any).chrome.storage.local.set = vi.fn().mockResolvedValue(undefined);
+  });
+
+  it("reports 'disabled' when the feature is off", async () => {
+    const { generator } = createHarness();
+    mockGetAll.mockResolvedValue({ review_summary_enabled: false } as any);
+    const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
+    expect(result).toEqual({ generated: false, reason: 'disabled' });
+  });
+
+  it("reports 'no-consent' when privacy consent was withdrawn", async () => {
+    const { generator, generateSummary } = createHarness(undefined, () => Promise.resolve(false));
+    mockGetAll.mockResolvedValue({ review_summary_enabled: true } as any);
+    const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
+    expect(result).toEqual({ generated: false, reason: 'no-consent' });
+    expect(generateSummary).not.toHaveBeenCalled();
+  });
+
+  it("reports 'already-generated' when the period marker exists", async () => {
+    const { generator } = createHarness();
+    mockGetAll.mockResolvedValue({
+      review_summary_enabled: true,
+      review_summary_last_generated_week: '2026-W27',
+    } as any);
+    const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
+    expect(result).toEqual({ generated: false, reason: 'already-generated' });
+  });
+
+  it("reports 'query-failed' when the period query fails", async () => {
+    const { generator, queryMock } = createHarness();
+    mockGetAll.mockResolvedValue({ review_summary_enabled: true } as any);
+    queryMock.mockResolvedValueOnce({
+      success: false,
+      error: { kind: 'unknown', message: 'Query failed', retriable: false },
+    });
+    const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
+    expect(result).toEqual({ generated: false, reason: 'query-failed' });
+  });
+
+  it("reports 'no-history' when the period has no rows", async () => {
+    const { generator, queryMock } = createHarness();
+    mockGetAll.mockResolvedValue({ review_summary_enabled: true } as any);
+    queryMock.mockResolvedValueOnce(mockRows([], 0));
+    const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
+    expect(result).toEqual({ generated: false, reason: 'no-history' });
+  });
+
+  it("reports 'generated' on success", async () => {
+    const { generator, generateSummary, queryMock } = createHarness();
+    mockGetAll.mockResolvedValue({
+      review_summary_enabled: true,
+      local_markdown_export_path: 'Yasumaro',
+    } as any);
+    queryMock.mockResolvedValueOnce(mockRows([makeEntry({ summary: 'Some summary' })]));
+    generateSummary.mockResolvedValueOnce({ success: true, summary: 'Digest' });
+    const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
+    expect(result).toEqual({ generated: true, reason: 'generated' });
+  });
+
+  it("reports 'download-failed' without marking generated when the download fails", async () => {
+    const { generator, generateSummary, queryMock } = createHarness();
+    mockGetAll.mockResolvedValue({
+      review_summary_enabled: true,
+      local_markdown_export_path: 'Yasumaro',
+    } as any);
+    queryMock.mockResolvedValueOnce(mockRows([makeEntry({ summary: 'Some summary' })]));
+    generateSummary.mockResolvedValueOnce({ success: true, summary: 'Digest' });
+    (globalThis as any).chrome.downloads.download = vi.fn().mockRejectedValue(new Error('Download error'));
+    const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
+    expect(result).toEqual({ generated: false, reason: 'download-failed' });
+    expect(mockSet).not.toHaveBeenCalledWith(
+      StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_WEEK,
+      expect.anything(),
+    );
+  });
+
+  it("reports 'ai-failed' without saving a file or marking generated when AI fails", async () => {
+    const { generator, generateSummary, queryMock } = createHarness();
+    mockGetAll.mockResolvedValue({
+      review_summary_enabled: true,
+      local_markdown_export_path: 'Yasumaro',
+    } as any);
+    queryMock.mockResolvedValueOnce(mockRows([makeEntry({ summary: 'Some summary' })]));
+    generateSummary.mockResolvedValueOnce({ success: false, summary: '' });
+    const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
+    expect(result).toEqual({ generated: false, reason: 'ai-failed' });
+    // No boilerplate file is written and the completion marker stays untouched,
+    // so the next run can retry the same period.
+    expect((globalThis as any).chrome.downloads.download).not.toHaveBeenCalled();
+    expect(mockSet).not.toHaveBeenCalledWith(
+      StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_WEEK,
+      expect.anything(),
+    );
+  });
+
+  it('keeps the fallback digest (generated) when rows exist but no summary sentences', async () => {
+    const { generator, generateSummary, queryMock } = createHarness();
+    mockGetAll.mockResolvedValue({
+      review_summary_enabled: true,
+      local_markdown_export_path: 'Yasumaro',
+    } as any);
+    queryMock.mockResolvedValueOnce(mockRows([makeEntry({ summary: null }), makeEntry({ summary: null })]));
+    const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
+    expect(result).toEqual({ generated: true, reason: 'generated' });
+    expect(generateSummary).not.toHaveBeenCalled();
+  });
+});
+
+describe('AI-failure retry cap (PBI 2026-12-09-03)', () => {
+  const RETRY_WEEK = StorageKeys.REVIEW_SUMMARY_AI_RETRY_WEEK;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (globalThis as any).chrome.downloads = {
+      download: vi.fn().mockResolvedValue({}),
+    };
+    (globalThis as any).chrome.storage.local.set = vi.fn().mockResolvedValue(undefined);
+  });
+
+  function failingHarness(settings: Record<string, unknown>) {
+    const harness = createHarness();
+    mockGetAll.mockResolvedValue({
+      review_summary_enabled: true,
+      local_markdown_export_path: 'Yasumaro',
+      ...settings,
+    } as any);
+    harness.queryMock.mockResolvedValue(mockRows([makeEntry({ summary: 'Some summary' })]));
+    harness.generateSummary.mockResolvedValue({ success: false, summary: '' });
+    return harness;
+  }
+
+  it('records one attempt per automatic AI failure for the period', async () => {
+    const { generator } = failingHarness({});
+    const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
+    expect(result).toEqual({ generated: false, reason: 'ai-failed' });
+    expect(mockSet).toHaveBeenCalledWith(RETRY_WEEK, '2026-W27:1');
+  });
+
+  it('stops resending after 3 automatic attempts for the same period', async () => {
+    const { generator, generateSummary } = failingHarness({ [RETRY_WEEK]: '2026-W27:3' });
+    const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
+    expect(result).toEqual({ generated: false, reason: 'ai-failed' });
+    // The cap gates the AI call itself: no 4th send for this period.
+    expect(generateSummary).not.toHaveBeenCalled();
+    expect((globalThis as any).chrome.downloads.download).not.toHaveBeenCalled();
+  });
+
+  it('a manual run still attempts the AI call after the automatic cap is exhausted', async () => {
+    const { generator, generateSummary } = failingHarness({ [RETRY_WEEK]: '2026-W27:3' });
+    const result = await generator.generateWeeklySummary(new Date('2026-07-08'), { manual: true });
+    expect(result).toEqual({ generated: false, reason: 'ai-failed' });
+    expect(generateSummary).toHaveBeenCalledTimes(1);
+  });
+
+  it('a new period resets the attempt count', async () => {
+    const { generator, generateSummary } = failingHarness({ [RETRY_WEEK]: '2026-W27:3' });
+    // 2026-07-15 sits in ISO week 28; the completed week is 2026-W28.
+    const result = await generator.generateWeeklySummary(new Date('2026-07-15'));
+    expect(result).toEqual({ generated: false, reason: 'ai-failed' });
+    expect(generateSummary).toHaveBeenCalledTimes(1);
+    expect(mockSet).toHaveBeenCalledWith(RETRY_WEEK, '2026-W28:1');
+  });
+
+  it('a success clears a stale attempt counter', async () => {
+    const harness = createHarness();
+    mockGetAll.mockResolvedValue({
+      review_summary_enabled: true,
+      local_markdown_export_path: 'Yasumaro',
+      [RETRY_WEEK]: '2026-W27:2',
+    } as any);
+    harness.queryMock.mockResolvedValue(mockRows([makeEntry({ summary: 'Some summary' })]));
+    harness.generateSummary.mockResolvedValue({ success: true, summary: 'Digest' });
+    const result = await harness.generator.generateWeeklySummary(new Date('2026-07-08'));
+    expect(result).toEqual({ generated: true, reason: 'generated' });
+    expect(mockSet).toHaveBeenCalledWith(RETRY_WEEK, '');
+  });
+});
 describe('generateStatsSection (edge cases)', () => {
   it('handles entries with null visit_duration', () => {
     const entries = [makeEntry({ visit_duration: null })];

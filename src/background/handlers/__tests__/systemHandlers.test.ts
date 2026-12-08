@@ -432,7 +432,7 @@ describe('createGenerateReviewSummaryHandler', () => {
   // The silent fallback is gone, so the valid value is now explicit.
   it('generates weekly summary when requested', async () => {
     const deps = {
-      generateWeeklySummary: vi.fn().mockResolvedValue(true),
+      generateWeeklySummary: vi.fn().mockResolvedValue({ generated: true, reason: 'generated' }),
       generateMonthlySummary: vi.fn(),
     };
     const handler = createGenerateReviewSummaryHandler(deps);
@@ -440,7 +440,7 @@ describe('createGenerateReviewSummaryHandler', () => {
 
     await handler({ payload: { periodType: 'weekly' } } as any, {} as any, sendResponse);
     expect(deps.generateWeeklySummary).toHaveBeenCalled();
-    expect(sendResponse).toHaveBeenCalledWith({ success: true, generated: true });
+    expect(sendResponse).toHaveBeenCalledWith({ success: true, generated: true, reason: 'generated' });
   });
 
   it('rejects an undefined periodType instead of falling back to weekly (PBI 2026-10-21-02)', async () => {
@@ -477,14 +477,30 @@ describe('createGenerateReviewSummaryHandler', () => {
   it('generates monthly summary when requested', async () => {
     const deps = {
       generateWeeklySummary: vi.fn(),
-      generateMonthlySummary: vi.fn().mockResolvedValue(false),
+      generateMonthlySummary: vi.fn().mockResolvedValue({ generated: false, reason: 'no-history' }),
     };
     const handler = createGenerateReviewSummaryHandler(deps);
     const sendResponse = vi.fn();
 
     await handler({ payload: { periodType: 'monthly' } } as any, {} as any, sendResponse);
     expect(deps.generateMonthlySummary).toHaveBeenCalled();
-    expect(sendResponse).toHaveBeenCalledWith({ success: true, generated: false });
+    expect(sendResponse).toHaveBeenCalledWith({ success: true, generated: false, reason: 'no-history' });
+  });
+
+  // PBI 2026-12-09-03: the handler forwards the skip reason so the dashboard
+  // can show what to fix.
+  it('forwards the skip reason in the response (integration: GENERATE_REVIEW_SUMMARY response shape)', async () => {
+    for (const reason of ['disabled', 'no-consent', 'already-generated', 'no-history', 'query-failed', 'ai-failed', 'download-failed'] as const) {
+      const deps = {
+        generateWeeklySummary: vi.fn().mockResolvedValue({ generated: false, reason }),
+        generateMonthlySummary: vi.fn(),
+      };
+      const handler = createGenerateReviewSummaryHandler(deps);
+      const sendResponse = vi.fn();
+
+      await handler({ payload: { periodType: 'weekly' } } as any, {} as any, sendResponse);
+      expect(sendResponse).toHaveBeenCalledWith({ success: true, generated: false, reason });
+    }
   });
 
   it('returns error response on generation failure', async () => {

@@ -71,6 +71,11 @@ export const ADDITIVE_EXPORT_KEYS: ReadonlySet<string> = new Set<string>([
   // filename), so keep those backups importable, same policy as the fields
   // above.
   StorageKeys.OBSIDIAN_DAILY_FILENAME,
+  // PBI 2026-12-09-03: per-period AI-failure attempt counters. Runtime state
+  // that older 1.1.0 backups cannot carry; absence means "no attempts yet",
+  // so those backups stay importable under the same policy.
+  StorageKeys.REVIEW_SUMMARY_AI_RETRY_WEEK,
+  StorageKeys.REVIEW_SUMMARY_AI_RETRY_MONTH,
 ]);
 
 /**
@@ -243,6 +248,12 @@ export const NON_RESTORABLE_SETTINGS_KEYS: ReadonlySet<string> = new Set<string>
   StorageKeys.LOCAL_MARKDOWN_EXPORT_TIMING,
   StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_WEEK,
   StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_MONTH,
+  // PBI 2026-12-09-03: per-period AI-failure attempt counters. Device-local
+  // runtime state like the completion markers above: never restored onto
+  // another device, and additive on the export face (older 1.1.0 backups that
+  // predate the keys stay importable).
+  StorageKeys.REVIEW_SUMMARY_AI_RETRY_WEEK,
+  StorageKeys.REVIEW_SUMMARY_AI_RETRY_MONTH,
   StorageKeys.CLEANSING_OFFSCREEN_ENABLED,
 
   // Gist target identifier (the token itself is sensitive, not listed here).
