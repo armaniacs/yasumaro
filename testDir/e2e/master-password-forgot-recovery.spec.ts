@@ -48,7 +48,7 @@ test.describe('Master password forgot recovery @extension', () => {
 
     // First click only arms: label switches, no dialog, no deletion.
     await page.locator('#forgotMasterPasswordBtn').click();
-    await expect(page.locator('#forgotMasterPasswordBtn')).toContainText('もう一度');
+    await expect(page.locator('#forgotMasterPasswordBtn')).toContainText('Delete it for real?');
     await expect(page.locator('.confirm-dialog-overlay')).toHaveCount(0);
     const stillEnabled = await page.evaluate(() =>
       chrome.storage.local.get('master_password_enabled').then((r) => r['master_password_enabled']),
@@ -60,7 +60,7 @@ test.describe('Master password forgot recovery @extension', () => {
     await expect(page.locator('.confirm-dialog-overlay')).toBeVisible();
     await page.locator('.confirm-dialog-overlay .confirm-dialog-btn-danger').click();
 
-    await expect(page.locator('#status')).toContainText('保護を無効化しAPIキーを削除しました', {
+    await expect(page.locator('#status')).toContainText('Protection disabled and API keys removed', {
       timeout: 60000,
     });
     await expect(page.locator('#masterPasswordEnabled')).not.toBeChecked();
