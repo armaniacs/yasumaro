@@ -1,6 +1,6 @@
 # プライバシーポリシー / Privacy Policy
 
-**最終更新日: 2026年10月31日 / Last Updated: October 31, 2026**
+**最終更新日: 2026年12月8日 / Last Updated: December 8, 2026**
 **同意バージョン: 2026年9月8日 / Consent Version: September 8, 2026**
 
 > 最終更新日は文書の改訂日です。全利用者に再同意を求める場合は「同意バージョン」を更新します。
@@ -123,12 +123,13 @@ Yasumaro（以下「本拡張機能」）はユーザーのプライバシー保
 
 ### マスターパスワード保護
 
-設定のエクスポート/インポート時にはマスターパスワードでファイルを暗号化できます。
+マスターパスワードを設定すると、保存している API キーはパスワードから導出した鍵で保護されます。暗号化バックアップの作成と復元にも使います。
 
 - 有効にする方法: ダッシュボード → Privacy タブ → 「マスターパスワード保護を有効にする」をオンにして、パスワードを設定します
 - 暗号化方式: AES-GCM（業界標準）+ PBKDF2による鍵導出（100,000回反復）
-- 適用範囲: エクスポートされたJSONファイルに含まれるすべての設定（APIキーを含む）
-  - 注意: パスワードを忘れた場合、暗号化されたエクスポートファイルを復号することはできません
+- 設定のエクスポート: API キーを含まない署名付き JSON ファイルです。ファイルは暗号化されません
+- 暗号化バックアップ: 閲覧履歴と、API キーを含む設定全体を暗号化して保存します。復元時に API キーは書き戻されません
+  - 注意: パスワードを忘れた場合、暗号化バックアップを復号することはできません
 - パスワードを忘れた場合: 旧パスワードなしでの維持（再設定・変更）はできません。その代わり、ダッシュボード → Privacy タブ → 「パスワードを忘れた場合」から二重確認を経て削除復旧できます
   - 削除範囲: 保護の認証記録とAPIキーのみ。他の設定（Obsidian接続先・ドメイン除外・プロンプト等）は残ります
   - 復旧後: 削除したAPIキーを再入力してください。削除済み鍵の復元はできません
@@ -241,7 +242,7 @@ v4.2.1以降、以下の機能が追加されました。
     - 含まれない内容: API キー、base URL、Obsidian の日次メモの保存先、記録の文面は含みません
     - 確認手順: 新しい GitHub のタブが開く前に全文を確認できます。表示を閉じた場合は何も送信されません
 5. GitHub Gist 同期 (オプトイン): Gist 同期を有効にし、個人用トークンを設定した利用者のみが対象です。同期対象に選んだ記録の本文とトークンのみが `https://api.github.com` に送られ、Gist の作成・更新と接続テストに使われます。
-6. 最小 Webhook 書き出し (オプトイン・既定は無効): 利用者が設定した https の URL に、マスク済みのタイトル・マスク済みの要約・タグ・URL のみを送ります。送信先は Webhook 専用許可リスト内の origin のみ保存でき、リスト外の origin は保存時に理由付きで拒否されます。許可リストの初期集合はループバック 16 件（https 8 と http 8）です。既存の AI プロバイダ・Gist 宛先は保存値を維持しますが、新規保存は許可リスト外として拒否されます。新規保存のみ https 専用が適用されます。許可リスト外の宛先は送信せず、理由を履歴と通知に残します。プライバシー判定のない記録とページ本文は送りません。
+6. 最小 Webhook 書き出し (開発中の機能・オプトイン・既定は無効): 利用者が設定した https の URL に、マスク済みのタイトル・マスク済みの要約・タグ・URL のみを送ります。送信先は Webhook 専用許可リスト内の origin のみ保存でき、リスト外の origin は保存時に理由付きで拒否されます。許可リストの初期集合はループバック 16 件（https 8 と http 8）です。既存の AI プロバイダ・Gist 宛先は保存値を維持しますが、新規保存は許可リスト外として拒否されます。新規保存のみ https 専用が適用されます。許可リスト外の宛先は送信せず、理由を履歴と通知に残します。プライバシー判定のない記録とページ本文は送りません。
 
 ### 拡張機能の権限について
 本拡張機能は以下の権限を必要とします。
@@ -311,12 +312,13 @@ Data handling for the `Dashboard → Archive` panel:
 
 ### Master Password Protection
 
-You can encrypt exported settings files with a **master password**.
+With a **master password**, stored API keys are protected with a key derived from the password. It is also used to create and restore encrypted backups.
 
 - **How to enable**: Dashboard → Privacy tab → Enable "Master Password Protection" and set a password
 - **Encryption**: AES-GCM (industry standard) + PBKDF2 key derivation (100,000 iterations)
-- **Scope**: All settings in the exported JSON file, including API keys
-- **Note**: If you forget your password, encrypted export files cannot be decrypted
+- **Settings export**: a signed JSON file without API keys. The file is not encrypted
+- **Encrypted backup**: stores browsing history and all settings, including API keys, in encrypted form. API keys are not written back on restore
+- **Note**: If you forget your password, encrypted backups cannot be decrypted
 - **If you forget your password**: keeping protection without the old password (reset/change) is not possible. Instead, use Dashboard → Privacy tab → the forgot entry and confirm twice to recover by deletion
   - **Deletion scope**: protection auth records and API keys only. Other settings (Obsidian host, domain filters, prompts, etc.) are kept
   - **After recovery**: re-enter the deleted API keys. Deleted keys cannot be restored
@@ -423,7 +425,7 @@ An optional feature behind the "Research Sessions" panel, which shows which page
    - **Data Excluded**: API keys, base URLs, your Obsidian daily note path, and log message contents are never included
    - **Confirmation Step**: You can review the exact text before a new GitHub tab opens; closing the preview sends nothing
 5. **GitHub Gist Sync (Opt-In)**: Only for users who enable Gist sync and set a personal token. Only the token and the body of the records selected for sync are sent to `https://api.github.com`, to create and update gists and to test the connection.
-6. **Minimal Webhook Export (Opt-In, Off by Default)**: Sends only the masked title, masked summary, tags, and URL to the https URL you configure. A destination can be saved only when its origin is in the webhook-specific allowlist; an origin outside it is rejected at save time with a reason. The allowlist's initial set is 16 loopback entries (8 https and 8 http, with http rejected by the https rule). Existing saved values are kept, but new saves outside the allowlist are rejected and the send gate blocks them. If the destination origin is not in the allowlist, nothing is sent and the reason is kept in the history and a notification. Records without a privacy verdict and page body text are never sent.
+6. **Minimal Webhook Export (In Development, Opt-In, Off by Default)**: Sends only the masked title, masked summary, tags, and URL to the https URL you configure. A destination can be saved only when its origin is in the webhook-specific allowlist; an origin outside it is rejected at save time with a reason. The allowlist's initial set is 16 loopback entries (8 https and 8 http, with http rejected by the https rule). Existing saved values are kept, but new saves outside the allowlist are rejected and the send gate blocks them. If the destination origin is not in the allowlist, nothing is sent and the reason is kept in the history and a notification. Records without a privacy verdict and page body text are never sent.
 
 ### Private Page Protection
 

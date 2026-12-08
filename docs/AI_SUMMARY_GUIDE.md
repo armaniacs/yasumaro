@@ -16,15 +16,22 @@ Yasumaro は記録対象と判定されたページの本文を AI に送信し�
 |------------|------|
 | Built-in AI | ブラウザ内蔵AI。Chrome の Gemini Nano / Edge の Phi-mini。API キー不要・オフライン動作（対応ブラウザかつフラグ有効化・モデルダウンロードが必要） |
 | Google Gemini | クラウドAI。デフォルトのおすすめ |
-| OpenAI Compatible | Groq、OpenAI、Anthropic など、OpenAI互換APIを提供する多数のサービスに対応 |
+| OpenAI | OpenAI 公式 API。接続先は固定で、API キーとモデル名を入力します |
+| OpenAI Compatible | Groq など、OpenAI互換APIを提供する多数のサービスに対応（Anthropic のネイティブ API は非対応） |
 | OpenAI Compatible 2 | 2つ目の互換プロバイダー枠。ローカルLLMなどのサブ設定用 |
 | LM Studio | ローカルで動くLM Studio（`http://127.0.0.1:1234/v1`） |
 | Ollama | ローカルで動くOllama（`http://localhost:11434/v1`） |
 | OpenAI Compatible (Models.dev) | Models.dev のモデル一覧から選択して接続 |
 
-接続方式は 3 種類のストラテジーです（`GeminiProvider` / `GenericOpenAICompatibleProvider` / `BuiltInAiProvider`）。Groq・Anthropic・ローカルLLM 等は「OpenAI Compatible」の枠で Base URL を差し替えるだけで使えます。Built-in AI はブラウザの LanguageModel API（旧称 Prompt API）を直接使用します。詳しいセットアップ手順は [セットアップガイド](SETUP_GUIDE.md)、Built-in AI 固有の手順は [Built-in AI 設定ガイド](BUILT_IN_AI_SETUP_GUIDE.md) を参照してください。
+接続方式は 3 種類のストラテジーです（`GeminiProvider` / `GenericOpenAICompatibleProvider` / `BuiltInAiProvider`）。Groq・ローカルLLM 等は「OpenAI Compatible」の枠で Base URL を差し替えるだけで使えます。Built-in AI はブラウザの LanguageModel API（旧称 Prompt API）を直接使用します。詳しいセットアップ手順は [セットアップガイド](SETUP_GUIDE.md)、Built-in AI 固有の手順は [Built-in AI 設定ガイド](BUILT_IN_AI_SETUP_GUIDE.md) を参照してください。
 
 プロバイダーの Base URL は origin 単位で認可されます。既知の AI プロバイダーのエンドポイントとローカル（loopback）アドレスは追加設定なしで利用でき、それ以外の origin は保存時に確認ダイアログで明示的に許可した場合のみ使えます。許可の記録はデバイスローカルであり、設定のエクスポート/インポートには含まれません（インポートした設定で新しい origin を使う場合は再度許可が必要です）。
+
+### OpenAI 公式 API と推奨モデル
+
+「初期設定」の AI プロバイダーで「OpenAI」を選ぶと、公式 API（`https://api.openai.com/v1`）に接続します。接続テストは少ない出力枠から始め、枠不足で途切れる場合だけ段階的に広げます。接続テストも課金対象です。
+
+保存済みのモデル名が廃止されていると考えられる場合は、接続テストの結果に案内が出ます。モデル欄の「推奨モデルに戻す」を押して保存すると、同梱の推奨モデルに追従します。
 
 ### 要約生成の流れ
 
@@ -102,7 +109,7 @@ AIに送信する前に、PIIマスキング（メールアドレス・クレジ
 
 ### AI要約の手動再生成
 
-Dashboard → SQLite History の各エントリヘッダーにある「AI要約を作り直す」ボタンで、既存レコードの要約を作り直せます。ページ本文を再取得し、記録時と同じパイプラインを通した結果で**同じ行を上書き**します（新規行は増えません）。
+Dashboard → 履歴 の各エントリヘッダーにある「AI要約を作り直す」ボタンで、既存レコードの要約を作り直せます。ページ本文を再取得し、記録時と同じパイプラインを通した結果で**同じ行を上書き**します（新規行は増えません）。
 
 再生成時にクレンジングの緩和度を選べます。
 
@@ -132,15 +139,22 @@ Yasumaro sends the body text of pages that meet the recording criteria to an AI 
 |----------|-------|
 | **Built-in AI** | Browser-integrated AI: Chrome's Gemini Nano / Edge's Phi-mini. No API key required, works offline (requires a supported browser, flag enablement, and model download) |
 | **Google Gemini** | Cloud AI. Recommended default |
-| **OpenAI Compatible** | Supports many services offering OpenAI-compatible APIs, including Groq, OpenAI, and Anthropic |
+| **OpenAI** | The official OpenAI API. The endpoint is fixed; enter an API key and model name |
+| **OpenAI Compatible** | Supports many services offering OpenAI-compatible APIs, such as Groq (Anthropic's native API is not supported) |
 | **OpenAI Compatible 2** | A second compatible-provider slot, useful for a local LLM or secondary configuration |
 | **LM Studio** | Local LM Studio (`http://127.0.0.1:1234/v1`) |
 | **Ollama** | Local Ollama (`http://localhost:11434/v1`) |
 | **OpenAI Compatible (Models.dev)** | Connect by selecting a model from the Models.dev catalog |
 
-Internally there are three provider strategies (`GeminiProvider` / `GenericOpenAICompatibleProvider` / `BuiltInAiProvider`) ― and Groq, Anthropic, local LLMs, etc. are supported by swapping the Base URL within the "OpenAI Compatible" slot. Built-in AI uses the browser's LanguageModel API (formerly Prompt API) directly. See the [Setup Guide](SETUP_GUIDE.md) for detailed setup steps, and the [Built-in AI Setup Guide](BUILT_IN_AI_SETUP_GUIDE.md) for Built-in AI specific steps.
+Internally there are three provider strategies (`GeminiProvider` / `GenericOpenAICompatibleProvider` / `BuiltInAiProvider`) ― and Groq, local LLMs, etc. are supported by swapping the Base URL within the "OpenAI Compatible" slot. Built-in AI uses the browser's LanguageModel API (formerly Prompt API) directly. See the [Setup Guide](SETUP_GUIDE.md) for detailed setup steps, and the [Built-in AI Setup Guide](BUILT_IN_AI_SETUP_GUIDE.md) for Built-in AI specific steps.
 
 Provider base URLs are authorized per origin. Known AI-provider endpoints and local (loopback) addresses work without extra setup; any other origin is only usable after you explicitly allow it in the confirmation dialog shown at save time. The grant is device-local and is never included in settings exports or imports (re-allow the origin after importing settings on another device).
+
+### OpenAI official API and the recommended model
+
+Choose "OpenAI" as the AI provider in "Initial Setup" to connect to the official API (`https://api.openai.com/v1`). The connection test starts with a small output budget and widens it only when the reply is cut off. Connection tests are billable.
+
+When a saved model name appears to be decommissioned, the test result says so. Press "Reset to recommended model" by the model field and save to follow the bundled recommended model.
 
 ### Summarization Flow
 
@@ -218,7 +232,7 @@ Toggle the two new guards and the shared character floor under **Dashboard → A
 
 ### Manual Regeneration of AI Summaries
 
-Use the **"Regenerate AI summary"** button in each entry header under **Dashboard → SQLite History** to rebuild an existing record's summary. The page body is re-fetched, run through the same pipeline as the original recording, and the result **overwrites the same row** (no new row is created).
+Use the **"Regenerate AI summary"** button in each entry header under **Dashboard → History** to rebuild an existing record's summary. The page body is re-fetched, run through the same pipeline as the original recording, and the result **overwrites the same row** (no new row is created).
 
 You can choose how much to loosen cleansing for that one regeneration:
 

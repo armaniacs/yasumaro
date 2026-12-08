@@ -61,7 +61,9 @@
 
 ![バックアップからの復元表示](images/encrypted-backup-restored.png)
 
-復元はそのブラウザの履歴と設定を上書きします。残したい状態がある場合は、先に「設定のエクスポート」で別保存してください。
+復元はそのブラウザの履歴と設定を上書きします。残したい状態がある場合は、先に別のバックアップを作成してください。
+
+バックアップファイルには API キーを含む設定全体が暗号化されて入りますが、**API キーは復元されません**。接続先など復元対象の設定だけが書き戻されるため、復元後に API キーを入力し直してください。復元対象でない項目はスキップ件数に数えられます。
 
 ### 4. Edge から Chrome へ移す
 
@@ -70,6 +72,10 @@
 3. Chrome で上記手順3を行います。
 
 ファイルの中身は暗号化済みなので、そのまま渡してかまいません。合言葉と同じ場所には置かないでください。分割形式のときはマニフェストと全パートのすべてを渡してください。
+
+### 5. 暗号化せずに別のプロファイルへ移す
+
+合言葉を使わずに移す場合は、移行元で「設定のエクスポート」の「エクスポート」や「ログをエクスポート」の JSON を作り、移行先の「エクスポート / インポート」パネルにある「別のプロファイルから移行」で「ファイルから設定を移行」「ファイルからログを移行」を選びます。署名を検証できないため確認画面が出ます。自分で書き出したファイルだけを適用してください。API キーは移らず、ファイルは暗号化されていません。
 
 ### 困ったときは
 
@@ -144,7 +150,9 @@ If the history DB is too large for one single-format file, creation switches to 
 
 ![Restore success message](images/encrypted-backup-restored.png)
 
-Restoring overwrites that browser's history and settings. Export the current settings first if you want to keep them.
+Restoring overwrites that browser's history and settings. Create another backup first if you want to keep the current state.
+
+The backup file holds all settings including API keys in encrypted form, but **API keys are not restored**. Only restorable settings are written back, so re-enter your API keys afterwards. Items that are not restored are included in the skipped count.
 
 ### 4. Move from Edge to Chrome
 
@@ -153,6 +161,10 @@ Restoring overwrites that browser's history and settings. Export the current set
 3. In Chrome, follow step 3.
 
 The file contents are encrypted. Do not keep it next to the passphrase. In the split format, hand over the manifest and all part files.
+
+### 5. Move to another profile without encryption
+
+To move without a passphrase, export settings ("Export") or logs (JSON in "Export Logs") on the source side, then use "Migrate from Another Profile" in the "Export / Import" panel on the target: "Migrate Settings from File" or "Migrate Logs from File". The signature cannot be verified, so a confirmation appears. Apply only files you exported yourself. API keys do not move, and these files are not encrypted.
 
 ### Troubleshooting
 

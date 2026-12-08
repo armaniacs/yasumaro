@@ -73,6 +73,8 @@ Obsidian 標準の Daily Notes プラグインを使用している場合は、�
 
 ファイル名も vault の命名規則に合わせたい場合は、詳細設定の「Daily Note Filename」フィールド（`obsidian_daily_filename`）を使います（例: `YYYY-MM-DD-Yasumaro` なら `2026-06-29-Yasumaro.md`）。空欄なら従来どおり `YYYY-MM-DD.md` で、拡張子 `.md` は自動付与されます。この欄はファイル名 1 段のみで、スラッシュを含む値は保存できません。
 
+パスとファイル名は保存の時点で検査されます。`..`、絶対パス、URL エンコードで同じ意味になる文字列などは保存できません。
+
 ---
 
 ### 6. Yasumaro ダッシュボードへの入力と接続テスト
@@ -205,6 +207,8 @@ Match the path to your Daily Note plugin settings. If using Obsidian's built-in 
 If your daily notes are organized into monthly or yearly subfolders, you can use the `YYYY` / `MM` / `DD` placeholders. They are automatically replaced with the current year, month, and day when a record is saved, so you don't need to update the path every month.
 
 To match your vault's own naming scheme for the file itself, use the **Daily Note Filename** field (`obsidian_daily_filename`) in the advanced settings (e.g., `YYYY-MM-DD-Yasumaro` produces `2026-06-29-Yasumaro.md`). Leave it empty to keep the default `YYYY-MM-DD.md`; the `.md` extension is added automatically. This field takes a single filename only ― values containing a path separator cannot be saved.
+
+The path and filename are validated when saved: `..`, absolute paths, and URL-encoded equivalents are rejected.
 
 ---
 

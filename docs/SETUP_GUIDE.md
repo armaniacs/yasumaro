@@ -76,8 +76,8 @@
 - 自動記録の条件を満たさなくても、任意のタイミングでページを記録できます
 - 重複チェックがないため、同じページを何度でも記録可能です
 - 記録されるとChrome通知とステータスメッセージで確認できます
-- ダッシュボードを開かずに記録する入口があります（PBI 2026-10-23-07）。いずれも追加の権限は不要です
-  - アドレスバー: `y` に続けて Enter で今のタブを記録します
+- ダッシュボードを開かずに記録する入口があります。いずれも追加の権限は不要です
+  - アドレスバー: `y` に続けて Enter で今のタブを記録します。ページの URL を読み取れない場合は「ページのURLを読み取れませんでした」と通知されます
   - キーボード: `Alt+Shift+Y` で今のタブを記録します
   - 右クリック: ページのコンテキストメニューから記録します
   - 成功時は記録した件名の通知で確認でき、失敗はパイプラインの通知方針に従います（二重通知しません）
@@ -86,34 +86,45 @@
   - 最初の秒数（例: 6.0秒）は記録開始から完了までの合計時間です。ページ本文の取得、PIIマスキング、AI要約、Obsidian/ローカルへの保存まで、一連の処理全体にかかった時間を表します
   - 「AI: 」に続く秒数（例: 2.2秒）はそのうちAIプロバイダーへの要約リクエスト1回分にかかった時間です。AI要約が実行された場合に表示され、AIが何も生成しなかった場合は表示されません（ローカルAIによる要約でも、要約が実行されれば表示されます）
 
-#### ダッシュボードへのアクセス
-右上の「⚙」アイコンをクリックすると、新しいタブでダッシュボードが開きます。初回セットアップや設定を見直す場合は、ダッシュボードの「Setup Wizard」ボタンからセットアップウィザードを再表示できます。ダッシュボードは左サイドバーのナビゲーションで構成されており、3つのセクションに分かれています。
+#### 選択範囲だけを記録する
+ページの一部を選択した状態で、ポップアップの「📝 今すぐ記録」を押すか `Alt+Shift+Y` を押すと、選択した文章だけを本文として記録します。選択がなければページ全体を記録します。PII マスクと AI 要約は通常の記録と同じです。記録できるのは先頭の 10,000 字までです。
 
-**Settings セクション**
-- 初期設定: Obsidian接続設定、AIプロバイダー設定、ローカル Markdown 書き出し設定。このボタンは折りたたみ式で、以下の Domain Filter 〜 Diagnostics はこの配下にまとめられており、押すまで表示されません。設定系パネルへのリンクやパネル内のジャンプでは自動で展開されます
-- Domain Filter: ホワイトリスト/ブラックリストの管理
-- Prompt: カスタムプロンプトの作成・管理
-- Privacy: PIIマスク設定、プライベートページ検出の動作設定、マスターパスワード保護
-- Content / AI Summary Cleansing: 保存前・要約前のコンテンツクレンジング設定
+#### 自動保存を一時停止する
+ポップアップの「一時停止」を押すと自動保存が 30 分止まります。押すたびに 30 分延び、上限は 120 分です。停止中はツールバーに残り分数が出ます。「再開する」で戻せます。停止中も手動記録は使えます。
+
+#### 記録されなかった理由を確認する
+直近の自動記録が見送られた場合は、ポップアップの「直近に記録されなかった理由」に、条件未達・同日重複・プライベートページ・パイプラインエラーの種別と連続回数が表示されます。詳しくは [記録条件](RECORDING_CONDITIONS.md) を参照してください。
+
+#### ダッシュボードへのアクセス
+右上の「⚙」アイコンをクリックすると、新しいタブでダッシュボードが開きます。初回セットアップや設定を見直す場合は、ダッシュボードの「Setup Wizard」ボタンからセットアップウィザードを再表示できます。ダッシュボードは左サイドバーのナビゲーションで構成されています。「パネルを分類で絞り込み」で、表示するパネルを分類ごとに絞れます。
+
+**「設定」セクション**
+- 初期設定: Obsidian接続設定、AIプロバイダー設定、ローカル Markdown 書き出し設定。このボタンは折りたたみ式で、以下のドメインフィルターから診断まではこの配下にまとめられており、押すまで表示されません。設定系パネルへのリンクやパネル内のジャンプでは自動で展開されます
+- ドメインフィルター: ホワイトリスト/ブラックリストの管理
+- AIプロンプト / Markdownテンプレート: プロンプトと書き出し形式の管理
+- プライバシー: PIIマスク設定、プライベートページ検出の動作設定、マスターパスワード保護
+- Content Cleansing / AI要約クレンジング: 保存前・要約前のコンテンツクレンジング設定
 - Trust: ドメイン信頼度判定の設定
 - CSP: AIプロバイダーの許可ドメイン確認
-- Tags: タグ管理
-- Recording Conditions: 記録条件（滞在時間・スクロール深度）の設定
-- Diagnostics: SQLite環境の診断
+- タグ: タグ管理と正規化の提案
+- 記録条件: 記録条件（滞在時間・スクロール深度）の設定
+- 診断: 動作環境と取り込み状態の確認
 
-**Data セクション**
-- Tag Cluster: タグの関連性をグラフで可視化
-- Tag Cluster Time Slider: 期間スライダーでタグ関連の推移を比較表示
-- SQLite History: 記録済みURLの一覧確認・全文検索・管理（旧称「履歴」に相当）
-- Domain Search: ドメイン単位での履歴検索
+**「データ」セクション**
+- 履歴: 記録済みURLの一覧確認・全文検索・管理
+- アーカイブ: 古い履歴の書き出しと復元
+- 分析: タグクラスタ、ドメイン分析、類似記事クラスタ、セッション再生など（[データ分析ガイド](DATA_ANALYTICS_GUIDE.md)）
 
-**監査ログ**: AI要約の生成・保存操作の記録は Tools セクションの「Export Logs」パネル内「監査ログ TSV ダウンロード」から取得できます。
+**監査ログ**: AI要約の生成・保存操作の記録は TSV でダウンロードできます（[監査ログガイド](AUDIT_LOG_GUIDE.md)）。
 
-**振り返りサマリ**: Settings セクションの初期設定にあるレビューサマリの生成ボタンで、週次・月次の閲覧履歴ダイジェストを作れます。対象期間に履歴がない場合は作られず理由が表示されます。生成には AI 要約を使うため、AI プロバイダの設定が必要です。
+**振り返りサマリ**: 初期設定の「週次/月次振り返りサマリ」で「週次/月次サマリを自動生成する」をオンにすると、毎週月曜日と毎月1日に過去期間の要約を Markdown ファイルとしてダウンロードします。「今週のサマリを生成」「今月のサマリを生成」で手動でも作れます。対象期間に履歴がない場合は作られません。生成には AI プロバイダの設定が必要です。
 
-**Tools セクション**
-- Export Logs: 履歴のエクスポート（JSON/Markdown/CSV/DB）
-- Export/Import: 設定のエクスポート・インポート
+**「ツール」セクション**
+- ログをエクスポート: 履歴のエクスポート（JSON/Markdown/CSV/DB）
+- エクスポート / インポート: 設定の移行、ログの取り込み、暗号化バックアップ、GitHub Gist 同期
+
+**「開発中の機能」セクション**（サイドバー最下部）
+- 保存済みコレクション、履歴に聞く、調査レポート一発生成、Webhook エクスポート。仕様は変わる可能性があります
 
 #### 1. Obsidian設定
 *   Obsidian API Key: ステップ1でコピーしたキーを入力。
@@ -260,9 +271,9 @@ ollama list
 - デフォルトはブラックリストモードで、一般的なサイト（Amazon、Google、Facebookなど）があらかじめ設定されています
 
 #### 4. 設定のエクスポート・インポート
-ダッシュボードの Tools → Export / Import パネルで設定のエクスポート・インポートを行います。
+ダッシュボードの「ツール」→「エクスポート / インポート」パネルで設定のエクスポート・インポートを行います。
 
-- エクスポート: 現在の全設定をJSONファイルとしてダウンロードします。ファイル名には日時が含まれます（例: `yasumaro-settings-20240101-120000.json`）。
+- エクスポート: 現在の設定を署名付きの JSON ファイル（暗号化なし）としてダウンロードします。ファイル名には日時が含まれます（例: `yasumaro-settings-20240101-120000.json`）。
   - 注意: APIキー（Obsidian API Key、各AIプロバイダーのAPI Key）はセキュリティ上の理由からエクスポートに含まれません。
 - インポート: エクスポートしたJSONファイルを選択すると、設定内容のプレビューが表示されます。確認後「インポート」をクリックすると、現在の設定が上書きされます。
   - APIキーは上書きされず、既存の設定が保持されます。
@@ -287,8 +298,8 @@ ollama list
 
 **マスターパスワード保護** (`Dashboard → Privacy → Master Password Protection`)
 - 「マスターパスワード保護を有効にする」をオンにするとパスワード設定画面が表示されます
-- 設定後、設定のエクスポート/インポート時にAES-GCMでファイルが暗号化されます
-- APIキーなどの機密情報を含む設定を安全に移行・バックアップする際に使用してください
+- 設定後は、保存している API キーがパスワードから導出した鍵で保護されます。暗号化バックアップの作成・復元にも必要です
+- 設定のエクスポートファイルは暗号化されません（API キーは含まれません）。画面の「エクスポート時に暗号化」チェックは、現在の版では反映されません。暗号化して持ち出すには [暗号化バックアップ](ENCRYPTED_BACKUP_USER_GUIDE.md) を使ってください
 - パスワード強度は設定時にリアルタイム表示（Weak / Medium / Strong）で確認できます
 - パスワードの設定・変更・解除を行っても、保存済みの API キーは再暗号化されて引き継がれるため、入力し直す必要はありません。復号できない項目が1つでもあると処理を中止し、既存のデータと画面の状態はそのまま残ります
 - パスワード設定中に拡張機能がロックされていると、バックグラウンドの要約などは「ロック中」のエラーで失敗します。ダッシュボードでパスワードを入力して解除してください
@@ -313,7 +324,7 @@ ollama list
 詳細は [クレンジングのカスタマイズガイド](CLEANSING_CUSTOMIZATION_GUIDE.md) と [クレンジングの順番](CLEANSING_ORDER.md) を参照してください。
 
 #### 7. ダッシュボード（履歴管理）
-`Dashboard → SQLite History` タブで、記録されたURLの履歴を確認・管理できます。履歴データはデバイス上の SQLite DB（OPFS）にローカル保存されるため、Obsidian未設定でも利用できます。サイドバーの セッション再生 パネルで、読みかけたページの足跡を再生し、翌日に読みかけを通知できます（詳細は「その他の機能」の「セッション再生」を参照）。
+`Dashboard → 履歴` パネルで、記録されたURLの履歴を確認・管理できます。履歴データはデバイス上の SQLite DB（OPFS）にローカル保存されるため、Obsidian未設定でも利用できます。サイドバーの セッション再生 パネルで、読みかけたページの足跡を再生し、翌日に読みかけを通知できます（詳細は「その他の機能」の「セッション再生」を参照）。
 
 **主な機能**
 - 全文検索: 検索ボックスにキーワードを入力すると、URL・タイトル・AI要約全体をFTS5で高速検索できます
@@ -322,10 +333,12 @@ ollama list
 - 選択一括操作: 各エントリのチェックボックスで複数選択すると、選択バーに「AI要約を作り直し」と「選択した記事を削除」が表示されます。削除はその場の件数付き2段階確認（「本当に削除する」／キャンセル）付きで、最初の失敗で中断します。一括再生成は現在の設定で逐次実行し、成功・失敗件数（実行中の行はスキップ件数として区別）をトースト表示します（再生成の緩和3択・force は一括では使えません。個別ヘッダーから実行してください）
 - 削除: 個別エントリを物理削除（GDPR Art.17準拠）。「すべてのデータを削除」で全件一括削除も可能です
 - 選択行にスター: 複数選択した行にまとめてスターを付けます。確認画面でプライベート判定の件数が表示され、「プライベート判定を除いて適用」も選べます。適用後は「取り消す」で元に戻せます
-- タグ正規化の提案: タグの正規化ルールで変わる保存済みタグを「提案を表示」で一覧し、「適用」で記録のタグを書き換えます。「取消」で元に戻せます
 
-**保存済みコレクション / 履歴に聞く / 調査レポート一発生成（開発中の機能として最下部に配置）**
-履歴パネルは記録一覧と検索操作だけに絞られ、保存・質問・報告は最下部の「開発中の機能」に並ぶ3件の独立パネルに移りました。
+**タグ正規化の提案**（`Dashboard → タグ` パネル）
+タグの正規化ルールで変わる保存済みタグを「正規化の提案」の「提案を表示」で一覧し、「適用」で記録のタグを書き換えます。「取消」で元に戻せます。
+
+**保存済みコレクション / 履歴に聞く / 調査レポート一発生成（開発中の機能）**
+サイドバー最下部の「開発中の機能」に並ぶ独立したパネルです。
 - 保存済みコレクション（`Dashboard → 保存済みコレクション`）: 検索条件（語・タグ・期間）に名前を付けて保存します。一覧の「呼び出す」はパネル内の下書きに条件を復元します（履歴一覧への適用はしません）。「改名」「複製」「削除」で管理できます
 - 自動タグ規則（同パネル内）: 条件（ドメイン末尾・URL・件名のいずれか1つ以上）と付与するタグ、優先度を登録します。新規記録のURL・件名が条件に合うと自動でタグが付きます（AIタグの後に追加され、重複は1つにまとめます）。規則の無効化・削除は今後の付与を止めます。誤って付いた場合は規則の「適用を取り消す」で、付与記録からタグを外せます
 - 履歴に聞く（`Dashboard → 履歴に聞く`）: 対象コレクション（既定は「すべての記録」）を選んで質問を入力し「聞く」を押すと、端末内のモデルが記録の抜粋を根拠に答えます。根拠3件のリンクから元の記録に移動できます。該当する記録がない場合は「分かりません」と表示されます。外部には送信しません。回答中にもう一度押しても二重実行しません。失敗時は理由が表示されるので、もう一度「聞く」で再試行できます。要求は最大60秒で打ち切られます
@@ -422,34 +435,51 @@ Click the extension icon to open the main screen.
   - The first number (e.g. 6.0s) is the total time from starting the recording to completion ― covering content extraction, PII masking, AI summarization, and saving to Obsidian/local storage
   - The number after "AI: " (e.g. 2.2s) is the time spent on a single summarization request to the AI provider. It appears whenever an AI summary was actually produced, and is omitted when the AI produced nothing (this applies to local-AI summaries as well: if a summary ran, the time is shown)
 
+#### Recording without opening the Dashboard
+No extra permission is needed.
+- **Address bar**: type `y` and press Enter to record the current tab. If the page URL cannot be read, a "Cannot read the page URL" notification is shown
+- **Keyboard**: press `Alt+Shift+Y`
+- **Right-click**: use the page context menu
+
+#### Recording only a selection
+Select part of a page, then press "📝 Record Now" in the popup or `Alt+Shift+Y` to record only the selected text. With no selection, the whole page is recorded. PII masking and AI summarization work as usual. Up to the first 10,000 characters are recorded.
+
+#### Pausing auto-save
+"Pause auto-save" in the popup stops automatic recording for 30 minutes. Each press adds 30 minutes, up to 120. The toolbar badge shows the remaining minutes. "Resume now" ends the pause. Manual recording still works while paused.
+
+#### Why a page was not recorded
+When the latest automatic recording was skipped, "Why the last page was not recorded" in the popup shows the reason (condition not met, same-day duplicate, private page, or pipeline error) and how many times in a row. See [Recording Conditions](RECORDING_CONDITIONS.md).
+
 #### Accessing the Dashboard
-Click the "⚙" icon in the top right to open the Dashboard in a new tab. For the initial setup or a settings review, reopen the setup wizard anytime with the "Setup Wizard" button in the dashboard. The Dashboard is organized as a left sidebar with three sections:
+Click the "⚙" icon in the top right to open the Dashboard in a new tab. For the initial setup or a settings review, reopen the setup wizard anytime with the "Setup Wizard" button in the dashboard. The Dashboard is organized as a left sidebar. "Filter panels by category" narrows the panels shown.
 
 **Settings section**
 - **Initial Setup**: Obsidian connection settings, AI provider settings, and local Markdown export settings. This button is collapsible: Domain Filter through Diagnostics below are grouped under it and hidden until you click it. They expand automatically when you follow a link to a settings panel or jump between panels
 - **Domain Filter**: Manage whitelist/blacklist rules
-- **Prompt**: Create and manage custom prompts
+- **AI Prompt** / **Markdown Template**: Manage prompts and export formats
 - **Privacy**: PII masking settings, private page detection behavior, and master password protection
-- **Content** / **AI Summary Cleansing**: Content cleansing settings applied before saving / before AI summarization
+- **Content Cleansing** / **AI Summary Cleansing**: Content cleansing settings applied before saving / before AI summarization
 - **Trust**: Domain trust evaluation settings
 - **CSP**: View allowed AI provider domains
-- **Tags**: Tag management
+- **Tags**: Tag management and normalization proposals
 - **Recording Conditions**: Configure recording thresholds (visit duration, scroll depth)
-- **Diagnostics**: SQLite environment diagnostics
+- **Diagnostics**: Environment and capture status
 
 **Data section**
-- **Tag Cluster**: Visualize tag relationships as a graph
-- **Tag Cluster Time Slider**: Compare tag relationship changes over a period slider
-- **SQLite History**: View, full-text search, and manage recorded URL history (formerly labeled "History")
-- **Domain Search**: Search history by domain
+- **History**: View, full-text search, and manage recorded URL history
+- **Archive**: Export and restore old history
+- **Analytics**: Tag Cluster, Domain Analysis, Similar Stories, Session Playback, and more ([Data Analytics Guide](DATA_ANALYTICS_GUIDE.md))
 
-**Audit Log**: Records of AI summary generation/save operations are available under **Tools → Export Logs** as an "Audit Log TSV Download".
+**Audit Log**: Records of AI summary generation/save operations can be downloaded as TSV ([Audit Log Guide](AUDIT_LOG_GUIDE.md)).
 
-**Review summary**: The review summary buttons in Settings → Initial Setup generate a weekly or monthly browsing-history digest. With no history in the period, nothing is generated and a reason is shown. Generation uses AI summarization, so an AI provider must be configured.
+**Review summary**: Turn on "Auto-generate weekly/monthly summaries" under "Weekly/Monthly Review Summary" in Initial Setup to download a Markdown summary of the past period every Monday and on the 1st of each month. "Generate this week's summary" and "Generate this month's summary" create one manually. Nothing is generated when the period has no history. An AI provider must be configured.
 
 **Tools section**
 - **Export Logs**: Export history (JSON/Markdown/CSV/DB)
-- **Export/Import**: Export and import settings
+- **Export / Import**: Settings transfer, log import, encrypted backup, and GitHub Gist sync
+
+**In Development section** (bottom of the sidebar)
+- Saved collections, Ask history, One-shot research report, and Webhook Export. Their behavior may change
 
 #### 1. Obsidian Settings
 *   **Obsidian API Key**: Paste the key from Step 1.
@@ -576,7 +606,7 @@ Enter a domain, pick a policy, and press "Add" to save it. Use "Remove" in the l
 #### 4. Export / Import Settings
 Go to the **Tools → Export / Import** panel in the dashboard to export or import settings.
 
-- **Export**: Downloads all current settings as a JSON file. The filename includes a timestamp (e.g., `yasumaro-settings-20240101-120000.json`).
+- **Export**: Downloads the current settings as a signed, unencrypted JSON file. The filename includes a timestamp (e.g., `yasumaro-settings-20240101-120000.json`).
   - **⚠️ Note**: For security reasons, API keys (Obsidian API Key and AI provider API keys) are NOT included in the export.
 - **Import**: Select a previously exported JSON file. A preview of the settings is shown before applying. Click "Import" to overwrite the current settings.
   - API keys are NOT overwritten - existing settings are preserved.
@@ -600,9 +630,9 @@ In the "Privacy" tab, you can configure detailed privacy behavior.
 **Manual Recording Masking Confirmation**: Configure whether to show a dialog to review PII masking results before sending to AI during manual saves.
 
 **Master Password Protection** (`Dashboard → Privacy → Master Password Protection`):
-- Enable "Master Password Protection" to set a password for encrypting exported settings files
-- Once configured, settings exports/imports are automatically encrypted with AES-GCM
-- Use this when migrating or backing up settings that include API keys and other sensitive data
+- Turn on "Enable master password protection" to set a password
+- Stored API keys are then protected with a key derived from the password. It is also required to create and restore encrypted backups
+- Settings export files are not encrypted (they contain no API keys). The "Encrypt settings on export" checkbox currently has no effect. To take data out encrypted, use [Encrypted Backup](ENCRYPTED_BACKUP_USER_GUIDE.md)
 - Password strength is shown in real time during setup (Weak / Medium / Strong)
 - Setting, changing, or removing the master password re-encrypts and keeps your stored API keys, so you do not need to enter them again. If even one item cannot be decrypted, the operation is aborted and existing data and the screen state are left unchanged
 - While the extension is locked with a master password, background operations such as summarization fail with a "locked" error. Enter the password in the dashboard to unlock
@@ -627,7 +657,7 @@ In `Dashboard → AI Summary Cleansing`, configure the noise removal applied bef
 See the [Cleansing Customization Guide](CLEANSING_CUSTOMIZATION_GUIDE.md) and [Cleansing Order](CLEANSING_ORDER.md) for details.
 
 #### 7. Dashboard (History Management)
-In the `Dashboard → SQLite History` tab, you can view and manage your recording history. History data is stored locally in a SQLite DB (OPFS) on your device, so it works even without Obsidian configured. The sidebar's **Session Playback** panel replays the trail of pages you walked away from and reminds you of unread ones on the following day (see "Session Playback" under Additional Features).
+In the `Dashboard → History` panel, you can view and manage your recording history. History data is stored locally in a SQLite DB (OPFS) on your device, so it works even without Obsidian configured. The sidebar's **Session Playback** panel replays the trail of pages you walked away from and reminds you of unread ones on the following day (see "Session Playback" under Additional Features).
 
 **Key features**:
 - **Full-text search**: Type keywords in the search box to search across URLs, titles, and AI summaries using FTS5
@@ -636,11 +666,13 @@ In the `Dashboard → SQLite History` tab, you can view and manage your recordin
 - **Bulk selection actions**: Check the box on multiple entries to reveal **"Regenerate AI summaries"** and **"Delete selected articles"** in the selection bar. Bulk delete confirms inline in the bar with the count ("Delete now" / Cancel) and stops at the first failure. Bulk regenerate runs sequentially with current settings and toasts succeeded/failed counts (rows already running are reported as skipped; the loosening choices and force option are header-only ― use the per-entry header for those)
 - **Delete**: Physically delete individual entries (GDPR Art.17 compliant). "Delete All Data" removes everything at once
 - **Star selected rows**: Star all checked rows at once. The confirmation shows how many are judged private and offers "Apply excluding private". "Undo" reverts it after applying
-- **Tag normalization proposals**: "Show proposals" lists stored tags that would change under the tag normalization rules. "Apply" rewrites the tags on your records and "Undo" reverts it
 
-**Saved collections / Ask history / One-shot research report (standalone panels right after history)**:
-The history panel keeps only the record list and search operations; saving, asking, and reporting moved to three standalone panels directly after history.
-- **Saved collections** (`Dashboard → Saved collections`): Name a search condition (terms, tags, period) and save it. "Recall" restores it into the panel-local draft (recall convention: the draft is the only recall target; it does not apply to the history list, and the history-side `applyCollection` is a v1-only legacy path). "Rename", "Duplicate", and "Delete" manage the list. "Send to collection" in the history panel packs the current filters (term, tag, single day) into the collections draft without saving there; empty filters and custom date ranges are refused with a reason shown in the history panel
+**Tag normalization proposals** (`Dashboard → Tags` panel):
+"Show proposals" under "Normalization Proposals" lists stored tags that would change under the tag normalization rules. "Apply" rewrites the tags on your records and "Undo" reverts it.
+
+**Saved collections / Ask history / One-shot research report (in development)**:
+These are standalone panels under "In Development" at the bottom of the sidebar.
+- **Saved collections** (`Dashboard → Saved collections`): Name a search condition (terms, tags, period) and save it. "Recall" restores it into the panel's draft (it does not apply to the history list). "Rename", "Duplicate", and "Delete" manage the list. "Send to collection" in the history panel packs the current filters (term, tag, single day) into the collections draft without saving there; empty filters and custom date ranges are refused with a reason shown in the history panel
 - **Auto-tag rules** (same panel): Register a condition (domain suffix, URL, and/or title) with a tag and a priority. New records whose URL or title matches get the tag automatically (appended after AI tags, deduplicated). Disabling or deleting a rule stops future tagging. "Undo apply" on a rule removes its tag from the tagged records
 - **Ask history** (`Dashboard → Ask history`): Pick a target collection (default: all records), enter a question, and press "Ask". An on-device model answers from excerpts of your records, and the links to the three supporting records open the originals. If nothing matches, it answers that it does not know. Nothing is sent externally. Pressing again while answering does not run it twice. On failure a reason is shown, so press "Ask" again to retry. Requests time out after 60 seconds
 - **One-shot research report** (`Dashboard → One-shot research report`): Pick a target collection and press "Generate report" to build a Markdown report with four sections (summary, timeline, citations, unread gaps). Choose "Also send to Obsidian" to write it to Obsidian too. The summary uses only stored summaries, never the full body text. Numbered citation links jump to the original records. Records without a summary land in the unread gaps. With no matching records a reason is shown and no file is created. Pick the target again and press once more to resend. Targets are capped at the first 200 records. Obsidian send failures show a reason
@@ -689,7 +721,7 @@ Each history entry shows a badge indicating which privacy mode was used when it 
 - 未保存の変更がある状態で閉じる場合は確認ダイアログが表示されます
 
 #### 関連グラフ表示
-`Dashboard → SQLite History → Related Graph` タブで、記録したページのタグ共起関係をグラフで可視化できます。
+`Dashboard → タグクラスタ` パネルで、記録したページのタグ共起関係をグラフで可視化できます。
 - タグをノード、共起関係をエッジとして表示
 - ノードをクリックすると、そのタグを持つページに自動フィルタ
 - 出現回数上位50件のタグを表示（多数の場合は「上位N件のみ表示中」を明示）
@@ -760,7 +792,7 @@ The `Dashboard → Archive` panel lets you back up browsing history up to a chos
 - A confirmation dialog appears when closing with unsaved changes
 
 #### Related Graph Display
-In `Dashboard → SQLite History → Related Graph`, you can visualize the co-occurrence relationships of tags in your recorded pages as a graph.
+In the `Dashboard → Tag Cluster` panel, you can visualize the co-occurrence relationships of tags in your recorded pages as a graph.
 - **Tags as nodes**, **co-occurrence relationships as edges**
 - Click on a node to automatically filter pages with that tag
 - Displays the top 50 tags by frequency (indicates "showing top N only" if there are more)
