@@ -43,6 +43,6 @@ Scenario: 確認を取り消す
 1pt / 依存: なし
 
 ## Definition of Done
-- [ ] 全シナリオが自動テストでパスする
-- [ ] `npm run check-i18n` と `npm run validate` が通る
-- [ ] コードレビュー完了
+- [x] 全シナリオが自動テストでパスする
+- [x] `npm run check-i18n` と `npm run validate` が通る
+- [x] コードレビュー完了（タスクレビュー Spec PASS / Quality APPROVED、指摘なし。実機での英語ロケール表示確認は未実施のため PR に記録）

@@ -166,7 +166,7 @@ describe('masterPassword forgot recovery (Outside-In)', () => {
     );
     expect(showStatus).toHaveBeenCalledWith(
       'status',
-      expect.stringMatching(/再入力|re-enter|reenter/i),
+      'i18n_forgotMasterPasswordDone',
       'success',
     );
     const enabled = document.getElementById('masterPasswordEnabled') as HTMLInputElement;

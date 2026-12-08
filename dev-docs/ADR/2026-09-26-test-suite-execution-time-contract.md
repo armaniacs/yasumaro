@@ -496,6 +496,18 @@ rev `20778134` からの差分を `git grep` で特定した（推測なし）�
 | +1 | `src/dashboard/__tests__/encryptOnExport-wiring.test.ts` | エクスポート暗号化チェックの表示・change イベント・表示復帰の検証に実 DOM（innerHTML + Event dispatch）を使う。fake refs 化はイベント発火経路の忠実度を落とすため不採用 |
 
 **決定**: `gates.domFileCount` を 436 → 437 に改定する。増加分は PBI 2026-12-09-01 の表示・出力一致の固定が目的で、suite の成長は正当なため、欠陥や追加ゲートの必要はない。
+#### `domFileCount` 437 → 438 の内訳（2026-12-09 追記）
+
+2026-12-09 の PR #256 CI が `OVER DOM env files: 438 / 437` で赤だった。
+`validate` 以外のジョブは緑で、失敗は本 PR の新規テスト 1 件のみが原因。
+増加 1 件、削除 0 件。`wasm-quickjs-dom` 環境で、DOM を直接使う
+チェックボックス文言のキー解決検証である。
+
+| 増減 | ファイル | なぜ DOM なのか |
+|---|---|---|
+| +1 | `src/dashboard/__tests__/masterPassword-forgot-i18n.test.ts` | 忘れ操作の各状態表示・取消復帰の検証に実 DOM（innerHTML + Event dispatch）を使う。fake refs 化はイベント発火経路の忠実度を落とすため不採用 |
+
+**決定**: `gates.domFileCount` を 437 → 438 に改定する。増加分は PBI 2026-12-09-04 の日英対応の固定が目的で、suite の成長は正当なため、欠陥や追加ゲートの必要はない。
 
 ---
 
