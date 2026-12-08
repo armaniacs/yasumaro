@@ -28,41 +28,41 @@
 | ⬜ 06 | [ショートカット等の記録と除外設定](2026-12-09-06-fix-explicit-entry-recording-policy.md) | 3 | 🔴 | 🔴 |
 | ⬜ 07 | [刷新で未確認だった点の確認](2026-12-09-07-fix-verify-docs-refresh-gaps.md) | 3 | 🔴 | 🟢 |
 
-### 2026-12-06 arch-delivery-loop round (5件) ― ⬜ 未着手 🔧非機能追加
+### 2026-12-06 arch-delivery-loop round (5件) ― ✅ 5件完了・アーカイブ済み 🔧非機能追加
 
 2026-12-06 のアーキテクチャ診断 (arch-delivery-loop Phase 0。codebase-design 語彙 + 設計約束との乖離) で確定した改善候補の PBI セット。診断の主眼は「round3 でコードの重複は大きく減り、round4 (11 PBI) で宣言と実装・検査の乖離の主峰を潰した。残る主峰は wire 層の中立性を巡る二重定義と層ゲートの未検査方向」。診断報告書は `/tmp/architecture-review-2026-12-06.md`。RICE 採点表・依存関係・様子見リストは [2026-12-06-00-backlog-archloop-1206.md](2026-12-06-00-backlog-archloop-1206.md) を参照。計画は [2026-12-06-archloop-1206-plan.md](../dev-docs/plans/2026-12-06-archloop-1206-plan.md)。
 
 | NN | PBI | 診断候補 | RICE | SP | 備考 |
 |---|---|---|---:|---:|---|
-| 🔶 01 | [2026-12-06-01-fix-layer-edge-pins.md](2026-12-06-01-fix-layer-edge-pins.md) | 候補5 未検査方向 | 3.00 | 2 | 実装済み (validate 19838 tests 全緑)。tagCommaFilter 中立 hoist + offscreen/逆方向の 2 pin 新設 + VfsStrategy 型付け替え + LAYERS.md/CHANGELOG 更新。Red→Green 実証済み |
-| 🔶 02 | [2026-12-06-02-refactor-message-envelope-home.md](2026-12-06-02-refactor-message-envelope-home.md) | 候補2 union 二重定義 | 1.60 | 3 | 実装済み (validate 19838 tests 全緑)。messageEnvelope.ts 新設 + shim 化 + 5 件付け替え + pin 0 件強化。Red→Green 不要の移設 (既存 pin 群が無変更通過で parity を証明) |
-| 🔶 03 | [2026-12-06-03-refactor-provider-catalog-neutral.md](2026-12-06-03-refactor-provider-catalog-neutral.md) | 候補1 catalog fan-out | 1.28 | 5 | 実装済み (validate 19837 tests 全緑)。providerCatalogData 新設 + aiModelKey 帰還 + shim 化 + 10 件付け替え + pin 許可撤廃。Red→Green 不要の移設 (既存 pin 群が無変更通過で parity を証明) |
-| 🔶 04 | [2026-12-06-04-refactor-ask-report-response-seam.md](2026-12-06-04-refactor-ask-report-response-seam.md) | 候補3 調査先行 | 0.20 | 5 | 調査完了、裁定は集約しない (現状維持)。responseSeamDirections pin 新設で分散を凍結 (validate 19840 tests 全緑) |
+| ~~01~~ | [2026-12-06-01-fix-layer-edge-pins.md](../dev-docs/archived/pbi/2026-12-06-01-fix-layer-edge-pins.md) | 候補5 未検査方向 | 3.00 | 2 | 実装済み (validate 19838 tests 全緑)。tagCommaFilter 中立 hoist + offscreen/逆方向の 2 pin 新設 + VfsStrategy 型付け替え + LAYERS.md/CHANGELOG 更新。Red→Green 実証済み |
+| ~~02~~ | [2026-12-06-02-refactor-message-envelope-home.md](../dev-docs/archived/pbi/2026-12-06-02-refactor-message-envelope-home.md) | 候補2 union 二重定義 | 1.60 | 3 | 実装済み (validate 19838 tests 全緑)。messageEnvelope.ts 新設 + shim 化 + 5 件付け替え + pin 0 件強化。Red→Green 不要の移設 (既存 pin 群が無変更通過で parity を証明) |
+| ~~03~~ | [2026-12-06-03-refactor-provider-catalog-neutral.md](../dev-docs/archived/pbi/2026-12-06-03-refactor-provider-catalog-neutral.md) | 候補1 catalog fan-out | 1.28 | 5 | 実装済み (validate 19837 tests 全緑)。providerCatalogData 新設 + aiModelKey 帰還 + shim 化 + 10 件付け替え + pin 許可撤廃。Red→Green 不要の移設 (既存 pin 群が無変更通過で parity を証明) |
+| ~~04~~ | [2026-12-06-04-refactor-ask-report-response-seam.md](../dev-docs/archived/pbi/2026-12-06-04-refactor-ask-report-response-seam.md) | 候補3 調査先行 | 0.20 | 5 | 調査完了、裁定は集約しない (現状維持)。responseSeamDirections pin 新設で分散を凍結 (validate 19840 tests 全緑) |
 | ~~05~~ | [2026-12-06-05-refactor-sqlite-hop-codec-unify.md](../dev-docs/archived/pbi/2026-12-06-05-refactor-sqlite-hop-codec-unify.md) | 候補4 4-hop Epic | 0.19 | 8 | ✅ 完了 (Wave 0-3 の4 PR: #246 基盤+parity、#247 gateway dumb executor、#248 archive adapter、#249 flag 凍結+docs。validate・test 全緑)。全面実施の裁定通り、6 条件を DoD に格上げして実施 |
 
-### 2026-12-04 ローカル Markdown 書き出しフォルダの保存時バリデーション (1件) ― 🔶 部分実装 🔧非機能追加
+### 2026-12-04 ローカル Markdown 書き出しフォルダの保存時バリデーション (1件) ― ✅ 1件完了・アーカイブ済み 🔧非機能追加
 2026-12-04 のユーザー指摘 (書き出しフォルダに `../Yasumaro` を入れるとどうなるか) から起票した 1 件。保存時バリデーションが存在せず、実行時に `resolveSafeExportDir` が `..` を検出して**無音で既定フォルダにフォールバック**する不整合 (保存は通るのに書き出しは別場所) を、デイリーノート堅牢化 (PBI 2026-12-03-01) と同型の保存時バリデーションで構造的に排除する。セキュリティ問題ではない (Chrome downloads API が `..`・絶対パスを拒否するためダウンロードフォルダ外には出られない)。絶対パス受付はサンドボックス制約により不可能。付随して `v1.2` 等の「保存できたが実際には無音フォールバックしていた」値も保存拒否に統一 (仕様変更として CHANGELOG 記載)。
 
 | NN | PBI | 種別 | RICE | SP | 備考 |
 |---|---|---|---:|---:|---|
-| 🔶 01 | [2026-12-04-01-fix-export-folder-save-validation.md](2026-12-04-01-fix-export-folder-save-validation.md) | 🔧非機能追加 | 1.6 | 3 | 実装済み (ブランチ feat/export-folder-save-validation、コミット 9dbd4fa。validate / check-i18n / build 全緑)。fieldDescriptor 行追加 + SSOT 述語 (pathSanitizer.isSafeExportDir) 新設 + HTML エラー要素 + ja/en i18n + import 経路の該当キー除外。実行時フォールバックは多層防御として維持。残: PR マージ後の実環境での保存・書き出し確認とアーカイブ |
+| ~~01~~ | [2026-12-04-01-fix-export-folder-save-validation.md](../dev-docs/archived/pbi/2026-12-04-01-fix-export-folder-save-validation.md) | 🔧非機能追加 | 1.6 | 3 | 実装済み (ブランチ feat/export-folder-save-validation、コミット 9dbd4fa。validate / check-i18n / build 全緑)。fieldDescriptor 行追加 + SSOT 述語 (pathSanitizer.isSafeExportDir) 新設 + HTML エラー要素 + ja/en i18n + import 経路の該当キー除外。実行時フォールバックは多層防御として維持。残: PR マージ後の実環境での保存・書き出し確認とアーカイブ |
 
-### 2026-12-03 Daily Note パスの堅牢化とファイル名テンプレート (issue #226) issue226 (2件) ― 🔶 部分実装 ✨機能追加 🔧非機能追加
+### 2026-12-03 Daily Note パスの堅牢化とファイル名テンプレート (issue #226) issue226 (2件) ― ✅ 2件完了・アーカイブ済み ✨機能追加 🔧非機能追加
 
 GitHub issue #226 (Obsidian デイリーノートのファイル名カスタマイズ、2026-11-28) の評価対話 (2026-12-03) から起票した 2 件。フォルダ欄は YYYY/MM/DD プレースホルダー対応済みで、非対応の正体は ENDPOINTS.dailyNote の buildDailyNotePath('') ハードコード (obsidianClient.ts:93)。対話で確定した方針: 設定は 2 欄分離 (Obsidian 本家 Daily Notes と同構造) で既存欄のセマンティクスは凍結、記法は既存トークン (YYYY/MM/DD) の再利用のみ、拡張子なしなら .md を自動付与、そして「危険な文字列はそもそも設定できない」(保存時バリデーション + サニタイザのデコード後再検査)。01 (バリデーション+堅牢化) が 02 (ファイル名テンプレート+プレビュー+プリセット) の前提で、台帳の dailyNotePath %2e%2e 項目 (2026-09-05-00-backlog-future.md:83) は 01 で解消する。
 
 | NN | PBI | 種別 | RICE | SP | 備考 |
 |---|---|---|---:|---:|---|
-| 🔶 01 | [2026-12-03-01-fix-daily-path-input-validation.md](2026-12-03-01-fix-daily-path-input-validation.md) | 🔧非機能追加 | 1.8 | 3 | 実装済み (PR #232 マージ、issue #226 クローズ済み。E2E は PBI 許容のとおり統合テストで代替)。obsidian_daily_path の blur/保存時バリデーション + sanitizePathComponent のデコード後再検査 (%2e 台帳項目は解消済み)。%2e 素通し pin テスト 2 箇所を仕様変更として更新済み。import 値検査 (unsafe_daily_note_path) も追加。残: リリース後の実環境での記録確認 (リファクタリング完了) |
-| 🔶 02 | [2026-12-03-02-feat-daily-note-filename-template.md](2026-12-03-02-feat-daily-note-filename-template.md) | ✨機能追加 | 1.8 | 5 | 実装済み (PR #232 マージ、issue #226 クローズ済み)。obsidian_daily_filename 新設 (5 箇所配線+エクスポート additive 許可)、resolveDailyNoteFilename (SSOT、.md 付与は 1 箇所のみ)、ENDPOINTS.dailyNote の .md ハードコード撤去、2 欄 UI+ライブプレビュー+プリセット、診断表示。既存 URL 不変 (無変更で通過した既存断言 + utils pin)。E2E は統合テストで代替。残: リリース後の実環境での記録確認 (リファクタリング完了) |
+| ~~01~~ | [2026-12-03-01-fix-daily-path-input-validation.md](../dev-docs/archived/pbi/2026-12-03-01-fix-daily-path-input-validation.md) | 🔧非機能追加 | 1.8 | 3 | 実装済み (PR #232 マージ、issue #226 クローズ済み。E2E は PBI 許容のとおり統合テストで代替)。obsidian_daily_path の blur/保存時バリデーション + sanitizePathComponent のデコード後再検査 (%2e 台帳項目は解消済み)。%2e 素通し pin テスト 2 箇所を仕様変更として更新済み。import 値検査 (unsafe_daily_note_path) も追加。残: リリース後の実環境での記録確認 (リファクタリング完了) |
+| ~~02~~ | [2026-12-03-02-feat-daily-note-filename-template.md](../dev-docs/archived/pbi/2026-12-03-02-feat-daily-note-filename-template.md) | ✨機能追加 | 1.8 | 5 | 実装済み (PR #232 マージ、issue #226 クローズ済み)。obsidian_daily_filename 新設 (5 箇所配線+エクスポート additive 許可)、resolveDailyNoteFilename (SSOT、.md 付与は 1 箇所のみ)、ENDPOINTS.dailyNote の .md ハードコード撤去、2 欄 UI+ライブプレビュー+プリセット、診断表示。既存 URL 不変 (無変更で通過した既存断言 + utils pin)。E2E は統合テストで代替。残: リリース後の実環境での記録確認 (リファクタリング完了) |
 
-### 2026-12-02 AI モデルの復旧導線 (issue #221) issue221 (1件) ― 🔶 部分実装 🔧非機能追加
+### 2026-12-02 AI モデルの復旧導線 (issue #221) issue221 (1件) ― ✅ 1件完了・アーカイブ済み 🔧非機能追加
 
 GitHub issue #221 (Gemini の既定モデルが古い) の調査 (2026-12-02) から起票した 1 件。既定は v6.3.2 から gemini-3.1-flash-lite で、報告の 1.5 は旧保存値。空欄保存ガード (settingsPipeline) のため UI から保存済みモデルを未設定 (既定追従) に戻す手段がなく、Gemini API の not found エラーだけでは復旧できないのが実害。動的モデル取得 (ListModels) は選択ポリシーが定数と同じく腐るため不採用とし、「推奨モデルに戻す」ボタンと接続テストの復旧案内で閉じる。併せて未設定フォールバックの SSOT 整合を行う (openai / openai2 のカタログ既定 gpt-3.5-turbo は実効既定 URL の Groq で不通)。既定値の世代更新 (Gemini 4 Hydrogen は現行既定比 5〜6 倍) は四半期レビュー (2027-01) の管轄で変えない。PBI は [2026-12-02-04-fix-ai-model-reset-guidance.md](2026-12-02-04-fix-ai-model-reset-guidance.md) を参照。
 
 | NN | PBI | 種別 | RICE | SP | 備考 |
 |---|---|---|---:|---:|---|
-| 🔶 04 | [2026-12-02-04-fix-ai-model-reset-guidance.md](2026-12-02-04-fix-ai-model-reset-guidance.md) | 🔧非機能追加 | 1.6 | 3 | 実装済み (PR #231 マージ、issue #221 クローズ済み)。モデル欄の「推奨モデルに戻す」と接続テストのモデル不在エラー復旧案内。SSOT 整合 (openai/openai2 を defaults.ts 値へ) と保存ガード調整込み。残: リリース後の実 API 手動確認 |
+| ~~04~~ | [2026-12-02-04-fix-ai-model-reset-guidance.md](../dev-docs/archived/pbi/2026-12-02-04-fix-ai-model-reset-guidance.md) | 🔧非機能追加 | 1.6 | 3 | 実装済み (PR #231 マージ、issue #221 クローズ済み)。モデル欄の「推奨モデルに戻す」と接続テストのモデル不在エラー復旧案内。SSOT 整合 (openai/openai2 を defaults.ts 値へ) と保存ガード調整込み。残: リリース後の実 API 手動確認 |
 
 ### 2026-12-02 Issue #214 残差 (.db エクスポートの 64MiB 上限) issue214 (1件) ― ✅ 1件完了・アーカイブ済み 🔧非機能追加
 
