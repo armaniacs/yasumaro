@@ -139,7 +139,7 @@ export function replaceMappedValue(block, locale, docsKey, value) {
   const entryIndent = indentMatch ? indentMatch[1] : `${closeIndent}  `;
   const inner = section.slice(1, -1);
   const needsComma = inner.trim().length > 0 && !/,\s*$/.test(inner);
-  const insertion = `${needsComma ? ',' : ''}\n${entryIndent}"${docsKey}": ${replacement}`;
+  const insertion = `${needsComma ? ',' : ''}\n${entryIndent}${JSON.stringify(docsKey)}: ${replacement}`;
   const updatedSection = `${section.slice(0, -1).replace(/\s*$/, '')}${insertion}\n${closeIndent}}`;
   return block.slice(0, openIndex) + updatedSection + block.slice(closeIndex + 1);
 }
@@ -161,13 +161,16 @@ export function syncDocsTranslations(options = {}) {
     }
     const messages = loadMessages(messagesDir, locale);
     const mapping = keyMap[locale] || {};
-    for (const [messagesKey, docsKey] of Object.entries(mapping)) {
-      const entry = messages[messagesKey];
-      if (entry && typeof entry.message === 'string' && typeof docsKey === 'string') {
-        if (obj[locale][docsKey] !== entry.message) {
-          obj[locale][docsKey] = entry.message;
-          changes.push({ locale, docsKey, value: entry.message });
-        }
+    const before = { ...obj[locale] };
+    applyMapping(obj[locale], messages, mapping);
+    const seen = new Set();
+    for (const docsKey of Object.values(mapping)) {
+      if (typeof docsKey !== 'string' || seen.has(docsKey)) {
+        continue;
+      }
+      seen.add(docsKey);
+      if (obj[locale][docsKey] !== before[docsKey]) {
+        changes.push({ locale, docsKey, value: obj[locale][docsKey] });
       }
     }
   }

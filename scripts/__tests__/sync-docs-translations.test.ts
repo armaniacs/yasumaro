@@ -209,4 +209,46 @@ describe('syncDocsTranslations', () => {
       }
     }
   });
+
+  it('writes $-sequences in mapped values back byte-exact', () => {
+    const tricky = 'a$&b$\'c$`d';
+    writeFileSync(docsCopy, INDENTED_FIXTURE, 'utf8');
+    const mapPath = join(workDir, 'map.json');
+    writeFileSync(
+      mapPath,
+      JSON.stringify({ ja: { greeting: 'nav.features' }, en: {} }),
+      'utf8',
+    );
+    const messagesDir = join(workDir, 'locales');
+    mkdirSync(join(messagesDir, 'ja'), { recursive: true });
+    mkdirSync(join(messagesDir, 'en'), { recursive: true });
+    writeFileSync(
+      join(messagesDir, 'ja', 'messages.json'),
+      JSON.stringify({ greeting: { message: tricky } }),
+      'utf8',
+    );
+    writeFileSync(
+      join(messagesDir, 'en', 'messages.json'),
+      JSON.stringify({}),
+      'utf8',
+    );
+
+    const result = syncDocsTranslations({ docsPath: docsCopy, mapPath, messagesDir });
+    expect(result.changed).toBe(1);
+    expect(result.wrote).toBe(true);
+
+    const after = readFileSync(docsCopy, 'utf8');
+    expect(after).toContain(`"nav.features": ${JSON.stringify(tricky)}`);
+    const { obj } = extractTranslations(after);
+    expect(obj.ja['nav.features']).toBe(tricky);
+  });
+
+  it('keeps brace matching intact when a translation contains braces', () => {
+    const braced = 'Hello {name}, use {x} and } {';
+    const { text } = extractTranslations(INDENTED_FIXTURE);
+    const updated = replaceMappedValue(text, 'ja', 'nav.features', braced);
+    const reparsed = extractTranslations(`<script>\n${updated}\n</script>`);
+    expect(reparsed.obj.ja['nav.features']).toBe(braced);
+    expect(reparsed.obj.en['nav.features']).toBe('Features');
+  });
 });
