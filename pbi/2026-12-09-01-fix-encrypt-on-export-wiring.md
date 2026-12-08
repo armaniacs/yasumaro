@@ -66,4 +66,4 @@ Scenario: 保存値がない利用者
 ## Definition of Done
 - [x] 全シナリオが自動テストでパスする（E2E の代替として統合テスト `src/dashboard/__tests__/encryptOnExport-wiring.test.ts` 8 件で固定。E2E 未実施の理由はレポート参照）
 - [x] `npm run validate` が通る（exit 0。Test Files 1420 / Tests 19894 全緑。test type errors 0 = pinned 0）
-- [ ] コードレビューと文書更新が完了（文書は更新済み。レビューはコーディネーターに委譲）
+- [x] コードレビューと文書更新が完了（文書は更新済み。タスクレビュー Spec PASS / Quality APPROVED、Important 2 件のテスト追加と初期表示の小改善を反映済み。実機でのクリック操作確認は未実施のため PR に記録）
