@@ -11,6 +11,7 @@
 | `API_ENDPOINTS.md` | API エンドポイント定義 |
 | `DESIGN_TOKENS.md` | デザイントークン定義 |
 | `ARCHITECTURE_MAP.md` | コンポーネント構成と機能配置マップ |
+| `OBSIDIAN_APPEND.md` | Obsidian デイリーノートへの追記と競合時の動作 |
 | `ERROR_CODES.md` | エラーコード定義 |
 | `TESTING_GUIDE.md` | テストガイド（手動テスト・シナリオ・制限） |
 | `DEBUGGING_GUIDE.md` | デバッグガイド（問題領域・手順） |

@@ -57,6 +57,34 @@ CLI (cli/)
   └── config.rs / params.rs / output.rs / copy.rs / repl.rs → Config / option parsing / output / clipboard / REPL
 ```
 
+## Data Flow
+
+```mermaid
+flowchart LR
+    User([User / Browser])
+    CS[Content Script]
+    SW[Service Worker]
+    Popup[Popup UI]
+    Dashboard[Dashboard]
+    Offscreen[Offscreen Document]
+    SQLite[(Local SQLite<br/>OPFS / IDB)]
+    Obsidian[Obsidian Local REST API]
+    AI[AI Provider APIs]
+
+    User -->|browse| CS
+    CS -->|page info| SW
+    SW -->|record / query| Offscreen
+    Offscreen -->|persist| SQLite
+    SW -->|append| Obsidian
+    SW -->|summarize| AI
+    SW -->|built-in AI| Offscreen
+    User -->|configure| Popup
+    Popup -->|open| Dashboard
+    Dashboard -->|query / settings| SW
+```
+
+The Obsidian append and its conflict handling are described in [OBSIDIAN_APPEND.md](OBSIDIAN_APPEND.md).
+
 ## Shared Modules Quick Index
 
 | Module | Location | Role |
