@@ -241,7 +241,10 @@ export async function runReviewDigestBatch(deps: AlarmHandlerDeps): Promise<void
       // through another path, the monotonicity guard in
       // saveCompletedPeriod (digestBatchCheckpointStore.ts) refuses a late
       // older-period write so the marker cannot regress.
-      return deps.reviewSummaryGenerator.generateWeeklySummary(now);
+      // PBI 2026-12-09-03: the generator returns { generated, reason }; the
+      // batch only needs the boolean (a boolean-returning mock here would
+      // read as truthy under the old shape — always unwrap .generated).
+      return (await deps.reviewSummaryGenerator.generateWeeklySummary(now)).generated;
     },
     isStale,
   });

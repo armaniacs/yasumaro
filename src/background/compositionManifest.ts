@@ -355,8 +355,10 @@ export const compositionManifest: readonly CompositionEntry[] = [
           const { updateConsentBadge } = await import('./consentBadge.js');
           await updateConsentBadge();
         },
-        generateWeeklySummary: () => reviewSummaryGenerator.generateWeeklySummary(),
-        generateMonthlySummary: () => reviewSummaryGenerator.generateMonthlySummary(),
+        // PBI 2026-12-09-03: the dashboard button is a manual run, so it always
+        // attempts the AI call (the automatic retry cap does not gate it).
+        generateWeeklySummary: () => reviewSummaryGenerator.generateWeeklySummary(undefined, { manual: true }),
+        generateMonthlySummary: () => reviewSummaryGenerator.generateMonthlySummary(undefined, { manual: true }),
         // PBI 2026-10-23-08: 履歴に聞く — the background sqlite search seam
         // (FTS/LIKE dispatching op) supplies QA evidence. The SqliteError
         // object is narrowed to its user-facing message so the handler's

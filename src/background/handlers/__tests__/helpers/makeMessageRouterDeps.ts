@@ -81,8 +81,8 @@ export function makeMessageRouterDeps(
     lockSession: async () => undefined,
     initExportScheduler: async () => undefined,
     updateConsentBadge: async () => undefined,
-    generateWeeklySummary: async () => true,
-    generateMonthlySummary: async () => true,
+    generateWeeklySummary: async () => ({ generated: true, reason: 'generated' as const }),
+    generateMonthlySummary: async () => ({ generated: true, reason: 'generated' as const }),
     ...overrides,
   } satisfies MessageRouterDeps;
 }

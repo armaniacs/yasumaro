@@ -21,6 +21,7 @@ import { errorMessage } from '../utils/errorUtils.js';
 import { sanitizeForObsidian } from '../utils/markdownSanitizer.js';
 import { resolveSafeExportDir } from '../utils/pathSanitizer.js';
 import type { BrowsingLogRecord } from '../utils/sqlite-types.js';
+import type { ReviewSummaryResult } from '../messaging/types.js';
 import { formatLocalDateString } from '../utils/localDate.js';
 import { getUserLocale } from '../utils/localeUtils.js';
 import { Mutex } from '../utils/Mutex.js';
@@ -35,11 +36,32 @@ export interface ReviewSummaryGenerator {
    * summarizes the week that has ENDED (動作変更, see
    * buildCompletedWeekPeriod), so a Monday firing carries the previous
    * week's full data.
+   *
+   * `options.manual` marks a user button press: a manual run always attempts
+   * the AI call (PBI 2026-12-09-03). Automatic runs (alarm, digest batch)
+   * stop resending after REVIEW_SUMMARY_MAX_AI_ATTEMPTS failures.
    */
-  generateWeeklySummary(targetDate?: Date): Promise<boolean>;
+  generateWeeklySummary(targetDate?: Date, options?: GenerateSummaryOptions): Promise<ReviewSummaryResult>;
   /** Builds the monthly digest for the completed previous calendar month. */
-  generateMonthlySummary(targetDate?: Date): Promise<boolean>;
+  generateMonthlySummary(targetDate?: Date, options?: GenerateSummaryOptions): Promise<ReviewSummaryResult>;
 }
+
+/** generateWeeklySummary / generateMonthlySummary の呼び出し元区分。 */
+export interface GenerateSummaryOptions {
+  /**
+   * True for a user-initiated button press (GENERATE_REVIEW_SUMMARY handler).
+   * Manual runs always attempt the AI call even after the automatic retry cap
+   * is exhausted, so the user can retry a failed period on demand.
+   */
+  manual?: boolean;
+}
+
+/**
+ * 同一期間の自動再送上限 (PBI 2026-12-09-03)。AI 失敗は生成済みにしないため、
+ * 上限なしでは定期実行 (5 分 tick の digest batch) のたびに AI へ再送する。
+ * 前例: offlineNetworkQueue MAX_RETRY_COUNT = 3、trancoUpdater maxRetries = 3。
+ */
+export const REVIEW_SUMMARY_MAX_AI_ATTEMPTS = 3;
 
 export interface CreateReviewSummaryGeneratorOptions {
   /** AI要約の実行先。provider選択・token policyはcomposition rootの構成に従う。 */
@@ -221,6 +243,8 @@ interface SummaryPeriod {
   end: number;
   storageKey: string;
   lastGeneratedKey: typeof StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_WEEK | typeof StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_MONTH;
+  /** 同一期間の AI 失敗回数を記録するキー (PBI 2026-12-09-03)。 */
+  retryKey: typeof StorageKeys.REVIEW_SUMMARY_AI_RETRY_WEEK | typeof StorageKeys.REVIEW_SUMMARY_AI_RETRY_MONTH;
   /** digestプロンプト・ログの文言に使う単位表現（例: "1週間" / "1ヶ月間"）。 */
   digestPromptUnit: string;
 }
@@ -238,6 +262,7 @@ function buildWeekPeriod(date: Date): SummaryPeriod {
     end,
     storageKey: weekKey,
     lastGeneratedKey: StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_WEEK,
+    retryKey: StorageKeys.REVIEW_SUMMARY_AI_RETRY_WEEK,
     digestPromptUnit: '1週間'
   };
 }
@@ -280,6 +305,7 @@ function buildMonthPeriod(date: Date): SummaryPeriod {
     end,
     storageKey: monthKey,
     lastGeneratedKey: StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_MONTH,
+    retryKey: StorageKeys.REVIEW_SUMMARY_AI_RETRY_MONTH,
     digestPromptUnit: '1ヶ月間'
   };
 }
@@ -321,6 +347,20 @@ function filenameForPeriod(period: SummaryPeriod, date: Date): string {
 }
 
 /**
+ * AI 失敗カウンタの読み取り (PBI 2026-12-09-03)。保存形は
+ * `"<periodKey>:<attempts>"`、空文字・欠損・破損は「当該期間の失敗なし」。
+ */
+function readAiAttempts(raw: unknown, periodKey: string): number {
+  if (typeof raw !== 'string' || raw === '') return 0;
+  const sep = raw.lastIndexOf(':');
+  if (sep < 0) return 0;
+  if (raw.slice(0, sep) !== periodKey) return 0;
+  const attempts = Number(raw.slice(sep + 1));
+  if (!Number.isInteger(attempts) || attempts < 0) return 0;
+  return attempts;
+}
+
+/**
  * 週次/月次レビューサマリ生成器を組み立てる。
  *
  * aiServiceとsqliteClientは呼び出し側から注入し、生成器自身はAIClient等を直接生成しない。
@@ -330,15 +370,21 @@ export function createReviewSummaryGenerator(options: CreateReviewSummaryGenerat
   const weeklyMutex = new Mutex();
   const monthlyMutex = new Mutex();
 
-  async function generatePeriodSummary(period: SummaryPeriod, mutex: Mutex, date: Date): Promise<boolean> {
+  async function generatePeriodSummary(
+    period: SummaryPeriod,
+    mutex: Mutex,
+    date: Date,
+    runOptions: GenerateSummaryOptions = {},
+  ): Promise<ReviewSummaryResult> {
     const periodNoun = period.kind === 'week' ? 'weekly' : 'monthly';
+    const periodKeyLabel = `${period.kind}Key`;
     await mutex.acquire();
     try {
       const settings = await repo.getAll();
       const enabled = settings[StorageKeys.REVIEW_SUMMARY_ENABLED];
       if (!enabled) {
         addLog(LogType.INFO, `${periodNoun === 'weekly' ? 'Weekly' : 'Monthly'} review summary is disabled`);
-        return false;
+        return { generated: false, reason: 'disabled' };
       }
 
       // PBI 2026-10-19-10: re-read consent at execution time. The digest joins
@@ -348,7 +394,7 @@ export function createReviewSummaryGenerator(options: CreateReviewSummaryGenerat
       // still generate this period once.
       if (!(await options.isConsentGranted())) {
         addLog(LogType.INFO, `${periodNoun === 'weekly' ? 'Weekly' : 'Monthly'} review summary skipped: privacy consent not granted`);
-        return false;
+        return { generated: false, reason: 'no-consent' };
       }
 
       // Check if already generated
@@ -357,24 +403,24 @@ export function createReviewSummaryGenerator(options: CreateReviewSummaryGenerat
         addLog(
           LogType.INFO,
           `${periodNoun === 'weekly' ? 'Weekly' : 'Monthly'} summary already generated for this ${period.kind}`,
-          { [`${period.kind}Key`]: period.storageKey }
+          { [periodKeyLabel]: period.storageKey }
         );
-        return false;
+        return { generated: false, reason: 'already-generated' };
       }
 
       const queryRes = await sqliteClient.query({ dateFrom: period.start, dateTo: period.end, limit: 10000 });
 
       if (!queryRes.success) {
         addLog(LogType.ERROR, `Failed to query entries for ${periodNoun} summary`, {
-          [`${period.kind}Key`]: period.storageKey,
+          [periodKeyLabel]: period.storageKey,
           error: queryRes.error.message
         });
-        return false;
+        return { generated: false, reason: 'query-failed' };
       }
       const result = queryRes.data;
       if (result.rows.length === 0) {
-        addLog(LogType.INFO, `No entries for this ${period.kind}, skipping`, { [`${period.kind}Key`]: period.storageKey });
-        return false;
+        addLog(LogType.INFO, `No entries for this ${period.kind}, skipping`, { [periodKeyLabel]: period.storageKey });
+        return { generated: false, reason: 'no-history' };
       }
 
       // Generate digest using AI
@@ -385,11 +431,40 @@ export function createReviewSummaryGenerator(options: CreateReviewSummaryGenerat
 
       let digest = `${periodNoun === 'weekly' ? 'Weekly' : 'Monthly'} review digest generation requires AI provider configuration.`;
       if (summaries) {
+        // PBI 2026-12-09-03: an AI failure must not save a boilerplate file
+        // and must not mark the period generated — the next run retries the
+        // same period. Automatic runs stop resending after
+        // REVIEW_SUMMARY_MAX_AI_ATTEMPTS attempts; manual runs always retry.
+        if (!runOptions.manual && readAiAttempts(settings[period.retryKey], period.storageKey) >= REVIEW_SUMMARY_MAX_AI_ATTEMPTS) {
+          addLog(LogType.WARN, `${periodNoun === 'weekly' ? 'Weekly' : 'Monthly'} summary AI retry cap reached, skipping until next ${period.kind}`, {
+            [periodKeyLabel]: period.storageKey,
+            maxAttempts: REVIEW_SUMMARY_MAX_AI_ATTEMPTS,
+          });
+          return { generated: false, reason: 'ai-failed' };
+        }
         const digestResult = await aiService.generateSummary(
           `以下の${period.digestPromptUnit}の閲覧ページの要約を統合して、${periodNoun === 'weekly' ? '週次' : '月次'}振り返りダイジェストを生成してください。\n\n${summaries}`
         );
         if (digestResult.success) {
           digest = digestResult.summary;
+        } else {
+          // PBI 2026-12-09-03: manual presses neither check nor consume the
+          // automatic budget of REVIEW_SUMMARY_MAX_AI_ATTEMPTS per period —
+          // only automatic failures advance the counter.
+          if (!runOptions.manual) {
+            const attempts = readAiAttempts(settings[period.retryKey], period.storageKey) + 1;
+            await repo.set(period.retryKey, `${period.storageKey}:${attempts}`);
+            addLog(LogType.WARN, `${periodNoun === 'weekly' ? 'Weekly' : 'Monthly'} summary AI digest failed, leaving period unmarked for retry`, {
+              [periodKeyLabel]: period.storageKey,
+              attempts,
+            });
+          } else {
+            addLog(LogType.WARN, `${periodNoun === 'weekly' ? 'Weekly' : 'Monthly'} summary AI digest failed, leaving period unmarked for retry`, {
+              [periodKeyLabel]: period.storageKey,
+              manual: true,
+            });
+          }
+          return { generated: false, reason: 'ai-failed' };
         }
       }
 
@@ -407,19 +482,26 @@ export function createReviewSummaryGenerator(options: CreateReviewSummaryGenerat
         // here is invisible to blob-authoritative getAll() in migrated
         // profiles, which re-ran the AI digest every alarm.
         await repo.set(period.lastGeneratedKey, period.storageKey);
+        // A stale AI-failure counter must not linger past a success: without
+        // the clear, a later period reusing the same key shape could inherit
+        // it (and the key stays clean in storage).
+        if (settings[period.retryKey]) {
+          await repo.set(period.retryKey, '');
+        }
         addLog(LogType.INFO, `${periodNoun === 'weekly' ? 'Weekly' : 'Monthly'} review summary generated`, {
-          [`${period.kind}Key`]: period.storageKey,
+          [periodKeyLabel]: period.storageKey,
           entryCount: result.rows.length
         });
+        return { generated: true, reason: 'generated' };
       }
 
-      return success;
+      return { generated: false, reason: 'download-failed' };
     } finally {
       mutex.release();
     }
   }
 
-  async function generateWeeklySummary(targetDate?: Date): Promise<boolean> {
+  async function generateWeeklySummary(targetDate?: Date, options: GenerateSummaryOptions = {}): Promise<ReviewSummaryResult> {
     // 動作変更 (ユーザー可視): the weekly digest summarizes the COMPLETED
     // previous week (Monday-7 .. Sunday), not the week that just started —
     // a Monday 09:00 alarm firing now carries the previous week's full data
@@ -427,10 +509,10 @@ export function createReviewSummaryGenerator(options: CreateReviewSummaryGenerat
     // filename anchor, so it moves with the period (the digest is dated
     // "Generated on: <today>" inside the file, which stays the firing day).
     const date = completedWeekDate(targetDate || new Date());
-    return generatePeriodSummary(buildWeekPeriod(date), weeklyMutex, date);
+    return generatePeriodSummary(buildWeekPeriod(date), weeklyMutex, date, options);
   }
 
-  async function generateMonthlySummary(targetDate?: Date): Promise<boolean> {
+  async function generateMonthlySummary(targetDate?: Date, options: GenerateSummaryOptions = {}): Promise<ReviewSummaryResult> {
     // 動作変更 (ユーザー可視, PBI 2026-12-09-02): the monthly digest summarizes
     // the COMPLETED previous month, not the month that just started — a 1st
     // 09:00 alarm firing now carries the previous month's full data instead
@@ -438,7 +520,7 @@ export function createReviewSummaryGenerator(options: CreateReviewSummaryGenerat
     // anchor, so it moves with the period (the digest is dated "Generated on:
     // <today>" inside the file, which stays the firing day).
     const now = targetDate || new Date();
-    return generatePeriodSummary(buildCompletedMonthPeriod(now), monthlyMutex, completedMonthDate(now));
+    return generatePeriodSummary(buildCompletedMonthPeriod(now), monthlyMutex, completedMonthDate(now), options);
   }
 
   return { generateWeeklySummary, generateMonthlySummary };

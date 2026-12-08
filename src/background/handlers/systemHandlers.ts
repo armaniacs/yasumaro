@@ -10,6 +10,7 @@ import { updateSavedUrlEntry } from '../../utils/storage/savedUrlRepository.js';
 import { deriveCleansedReasonFromCounts } from '../../utils/cleansingBadge.js';
 import { setBadge } from '../badgePolicy.js';
 import type { PrivacyInfo } from '../../utils/privacyChecker.js';
+import type { ReviewSummaryResult } from '../../messaging/types.js';
 
 import type {
   FetchUrlMessage,
@@ -70,8 +71,8 @@ export interface ConsentStateChangedHandlerDeps {
 }
 
 export interface GenerateReviewSummaryHandlerDeps {
-  generateWeeklySummary: () => Promise<boolean>;
-  generateMonthlySummary: () => Promise<boolean>;
+  generateWeeklySummary: () => Promise<ReviewSummaryResult>;
+  generateMonthlySummary: () => Promise<ReviewSummaryResult>;
 }
 
 // ============================================================================
@@ -376,10 +377,12 @@ export function createGenerateReviewSummaryHandler(deps: GenerateReviewSummaryHa
         sendResponse({ success: false, error: 'payload.periodType must be one of weekly, monthly' });
         return;
       }
-      const generated = periodType === 'monthly'
+      const result = periodType === 'monthly'
         ? await deps.generateMonthlySummary()
         : await deps.generateWeeklySummary();
-      sendResponse({ success: true, generated });
+      // PBI 2026-12-09-03: the wire response carries the skip reason so the
+      // dashboard can show what to fix instead of a blanket "no history".
+      sendResponse({ success: true, generated: result.generated, reason: result.reason });
     } catch (error) {
       sendResponse(createErrorResponse(error));
     }

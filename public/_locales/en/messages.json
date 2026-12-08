@@ -203,6 +203,27 @@
   "reviewSummaryFailed": {
     "message": "Failed to generate summary."
   },
+  "reviewSummaryReasonDisabled": {
+    "message": "Review summary is turned off. Turn it on to generate a summary."
+  },
+  "reviewSummaryReasonNoConsent": {
+    "message": "Privacy consent is missing. Grant consent to generate the summary."
+  },
+  "reviewSummaryReasonAlreadyGenerated": {
+    "message": "This period was already generated."
+  },
+  "reviewSummaryReasonNoHistory": {
+    "message": "No history for the target period, summary skipped."
+  },
+  "reviewSummaryReasonQueryFailed": {
+    "message": "Failed to read history for the target period. Try again."
+  },
+  "reviewSummaryReasonAiFailed": {
+    "message": "AI summarization failed, so nothing was saved. Press the button again to retry."
+  },
+  "reviewSummaryReasonDownloadFailed": {
+    "message": "Failed to save the summary file. Try again."
+  },
   "aiProviderBreakerEnabledLabel": {
     "message": "Pause a provider after repeated failures"
   },

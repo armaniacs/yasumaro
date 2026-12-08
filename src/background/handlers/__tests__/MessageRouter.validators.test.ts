@@ -19,8 +19,8 @@ describe('MessageRouter — validator integration', () => {
       runtimeId: 'test-id',
       recordingPipeline: { record: vi.fn().mockResolvedValue({ success: true }) },
       dashboardSqliteHandler: vi.fn(),
-      generateWeeklySummary: vi.fn().mockResolvedValue(true),
-      generateMonthlySummary: vi.fn().mockResolvedValue(true),
+      generateWeeklySummary: vi.fn().mockResolvedValue({ generated: true, reason: 'generated' }),
+      generateMonthlySummary: vi.fn().mockResolvedValue({ generated: true, reason: 'generated' }),
       // PBI 2026-12-05-01: TEST_AI tests assert the runId hand-off, so the
       // testConnection seam must be an observable mock.
       aiService: {

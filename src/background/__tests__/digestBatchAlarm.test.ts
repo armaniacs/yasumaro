@@ -80,8 +80,8 @@ function makeQuery(rows: QueryRow[]): ReturnType<typeof vi.fn> {
 
 function makeGenerator(overrides: Partial<ReviewSummaryGenerator> = {}): ReviewSummaryGenerator {
   return {
-    generateWeeklySummary: vi.fn(async () => false),
-    generateMonthlySummary: vi.fn(async () => false),
+    generateWeeklySummary: vi.fn(async () => ({ generated: false, reason: 'no-history' as const })),
+    generateMonthlySummary: vi.fn(async () => ({ generated: false, reason: 'no-history' as const })),
     ...overrides,
   } as unknown as ReviewSummaryGenerator;
 }
@@ -199,7 +199,7 @@ describe('runReviewDigestBatch — execution-time gates', () => {
 describe('runReviewDigestBatch — publish and marker unification', () => {
   it('delegates the publish to the weekly generator and unifies the marker', async () => {
     const query = makeQuery(makeRows(['alpha', 'beta', 'gamma']));
-    const generator = makeGenerator({ generateWeeklySummary: vi.fn(async () => true) });
+    const generator = makeGenerator({ generateWeeklySummary: vi.fn(async () => ({ generated: true, reason: 'generated' as const })) });
     const deps = makeDeps({ query, generator });
     await runReviewDigestBatch(deps);
     expect(generator.generateWeeklySummary).toHaveBeenCalledTimes(1);
@@ -225,7 +225,7 @@ describe('runReviewDigestBatch — publish and marker unification', () => {
 
   it('does not write the shared marker twice when the publisher already wrote it', async () => {
     const query = makeQuery(makeRows(['alpha', 'beta']));
-    const generator = makeGenerator({ generateWeeklySummary: vi.fn(async () => true) });
+    const generator = makeGenerator({ generateWeeklySummary: vi.fn(async () => ({ generated: true, reason: 'generated' as const })) });
     const deps = makeDeps({ query, generator });
     // The publisher (generateWeeklySummary) writes the marker through the
     // same seam inside publishDigest: the store's saveCompletedPeriod sees
@@ -239,7 +239,7 @@ describe('runReviewDigestBatch — publish and marker unification', () => {
 
   it('keeps the checkpoint when the publish fails (no marker write)', async () => {
     const query = makeQuery(makeRows(['alpha', 'beta']));
-    const generator = makeGenerator({ generateWeeklySummary: vi.fn(async () => false) });
+    const generator = makeGenerator({ generateWeeklySummary: vi.fn(async () => ({ generated: false, reason: 'ai-failed' as const })) });
     const deps = makeDeps({ query, generator });
     await runReviewDigestBatch(deps);
     expect(generator.generateWeeklySummary).toHaveBeenCalledTimes(1);
@@ -254,7 +254,7 @@ describe('runReviewDigestBatch — publish and marker unification', () => {
     const rows = makeRows(['alpha']);
     rows.push({ id: 9, url: 'https://a.example/p9', title: 'No summary', summary: null, created_at: Date.UTC(2026, 0, 2), domain: 'a.example' } as QueryRow);
     const query = makeQuery(rows);
-    const generator = makeGenerator({ generateWeeklySummary: vi.fn(async () => true) });
+    const generator = makeGenerator({ generateWeeklySummary: vi.fn(async () => ({ generated: true, reason: 'generated' as const })) });
     const deps = makeDeps({ query, generator });
     await runReviewDigestBatch(deps);
     expect(generator.generateWeeklySummary).toHaveBeenCalledTimes(1);
@@ -267,7 +267,7 @@ describe('runReviewDigestBatch — run token', () => {
     const query = vi.fn(
       () => new Promise<ReturnType<typeof querySuccess>>((resolve) => { deferreds.push(resolve); }),
     );
-    const generator = makeGenerator({ generateWeeklySummary: vi.fn(async () => true) });
+    const generator = makeGenerator({ generateWeeklySummary: vi.fn(async () => ({ generated: true, reason: 'generated' as const })) });
     const deps = makeDeps({ query, generator });
     const rows = makeRows(['alpha', 'beta']);
 

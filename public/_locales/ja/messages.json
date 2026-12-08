@@ -203,6 +203,27 @@
   "reviewSummaryFailed": {
     "message": "サマリの生成に失敗しました。"
   },
+  "reviewSummaryReasonDisabled": {
+    "message": "振り返りサマリがオフです。オンにすると生成できます。"
+  },
+  "reviewSummaryReasonNoConsent": {
+    "message": "プライバシーの同意がないため生成できません。同意すると生成できます。"
+  },
+  "reviewSummaryReasonAlreadyGenerated": {
+    "message": "この期間のサマリは生成済みです。"
+  },
+  "reviewSummaryReasonNoHistory": {
+    "message": "対象期間の履歴がないため、サマリを生成しませんでした。"
+  },
+  "reviewSummaryReasonQueryFailed": {
+    "message": "対象期間の履歴の読み取りに失敗しました。もう一度お試しください。"
+  },
+  "reviewSummaryReasonAiFailed": {
+    "message": "AIの要約に失敗したため保存していません。ボタンを押すとやり直せます。"
+  },
+  "reviewSummaryReasonDownloadFailed": {
+    "message": "サマリのファイル保存に失敗しました。もう一度お試しください。"
+  },
   "aiProviderBreakerEnabledLabel": {
     "message": "失敗が続くプロバイダを一時停止する"
   },

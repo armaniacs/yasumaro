@@ -41,6 +41,10 @@ const FROZEN_ADDITIVE: readonly string[] = [
   'openai_official_model',
   'openai_official_api_key',
   'obsidian_daily_filename',
+  // PBI 2026-12-09-03: per-period AI-failure attempt counters (additive: older
+  // 1.1.0 backups predate the keys and stay importable; absence = no attempts).
+  'review_summary_ai_retry_week',
+  'review_summary_ai_retry_month',
 ];
 
 /** The pre-SSOT REQUIRED_EXPORT_KEYS derivation, restated with frozen literals. */

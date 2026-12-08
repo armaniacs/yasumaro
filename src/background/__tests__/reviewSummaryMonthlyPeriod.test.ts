@@ -153,7 +153,7 @@ describe('generateMonthlySummary targets the completed month (PBI 2026-12-09-02)
     // BDD scenario 1: 1st-of-month run summarizes the previous month.
     const ok = await generator.generateMonthlySummary(new Date(2026, 1, 1, 9, 0, 0));
 
-    expect(ok).toBe(true);
+    expect(ok).toEqual({ generated: true, reason: 'generated' });
     const january = monthWindow(2026, 0);
     expect(mockSqliteClient.query).toHaveBeenCalledWith({
       dateFrom: january.start,
@@ -185,7 +185,7 @@ describe('generateMonthlySummary targets the completed month (PBI 2026-12-09-02)
 
     const ok = await generator.generateMonthlySummary(new Date(2026, 1, 1, 9, 0, 0));
 
-    expect(ok).toBe(true);
+    expect(ok).toEqual({ generated: true, reason: 'generated' });
     expect(mockRepo.set).toHaveBeenCalledWith(
       StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_MONTH,
       '2026-01',

@@ -129,7 +129,8 @@
 - 週次は終了した前週（月曜から日曜）が対象です。月曜 9 時ごろのほか、前週分が未生成なら定期確認でも作られます
 - 月次は終了した前月が対象です。毎月 1 日 9 時ごろの自動生成には、前月 1 か月分の記録が入ります。発火のたびに翌月 1 日 9 時を予約し直すため、短い月の後も 1 日からずれません
 - 「前週のサマリを生成」と「前月のサマリを生成」の手動ボタンも、トグルがオンのときだけ動きます
-- トグルがオフ、プライバシー同意がない、その期間は生成済み、対象期間に履歴がない、のいずれかでは作られません。この場合、画面には理由にかかわらず「対象期間の履歴がないため、サマリを生成しませんでした。」と表示されます
+- トグルがオフ、プライバシー同意がない、その期間は生成済み、対象期間に履歴がない、のいずれかでは作られません。この場合、画面には理由に応じた文言が表示されます
+- AI の要約に失敗した場合はファイルを保存せず生成済みにもしないため、ボタンを押すとやり直せます。自動生成は同じ期間への再送を 3 回までに抑え、3 回を超えた分は次の期間まで送りません。手動ボタンは何度でも試せます
 - ダイジェストの作成では、期間内の記録の要約を設定中の AI プロバイダーに送ります
 
 **「ツール」セクション**
@@ -498,7 +499,8 @@ Click the "⚙" icon in the top right to open the Dashboard in a new tab. For th
 - The weekly summary covers the completed previous week (Monday to Sunday). It is created around 9:00 on Monday, or by a periodic check while that week is still missing
 - The monthly summary covers the completed previous month. The automatic run around 9:00 on the 1st contains the full previous month of records. Every firing re-reserves 9:00 on the 1st of the next month, so short months never push it off the 1st
 - The manual buttons "Generate last week's summary" and "Generate last month's summary" also work only while the toggle is on
-- Nothing is created when the toggle is off, privacy consent is missing, the period was already generated, or it has no history. The screen then says "No history for the target period, summary skipped." whatever the reason
+- Nothing is created when the toggle is off, privacy consent is missing, the period was already generated, or it has no history. The screen then shows a message for the reason
+- When AI summarization fails, no file is saved and the period is not marked generated, so pressing the button retries it. Automatic runs resend for the same period at most 3 times and skip further sends until the next period. The manual buttons can be tried any number of times
 - To build the digest, the summaries of the records in the period are sent to your configured AI provider
 
 **Tools section**

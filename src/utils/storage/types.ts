@@ -297,6 +297,12 @@ export const StorageKeys = {
     REVIEW_SUMMARY_ENABLED: 'review_summary_enabled', // 週次/月次サマリ機能の有効/無効
     REVIEW_SUMMARY_LAST_GENERATED_WEEK: 'review_summary_last_generated_week', // 最終生成済みISO週（例: "2026-W27"）
     REVIEW_SUMMARY_LAST_GENERATED_MONTH: 'review_summary_last_generated_month', // 最終生成済み月（例: "2026-07"）
+    // PBI 2026-12-09-03: per-period consecutive AI-failure attempts
+    // ("<periodKey>:<count>", "" when none). The completion marker must stay
+    // untouched on AI failure so the next run can retry the same period; the
+    // counter bounds the automatic resends that policy would otherwise cause.
+    REVIEW_SUMMARY_AI_RETRY_WEEK: 'review_summary_ai_retry_week',
+    REVIEW_SUMMARY_AI_RETRY_MONTH: 'review_summary_ai_retry_month',
     // GitHub Gist sync target
     GIST_ENABLED: 'gist_enabled',
     GITHUB_PAT: 'github_pat',
@@ -585,6 +591,8 @@ export interface StorageKeyValues {
     [StorageKeys.REVIEW_SUMMARY_ENABLED]: boolean;
     [StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_WEEK]: string;
     [StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_MONTH]: string;
+    [StorageKeys.REVIEW_SUMMARY_AI_RETRY_WEEK]: string;
+    [StorageKeys.REVIEW_SUMMARY_AI_RETRY_MONTH]: string;
     [StorageKeys.GIST_ENABLED]: boolean;
     [StorageKeys.GITHUB_PAT]: string | EncryptedData;
     [StorageKeys.GIST_ID]: string;

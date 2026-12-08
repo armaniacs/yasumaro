@@ -76,10 +76,11 @@ describe('VULN-002: TOCTOU race in review summary generation', () => {
             generator.generateWeeklySummary(targetDate),
         ]);
 
-        // After fix: one succeeds, the other is deduplicated (returns false)
+        // After fix: one succeeds, the other is deduplicated (returns a
+        // non-generated reason instead of true)
         // Before fix (vulnerable): both return true (both call AI and download)
-        const trueCount = [result1, result2].filter(Boolean).length;
-        expect(trueCount).toBe(1);
+        const generatedCount = [result1, result2].filter((r) => r.generated).length;
+        expect(generatedCount).toBe(1);
         expect(mockAiService.generateSummary).toHaveBeenCalledTimes(1);
     });
 
@@ -110,8 +111,8 @@ describe('VULN-002: TOCTOU race in review summary generation', () => {
             generator.generateMonthlySummary(targetDate),
         ]);
 
-        const trueCount = [result1, result2].filter(Boolean).length;
-        expect(trueCount).toBe(1);
+        const generatedCount = [result1, result2].filter((r) => r.generated).length;
+        expect(generatedCount).toBe(1);
         expect(mockAiService.generateSummary).toHaveBeenCalledTimes(1);
     });
 });

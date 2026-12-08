@@ -323,6 +323,29 @@ export type PayloadForType<T extends ExtensionMessage['type']> = Extract<
   : never;
 
 /**
+ * GENERATE_REVIEW_SUMMARY の結果理由 (PBI 2026-12-09-03)。
+ *
+ * 中立 messaging 層が owner: background への import は層境界 pin で禁止
+ * (runtime + type) のため、wire 契約の語彙はここに置く。生成器・handler・
+ * dashboard はここから type-only import する。
+ */
+export type ReviewSummaryResultReason =
+  | 'generated'
+  | 'disabled'
+  | 'no-consent'
+  | 'already-generated'
+  | 'no-history'
+  | 'query-failed'
+  | 'ai-failed'
+  | 'download-failed';
+
+/** 生成器と handler が共有する結果形。 */
+export interface ReviewSummaryResult {
+  generated: boolean;
+  reason: ReviewSummaryResultReason;
+}
+
+/**
  * メッセージタイプに応じたレスポンス型定義
  */
 export type ResponseForType<T extends ExtensionMessage['type']> =
@@ -349,7 +372,7 @@ export type ResponseForType<T extends ExtensionMessage['type']> =
   T extends 'GET_PAUSE_STATE' ? { success: true; pausedUntil: number | null } :
   T extends 'REFRESH_LOCAL_MARKDOWN_SCHEDULER' ? { success: true } :
   T extends 'CONSENT_STATE_CHANGED' ? { success: true } :
-  T extends 'GENERATE_REVIEW_SUMMARY' ? { success: true; generated: boolean } :
+  T extends 'GENERATE_REVIEW_SUMMARY' ? { success: true; generated: boolean; reason: ReviewSummaryResultReason } :
   T extends 'DASHBOARD_SQLITE' ? Record<string, unknown> :
   T extends 'LOG_FORWARD' ? { success: true } :
   T extends 'OW_PROBE_QUERY' ? { success: true; enabled: boolean } :
