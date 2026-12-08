@@ -439,22 +439,24 @@ export class MasterPasswordController {
     }
   }
 
-  // PBI 2026-11-23-04: forgot entry. Plain literals on purpose — locales are
-  // frozen for a parallel PBI (no new keys), so no getMessageOr/data-i18n here.
+  // Forgot entry wording resolves through locale keys (PBI 2026-12-09-04):
+  // the button, armed confirm, dialog and done states all read the same
+  // keys so English-locale users can read the irreversible operation.
+  // Fallbacks are the previous hard-coded Japanese strings, byte-identical.
   private forgotButtonLabel(): string {
-    return 'パスワードを忘れた場合（保護とAPIキーを削除）';
+    return getMessageOr('forgotMasterPassword', 'パスワードを忘れた場合（保護とAPIキーを削除）');
   }
 
   private forgotConfirmLabel(): string {
-    return '本当に削除しますか? もう一度押すと保護とAPIキーを削除します';
+    return getMessageOr('forgotMasterPasswordConfirm', '本当に削除しますか? もう一度押すと保護とAPIキーを削除します');
   }
 
   private forgotDoneMessage(): string {
-    return '保護を無効化しAPIキーを削除しました。APIキーを再入力してください。旧パスなしでの維持はできません。';
+    return getMessageOr('forgotMasterPasswordDone', '保護を無効化しAPIキーを削除しました。APIキーを再入力してください。旧パスなしでの維持はできません。');
   }
 
   private forgotConfirmDialogMessage(): string {
-    return '保護とAPIキーを削除します。この操作は元に戻せません。APIキーは再入力が必要です。実行しますか?';
+    return getMessageOr('forgotMasterPasswordDialogMessage', '保護とAPIキーを削除します。この操作は元に戻せません。APIキーは再入力が必要です。実行しますか?');
   }
 
   private disarmForgot(): void {

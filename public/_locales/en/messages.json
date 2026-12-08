@@ -1342,6 +1342,21 @@
   "changeMasterPassword": {
     "message": "Change Master Password"
   },
+  "forgotMasterPassword": {
+    "message": "Forgot password (remove protection and API keys)"
+  },
+  "forgotMasterPasswordDesc": {
+    "message": "Without the old password, protection cannot be kept. Only the protection auth records and API keys are deleted; other settings are kept. Re-enter your API keys after deletion."
+  },
+  "forgotMasterPasswordConfirm": {
+    "message": "Delete it for real? Press again to remove protection and API keys"
+  },
+  "forgotMasterPasswordDialogMessage": {
+    "message": "This removes protection and API keys. This cannot be undone. You will need to re-enter your API keys. Proceed?"
+  },
+  "forgotMasterPasswordDone": {
+    "message": "Protection disabled and API keys removed. Please re-enter your API keys. They cannot be kept without the old password."
+  },
   "setMasterPassword": {
     "message": "Set Master Password"
   },

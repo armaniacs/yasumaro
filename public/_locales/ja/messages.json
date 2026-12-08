@@ -1288,6 +1288,21 @@
   "changeMasterPassword": {
     "message": "マスターパスワードを変更"
   },
+  "forgotMasterPassword": {
+    "message": "パスワードを忘れた場合（保護とAPIキーを削除）"
+  },
+  "forgotMasterPasswordDesc": {
+    "message": "旧パスなしでの維持はできません。保護の認証記録とAPIキーのみ削除し、他の設定は残します。削除後にAPIキーを再入力してください。"
+  },
+  "forgotMasterPasswordConfirm": {
+    "message": "本当に削除しますか? もう一度押すと保護とAPIキーを削除します"
+  },
+  "forgotMasterPasswordDialogMessage": {
+    "message": "保護とAPIキーを削除します。この操作は元に戻せません。APIキーは再入力が必要です。実行しますか?"
+  },
+  "forgotMasterPasswordDone": {
+    "message": "保護を無効化しAPIキーを削除しました。APIキーを再入力してください。旧パスなしでの維持はできません。"
+  },
   "setMasterPassword": {
     "message": "マスターパスワードを設定"
   },
