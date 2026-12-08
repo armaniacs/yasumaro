@@ -10,7 +10,7 @@
 
 ダッシュボードの「データ」セクションには記録した閲覧履歴をダッシュボード上で分析するパネルが揃っています。曜日×時間帯のヒートマップ、ドメイン/URL の件数集計、タグの期間推移、タグ共起ペア表、キーワードクラスタ、前後半のタグクラスタ比較、SQLite の直接検索など、履歴データを複数の視点から振り返れます。
 
-すべての計算はブラウザ内のローカル SQLite（OPFS + FTS5）に対して行われ、履歴データが外部に送信されることはありません。分析に使えるのは記録済みの履歴（タグ・ドメイン・作成日時を含む）だけです。分析パネル群の初版の詳細は [CHANGELOG.md](../CHANGELOG.md) の [6.9.22] を参照してください。
+分析パネルの集計はすべてブラウザ内のローカル SQLite（OPFS + FTS5）に対して行われ、集計のために履歴データが外部に送信されることはありません。週次・月次サマリは例外で、記録の要約を設定中の AI プロバイダーに送ります。分析に使えるのは記録済みの履歴（タグ・ドメイン・作成日時を含む）だけです。
 
 ### 共通の操作（期間フィルタ）
 
@@ -159,9 +159,44 @@
 
 SQLite データベースを直接検索・閲覧するパネルです。FTS5 による日本語全文検索（3 文字未満のクエリは LIKE 検索にフォールバック）に対応しています。
 
+### 類似記事クラスタ / Similar Stories
+
+タイトルの似た記録をまとめて表示します。「データ」の「類似記事クラスタ」パネルを開きます。
+
+- 比較するのは新しい順に最大 200 件です
+- タイトルのない記録は比較できません
+
+### 読みかけの復元とリマインダー
+
+「セッション再生」パネルで、読みかけたページの足跡をたどれます。読みかけのページは 1 日 1 件まで通知され、通知をクリックするとデイリーノートに TODO を追記します。通知機能全体を止める設定はありません（記録ごとに「今後表示しない」を選べます）。詳細は [セットアップガイド](SETUP_GUIDE.md) を参照してください。
+
+### 週次・月次サマリ
+
+「初期設定」の「週次/月次サマリを自動生成する」をオンにすると、週次（終了した前週が対象）と月次（実行時点の当月が対象）の振り返りを Markdown ファイルとしてダウンロードします。手動ボタンもトグルがオンのときだけ動きます。プライバシー同意がない、生成済み、対象期間に履歴がない場合は作られません。ダイジェストの作成では、期間内の記録の要約を設定中の AI プロバイダーに送ります。詳細は [セットアップガイド](SETUP_GUIDE.md) を参照してください。
+
+### 保存済みコレクション（開発中の機能）
+
+サイドバー最下部の「開発中の機能」→「保存済みコレクション」で、語・タグ・期間の条件に名前を付けて保存します。
+
+- 条件は複数行を AND / OR で組み合わせ、件数の目安を確認できます
+- 「呼び出す」「改名」「複製」「削除」で管理します
+- 履歴パネルの「コレクションに送る」、リサーチ・セッションの「コレクションに保存」で条件を引き継げます
+
+### 自動タグ規則（開発中の機能）
+
+「保存済みコレクション」パネル内の「自動タグ規則」で、ドメイン末尾・URL・件名の条件と付与するタグを登録します。条件は指定したものをすべて満たす必要があり、新規記録に適用されます。「適用を取り消す」で付けたタグを外せます。規則を削除しても過去の付与は残ります。
+
+### 履歴に聞く（開発中の機能）
+
+「開発中の機能」→「履歴に聞く」で対象コレクションを選び、質問を入力して「聞く」を押します。端末内のモデルが記録の抜粋を根拠に答え、根拠のリンクから元の記録に移れます。該当がなければ「分かりません」と表示します。端末内のモデルが使える環境が必要です。
+
+### 調査レポート一発生成（開発中の機能）
+
+「開発中の機能」→「調査レポート一発生成」で対象コレクションを選び「レポートを生成」を押すと、要旨・時系列・引用・未読穴の 4 節からなる Markdown を作ります。「Obsidianにも送る」も選べます。対象は古い順に 200 件です。
+
 ### データとプライバシー
 
-分析対象はすべて端末内のローカル SQLite データベースです。分析のために履歴・タグが外部サービスに送信されることはありません。プライバシー設計の詳細は [PRIVACY.md](PRIVACY.md) を参照してください。
+分析対象はすべて端末内のローカル SQLite データベースです。分析パネルの集計のために履歴・タグが外部サービスに送信されることはありません（週次・月次サマリは記録の要約を設定中の AI プロバイダーに送ります）。プライバシー設計の詳細は [PRIVACY.md](PRIVACY.md) を参照してください。
 
 ---
 
@@ -171,7 +206,7 @@ SQLite データベースを直接検索・閲覧するパネルです。FTS5 �
 
 The "Data" section of the dashboard contains panels for analyzing your recorded browsing history in place: a day-of-week × time-of-day heatmap, domain/URL count tables, tag timelines, a tag co-occurrence pair table, keyword clusters, side-by-side tag-cluster comparison, and direct SQLite search.
 
-All computations run against the local SQLite database (OPFS + FTS5) inside your browser; no history data is ever sent anywhere. Analytics only use what you have already recorded (tags, timestamps, domains). See [CHANGELOG.md](../CHANGELOG.md) → [6.9.22] for the first version of the panel set.
+The analytics panels compute everything against the local SQLite database (OPFS + FTS5) inside your browser; no history data is sent anywhere for those aggregations. Weekly and monthly summaries are the exception: they send record summaries to your configured AI provider. Analytics only use what you have already recorded (tags, timestamps, domains).
 
 ### Common Controls (Period Filter)
 
@@ -320,6 +355,41 @@ Compares the tag clusters of the first and second half of a selected period, sid
 
 A panel for searching and browsing the SQLite database directly, including FTS5 full-text search for Japanese (queries shorter than 3 characters fall back to LIKE search).
 
+### Similar Stories
+
+Groups records with similar titles. Open "Similar Stories" in the "Data" section.
+
+- Compares up to the newest 200 records
+- Records without a title cannot be compared
+
+### Unread pages and reminders
+
+The "Session Playback" panel replays the trail of pages you left unread. At most one unread page is notified per day; clicking the notification appends a TODO to the daily note. There is no setting to turn the reminder off entirely (you can choose "Don't remind me" per record). See the [Setup Guide](SETUP_GUIDE.md).
+
+### Weekly and monthly summaries
+
+Turn on "Auto-generate weekly/monthly summaries" in "Initial Setup" to download weekly (completed previous week) and monthly (current month at the time of the run) reviews as Markdown files. The manual buttons also work only while the toggle is on. Nothing is created without privacy consent, when the period was already generated, or when it has no history. To build the digest, the summaries of the records in the period are sent to your configured AI provider. See the [Setup Guide](SETUP_GUIDE.md).
+
+### Saved collections (in development)
+
+Under "In Development" → "Saved collections", name and save conditions made of a term, tag, and period.
+
+- Combine multiple rows with AND / OR and check the estimated count
+- Manage them with "Recall", "Rename", "Duplicate", and "Delete"
+- Carry conditions over with "Send to collection" in the History panel or "Save to collection" in Research Sessions
+
+### Auto-tag rules (in development)
+
+Under "Auto-tag rules" in the "Saved collections" panel, register conditions (domain suffix, URL, title) and a tag. All specified conditions must match, and rules apply to new records. "Undo applications" removes the applied tag. Deleting a rule keeps past tags.
+
+### Ask history (in development)
+
+Under "In Development" → "Ask history", pick a target collection, type a question, and press "Ask". An on-device model answers from record excerpts and links to the supporting records. With no match it says it does not know. It needs an environment where the on-device model is available.
+
+### One-shot research report (in development)
+
+Under "In Development" → "One-shot research report", pick a target collection and press "Generate report" to create Markdown with four sections (digest, timeline, citations, unread gaps). "Also send to Obsidian" is optional. Targets are capped at 200 records, oldest first.
+
 ### Data and Privacy
 
-Everything is computed from the on-device SQLite database. No history or tags are sent to any service for analysis. See [PRIVACY.md](PRIVACY.md) for the privacy design.
+Everything is computed from the on-device SQLite database. No history or tags are sent to any service for the analytics panels (weekly and monthly summaries send record summaries to your configured AI provider). See [PRIVACY.md](PRIVACY.md) for the privacy design.

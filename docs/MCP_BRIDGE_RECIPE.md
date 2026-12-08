@@ -8,7 +8,9 @@
 
 ### 概要
 
-端末内の MCP クライアント（エージェントや MCP 対応アプリ）から Yasumaro の記録に問い合わせるためのローカルブリッジのレシピです。拡張機能側のコード追加は不要で、既存の Webhook エクスポート（6.9.63 で出荷・opt-in・既定 OFF）を経由します。
+端末内の MCP クライアント（エージェントや MCP 対応アプリ）から Yasumaro の記録に問い合わせるためのローカルブリッジのレシピです。拡張機能側のコード追加は不要で、既存の Webhook エクスポート（opt-in・既定 OFF）を経由します。
+
+> Webhook エクスポートは開発中の機能です（ダッシュボードの「開発中の機能」にあります）。
 
 - MCP サーバー実装そのもの（ネイティブメッセージングホスト等）はこのレシピのスコープ外です。リポジトリには MCP サーバーを実装せず、「ローカルで動く小さなブリッジをユーザーが用意する」形に限定します。
 - 既定では外部送信は発生しません（Webhook エクスポートは既定 OFF の opt-in 機能です）。
@@ -31,7 +33,7 @@
 - プライバシー判定の確認: 判定が取得できない記録（「それでも記録」での強制保存、ホワイトリスト回避、判定キャッシュの失効など）と、非公開判定の記録は送りません（fail-closed）。
 - URL の確認: https の宛先のみです。http や空の URL はネットワークに出す前に遮断されます。
 - 宛先許可リストの確認: https ループバックのみです。Webhook 専用許可リスト(16 件固定: https ループバック 8 と http ループバック 8。http は送信時の https 要件で拒否)内の origin のみ送信します（fail-closed）。保存時と送信時は同一の判定関数を使います。manifest を変更してもリストは自動では広がりません。
-- 再送制御: ヘッダ `Idempotency-Key`（`yasumaro-<記録ID>-<ペイロードのFNV-1aハッシュ>`）付きで POST されます。同じ内容の再記録は重複抑制され、ダッシュボードの「再送」ボタンで明示的に再送できます。
+- 再送制御: ヘッダ `Idempotency-Key`（`yasumaro-<ページURL>-<ペイロードのFNV-1aハッシュ>`）付きで POST されます。送信済みと同じ内容の再記録は重複抑制されます。手動で再送する操作はありません。
 - リダイレクト追従なし: 30x 応答は転送失敗扱いです（送信前の確認をしていない Location への本文転送を防ぐため）。
 - 履歴と通知: 送信結果は転送履歴と OS 通知に残ります。表示は origin のみで、トークンを含みうる URL 全体は表示しません。
 
@@ -84,14 +86,16 @@
 - 転送されない: 転送条件（タグ・スクロール深度・滞在秒）が記録と一致しているか確認してください。記録が非公開判定の場合や、プライバシー判定がない場合（「それでも記録」での保存など）は対象外です。
 - 証明書エラーで失敗する: `mkcert -install` のローカル CA が OS 信頼ストアに入っているか確認してください。自己署名のみでは Chrome の fetch が失敗します。
 - ポートが競合する: Obsidian Local REST API（27123/27124）、Ollama（11434）、LM Studio（1234）が稼働中の場合、空いている宣言済みポートを選んでください。
-- 転送履歴に `blocked (undeclared-origin)` が出る: 許可リスト外の URL(AI プロバイダ・api.github.com・https ループバック以外は停止対象)に設定していないか確認してください。宣言済みループバック宛先のポート照合修正（PBI 2026-10-31-10）を含まない古いビルドでも同じ表示になります。その場合は修正を含むビルドに更新してください。
-- 同じ記録が転送されない: 同じ URL で同じ内容の再記録は重複抑制されます。転送し直す場合は転送履歴の「再送」ボタンを使ってください。
+- 転送履歴に `blocked (undeclared-origin)` が出る: 許可リスト外の URL（https ループバックの宣言済みポート以外）に設定していないか確認してください。
+- 同じ記録が転送されない: 同じ URL で同じ内容の再記録は重複抑制されます。手動で再送する操作はありません。
 
 ## English
 
 ### Overview
 
-A recipe for querying Yasumaro's records from MCP clients (agents and MCP-aware apps) on the same device. No extension code changes are required: it rides the existing **Webhook Export** (shipped in 6.9.63, opt-in, OFF by default).
+A recipe for querying Yasumaro's records from MCP clients (agents and MCP-aware apps) on the same device. No extension code changes are required: it rides the existing **Webhook Export** (opt-in, OFF by default).
+
+> Webhook Export is a feature in development (it sits under "In Development" in the dashboard).
 
 - The MCP server implementation itself (native messaging hosts, etc.) is out of scope for this recipe. The repository does not ship an MCP server; you provide a small bridge that runs locally
 - No data leaves the device by default (Webhook Export is an opt-in feature, OFF by default)
@@ -114,7 +118,7 @@ When a record is saved, records that match the transfer condition and are not pr
 - **Privacy verdict gate**: records without a verdict (forced saves via "Record Anyway", whitelist bypass, expired verdict cache) and records judged private are not sent (fail-closed)
 - **URL gate**: https destinations only. http and empty URLs are blocked before any network access
 - **Destination allowlist gate**: https loopback only. Only destinations whose origin is in the dedicated webhook allowlist (16 fixed loopback entries: 8 https plus 8 http send-rejected by the https rule) are sent (fail-closed). Save-time and send-time share one verdict function. Manifest changes do not widen the list
-- **Resend control**: the POST carries an `Idempotency-Key` header (`yasumaro-<record ID>-<FNV-1a hash of the payload>`). Re-recording the same content is duplicate-suppressed, and the dashboard "Resend" button re-POSTs explicitly
+- **Resend control**: the POST carries an `Idempotency-Key` header (`yasumaro-<page URL>-<FNV-1a hash of the payload>`). Re-recording content that was already sent is duplicate-suppressed. There is no manual resend operation
 - **No redirect following**: a 30x response is treated as a transfer failure (so the body is never forwarded to a Location no gate checked)
 - **History and notification**: outcomes are recorded in the transfer history and the OS notification. Only the origin is displayed; the full URL (which may carry a token) is never shown
 
@@ -165,5 +169,5 @@ When a record is saved, records that match the transfer condition and are not pr
 - **Nothing is forwarded**: check that the transfer condition (tag, scroll depth, stay seconds) matches the record. Private records and records without a privacy verdict (for example forced saves) are excluded
 - **Certificate errors**: confirm the `mkcert -install` local CA is in the OS trust store. A self-signed-only certificate fails Chrome's fetch
 - **Port conflicts**: when Obsidian Local REST API (27123/27124), Ollama (11434), or LM Studio (1234) is running, pick a free declared port
-- **`blocked (undeclared-origin)` in the history**: check that the URL uses an allowlisted destination (AI providers, api.github.com, https loopback). The same message appears on builds that predate the port-matching fix for declared loopback destinations (PBI 2026-10-31-10); update to a build that includes the fix in that case
-- **The same record is not forwarded**: re-recording the same URL with the same content is duplicate-suppressed. Use the "Resend" button in the transfer history to forward it again
+- **`blocked (undeclared-origin)` in the history**: check that the URL uses an allowlisted destination (https loopback on a declared port)
+- **The same record is not forwarded**: re-recording the same URL with the same content is duplicate-suppressed. There is no manual resend operation

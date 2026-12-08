@@ -73,6 +73,8 @@ Obsidian 標準の Daily Notes プラグインを使用している場合は、�
 
 ファイル名も vault の命名規則に合わせたい場合は、詳細設定の「Daily Note Filename」フィールド（`obsidian_daily_filename`）を使います（例: `YYYY-MM-DD-Yasumaro` なら `2026-06-29-Yasumaro.md`）。空欄なら従来どおり `YYYY-MM-DD.md` で、拡張子 `.md` は自動付与されます。この欄はファイル名 1 段のみで、スラッシュを含む値は保存できません。
 
+パスとファイル名は保存の時点で検査されます。`..`、絶対パス、URL エンコードで同じ意味になる文字列などは保存できません。
+
 ---
 
 ### 6. Yasumaro ダッシュボードへの入力と接続テスト
@@ -91,6 +93,16 @@ Chrome の Yasumaro 拡張機能アイコンを右クリックして「オプシ
 > **注意**: 平文 HTTP はループバックホスト（`localhost` / `127.0.0.1` / `::1`）に対してのみ許可されます。ループバック以外のホストに HTTP で接続しようとすると設定が拒否されるため、その場合は HTTPS を使用してください。
 
 入力が終わったら「Save」で保存し、「Test Obsidian」ボタンをクリックしてください。「成功！Obsidianに接続しました。設定を保存しました。」と表示されれば設定完了です。Obsidian が起動していない状態でテストすると必ず失敗するため、テスト前に Obsidian が起動していることを確認してください。
+
+### 追記の制限
+
+Yasumaro はデイリーノートを読み込み、追記した全体の内容を書き戻します。読み込み後にノートが変わったことを確認できる場合は、上書きせずに 1 回だけやり直し、それでも競合するときは通知して保留一覧に登録します。
+
+次の場合は変更を確認せずに書き込むため、同じノートを Obsidian 側で同じ瞬間に編集していると、その編集が失われる可能性があります。
+
+- Local REST API プラグインが ETag（ファイルの版を示す値）を返さない場合
+- 返る ETag が弱い ETag（`W/` で始まる値）の場合
+- その日のノートを新しく作成する場合
 
 ---
 
@@ -206,6 +218,8 @@ If your daily notes are organized into monthly or yearly subfolders, you can use
 
 To match your vault's own naming scheme for the file itself, use the **Daily Note Filename** field (`obsidian_daily_filename`) in the advanced settings (e.g., `YYYY-MM-DD-Yasumaro` produces `2026-06-29-Yasumaro.md`). Leave it empty to keep the default `YYYY-MM-DD.md`; the `.md` extension is added automatically. This field takes a single filename only ― values containing a path separator cannot be saved.
 
+The path and filename are validated when saved: `..`, absolute paths, and URL-encoded equivalents are rejected.
+
 ---
 
 ### 5. Configure Yasumaro Dashboard and Test Connection
@@ -227,6 +241,16 @@ To match your vault's own naming scheme for the file itself, use the **Daily Not
 
 4. Click **Save**, then click **Test Obsidian**.
 5. You should see "Success! Connected to Obsidian. Settings Saved.".
+
+### Limitations of Appending
+
+Yasumaro reads the daily note and writes back the whole content with the new entry added. When it can tell that the note changed after reading, it does not overwrite it: it retries once, and if the conflict persists it notifies you and adds the page to the pending list.
+
+In the following cases it writes without checking for changes, so an edit you make to the same note in Obsidian at the same moment can be lost.
+
+- The Local REST API plugin returns no ETag (a value identifying the file version)
+- The returned ETag is weak (starts with `W/`)
+- The note for the day is being newly created
 
 ---
 

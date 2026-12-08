@@ -46,17 +46,18 @@ JSON の各レコードは閲覧履歴の全項目を持ち、HMAC-SHA256 署名
 
 ### インポート
 
-「JSON からログをインポート」ボタンから、エクスポートした JSON ファイルを取り込みます。エクスポートしたものはインポートできます（往復）。上限の小さい方に揃え、100,000 件以内ならエクスポート → インポートの往復ができます。
+「エクスポート / インポート」パネルの「JSON からログをインポート」ボタンから、エクスポートした JSON ファイルを取り込みます。エクスポートしたものはインポートできます（往復）。上限の小さい方に揃え、100,000 件以内ならエクスポート → インポートの往復ができます。
 
 - インポート時に HMAC 署名が検証されます。署名が一致しないファイル（改竄されたファイル）は拒否されます。
 - **旧バージョン（v6.7.98 以前）でエクスポートした署名なしの JSON は再インポートできません。** 必要な場合は最新バージョンでデータを保持している間に再エクスポートしてください。
 - 形式の異なる行があっても有効な行は取り込まれます。取り込めない行は理由と件数で報告されます。同じファイルの再取込は重複しません（同一 URL・同一訪問時刻は既存優先）。
 - 取り込めない行がある場合は AI 修復の案内が表示されます。修正案を確認して選んだ行だけ取り込めます。
 - `.db` 形式のエクスポートは署名の対象外です。
+- 別のブラウザやプロファイルで書き出した JSON は署名を検証できないため、同じパネルの「別のプロファイルから移行」→「ファイルからログを移行」を使います。確認画面で承認すると取り込まれます。
 
 ### 暗号化バックアップ
 
-パスワードで保護されたバックアップが必要な場合は、「暗号化バックアップを作成」を使用します。ファイルは AES-GCM で暗号化され、パスワードなしでは復号できません。復元するときは「暗号化バックアップから復元」を使います。マスターパスワードとは別の仕組みです。暗号化バックアップは内部でデータベース全体のエクスポートを使用するため、OPFSストレージ使用時のみ利用可能です。
+パスワードで保護されたバックアップが必要な場合は、「エクスポート / インポート」パネルの「暗号化バックアップを作成」を使用します。ファイルは AES-GCM で暗号化され、パスワードなしでは復号できません。復元するときは「暗号化バックアップから復元」を使います。利用にはマスターパスワードの設定が必要です（[暗号化バックアップガイド](ENCRYPTED_BACKUP_USER_GUIDE.md)）。暗号化バックアップは内部でデータベース全体のエクスポートを使用するため、OPFSストレージ使用時のみ利用可能です。
 
 ### トラブルシューティング
 
@@ -74,7 +75,7 @@ JSON・CSV・Markdown のエクスポートは最大100,000件までです。`.d
 
 **インポートしたレコードが重複する**
 
-インポート時には既存レコードとの重複をチェックします。同一 URL・同一訪問時刻のレコードはスキップされます。それでも重複が表示される場合は、インポート先の環境に既に同時刻の記録が存在しないか SQLite History パネルで確認してください。
+インポート時には既存レコードとの重複をチェックします。同一 URL・同一訪問時刻のレコードはスキップされます。それでも重複が表示される場合は、インポート先の環境に既に同時刻の記録が存在しないか履歴パネルで確認してください。
 
 ---
 
@@ -127,10 +128,11 @@ Use the "Import Logs from JSON" button to import a previously exported JSON file
 - Rows with a different shape do not block the import. Valid rows are imported and rejected rows are reported with reasons and counts. Re-importing the same file creates no duplicates (same URL and visit timestamp keeps the existing record)
 - When rows cannot be imported, AI repair guidance is shown. Review the proposals and import only the rows you select
 - `.db` exports are not affected by signing
+- JSON exported by another browser or profile cannot be signature-verified; use "Migrate from Another Profile" → "Migrate Logs from File" in the "Export / Import" panel and confirm
 
 ### Encrypted Backup
 
-For password-protected backups, use "Create Encrypted Backup". The file is encrypted with AES-GCM and cannot be decrypted without the password. Restore with "Restore from Encrypted Backup". This feature is independent of the master password feature. Encrypted backup uses a full database export internally, so it is available only when using OPFS storage.
+For password-protected backups, use "Create Encrypted Backup". The file is encrypted with AES-GCM and cannot be decrypted without the password. Restore with "Restore from Encrypted Backup". It requires a master password (see the [Encrypted Backup Guide](ENCRYPTED_BACKUP_USER_GUIDE.md)). Encrypted backup uses a full database export internally, so it is available only when using OPFS storage.
 
 ### Troubleshooting
 
@@ -148,4 +150,4 @@ Imports are capped at **30 MiB** for the whole file and **100,000 rows** in tota
 
 **Imported records appear duplicated**
 
-Import skips records that already exist (same URL and visit timestamp). If you still see duplicates, check the SQLite History panel for pre-existing records with the same timestamps in the target environment.
+Import skips records that already exist (same URL and visit timestamp). If you still see duplicates, check the History panel for pre-existing records with the same timestamps in the target environment.

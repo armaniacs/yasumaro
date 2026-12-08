@@ -140,6 +140,11 @@
       align-items: center;
     }
 
+    #category-tabs {
+      flex-wrap: wrap;
+      max-inline-size: 100%;
+    }
+
     .catalog-section {
       padding-block: 2rem 0.5rem;
     }
@@ -387,6 +392,13 @@
         grid-template-columns: 1fr;
       }
     }
+
+    /* The header does not fit narrow phones; the footer keeps the GitHub link. */
+    @media (max-width: 480px) {
+      .header-utilities .btn-primary {
+        display: none;
+      }
+    }
   </style>
 </head>
 <body>
@@ -592,7 +604,7 @@
     const CATALOG = [
       {
         id: 'start',
-        ja: 'はじめに',
+        ja: 'はじめる',
         en: 'Getting started',
         descJa: '導入からAIプロバイダー設定、Obsidian接続、よくある疑問の解決まで。',
         descEn: 'First-time installation, AI configuration, Obsidian setup, and common answers.',
@@ -604,64 +616,84 @@
         ],
       },
       {
-        id: 'ai',
-        ja: 'AI要約・クレンジング',
-        en: 'AI & HTML cleansing',
-        descJa: '要約プロバイダーの動作、プロンプト設計、広告・ナビ除去パイプラインとキャンバス図解。',
-        descEn: 'Summarization behavior, custom prompt templates, noise-stripping pipeline, and interactive canvas.',
+        id: 'capture',
+        ja: '記録する',
+        en: 'Capture',
+        descJa: 'AI要約、プロンプト、広告・ナビの除去、記録条件、ツールバーバッジ。',
+        descEn: 'AI summaries, prompts, noise removal, recording conditions, and toolbar badges.',
         items: [
           { doc: 'AI_SUMMARY_GUIDE.md', ja: 'AI 自動要約ガイド', en: 'AI Summarization Guide', descJa: '対応プロバイダー、1〜3位フォールバック優先度、プロバイダー別の挙動。', descEn: 'Supported AI providers, 3-tier automatic failover, and provider specifics.' },
           { doc: 'USER-GUIDE-AI-PROMPT.md', ja: 'AI プロンプトカスタマイズ', en: 'AI Prompt Customization', descJa: '5種類の組み込みプリセットとプロバイダー別カスタム指示の書き方。', descEn: 'Five built-in prompt presets and custom per-provider prompt authoring.' },
           { doc: 'CLEANSING_ORDER.md', ja: 'クレンジングの処理順序', en: 'Cleansing Pipeline Order', descJa: 'Hard Strip → Keyword Strip → AI Summary Cleansing の順序と本文保護。', descEn: 'Execution order across Hard Strip, Keyword Strip, and body-protection rules.' },
           { doc: 'CLEANSING_CUSTOMIZATION_GUIDE.md', ja: 'クレンジングのカスタマイズ', en: 'Cleansing Customization Guide', descJa: '4プリセットの選び方、誤削除フィードバック、サイト単位の上書き設定。', descEn: 'Preset selection, mis-deletion reporting, and per-domain overrides.' },
           { doc: 'ai-summary-cleansing-settings.canvas', ja: 'クレンジング設定マップ（Canvas）', en: 'Cleansing Settings Map (Canvas)', descJa: 'Core・拡張・高度・本文保護の全設定項目を俯瞰できるインタラクティブ図解。', descEn: 'Interactive spatial canvas mapping Core, Extended, Advanced, and Body Protection toggles.' },
+          { doc: 'RECORDING_CONDITIONS.md', ja: '記録条件（スマート検出）', en: 'Smart Detection Conditions', descJa: '滞在時間とスクロール深度による自動記録の条件と、一時停止。', descEn: 'How dwell time and scroll depth decide auto-recording, and how to pause it.' },
+          { doc: 'TOOLBAR_BADGE_GUIDE.md', ja: 'ツールバーバッジ表示', en: 'Toolbar Badge Guide', descJa: '青「◎」やオレンジ「!」など拡張機能アイコン上のステータス表示の意味。', descEn: 'Meaning of toolbar icon status badges for auto-save and privacy alerts.' },
         ],
       },
       {
-        id: 'data',
-        ja: 'データ・ストレージ・同期',
-        en: 'Storage, analytics & sync',
-        descJa: 'OPFS SQLite + FTS5 全文検索、ローカル分析パネル、暗号化バックアップ、外部連携。',
-        descEn: 'OPFS SQLite + FTS5 search, local analytics panels, AES-GCM backups, and sync recipes.',
+        id: 'revisit',
+        ja: '振り返る',
+        en: 'Revisit',
+        descJa: '記録した履歴の分析、タグのつながり、週次・月次サマリ。',
+        descEn: 'History analytics, tag relationships, and weekly or monthly summaries.',
         items: [
-          { doc: 'STORAGE_MODES.md', ja: 'ストレージアーキテクチャ', en: 'Storage Modes & Architecture', descJa: 'OPFS SQLite・IndexedDB VFS・chrome.storage.local の3層フォールバックと自動移行。', descEn: 'Three-tier storage architecture with automatic OPFS migration.' },
-          { doc: 'MARKDOWN_DOWNLOAD.md', ja: 'ローカル Markdown 書き出し', en: 'Local Markdown Export', descJa: 'Obsidian不要の日次Markdownファイル自動保存と4つの書き出しタイミング。', descEn: 'Save daily Markdown files without Obsidian across four export schedules.' },
-          { doc: 'DATA_ANALYTICS_GUIDE.md', ja: 'データ分析パネルガイド', en: 'Data Analytics Panels', descJa: '時間帯ヒートマップ、ドメイン分析、タグ推移、再訪タイムカプセル、リサーチセッション。', descEn: 'On-device SQLite heatmaps, domain rankings, tag timelines, and research sessions.' },
+          { doc: 'DATA_ANALYTICS_GUIDE.md', ja: 'データ分析パネルガイド', en: 'Data Analytics Panels', descJa: '時間帯ヒートマップ、ドメイン分析、類似記事、リサーチセッション、週次・月次サマリ。', descEn: 'Heatmaps, domain analysis, similar stories, research sessions, and weekly or monthly summaries.' },
           { doc: 'TAG_CLUSTER_GUIDE.md', ja: 'タグの関連グラフ', en: 'Tag Cluster Graph', descJa: '記録ページのタグ共起関係をインタラクティブなネットワークで可視化。', descEn: 'Explore tag co-occurrence graphs and click nodes to filter history.' },
-          { doc: 'ENCRYPTED_BACKUP_USER_GUIDE.md', ja: '暗号化バックアップ完全ガイド', en: 'Encrypted Backup Guide', descJa: '合言葉ひとつで履歴DBと設定をAES-GCM暗号化し、Edge・Chrome・Firefox間で移行。', descEn: 'Passphrase-encrypted history + settings backup and cross-browser migration.' },
-          { doc: 'LOG_EXPORT_IMPORT_GUIDE.md', ja: 'ログのエクスポート・インポート', en: 'Log Export & Import', descJa: 'JSON / CSV / SQLite .db 出力と HMAC 署名検証つきインポート。', descEn: 'Export to JSON, CSV, or SQLite .db and verify HMAC-signed imports.' },
-          { doc: 'GITHUB_GIST_SYNC_GUIDE.md', ja: 'GitHub Gist 連携ガイド', en: 'GitHub Gist Sync Guide', descJa: 'プライベート Gist へのクラウド同期設定と Obsidian との並行運用。', descEn: 'Sync daily records to secret GitHub Gists alongside Obsidian.' },
-          { doc: 'MCP_BRIDGE_RECIPE.md', ja: 'MCP ブリッジレシピ', en: 'MCP Bridge Recipe', descJa: 'Webhook エクスポート経由で Claude Desktop 等の MCP クライアントから履歴を検索。', descEn: 'Query your local browsing records from MCP clients via loopback webhook.' },
-          { doc: 'MIGRATION_GUIDE.md', ja: '旧データベースからの移行', en: 'Legacy Database Migration', descJa: '旧ストレージ形式から現行 SQLite への移行手順。', descEn: 'Migrate records from legacy storage formats into SQLite.' },
         ],
       },
       {
-        id: 'privacy',
-        ja: 'プライバシー・記録制御',
-        en: 'Privacy & recording controls',
-        descJa: 'PII自動マスク、プライベートページ保護、uBlockフィルター、監査ログ。',
-        descEn: 'PII masking, private-page detection, uBlock domain filtering, and audit logs.',
+        id: 'protect',
+        ja: '守る',
+        en: 'Protect',
+        descJa: 'PII自動マスク、プライベートページ保護、uBlockフィルター、信頼度判定、監査ログ。',
+        descEn: 'PII masking, private-page detection, uBlock filtering, domain trust, and audit logs.',
         items: [
           { doc: 'PRIVACY.md', ja: 'プライバシーポリシー', en: 'Privacy Policy', descJa: 'ローカル処理原則、暗号化方式、同意フロー、GDPR物理削除の仕様。', descEn: 'Local-first data handling, key encryption, consent lifecycle, and GDPR deletion.' },
           { doc: 'PII_FEATURE_GUIDE.md', ja: 'PII マスキング機能ガイド', en: 'PII Masking Guide', descJa: 'メールアドレス・電話番号・マイナンバー等の検出仕様と4つのプライバシーモード。', descEn: 'Automatic PII redaction rules and Masked Cloud mode behavior.' },
-          { doc: 'RECORDING_CONDITIONS.md', ja: '記録条件（スマート検出）', en: 'Smart Detection Conditions', descJa: '滞在時間とスクロール深度による自動記録発火ロジックの仕組み。', descEn: 'How dwell time and scroll depth identify pages you genuinely read.' },
           { doc: 'USER-GUIDE-UBLOCK-IMPORT.md', ja: 'uBlock フィルターインポート', en: 'uBlock Filter Import Guide', descJa: 'EasyList 等の uBlock Origin 形式リストをそのまま取り込むドメイン制御。', descEn: 'Import uBlock Origin filter lists via text, drag-and-drop, or URL.' },
           { doc: 'TRUST_DOMAIN_GUIDE.md', ja: 'ドメイン信頼度判定', en: 'Domain Trust Evaluation', descJa: 'Tranco ランキング・JP属性・手動リストによる3段階の信頼度評価。', descEn: 'Three-level domain trust scoring using Tranco ranks and JP domain rules.' },
-          { doc: 'AUDIT_LOG_GUIDE.md', ja: '監査ログガイド', en: 'Audit Log Guide', descJa: 'いつ・どのAIプロバイダーへ要約リクエストが送られたかを追跡する7日間ログ。', descEn: 'Inspect 7-day traceability logs of AI requests and domain policy verdicts.' },
-          { doc: 'TOOLBAR_BADGE_GUIDE.md', ja: 'ツールバーバッジ表示', en: 'Toolbar Badge Guide', descJa: '青「◎」やオレンジ「!」など拡張機能アイコン上のステータス通知の意味。', descEn: 'Meaning of toolbar icon status badges for auto-save and privacy alerts.' },
+          { doc: 'AUDIT_LOG_GUIDE.md', ja: '監査ログガイド', en: 'Audit Log Guide', descJa: 'いつ・どのAIプロバイダーへ要約リクエストが送られたかを追跡する7日間ログ。', descEn: 'A 7-day log that tracks when summarization requests were sent and to which AI provider.' },
+        ],
+      },
+      {
+        id: 'export',
+        ja: '持ち出す',
+        en: 'Take out',
+        descJa: '保存先、Markdown書き出し、バックアップ、入出力、外部連携、移行。',
+        descEn: 'Storage, Markdown export, backups, import and export, integrations, and migration.',
+        items: [
+          { doc: 'STORAGE_MODES.md', ja: 'ストレージアーキテクチャ', en: 'Storage Modes & Architecture', descJa: 'OPFS SQLite・IndexedDB VFS・chrome.storage.local の3層フォールバックと自動移行。', descEn: 'Three-tier storage architecture with automatic backend migration.' },
+          { doc: 'MARKDOWN_DOWNLOAD.md', ja: 'ローカル Markdown 書き出し', en: 'Local Markdown Export', descJa: 'Obsidian不要の日次Markdownファイル保存と4つの書き出しタイミング。', descEn: 'Save daily Markdown files without Obsidian across four export schedules.' },
+          { doc: 'ENCRYPTED_BACKUP_USER_GUIDE.md', ja: '暗号化バックアップ完全ガイド', en: 'Encrypted Backup Guide', descJa: 'マスターパスワードで履歴DBと設定を暗号化し、別のブラウザで復元。APIキーは復元されません。', descEn: 'Encrypt history and settings with a master password and restore in another browser. API keys are not restored.' },
+          { doc: 'LOG_EXPORT_IMPORT_GUIDE.md', ja: 'ログのエクスポート・インポート', en: 'Log Export & Import', descJa: 'JSON / CSV / Markdown / .db の書き出しと、署名を検証するJSONインポート。', descEn: 'Export to JSON, CSV, Markdown, or .db, and import signature-verified JSON.' },
+          { doc: 'GITHUB_GIST_SYNC_GUIDE.md', ja: 'GitHub Gist 連携ガイド', en: 'GitHub Gist Sync Guide', descJa: '最新の記録を Secret Gist に同期する設定。Obsidian と併用できます。', descEn: 'Sync your latest record to a secret GitHub Gist, alongside Obsidian if you like.' },
+          { doc: 'MCP_BRIDGE_RECIPE.md', ja: 'MCP ブリッジレシピ（開発中の機能）', en: 'MCP Bridge Recipe (in development)', descJa: 'Webhook エクスポートと自作のローカルブリッジで、MCP クライアントから記録を検索。', descEn: 'Query your records from MCP clients with webhook export and your own local bridge.' },
+          { doc: 'MIGRATION_GUIDE.md', ja: '旧データベースからの移行', en: 'Legacy Database Migration', descJa: '旧データベースから現行データベースへの自動移行と手動操作。', descEn: 'Automatic migration from the legacy database, plus manual actions.' },
         ],
       },
       {
         id: 'articles',
-        ja: '技術解説・リリース記事',
-        en: 'Engineering articles & release notes',
-        descJa: 'GitHub 内の docs/blog-* に収録されている設計深掘り記事とバージョン別ガイド。',
-        descEn: 'Deep-dive architectural essays and release guides stored in the repository.',
+        ja: '技術解説記事',
+        en: 'Engineering articles',
+        descJa: '設計や仕組みを掘り下げた解説記事。',
+        descEn: 'Deep dives into design and internals.',
         items: [
           { doc: 'blog-built-in-ai.md', ja: 'ブラウザ内蔵AI（Gemini Nano / Phi-mini）対応解説', en: 'Built-in Browser AI Deep Dive', descJa: 'APIキー不要で動く端末内要約のアーキテクチャと導入背景。', descEn: 'How zero-key on-device summarization works with Chrome and Edge built-in models.' },
-          { doc: 'blog-6_9/data-analytics-panels.md', ja: 'v6.9 ローカルSQLiteデータ分析パネル解説', en: 'v6.9 Local Data Analytics Panels', descJa: '外部送信ゼロで閲覧傾向・再訪・セッションを可視化する仕組み。', descEn: 'Visualizing reading habits, revisits, and sessions locally on SQLite.' },
+          { doc: 'blog-6_9/data-analytics-panels.md', ja: 'v6.9 ローカルSQLiteデータ分析パネル解説', en: 'v6.9 Local Data Analytics Panels', descJa: '閲覧傾向・再訪・セッションを端末内の SQLite で集計して可視化する仕組み。', descEn: 'Visualizing reading habits, revisits, and sessions locally on SQLite.' },
           { doc: 'blog-6_9/firefox-support-and-bundle-diet.md', ja: 'v6.9 Firefox対応とバンドル軽量化の裏側', en: 'v6.9 Firefox Support & Bundle Diet', descJa: 'マルチブラウザ展開と拡張機能パッケージのスリム化記録。', descEn: 'Cross-browser AMO signing and extension bundle size optimization.' },
           { doc: 'blog-6_9/legacy-db-compat-sunset-notice.md', ja: 'v6.9 旧DB互換レイヤー終了のお知らせ', en: 'v6.9 Legacy DB Compatibility Notice', descJa: '旧ストレージ互換コード整理の背景と移行手順の案内。', descEn: 'Timeline and migration steps for retiring legacy database compatibility.' },
+        ],
+      },
+      {
+        id: 'archive',
+        ja: '過去の版の記事',
+        en: 'Articles for past versions',
+        descJa: '当時の版を前提にした記事。現在の画面や挙動と異なる場合があります。',
+        descEn: 'Written for earlier versions; screens and behavior may differ today.',
+        items: [
+          { doc: 'blog-6_5/getting-started-with-yasumaro.md', ja: 'はじめてのYasumaro（v6.5）', en: 'Getting Started with Yasumaro (v6.5)', descJa: 'Obsidianなしで使い始める流れ。', descEn: 'Starting out without Obsidian.' },
+          { doc: 'blog-6_5/v6_0-to-v6_5-diff.md', ja: 'v6.0 から v6.5 までの変化', en: 'Changes from v6.0 to v6.5', descJa: 'ストア公開後の1ヶ月の変更点まとめ。', descEn: 'A summary of the first month after the store release.' },
           { doc: 'blog-6_5/offscreen-opfs-sqlite-coexistence-deep-dive.md', ja: 'MV3 Offscreen × OPFS SQLite × FTS5 共存設計', en: 'MV3 Offscreen + OPFS SQLite + FTS5', descJa: 'Service Worker 制約下で永続SQLiteと日本語全文検索を両立した技術詳細。', descEn: 'Running persistent OPFS SQLite with trigram FTS5 inside Manifest V3.' },
           { doc: 'blog-6_5/ai-summary-cleansing-deep-dive.md', ja: 'AI要約前HTMLクレンジングの設計深掘り', en: 'HTML Cleansing Architecture Deep Dive', descJa: 'トークン削減と本文保護を両立する多段クレンジングアルゴリズム。', descEn: 'Multi-stage DOM noise removal with readability-based body protection.' },
           { doc: 'blog-6_5/privacy-protection-deep-dive.md', ja: '多層プライバシー保護アーキテクチャ解説', en: 'Multi-Layer Privacy Architecture', descJa: 'PIIマスク、ヘッダー解析、暗号化保存を組み合わせた防御設計。', descEn: 'Defense-in-depth combining PII masking, header inspection, and envelope encryption.' },
@@ -674,8 +706,8 @@
       },
       {
         id: 'dev',
-        ja: '開発者・品質・セキュリティ',
-        en: 'Developer & security specs',
+        ja: '開発者向け',
+        en: 'For developers',
         descJa: 'CSP設定、アクセシビリティ、多言語化、リリース検証、パフォーマンス基準。',
         descEn: 'CSP rules, WCAG AA accessibility, i18n workflow, provenance verification, and benchmarks.',
         items: [
@@ -693,12 +725,12 @@
       },
       {
         id: 'project',
-        ja: 'プロジェクト概要・更新履歴',
-        en: 'Project & changelog',
+        ja: 'プロジェクト',
+        en: 'Project',
         descJa: 'リポジトリの README 全文、全バージョンの CHANGELOG、コントリビューション案内。',
         descEn: 'Full repository README, complete version changelog, and contribution guide.',
         items: [
-          { doc: 'README.md', ja: 'README（プロジェクト全体像）', en: 'Repository README', descJa: '開発の経緯、MV3アーキテクチャ図、全機能一覧、Obsidian追記アルゴリズム。', descEn: 'Project story, MV3 flowchart, full feature list, and conditional-write mechanics.' },
+          { doc: 'README.md', ja: 'README（プロジェクト全体像）', en: 'Repository README', descJa: '概要、インストール、使い方、ガイドへの入口。', descEn: 'Overview, installation, basic usage, and links to guides.' },
           { doc: 'CHANGELOG.md', ja: 'CHANGELOG（更新履歴）', en: 'Changelog', descJa: '日々のリリースごとの新機能・改善・セキュリティ修正の全記録。', descEn: 'Complete chronological release history of features and fixes.' },
           { doc: 'CONTRIBUTING.md', ja: 'CONTRIBUTING（開発参加ガイド）', en: 'Contributing Guide', descJa: '開発環境構築、テスト規約、新しいAIプロバイダー追加手順、リリースフロー。', descEn: 'Local setup, validation gates, adding AI providers, and PR workflow.' },
         ],

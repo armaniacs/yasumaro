@@ -34,7 +34,7 @@ Yasumaro は Chrome で閲覧した Web ページを自動または手動で記�
 
 **Q4. AI プロバイダーのアカウントや API キーがないと使えませんか？**
 
-AI 要約を使わないのであれば不要です。ダッシュボードで「AI Provider」を設定しなければ、要約なしでページの URL・タイトル・滞在時間だけが記録されます。また、ダッシュボードの SQLite History パネルにある保留セクションの「AI要約なしで記録」ボタンを使うと、AI 処理をスキップして記録することもできます。
+AI 要約を使わないのであれば不要です。ダッシュボードで「AI Provider」を設定しなければ、要約なしでページの URL・タイトル・滞在時間だけが記録されます。また、ダッシュボードの履歴パネルにある保留セクションの「AI要約なしで記録」ボタンを使うと、AI 処理をスキップして記録することもできます。
 
 **Q5. Chrome 以外のブラウザでも使えますか？**
 
@@ -95,7 +95,7 @@ Local REST API プラグインが自己署名証明書を使用しているた�
 
 **Q13. Obsidian が起動していないと記録されませんか？**
 
-Obsidian への書き込みは Obsidian が起動している必要があります。ただし、履歴データはデバイス上の SQLite DB（ダッシュボードの SQLite History パネル）には Obsidian の起動状態に関わらず保存されます。後から Obsidian が起動しているときに手動再記録することも可能です。
+Obsidian への書き込みは Obsidian が起動している必要があります。ただし、履歴データはデバイス上の SQLite DB（ダッシュボードの履歴パネル）には Obsidian の起動状態に関わらず保存されます。後から Obsidian が起動しているときに手動再記録することも可能です。
 
 ---
 
@@ -164,7 +164,7 @@ Priority（Failover Order）で優先度 1～3 位を設定し、複数プロバ
 
 **Q25. API キーは安全に保管されますか？**
 
-マスターパスワードを設定している場合は、API キーは AES-GCM（PBKDF2 鍵導出）で暗号化されて Chrome のローカルストレージに保存されます。マスターパスワードが未設定の場合も、API キーは拡張機能が自動生成した鍵で AES-GCM により暗号化されて保存されます。マスターパスワードを設定すると、これに加えてパスワードから導出した鍵で保護されるため、設定を推奨します。マスターパスワードの設定・変更・解除では、保存済みの API キーは再暗号化されて引き継がれるため、入力し直す必要はありません。ダッシュボードの「プライバシー」タブで「マスターパスワード保護」を有効にしてください。なお、設定のエクスポートファイルの暗号化も同様にオプトインです（デフォルトでは暗号化されません）。詳細は [プライバシーポリシー](PRIVACY.md) をご覧ください。
+マスターパスワードを設定している場合は、API キーは AES-GCM（PBKDF2 鍵導出）で暗号化されて Chrome のローカルストレージに保存されます。マスターパスワードが未設定の場合も、API キーは拡張機能が自動生成した鍵で AES-GCM により暗号化されて保存されます。マスターパスワードを設定すると、パスワードから導出した鍵で保護されるため、設定を推奨します。マスターパスワードの設定・変更・解除では、保存済みの API キーは再暗号化されて引き継がれるため、入力し直す必要はありません。ダッシュボードの「プライバシー」タブで「マスターパスワード保護」を有効にしてください。なお、設定のエクスポートファイルは暗号化されません（API キーは含まれません。Q28 参照）。詳細は [プライバシーポリシー](PRIVACY.md) をご覧ください。
 
 **Q26. 保存は成功するのに AI テストだけが失敗します。なぜですか？**
 
@@ -176,7 +176,7 @@ Priority（Failover Order）で優先度 1～3 位を設定し、複数プロバ
 
 **Q28. 設定をエクスポートしたファイルには API キーが含まれますか？**
 
-含まれません。セキュリティ上の理由から、API キーは設定エクスポートから除外されています。別のデバイスに設定を移行する際は、インポート後に API キーを手動で再入力してください。マスターパスワードを設定している場合は、エクスポートファイル全体が AES-GCM で暗号化されます。パスワード付きの履歴バックアップは別機能の「暗号化バックアップ」を使います（バックアップファイル 1 件の上限は 50MB で、超える場合は作成時に自動で分割形式になります）。詳細は [暗号化バックアップガイド](ENCRYPTED_BACKUP_USER_GUIDE.md) をご覧ください。
+含まれません。セキュリティ上の理由から、API キーは設定エクスポートから除外されています。別のデバイスに設定を移行する際は、インポート後に API キーを手動で再入力してください。エクスポートファイルは署名付きの JSON で、マスターパスワードを設定していても暗号化されません（画面の「エクスポート時に暗号化」チェックは現在の版では反映されません）。パスワード付きのバックアップは別機能の「暗号化バックアップ」を使います。こちらはファイル内に API キーを含む設定全体を暗号化して保存しますが、復元時に API キーは書き戻されません（バックアップファイル 1 件の上限は 50MB で、超える場合は作成時に自動で分割形式になります）。詳細は [暗号化バックアップガイド](ENCRYPTED_BACKUP_USER_GUIDE.md) をご覧ください。
 
 **Q29. PII マスキングとは何ですか？**
 
@@ -188,7 +188,7 @@ HTTP レスポンスヘッダー（`Cache-Control: private`、`Set-Cookie` な�
 
 **Q31. 記録した履歴を削除できますか？**
 
-できます。ダッシュボードの SQLite History パネルで個別エントリを削除できます（GDPR 第17条に準拠した物理削除）。「すべてのデータを削除」ボタンで全件一括削除も可能です。保持ポリシーを設定すれば、一定期間・件数を超えたエントリを自動的に削除することもできます。
+できます。ダッシュボードの履歴パネルで個別エントリを削除できます（GDPR 第17条に準拠した物理削除）。「すべてのデータを削除」ボタンで全件一括削除も可能です。保持ポリシーを設定すれば、一定期間・件数を超えたエントリを自動的に削除することもできます。
 
 ---
 
@@ -208,15 +208,15 @@ HTTP レスポンスヘッダー（`Cache-Control: private`、`Set-Cookie` な�
 
 **Q35. スキップされたページはどこで確認できますか？**
 
-ダッシュボードの SQLite History パネルにある保留セクションで、プライバシー検出によりスキップされたページの一覧が表示されます。各エントリの「今すぐ記録」「AI要約なしで記録」ボタンからその場で手動保存することも、「完全に削除」で削除することもできます。スキップされたページは 24 時間後に自動削除されます。
+ダッシュボードの履歴パネルにある保留セクションで、プライバシー検出によりスキップされたページの一覧が表示されます。各エントリの「今すぐ記録」「AI要約なしで記録」ボタンからその場で手動保存することも、「完全に削除」で削除することもできます。スキップされたページは 24 時間後に自動削除されます。
 
 **Q36. 同じページが何度も記録されてしまいます。**
 
-自動記録は滞在時間・スクロール深度の条件を満たすたびに実行されます。重複を避けたい場合は、ドメインフィルターでそのサイトをブラックリストに追加するか、保持ポリシーで古い記録を定期削除する設定をご検討ください。
+自動記録は、同じ URL を同じ日に重ねて記録しません。別の日の訪問は新しい記録になり、手動記録は何度でも記録します。残したくないサイトはドメインフィルターのブラックリストに追加してください。
 
 **Q37. 記録完了メッセージの「(6.0秒 / AI: 2.2秒)」は何を表していますか？**
 
-最初の秒数（6.0秒）は記録開始から完了までの合計処理時間です。記録完了までの一連の処理（ページ本文の取得 → PIIマスキング → AI要約 → Obsidian/ローカルへの保存）全体にかかった時間を表します。「AI: 」に続く秒数（2.2秒）はそのうちAIプロバイダーへの要約リクエスト1回分にかかった時間です。クラウドAI（Masked Cloud / Full Pipelineモード）を使う設定の場合のみ表示され、ローカルAIのみを使う設定（Local Onlyモード）では表示されません。
+最初の秒数（6.0秒）は記録開始から完了までの合計処理時間です。記録完了までの一連の処理（ページ本文の取得 → PIIマスキング → AI要約 → Obsidian/ローカルへの保存）全体にかかった時間を表します。「AI: 」に続く秒数（2.2秒）はそのうちAIプロバイダーへの要約リクエスト1回分にかかった時間です。AI 要約が実行された場合に表示され（ローカルAIによる要約を含む）、AI が何も生成しなかった場合は表示されません。
 
 ---
 
@@ -248,7 +248,7 @@ HTTP に切り替えた場合、ポートも `27124` から `27123` に変更す
 
 **Q44. ページを開いても自動記録が全く実行されません。**
 
-以下を確認してください。(1) ドメインフィルターでそのドメインがブラックリストに入っていないか。(2) 滞在時間やスクロール深度の閾値を満たしているか（ページをある程度スクロールして数秒待つ）。(3) プライベートページ検出でスキップされていないか（SQLite History パネルの保留セクションで確認）。
+以下を確認してください。(1) ドメインフィルターでそのドメインがブラックリストに入っていないか。(2) 滞在時間やスクロール深度の閾値を満たしているか（ページをある程度スクロールして数秒待つ）。(3) プライベートページ検出でスキップされていないか（履歴パネルの保留セクションで確認）。
 
 **Q45. 設定をエクスポート・インポートしたら API キーが消えました。**
 
@@ -264,7 +264,7 @@ HTTP に切り替えた場合、ポートも `27124` から `27123` に変更す
 
 **Q47. 履歴の全文検索はどう使いますか？**
 
-ダッシュボードの SQLite History パネルの検索ボックスにキーワードを入力すると、URL・タイトル・AI 要約の全体を SQLite FTS5 で高速検索できます。日本語にも対応しています。
+ダッシュボードの履歴パネルの検索ボックスにキーワードを入力すると、URL・タイトル・AI 要約の全体を SQLite FTS5 で高速検索できます。日本語にも対応しています。
 
 **Q48. FTS5 とは何ですか？**
 
@@ -314,11 +314,11 @@ popup の「Cleansing」セクションにある「誤削除を報告」ボタ�
 
 **Q59. 記録済みのAI要約が薄すぎる・一文に潰れていたら、作り直せますか？**
 
-できます。`Dashboard → SQLite History` で対象エントリを開き、ヘッダーのクレンジング選択で「やや緩い」または「最も緩い」を選んで「AI要約を作り直す」を押してください。同じ行が上書きされ、新規行は増えません。緩和はその1回のみで設定は保存されません。複数件をまとめて作り直したい場合は、チェックボックスで選択して選択バーの「AI要約を作り直し」を押してください（この一括操作は現在の設定で実行され、緩和3択はありません）。詳細は [AIによる自動要約ガイド](AI_SUMMARY_GUIDE.md) をご覧ください。
+できます。`Dashboard → 履歴` で対象エントリを開き、ヘッダーのクレンジング選択で「やや緩い」または「最も緩い」を選んで「AI要約を作り直す」を押してください。同じ行が上書きされ、新規行は増えません。緩和はその1回のみで設定は保存されません。複数件をまとめて作り直したい場合は、チェックボックスで選択して選択バーの「AI要約を作り直し」を押してください（この一括操作は現在の設定で実行され、緩和3択はありません）。詳細は [AIによる自動要約ガイド](AI_SUMMARY_GUIDE.md) をご覧ください。
 
 **Q60. 複数の履歴をまとめて削除できますか？**
 
-できます。`Dashboard → SQLite History` で各エントリのチェックボックスを複数選択し、選択バーの「選択した記事を削除」を押すと、その場に件数付きの確認（「本当に削除する」／キャンセル）が表示されます。「本当に削除する」で物理削除されます（GDPR Art.17準拠）。途中で失敗した場合はそこで中断し、削除済み件数・残件数・理由をトースト表示します。全件削除は従来どおり設定画面の「すべてのデータを削除」も利用できます。
+できます。`Dashboard → 履歴` で各エントリのチェックボックスを複数選択し、選択バーの「選択した記事を削除」を押すと、その場に件数付きの確認（「本当に削除する」／キャンセル）が表示されます。「本当に削除する」で物理削除されます（GDPR Art.17準拠）。途中で失敗した場合はそこで中断し、削除済み件数・残件数・理由をトースト表示します。全件削除は従来どおり設定画面の「すべてのデータを削除」も利用できます。
 
 
 **Q61. GitHub Gist に同期できますか？**
@@ -339,7 +339,19 @@ popup の「Cleansing」セクションにある「誤削除を報告」ボタ�
 
 **Q65. Obsidian への書き込みで競合が起きたらどうなりますか？**
 
-Obsidian 側でファイルが更新されていた場合は If-Match による競合検出が働き、最大 1 回の再書き込みを行います。再書き込み後も競合が続く場合は専用の通知を 1 回出し、保留一覧に理由つきで登録します。本文や API キーが通知やログに含まれることはありません。
+Obsidian 側でファイルが更新されていた場合は If-Match による競合検出が働き、最大 1 回の再書き込みを行います。再書き込み後も競合が続く場合は専用の通知を 1 回出し、保留一覧に理由つきで登録します。本文や API キーが通知やログに含まれることはありません。要約の再生成で Obsidian への書き込みに失敗した場合も通知します。
+
+**Q67. サイトごとに AI への送信を制限できますか？**
+
+できます。「ドメインフィルター」の「AI送信政策（ドメイン別）」で、ドメインを入力して「送信を許可」「要約なしで記録」「マスク必須」のいずれかを選び「追加」を押します。詳細は [プライバシーポリシー](PRIVACY.md) をご覧ください。
+
+**Q68. 記録を Webhook で送れますか？（開発中の機能）**
+
+サイドバーの「開発中の機能」→「Webhook エクスポート」で設定します。「Webhook エクスポートを有効にする」をオンにして URL を入力し、必要ならタグ・最小スクロール深度・最小滞在秒数で条件を絞って保存します。宛先は自分の端末で動く https のサーバーに限られます（`localhost` / `127.0.0.1` のポート 27123・27124・11434・1234）。送るのはマスク済みのタイトルと要約、タグ、URL で、結果は「転送履歴」で確認できます。
+
+**Q69. ターミナルから履歴を検索できますか？（Beta）**
+
+エクスポートした `.db` ファイルを読み取り専用で検索・一覧・書き出しできる CLI `yasumaro` があります。リポジトリを取得して `cargo install --path cli` で導入します。コマンドや出力形式は変わる可能性があります。詳細は [CLI の README](../cli/README.md) をご覧ください。
 
 **Q66. AI に送信した記録を確認できますか？**
 
@@ -377,7 +389,7 @@ Yes. Obsidian integration is optional. If you leave the "Use Obsidian" checkbox 
 
 **Q4. Do I need an AI provider account or API key?**
 
-Not if you don't want AI summaries. If you don't configure an AI provider in the dashboard, only the URL, title, and time spent on the page are recorded. You can also use the "Record without AI" button in the pending section of the dashboard's SQLite History panel to record while skipping AI processing.
+Not if you don't want AI summaries. If you don't configure an AI provider in the dashboard, only the URL, title, and time spent on the page are recorded. You can also use the "Record without AI" button in the pending section of the dashboard's History panel to record while skipping AI processing.
 
 **Q5. Does it work on browsers other than Chrome?**
 
@@ -472,7 +484,7 @@ In the dashboard, select "OpenAI Compatible" as the AI Provider. Set Base URL to
 
 **Q18. How do I set up Gemini?**
 
-Select "Google Gemini" as the AI Provider, enter the API key from [Google AI Studio](https://aistudio.google.com/), and set a Model Name such as `gemini-3.1-flash-lite`. Model names change over time, so check the latest name.
+Select "Google Gemini" as the AI Provider, enter the API key from [Google AI Studio](https://aistudio.google.com/), and set a Model Name such as `gemini-3.1-flash-lite`. Model names change over time, so check the latest name. If an old saved model name keeps failing, click "Reset to recommended model" by the model field and save; the extension then follows its recommended model. Saving with the field merely emptied keeps the stored value, to prevent accidental changes.
 
 **Q19. Can I use a local LLM like Ollama?**
 
@@ -504,7 +516,7 @@ The text content of the page is sent to the API of your chosen provider to gener
 
 **Q25. Are my API keys stored securely?**
 
-When a master password is configured, API keys are encrypted with AES-GCM (PBKDF2 key derivation) before being stored in Chrome's local storage. Without a master password, API keys are still encrypted with AES-GCM using a key the extension generates automatically. Setting a master password adds protection with a key derived from the password, so it is recommended. Setting, changing, or removing the master password re-encrypts and keeps your stored API keys, so you do not need to enter them again: enable "Master Password Protection" in the Privacy tab of the dashboard. Encryption of settings-export files is likewise opt-in (exports are unencrypted by default). See [PRIVACY.md](PRIVACY.md) for details.
+When a master password is configured, API keys are encrypted with AES-GCM (PBKDF2 key derivation) before being stored in Chrome's local storage. Without a master password, API keys are still encrypted with AES-GCM using a key the extension generates automatically. Setting a master password protects them with a key derived from the password, so it is recommended. Setting, changing, or removing the master password re-encrypts and keeps your stored API keys, so you do not need to enter them again: enable "Master Password Protection" in the Privacy tab of the dashboard. Settings export files are not encrypted (they contain no API keys; see Q28). See [PRIVACY.md](PRIVACY.md) for details.
 
 **Q26. Saving succeeds but only the AI test fails. Why?**
 
@@ -512,11 +524,11 @@ While the master password session is locked, save and AI test diverge by design.
 
 **Q27. I forgot my master password. What should I do?**
 
-Keeping protection without the old password (reset/change) is not possible. Use the forgot entry in the dashboard Privacy panel and confirm twice to disable protection and delete the API keys. Other settings are kept, so re-enter the API keys to recover. Deleted keys cannot be restored, so review before confirming.
+Keeping protection without the old password (reset/change) is not possible. Use the "パスワードを忘れた場合" (forgot password) button in the dashboard Privacy panel (it is labeled in Japanese even in the English UI) and confirm twice to disable protection and delete the API keys. Other settings are kept, so re-enter the API keys to recover. Deleted keys cannot be restored, so review before confirming.
 
 **Q28. Does the exported settings file include API keys?**
 
-No. API keys are excluded from exports for security reasons. When migrating to another device, re-enter the API keys manually after importing. If a master password is set, the entire export file is encrypted with AES-GCM.
+No. API keys are excluded from exports for security reasons. When migrating to another device, re-enter the API keys manually after importing. The export is a signed JSON file and is not encrypted, even with a master password (the "Encrypt settings on export" checkbox currently has no effect). For a password-protected backup use "Encrypted Backup": the file holds all settings including API keys in encrypted form, but restoring does not write the API keys back (one backup file is limited to 50 MB; larger ones are split automatically). See the [Encrypted Backup Guide](ENCRYPTED_BACKUP_USER_GUIDE.md).
 
 **Q29. What is PII masking?**
 
@@ -528,7 +540,7 @@ Yasumaro analyzes HTTP response headers (`Cache-Control: private`, `Set-Cookie`,
 
 **Q31. Can I delete recorded history?**
 
-Yes. Individual entries can be deleted from the Dashboard's SQLite History panel (physical deletion compliant with GDPR Art. 17). The "Delete All Data" button removes all records at once. You can also configure a retention policy to automatically purge entries older than a set period or beyond a maximum count.
+Yes. Individual entries can be deleted from the Dashboard's History panel (physical deletion compliant with GDPR Art. 17). The "Delete All Data" button removes all records at once. You can also configure a retention policy to automatically purge entries older than a set period or beyond a maximum count.
 
 ---
 
@@ -548,15 +560,15 @@ Use the "Domain Filter" tab in the dashboard. In blacklist mode, add the domains
 
 **Q35. Where can I find pages that were skipped?**
 
-In the pending section of the Dashboard's SQLite History panel you can see all pages skipped by private page detection. Each entry can be saved on the spot with "Record Now" or "Record without AI", or removed with "Delete Forever". Skipped pages are automatically deleted after 24 hours.
+In the pending section of the Dashboard's History panel you can see all pages skipped by private page detection. Each entry can be saved on the spot with "Record Now" or "Record without AI", or removed with "Delete Forever". Skipped pages are automatically deleted after 24 hours.
 
 **Q36. The same page keeps getting recorded repeatedly.**
 
-Automatic recording fires each time the time and scroll thresholds are met. To prevent this, add the domain to your blacklist, or configure a retention policy to periodically remove older entries.
+Automatic recording does not record the same URL twice on the same day. A visit on another day creates a new record, and manual recording works any number of times. To keep a site out, add it to the domain filter blacklist.
 
 **Q37. What does "(6.0s / AI: 2.2s)" in the completion message mean?**
 
-The first number (6.0s) is the total processing time from starting the recording to completion ― covering content extraction, PII masking, AI summarization, and saving to Obsidian/local storage. The number after "AI: " (2.2s) is the time spent on a single summarization request to the AI provider. It only appears when a cloud AI mode is configured (Masked Cloud / Full Pipeline); it does not appear in Local Only mode, which uses no cloud AI.
+The first number (6.0s) is the total processing time from starting the recording to completion ― covering content extraction, PII masking, AI summarization, and saving to Obsidian/local storage. The number after "AI: " (2.2s) is the time spent on a single summarization request to the AI provider. It appears whenever an AI summary ran (including local AI) and is omitted when the AI produced nothing.
 
 ---
 
@@ -588,7 +600,7 @@ OPFS (the SQLite storage backend) is unavailable in your environment, so the ext
 
 **Q44. Automatic recording never runs on any page.**
 
-Check: (1) Is the domain on the blacklist? (2) Are the time and scroll thresholds being met (try staying on the page and scrolling for a few seconds)? (3) Is the page being skipped by private page detection (check the pending section of the SQLite History panel)?
+Check: (1) Is the domain on the blacklist? (2) Are the time and scroll thresholds being met (try staying on the page and scrolling for a few seconds)? (3) Is the page being skipped by private page detection (check the pending section of the History panel)?
 
 **Q45. My API keys were gone after importing settings.**
 
@@ -604,7 +616,7 @@ Skipped (pending) pages are automatically deleted after 24 hours―this is inten
 
 **Q47. How do I use the full-text search in history?**
 
-In the Dashboard's SQLite History panel, type a keyword in the search box to search across URLs, titles, and AI summaries using SQLite FTS5. Japanese text is supported.
+In the Dashboard's History panel, type a keyword in the search box to search across URLs, titles, and AI summaries using SQLite FTS5. Japanese text is supported.
 
 **Q48. What is FTS5?**
 
@@ -654,11 +666,11 @@ The full keyword list used by the actual cleansing logic (50+ words, covering bo
 
 **Q59. The recorded AI summary is too thin / collapsed to one sentence. Can I rebuild it?**
 
-Yes. Open the entry in `Dashboard → SQLite History`, select "Looser" or "Loosest" in the header's cleansing selector, and press "Regenerate AI summary". The same row is overwritten (no new row is created). The loosening applies only to that one regeneration and is never saved to settings. To rebuild several records at once, check multiple entries and press "Regenerate AI summaries" in the selection bar (that bulk run uses current settings and has no loosening choices). See the [AI Summarization Guide](AI_SUMMARY_GUIDE.md) for details.
+Yes. Open the entry in `Dashboard → History`, select "Looser" or "Loosest" in the header's cleansing selector, and press "Regenerate AI summary". The same row is overwritten (no new row is created). The loosening applies only to that one regeneration and is never saved to settings. To rebuild several records at once, check multiple entries and press "Regenerate AI summaries" in the selection bar (that bulk run uses current settings and has no loosening choices). See the [AI Summarization Guide](AI_SUMMARY_GUIDE.md) for details.
 
 **Q60. Can I delete several history entries at once?**
 
-Yes. In `Dashboard → SQLite History`, check the boxes on multiple entries and press "Delete selected articles" in the selection bar. An inline confirmation with the count ("Delete now" / Cancel) appears right there in the bar, and "Delete now" physically deletes the entries (GDPR Art.17 compliant). If a delete fails mid-run it stops there and toasts how many were removed, how many remain, and why. For wiping everything at once, "Delete All Data" in settings still works as before.
+Yes. In `Dashboard → History`, check the boxes on multiple entries and press "Delete selected articles" in the selection bar. An inline confirmation with the count ("Delete now" / Cancel) appears right there in the bar, and "Delete now" physically deletes the entries (GDPR Art.17 compliant). If a delete fails mid-run it stops there and toasts how many were removed, how many remain, and why. For wiping everything at once, "Delete All Data" in settings still works as before.
 
 **Q61. Can I sync to GitHub Gist?**
 
@@ -678,7 +690,19 @@ Yes. The dashboard "Tag Cluster" panel graphs tag co-occurrence. Larger nodes me
 
 **Q65. What happens on an Obsidian write conflict?**
 
-When the Obsidian file was updated elsewhere, If-Match conflict detection triggers up to one rewrite. If the conflict persists after the rewrite, one dedicated notification is shown and the entry is kept in the pending list with a reason. Page bodies and API keys are never included in notifications or logs.
+When the Obsidian file was updated elsewhere, If-Match conflict detection triggers up to one rewrite. If the conflict persists after the rewrite, one dedicated notification is shown and the entry is kept in the pending list with a reason. Page bodies and API keys are never included in notifications or logs. A failed Obsidian write during summary regeneration is notified as well.
+
+**Q67. Can I restrict what is sent to the AI per site?**
+
+Yes. In "Domain Filter", use "AI Egress Policy (per domain)": enter a domain, choose to allow sending, record without a summary, or require masking, and add it. See [PRIVACY.md](PRIVACY.md).
+
+**Q68. Can I send records to a webhook? (in development)**
+
+Configure it under "In Development" → "Webhook Export". Turn on "Enable webhook export", enter the URL, optionally narrow by tag, minimum scroll depth and minimum stay seconds, and save. Destinations are limited to https servers on your own machine (`localhost` / `127.0.0.1`, ports 27123, 27124, 11434, 1234). The masked title and summary, tags and URL are sent; results appear in "Transfer History".
+
+**Q69. Can I search history from a terminal? (Beta)**
+
+The `yasumaro` CLI searches, lists and exports an exported `.db` file in read-only mode. Clone the repository and install it with `cargo install --path cli`. Commands and output formats may change. See the [CLI README](../cli/README.md).
 
 **Q66. Can I check what was sent to the AI?**
 

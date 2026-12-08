@@ -84,9 +84,9 @@ Yasumaro はページを開いただけでは記録しません。**実際に読
 
 スマート検出の条件を満たさなかったページでも、ポップアップの **「今すぐ記録」** ボタンで手動記録できます。手動記録ではスマート検出の条件（滞在時間・スクロール深度）が適用されないため、開いた直後のページでも即座に記録できます。
 
-ただし、通常の手動記録ではドメインフィルター・プライバシーヘッダー判定・信頼ドメイン判定が適用されます。ブロックされた場合に表示される2段階目の「Record Anyway」（強制記録）では、これら3つの判定がバイパスされます。
+ただし、ポップアップの通常の手動記録ではドメインフィルター・プライバシーヘッダー判定・信頼ドメイン判定が適用されます。ドメインフィルターで除外したページや、プライベートページと検出されて止まった場合に表示される「それでも記録」では、これら3つの判定がバイパスされます。
 
-手動記録は重複チェックをスキップします。右クリックのコンテキストメニューからも手動記録できます。
+手動記録は重複チェックをスキップします。右クリックのコンテキストメニュー、アドレスバー、`Alt+Shift+Y` からも手動記録できます。この3つの入口では、上の3つの判定を適用せずに記録します。
 
 ### よくある質問
 
@@ -194,9 +194,9 @@ Stricter conditions (longer visit duration, higher scroll depth) reduce false po
 
 Even if a page doesn't meet the Smart Detection conditions, you can still record it manually using the **"Record Now"** button in the popup. Manual recording bypasses the Smart Detection thresholds (visit duration, scroll depth) entirely, so you can record a page immediately after opening it.
 
-Normal manual recording still passes the domain filter, privacy header, and trust-domain checks. The second-step "Record Anyway" force path shown when blocked bypasses all three checks.
+Normal manual recording from the popup still passes the domain filter, privacy header, and trust-domain checks. "Record Anyway", shown on a page excluded by the domain filter or when recording stops because the page was detected as private, bypasses all three checks.
 
-Manual recording skips duplicate checks. You can also record manually from the right-click context menu.
+Manual recording skips duplicate checks. You can also record manually from the right-click context menu, the address bar, or `Alt+Shift+Y`. These three entry points record without applying the three checks above.
 
 ### FAQ
 

@@ -18,12 +18,14 @@ Yasumaro は AI要約の生成リクエストを送信するたびに、いつ�
 | **プロバイダー** | 要約生成に使用したAIプロバイダー名（例: gemini） |
 | **URL** | 要約対象となったページの完全なURL |
 | **記録日時** | ログが記録されたタイムスタンプ |
+| **送信文字数** | AIに送信した文字数 |
+| **送信政策** | 適用されたドメイン別の送信政策 |
 
-**重要**: ページの本文や生成された要約の内容そのものは記録されません。監査ログに保存されるのは「ID・プロバイダー・URL・日時」の4項目のみで、要約が成功したか失敗したかも記録対象外です。プライバシーに配慮し、必要最小限のメタデータのみを記録する設計になっています。
+**重要**: ページの本文や生成された要約の内容そのものは記録されません。監査ログに保存されるのは上の6項目のみで、要約が成功したか失敗したかも記録対象外です。プライバシーに配慮し、必要最小限のメタデータのみを記録する設計になっています。
 
 ### 確認方法
 
-ダッシュボードの **ログをエクスポート** パネルの「TSV でダウンロード」から、直近の記録を TSV ファイルとしてダウンロードできます（上限は使用中のストレージによって異なります。OPFS使用時は最大1,000件、IndexedDB使用時は最大100,000件。OPFS使用時に上限を超えるデータがある場合、部分的なデータである旨の警告とともに最大1,000件が出力されます）。ファイル名は `yasumaro-audit-log-YYYY-MM-DD.tsv` で、`id`・プロバイダー名・URL・`created_at`（ISO 8601形式）・`char_count`（送信文字数）・`policy`（適用された送信政策）の6カラムが含まれます。`char_count` と `policy` は2026年10月以降の記録に含まれ、古い行では空欄になります。
+ダッシュボードの **ログをエクスポート** パネルの「TSV でダウンロード」から、直近の記録を TSV ファイルとしてダウンロードできます（上限は使用中のストレージによって異なります。OPFS使用時は最大1,000件、IndexedDB使用時は最大100,000件。OPFS使用時に上限を超えるデータがある場合、部分的なデータである旨の警告とともに最大1,000件が出力されます）。ファイル名は `yasumaro-audit-log-YYYY-MM-DD.tsv` で、`id`・プロバイダー名・URL・`created_at`（`YYYY-MM-DD` 形式の日付）・`char_count`（送信文字数）・`policy`（適用された送信政策）の6カラムが含まれます。`char_count` と `policy` は2026年10月以降の記録に含まれ、古い行では空欄になります。
 
 ### 保持期間
 
@@ -52,12 +54,14 @@ Every time Yasumaro sends an AI summarization request, it records when, to which
 | **Provider** | The AI provider used for summarization (e.g., gemini) |
 | **URL** | The full URL of the page that was summarized |
 | **Timestamp** | When the log entry was recorded |
+| **Character count** | Number of characters sent to the AI |
+| **Policy** | The per-domain egress policy that was applied |
 
-**Important**: The page's body text and the generated summary content are never recorded. Only "ID, provider, URL, and timestamp" are stored ― success or failure of the summarization is not tracked either. The design intentionally records the minimum metadata necessary, out of privacy consideration.
+**Important**: The page's body text and the generated summary content are never recorded. Only the six fields above are stored ― success or failure of the summarization is not tracked either. The design intentionally records the minimum metadata necessary, out of privacy consideration.
 
 ### Viewing the Log
 
-From the dashboard's **Export Logs** panel, use "TSV でダウンロード" to download recent entries as a TSV file (the cap depends on the active storage backend: up to 1,000 entries on OPFS, up to 100,000 on IndexedDB. On OPFS, when more data exists than the cap, up to 1,000 rows are exported with a partial-data warning). The filename follows the pattern `yasumaro-audit-log-YYYY-MM-DD.tsv` and contains six columns: `id`, provider name, URL, `created_at` (ISO 8601), `char_count` (sent character count), and `policy` (the applied egress policy). `char_count` and `policy` are recorded on entries from October 2026 onward; older rows keep those columns empty.
+From the dashboard's **Export Logs** panel, use "Download as TSV" to download recent entries as a TSV file (the cap depends on the active storage backend: up to 1,000 entries on OPFS, up to 100,000 on IndexedDB. On OPFS, when more data exists than the cap, up to 1,000 rows are exported with a partial-data warning). The filename follows the pattern `yasumaro-audit-log-YYYY-MM-DD.tsv` and contains six columns: `id`, provider name, URL, `created_at` (date as `YYYY-MM-DD`), `char_count` (sent character count), and `policy` (the applied egress policy). `char_count` and `policy` are recorded on entries from October 2026 onward; older rows keep those columns empty.
 
 ### Retention
 

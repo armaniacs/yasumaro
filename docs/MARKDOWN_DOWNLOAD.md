@@ -35,6 +35,10 @@ Yasumaro は Obsidian に接続せずに閲覧履歴を Markdown ファイルと
 
 デフォルトではブラウザのダウンロードフォルダ直下の `Yasumaro/` サブフォルダに保存されます（`chrome.downloads` のファイル名として `{サブフォルダ名}/{日付}.md` の形式で書き出されます）。変更できるのはサブフォルダ名のみであり、ダウンロードフォルダ自体はブラウザの設定に従います。
 
+フォルダ名は保存の時点と設定のインポート時に検査されます。`..` や使用できない文字を含む名前は拒否されます。空欄なら既定の `Yasumaro` を使います。
+
+「ログをエクスポート」パネルからの Markdown 書き出しは最大 100,000 件です。超える場合は [ログのエクスポート・インポートガイド](LOG_EXPORT_IMPORT_GUIDE.md) を参照してください。
+
 ### ファイル形式
 
 日付ごとに `YYYY-MM-DD.md` ファイルが生成されます。デフォルトのテンプレートでは各ファイルの内容は以下の形式です（`{{tags}}` を含みます）。
@@ -144,6 +148,10 @@ Independently of these modes, you can always run a manual export by specifying a
 ### Export Folder
 
 Files are saved to a `Yasumaro/` subfolder inside the browser's download folder by default (exported via `chrome.downloads` as `{subfolder}/{date}.md`). Only the subfolder name is configurable; the download folder itself follows the browser's settings.
+
+The folder name is validated when saved and when settings are imported: names containing `..` or disallowed characters are rejected. Leave it empty to use the default `Yasumaro`.
+
+Markdown export from the "Export Logs" panel is limited to 100,000 records. Beyond that, see the [Log Export & Import Guide](LOG_EXPORT_IMPORT_GUIDE.md).
 
 ### File Format
 
