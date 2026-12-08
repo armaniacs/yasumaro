@@ -37,7 +37,7 @@ export interface ReviewSummaryGenerator {
    * week's full data.
    */
   generateWeeklySummary(targetDate?: Date): Promise<boolean>;
-  /** Builds the monthly digest for the calendar month of `targetDate`. */
+  /** Builds the monthly digest for the completed previous calendar month. */
   generateMonthlySummary(targetDate?: Date): Promise<boolean>;
 }
 
@@ -284,6 +284,33 @@ function buildMonthPeriod(date: Date): SummaryPeriod {
   };
 }
 
+/**
+ * The instant whose month is the completed previous month relative to `date`:
+ * the same time-of-day in the previous month, so buildMonthPeriod pins the
+ * full previous-month window and the same 'YYYY-MM' key. The day is pinned to
+ * the 1st before shifting so month-end dates (e.g. Mar 31, where a naive
+ * setMonth(-1) overflows Feb 31 into March) still land in the previous month.
+ */
+function completedMonthDate(date: Date): Date {
+  const previous = new Date(date);
+  previous.setDate(1);
+  previous.setMonth(previous.getMonth() - 1);
+  return previous;
+}
+
+/**
+ * The completed previous month relative to `date` (PBI 2026-12-09-02).
+ *
+ * 動作変更 (ユーザー可視): the monthly digest summarizes the month that has
+ * ENDED, not the month that just started. getMonthPeriod(1日当日) pointed the
+ * monthly alarm at the month containing `now`, so a 1st 09:00 firing
+ * summarized a few minutes of a nearly empty new month. The generator and the
+ * alarm re-arm derive the same completed month from this single owner.
+ */
+function buildCompletedMonthPeriod(date: Date): SummaryPeriod {
+  return buildMonthPeriod(completedMonthDate(date));
+}
+
 function filenameForPeriod(period: SummaryPeriod, date: Date): string {
   if (period.kind === 'week') {
     const weekYear = getISOWeekYear(date);
@@ -404,7 +431,13 @@ export function createReviewSummaryGenerator(options: CreateReviewSummaryGenerat
   }
 
   async function generateMonthlySummary(targetDate?: Date): Promise<boolean> {
-    const date = targetDate || new Date();
+    // 動作変更 (ユーザー可視, PBI 2026-12-09-02): the monthly digest summarizes
+    // the COMPLETED previous month, not the month that just started — a 1st
+    // 09:00 alarm firing now carries the previous month's full data instead
+    // of a few minutes of the new month. The date is also the filename
+    // anchor, so it moves with the period (the digest is dated "Generated on:
+    // <today>" inside the file, which stays the firing day).
+    const date = completedMonthDate(targetDate || new Date());
     return generatePeriodSummary(buildMonthPeriod(date), monthlyMutex, date);
   }
 
@@ -415,4 +448,6 @@ export function createReviewSummaryGenerator(options: CreateReviewSummaryGenerat
 // also the digest batch's owners of the weekly period key + window
 // (digestBatchAlarm.ts reuses buildCompletedWeekPeriod so both paths guard
 // the same completed-week 'YYYY-Www' marker value without drift).
-export { getISOWeekNumber, getISOWeekYear, getWeekPeriod, getMonthPeriod, buildWeekPeriod, buildCompletedWeekPeriod, generateStatsSection, generateReviewMarkdown };
+// buildCompletedMonthPeriod is the monthly counterpart: the generator and the
+// alarm re-arm derive the same completed-month 'YYYY-MM' marker from it.
+export { getISOWeekNumber, getISOWeekYear, getWeekPeriod, getMonthPeriod, buildWeekPeriod, buildCompletedWeekPeriod, buildMonthPeriod, buildCompletedMonthPeriod, generateStatsSection, generateReviewMarkdown };

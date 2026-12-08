@@ -455,11 +455,13 @@ describe('generateMonthlySummary', () => {
     expect(result).toBe(false);
   });
 
-  it('returns false when already generated for this month', async () => {
+  it('returns false when already generated for the completed month (動作変更)', async () => {
     const { generator } = createHarness();
+    // Wed 2026-07-15 fires for the COMPLETED month 2026-06 (PBI 2026-12-09-02),
+    // so the guard compares against the previous month's key, not July's.
     mockGetAll.mockResolvedValue({
       review_summary_enabled: true,
-      review_summary_last_generated_month: '2026-07',
+      review_summary_last_generated_month: '2026-06',
     } as any);
     const result = await generator.generateMonthlySummary(new Date('2026-07-15'));
     expect(result).toBe(false);
@@ -485,12 +487,21 @@ describe('generateMonthlySummary', () => {
     queryMock.mockResolvedValueOnce(mockRows([makeEntry({ summary: 'Monthly entry' })]));
     generateSummary.mockResolvedValueOnce({ success: true, summary: 'Monthly digest' });
 
+    // Wed 2026-07-15 fires for the COMPLETED month 2026-06 (動作変更, PBI
+    // 2026-12-09-02): the query window, marker, and filename all follow June.
     const result = await generator.generateMonthlySummary(new Date('2026-07-15'));
     expect(result).toBe(true);
     expect(generateSummary).toHaveBeenCalledWith(
       expect.stringContaining('月次振り返りダイジェスト')
     );
-    expect(mockSet).toHaveBeenCalledWith('review_summary_last_generated_month', '2026-07');
+    expect(queryMock).toHaveBeenCalledTimes(1);
+    const op = queryMock.mock.calls[0]?.[0] as { dateFrom: number; dateTo: number };
+    expect(op.dateFrom).toBe(new Date(2026, 5, 1, 0, 0, 0, 0).getTime());
+    expect(op.dateTo).toBe(new Date(2026, 5, 30, 23, 59, 59, 999).getTime());
+    expect(mockSet).toHaveBeenCalledWith('review_summary_last_generated_month', '2026-06');
+    expect((globalThis as any).chrome.downloads.download).toHaveBeenCalledWith(
+      expect.objectContaining({ filename: expect.stringContaining('2026-month-06.md') })
+    );
   });
 
   it('handles download failure correctly', async () => {

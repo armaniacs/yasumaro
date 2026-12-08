@@ -172,7 +172,7 @@ SQLite データベースを直接検索・閲覧するパネルです。FTS5 �
 
 ### 週次・月次サマリ
 
-「初期設定」の「週次/月次サマリを自動生成する」をオンにすると、週次（終了した前週が対象）と月次（実行時点の当月が対象）の振り返りを Markdown ファイルとしてダウンロードします。手動ボタンもトグルがオンのときだけ動きます。プライバシー同意がない、生成済み、対象期間に履歴がない場合は作られません。ダイジェストの作成では、期間内の記録の要約を設定中の AI プロバイダーに送ります。詳細は [セットアップガイド](SETUP_GUIDE.md) を参照してください。
+「初期設定」の「週次/月次サマリを自動生成する」をオンにすると、週次（終了した前週が対象）と月次（終了した前月が対象）の振り返りを Markdown ファイルとしてダウンロードします。手動ボタンもトグルがオンのときだけ動きます。プライバシー同意がない、生成済み、対象期間に履歴がない場合は作られません。ダイジェストの作成では、期間内の記録の要約を設定中の AI プロバイダーに送ります。詳細は [セットアップガイド](SETUP_GUIDE.md) を参照してください。
 
 ### 保存済みコレクション（開発中の機能）
 
@@ -368,7 +368,7 @@ The "Session Playback" panel replays the trail of pages you left unread. At most
 
 ### Weekly and monthly summaries
 
-Turn on "Auto-generate weekly/monthly summaries" in "Initial Setup" to download weekly (completed previous week) and monthly (current month at the time of the run) reviews as Markdown files. The manual buttons also work only while the toggle is on. Nothing is created without privacy consent, when the period was already generated, or when it has no history. To build the digest, the summaries of the records in the period are sent to your configured AI provider. See the [Setup Guide](SETUP_GUIDE.md).
+Turn on "Auto-generate weekly/monthly summaries" in "Initial Setup" to download weekly (completed previous week) and monthly (completed previous month) reviews as Markdown files. The manual buttons also work only while the toggle is on. Nothing is created without privacy consent, when the period was already generated, or when it has no history. To build the digest, the summaries of the records in the period are sent to your configured AI provider. See the [Setup Guide](SETUP_GUIDE.md).
 
 ### Saved collections (in development)
 

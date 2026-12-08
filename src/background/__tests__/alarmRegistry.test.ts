@@ -455,6 +455,67 @@ describe('createAlarmRegistry', () => {
 
       expect(generator.generateWeeklySummary).not.toHaveBeenCalled();
     });
+
+    it('re-arms the monthly one-shot for the next 1st 09:00 on every firing (PBI 2026-12-09-02)', async () => {
+      const { create, clear, restore } = stubChromeAlarms();
+      try {
+        const generator = makeReviewGenerator();
+        const registry = createAlarmRegistry(makeDeps({ reviewSummaryGenerator: generator }));
+        registry.handleAlarm(alarm('yasumaro-review-monthly'));
+        await waitForMock(() => expect(generator.generateMonthlySummary).toHaveBeenCalledTimes(1));
+
+        // Integration: alarm fire → generator → next reservation date.
+        // No fixed clock: the reservation must be a future 1st-of-month 09:00
+        // with no fixed period (short months would otherwise drift it).
+        await waitForMock(() =>
+          expect(clear).toHaveBeenCalledWith('yasumaro-review-monthly'),
+        );
+        await waitForMock(() =>
+          expect(create).toHaveBeenCalledWith(
+            'yasumaro-review-monthly',
+            expect.objectContaining({ when: expect.any(Number) }),
+          ),
+        );
+        const [, spec] = vi.mocked(create).mock.calls.find(([name]) => name === 'yasumaro-review-monthly') as [
+          string,
+          { when: number },
+        ];
+        expect(spec).not.toHaveProperty('periodInMinutes');
+        expect(spec.when).toBeGreaterThan(Date.now());
+        const reserved = new Date(spec.when);
+        expect(reserved.getDate()).toBe(1);
+        expect(reserved.getHours()).toBe(9);
+        expect(reserved.getMinutes()).toBe(0);
+        // The reserved 1st is strictly after the current month's 1st, so a
+        // firing can never re-reserve the month it just summarized.
+        const thisMonthFirst = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
+        expect(spec.when).toBeGreaterThan(thisMonthFirst);
+      } finally {
+        restore();
+      }
+    });
+
+    it('re-arms the monthly one-shot even when generation fails (PBI 2026-12-09-02)', async () => {
+      const { create, restore } = stubChromeAlarms();
+      try {
+        const generator = makeReviewGenerator();
+        vi.mocked(generator.generateMonthlySummary).mockRejectedValueOnce(new Error('ai down'));
+        const registry = createAlarmRegistry(makeDeps({ reviewSummaryGenerator: generator }));
+        registry.handleAlarm(alarm('yasumaro-review-monthly'));
+        await waitForMock(() => expect(generator.generateMonthlySummary).toHaveBeenCalledTimes(1));
+
+        // The uniform failure policy logs the error, and the next month still
+        // gets its firing.
+        await waitForMock(() =>
+          expect(create).toHaveBeenCalledWith(
+            'yasumaro-review-monthly',
+            expect.objectContaining({ when: expect.any(Number) }),
+          ),
+        );
+      } finally {
+        restore();
+      }
+    });
   });
 
   describe('local-md install (ownership: initExportScheduler + one-shot no-op)', () => {
@@ -495,10 +556,15 @@ describe('createAlarmRegistry', () => {
           when: expect.any(Number),
           periodInMinutes: 7 * 24 * 60,
         });
+        // PBI 2026-12-09-02 (behavior change): the monthly alarm is a one-shot
+        // re-armed on every firing, so install carries no fixed 31-day period.
         expect(create).toHaveBeenCalledWith('yasumaro-review-monthly', {
           when: expect.any(Number),
-          periodInMinutes: 31 * 24 * 60,
         });
+        expect(create).not.toHaveBeenCalledWith(
+          'yasumaro-review-monthly',
+          expect.objectContaining({ periodInMinutes: expect.anything() }),
+        );
       } finally {
         restore();
       }
