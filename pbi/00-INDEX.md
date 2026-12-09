@@ -14,19 +14,19 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
-### 2026-12-09 利用者向けドキュメント刷新で見つかった不具合と未確認事項 (7件) ― ⬜ 未着手 🔧非機能追加
+### 2026-12-09 利用者向けドキュメント刷新で見つかった不具合と未確認事項 (7件) ― 🔶 部分実装 (01〜06完了・アーカイブ済み、07は実機確認待ち) 🔧非機能追加
 
 文書をコードと照合して見つけた不具合の修正と、未確認点の確認。表の順が推奨着手順。02 → 03 は同じファイルを触るため直列。01 の既定値は暗号化オン、06 は除外に当たれば記録せず通知する方針で確定。07 は修正後に実施する。
 
 | NN | PBI | SP | 難易度 | 副作用 |
 |---|---|---:|---|---|
-| 🔶 01 | [エクスポート時に暗号化の反映](2026-12-09-01-fix-encrypt-on-export-wiring.md) | 2 | 🟡 | 🔴 |
-| 🔶 02 | [月次サマリの対象期間](2026-12-09-02-fix-monthly-summary-period.md) | 2 | 🟡 | 🟡 |
-| 🔶 03 | [サマリの理由表示と再試行](2026-12-09-03-fix-summary-skip-reason-and-retry.md) | 3 | 🔴 | 🟡 |
-| 🔶 04 | [パスワード忘れの文言の多言語化](2026-12-09-04-fix-forgot-password-i18n.md) | 1 | 🟢 | 🟢 |
-| 🔶 05 | [サイトの翻訳同期スクリプト](2026-12-09-05-fix-docs-translation-sync.md) | 1 | 🟢 | 🟢 |
-| 🔶 06 | [ショートカット等の記録と除外設定](2026-12-09-06-fix-explicit-entry-recording-policy.md) | 3 | 🔴 | 🔴 |
-| ⬜ 07 | [刷新で未確認だった点の確認](2026-12-09-07-fix-verify-docs-refresh-gaps.md) | 3 | 🔴 | 🟢 |
+| ~~01~~ | [エクスポート時に暗号化の反映](../dev-docs/archived/pbi/2026-12-09-01-fix-encrypt-on-export-wiring.md) | 2 | 🟡 | 🔴 |
+| ~~02~~ | [月次サマリの対象期間](../dev-docs/archived/pbi/2026-12-09-02-fix-monthly-summary-period.md) | 2 | 🟡 | 🟡 |
+| ~~03~~ | [サマリの理由表示と再試行](../dev-docs/archived/pbi/2026-12-09-03-fix-summary-skip-reason-and-retry.md) | 3 | 🔴 | 🟡 |
+| ~~04~~ | [パスワード忘れの文言の多言語化](../dev-docs/archived/pbi/2026-12-09-04-fix-forgot-password-i18n.md) | 1 | 🟢 | 🟢 |
+| ~~05~~ | [サイトの翻訳同期スクリプト](../dev-docs/archived/pbi/2026-12-09-05-fix-docs-translation-sync.md) | 1 | 🟢 | 🟢 |
+| ~~06~~ | [ショートカット等の記録と除外設定](../dev-docs/archived/pbi/2026-12-09-06-fix-explicit-entry-recording-policy.md) | 3 | 🔴 | 🔴 |
+| 🔶 07 | [刷新で未確認だった点の確認](2026-12-09-07-fix-verify-docs-refresh-gaps.md) | 3 | 🔴 | 🟢 |
 
 ### 2026-12-06 arch-delivery-loop round (5件) ― ✅ 5件完了・アーカイブ済み 🔧非機能追加
 
