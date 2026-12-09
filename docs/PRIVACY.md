@@ -129,7 +129,7 @@ Yasumaro（以下「本拡張機能」）はユーザーのプライバシー保
 マスターパスワードを設定すると、保存している API キーはパスワードから導出した鍵で保護されます。暗号化バックアップの作成と復元にも使います。
 
 - 有効にする方法: ダッシュボード → Privacy タブ → 「マスターパスワード保護を有効にする」をオンにして、パスワードを設定します
-- 暗号化方式: AES-GCM（業界標準）+ PBKDF2による鍵導出（100,000回反復）
+- 暗号化方式: AES-GCM（業界標準）+ PBKDF2による鍵導出（600,000回反復。旧形式（100,000回）の項目は検証成功時に現行回数へ移行します）
 - 設定のエクスポート: API キーを含まない署名付き JSON ファイルです。マスターパスワード保護が有効で「エクスポート時に暗号化」がオン（既定はオン）の場合は暗号化されます。それ以外は平文です
 - 暗号化バックアップ: 閲覧履歴と、API キーを含む設定全体を暗号化して保存します。復元時に API キーは書き戻されません
   - 注意: パスワードを忘れた場合、暗号化バックアップを復号することはできません
@@ -319,7 +319,7 @@ Data handling for the `Dashboard → Archive` panel:
 With a **master password**, stored API keys are protected with a key derived from the password. It is also used to create and restore encrypted backups.
 
 - **How to enable**: Dashboard → Privacy tab → Enable "Master Password Protection" and set a password
-- **Encryption**: AES-GCM (industry standard) + PBKDF2 key derivation (100,000 iterations)
+- **Encryption**: AES-GCM (industry standard) + PBKDF2 key derivation (600,000 iterations; legacy 100,000-iteration items migrate to the current count on successful verification)
 - **Settings export**: a signed JSON file without API keys. It is encrypted when master password protection is enabled and "Encrypt settings on export" is on (default: on); otherwise it is plaintext
 - **Encrypted backup**: stores browsing history and all settings, including API keys, in encrypted form. API keys are not written back on restore
 - **Note**: If you forget your password, encrypted backups cannot be decrypted
