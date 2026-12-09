@@ -36,7 +36,7 @@ vi.mock('../../../utils/logger/api.js', async () =>
 vi.mock('../../../utils/pendingStorage.js', () => ({
   addPendingPage: vi.fn().mockResolvedValue(undefined),
 }));
-import { buildErrorResult, buildResult, buildPrivatePageResult, notifyRecordingError, notifyObsidianSaveSuccess } from '../resultBuilder.js';
+import { buildErrorResult, buildResult, buildPrivatePageResult, notifyExclusionBlocked, notifyRecordingError, notifyObsidianSaveSuccess } from '../resultBuilder.js';
 import { addPendingPage } from '../../../utils/pendingStorage.js';
 import { PrivatePageError } from '../steps/checkPrivacyHeadersStep.js';
 import type { RecordingContext } from '../types.js';
@@ -135,6 +135,27 @@ describe('notifyRecordingError', () => {
 
     expect(create).toHaveBeenCalledWith(expect.objectContaining({
       message: 'Failed to record Test Page: boom',
+    }));
+  });
+});
+
+describe('notifyExclusionBlocked (PBI 2026-12-09-06)', () => {
+  it('creates a chrome notification with the reason and popup guidance', () => {
+    const create = vi.fn();
+    (globalThis as unknown as { chrome: unknown }).chrome = {
+      notifications: { create },
+      runtime: { getURL: vi.fn((path: string) => `chrome-extension://mock-id/${path}`) },
+      i18n: { getMessage: vi.fn().mockReturnValue('') },
+    };
+
+    notifyExclusionBlocked('Test Page', 'excluded by the domain filter');
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'Recording blocked by exclusion setting',
+      message: expect.stringContaining('excluded by the domain filter'),
+    }));
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({
+      message: expect.stringContaining('popup'),
     }));
   });
 });

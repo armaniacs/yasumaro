@@ -68,7 +68,7 @@ Firefox に一時読み込みする（開発中のビルドを試す場合）: `
 
 - **自動記録**: 既定では、ページを5秒以上閲覧し、50%以上スクロールすると記録されます。同じURLの自動記録は1日1回です。
 - **手動記録**: ツールバーのアイコンを開き、「📝 今すぐ記録」を押します。同じページを何度でも記録できます。ページの一部を選択していれば、その範囲だけを記録します。
-- **ショートカット**: アドレスバーに `y` と入力し、Space または Tab を押してから Enter、または `Alt+Shift+Y` で表示中のページを記録します（キーは `chrome://extensions/shortcuts` で変更できます）。
+- **ショートカット**: アドレスバーに `y` と入力し、Space または Tab を押してから Enter、または `Alt+Shift+Y` で表示中のページを記録します（キーは `chrome://extensions/shortcuts` で変更できます）。除外設定のページは記録されず、ポップアップの「それでも記録」でのみ記録できます。
 
 記録されないときは [記録条件ガイド](docs/RECORDING_CONDITIONS.md) を参照してください。
 
@@ -193,7 +193,7 @@ To build from source, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - **Automatic recording**: by default, a page is recorded when you view it for 5+ seconds and scroll 50%+. The same URL is auto-recorded once a day.
 - **Manual recording**: open the toolbar icon and click "📝 Record Now". You can record the same page any number of times. If you have text selected, only the selection is recorded.
-- **Shortcuts**: type `y` in the address bar, press Space or Tab, then Enter, or press `Alt+Shift+Y`, to record the current page (change the key at `chrome://extensions/shortcuts`).
+- **Shortcuts**: type `y` in the address bar, press Space or Tab, then Enter, or press `Alt+Shift+Y`, to record the current page (change the key at `chrome://extensions/shortcuts`). Pages matching an exclusion setting are not recorded; only the popup's "Record anyway" records them.
 
 If a page is not recorded, see the [Recording Conditions Guide](docs/RECORDING_CONDITIONS.md).
 

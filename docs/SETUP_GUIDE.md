@@ -82,7 +82,7 @@
   - 右クリック: ページのコンテキストメニューから記録します
   - 成功時は記録した件名の通知で確認でき、失敗はパイプラインの通知方針に従います（二重通知しません）
   - http などの非セキュアなURLでは記録をスキップします
-  - これらの入口では、ドメインフィルター・プライバシーヘッダー判定・信頼ドメイン判定を適用せずに記録します
+  - これらの入口では、ポップアップの通常の手動記録と同じ3つの判定(ドメインフィルター・プライバシーヘッダー判定・信頼ドメイン判定)を適用します。除外に当たるページは記録せず AI 送信も行いません。理由の通知からポップアップを開き「それでも記録」を使うと記録できます
 - ステータスメッセージには「AI要約を記録しました (6.0秒 / AI: 2.2秒)」のように処理時間が表示されます
   - 最初の秒数（例: 6.0秒）は記録開始から完了までの合計時間です。ページ本文の取得、PIIマスキング、AI要約、Obsidian/ローカルへの保存まで、一連の処理全体にかかった時間を表します
   - 「AI: 」に続く秒数（例: 2.2秒）はそのうちAIプロバイダーへの要約リクエスト1回分にかかった時間です。AI要約が実行された場合に表示され、AIが何も生成しなかった場合は表示されません（ローカルAIによる要約でも、要約が実行されれば表示されます）
@@ -462,7 +462,7 @@ No extra permission is needed.
 - **Keyboard**: press `Alt+Shift+Y`
 - **Right-click**: use the page context menu
 
-These entry points record without applying the domain filter, privacy header, or trust-domain checks.
+These entry points apply the same three checks as the popup's normal manual record (domain filter, privacy-header verdict, trusted-domain verdict). A page matching an exclusion is not recorded and is never sent to AI. Open the popup from the notice and use "Record anyway" to record it.
 
 #### Recording only a selection
 Select part of a page, then press "📝 Record Now" in the popup or `Alt+Shift+Y` to record only the selected text. With no selection, the whole page is recorded. PII masking and AI summarization work as usual. Up to the first 10,000 characters are recorded.

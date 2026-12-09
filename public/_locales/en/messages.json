@@ -716,6 +716,28 @@
   "recordingFailed": {
     "message": "Recording Failed"
   },
+  "excludedRecordBlockedTitle": {
+    "message": "Recording blocked by exclusion setting"
+  },
+  "excludedRecordBlockedBody": {
+    "message": "\"$1\" was not recorded ($2). To record it anyway, open the Yasumaro popup and use \"Record anyway\".",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Page title"
+      },
+      "reason": {
+        "content": "$2",
+        "example": "excluded by the domain filter"
+      }
+    }
+  },
+  "excludedReasonDomainBlocked": {
+    "message": "excluded by the domain filter"
+  },
+  "excludedReasonDomainNotTrusted": {
+    "message": "domain is not trusted for recording"
+  },
   "pendingRecoveryReady": {
     "message": "Automatic retries were exhausted. You can re-run this recording from the pending pages list."
   },

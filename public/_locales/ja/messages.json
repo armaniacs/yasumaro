@@ -674,6 +674,28 @@
   "recordingFailed": {
     "message": "記録に失敗しました"
   },
+  "excludedRecordBlockedTitle": {
+    "message": "除外設定により記録をブロックしました"
+  },
+  "excludedRecordBlockedBody": {
+    "message": "「$1」は記録されませんでした($2)。記録する場合は Yasumaro ポップアップを開き「それでも記録」を使ってください。",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "ページタイトル"
+      },
+      "reason": {
+        "content": "$2",
+        "example": "ドメインフィルターで除外されています"
+      }
+    }
+  },
+  "excludedReasonDomainBlocked": {
+    "message": "ドメインフィルターで除外されています"
+  },
+  "excludedReasonDomainNotTrusted": {
+    "message": "記録が信頼されていないドメインです"
+  },
   "pendingRecoveryReady": {
     "message": "自動再試行が上限に達しました。保留ページから手動で再実行できます。"
   },

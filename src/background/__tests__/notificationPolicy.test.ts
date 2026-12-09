@@ -15,6 +15,7 @@ import {
   obsidianConflictOptions,
   obsidianConflictRegenerateOptions,
   obsidianSaveOptions,
+  excludedRecordOptions,
   privacyConfirmOptions,
   recordSuccessOptions,
   recordingErrorOptions,
@@ -267,6 +268,62 @@ describe('notificationPolicy', () => {
       expect(seen).toEqual([
         { key: 'recordingFailed', fallback: 'Recording Failed', substitutions: undefined },
       ]);
+    });
+  });
+
+  describe('excludedRecordOptions (PBI 2026-12-09-06)', () => {
+    it('names the reason and points at the popup record-anyway hatch', () => {
+      const payload = excludedRecordOptions({
+        pageTitle: 'Test Page',
+        reasonLabel: 'excluded by the domain filter',
+        resolve: fallbackResolver,
+        iconUrl: 'icon-url',
+      });
+
+      expect(payload).toEqual({
+        type: 'basic',
+        iconUrl: 'icon-url',
+        title: 'Recording blocked by exclusion setting',
+        message:
+          '“Test Page” was not recorded (excluded by the domain filter). ' +
+          'To record it anyway, open the Yasumaro popup and use “Record anyway”.',
+      });
+    });
+
+    it('resolves the title and body through i18n', () => {
+      const seen: Array<{ key: string; fallback: string; substitutions?: unknown }> = [];
+      const resolve = makeTranslatedResolver(
+        {
+          excludedRecordBlockedTitle: '除外設定により記録をブロックしました',
+          excludedRecordBlockedBody: '「Test Page」は記録されませんでした(除外)。',
+        },
+        seen,
+      );
+
+      const payload = excludedRecordOptions({
+        pageTitle: 'Test Page',
+        reasonLabel: '除外',
+        resolve,
+        iconUrl: 'icon-url',
+      });
+
+      expect(payload.title).toBe('除外設定により記録をブロックしました');
+      expect(payload.message).toBe('「Test Page」は記録されませんでした(除外)。');
+      expect(seen.map((s) => s.key)).toEqual([
+        'excludedRecordBlockedTitle',
+        'excludedRecordBlockedBody',
+      ]);
+    });
+
+    it('sanitizes a hostile page title like the other title-carrying rows', () => {
+      const payload = excludedRecordOptions({
+        pageTitle: 'evil\nline',
+        reasonLabel: 'r',
+        resolve: fallbackResolver,
+        iconUrl: 'icon-url',
+      });
+
+      expect(payload.message).not.toContain('\n');
     });
   });
 
