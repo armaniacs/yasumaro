@@ -53,7 +53,7 @@ Scenario: 通常のページ
 ## Definition of Done
 - [x] 全シナリオが自動テストでパスする(E2E の代替として統合テスト `src/background/pipeline/__tests__/recordingExclusionEntries.test.ts` 6 件で固定。実ブラウザ E2E 未実施の理由は実装メモ参照)
 - [x] `npm run validate` が通る
-- [x] コードレビューと文書更新が完了
+- [x] コードレビューと文書更新が完了（タスクレビュー Spec PASS / Quality APPROVED、変更要求なし。漏洩面も審査済み。実機項目は未実施のため PR に記録）
 
 ## 実装メモ(PBI 06 実施記録)
 - `force` 監査(落とし穴への回答):
