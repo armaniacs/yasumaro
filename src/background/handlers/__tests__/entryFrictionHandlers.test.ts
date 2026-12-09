@@ -74,13 +74,16 @@ describe('createKeyboardCommandHandler (PBI 2026-10-23-07)', () => {
     expect(handleManualRecord).toHaveBeenCalledTimes(1);
     const message = (handleManualRecord as ReturnType<typeof vi.fn>).mock.calls[0]?.[0] as ManualRecordMessage;
     expect(message.type).toBe('MANUAL_RECORD');
+    // PBI 2026-12-09-06: the entries send NO force — excluded pages are
+    // rejected by the pipeline gates (same rule as the popup's normal
+    // record). Only the popup's "record anyway" sends an explicit force.
     expect(message.payload).toEqual({
       url: 'https://example.com',
       title: 'Example',
       content: 'body',
-      force: true,
       skipAi: false,
     });
+    expect('force' in message.payload).toBe(false);
   });
 
   it('ignores unknown commands (second command cannot reuse the behavior)', async () => {

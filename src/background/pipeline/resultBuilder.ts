@@ -8,7 +8,7 @@
 
 import { NotificationHelper } from '../notificationHelper.js';
 import { getMessageOr } from '../../utils/i18n.js';
-import { obsidianConflictOptions, obsidianConflictRegenerateOptions, obsidianSaveOptions, recordingErrorOptions } from '../notificationPolicy.js';
+import { obsidianConflictOptions, obsidianConflictRegenerateOptions, obsidianSaveOptions, excludedRecordOptions, recordingErrorOptions } from '../notificationPolicy.js';
 import { pickDefined } from '../../utils/objectUtils.js';
 import type { RecordingContext } from './types.js';
 import type { RecordingResult } from '../../messaging/types.js';
@@ -102,6 +102,24 @@ export function notifyObsidianSaveSuccess(title: string): void {
   NotificationHelper.show(
     obsidianSaveOptions({
       title,
+      resolve: getMessageOr,
+      iconUrl: NotificationHelper.getIconUrl(),
+    }),
+  );
+}
+
+/**
+ * Show an exclusion-block notice: the page matched an exclusion setting, so
+ * it was not recorded and never sent to AI. Wired as the default
+ * `notifyExclusionBlocked` adapter in `recordingOutcome.defaultOutcomeAdapters`.
+ * The reason label (not the raw error code) and the popup "record anyway"
+ * guidance travel in the body; the title is sanitized inside the policy row.
+ */
+export function notifyExclusionBlocked(pageTitle: string, reasonLabel: string): void {
+  NotificationHelper.show(
+    excludedRecordOptions({
+      pageTitle,
+      reasonLabel,
       resolve: getMessageOr,
       iconUrl: NotificationHelper.getIconUrl(),
     }),

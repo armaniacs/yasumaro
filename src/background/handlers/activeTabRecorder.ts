@@ -5,11 +5,16 @@
  * the omnibox and the keyboard command all extract the page data from the
  * target tab through one site and route it through handleManualRecord.
  *
- * Entry-point policy stays with the entry points: the insecure-URL gate and
- * the per-tab in-flight guard (SingleFlight) are each entry point's own, and
- * log messages carry the entry label so the origin stays readable. The core
- * owns the mechanics that must not drift between entry points: the page-body
- * slice cap, the payload shape and the sender construction.
+ * PBI 2026-12-09-06: the payload carries NO force flag. The three entries
+ * honor the same exclusion rule as the popup's normal record (domain
+ * filter, privacy-header verdict, trusted-domain verdict) and never reach
+ * the AI step on excluded pages. Only the popup's "record anyway" sends an
+ * explicit force. Entry-point policy stays with the entry points: the
+ * insecure-URL gate and the per-tab in-flight guard (SingleFlight) are each
+ * entry point's own, and log messages carry the entry label so the origin
+ * stays readable. The core owns the mechanics that must not drift between
+ * entry points: the page-body slice cap, the payload shape and the sender
+ * construction.
  *
  * 縮退の出口: invalid page data degrades to a structured-log warn and no
  * record, never a throw into the entry point's error path.
@@ -77,11 +82,15 @@ export async function recordTabContent(
   // selection falls back to the page-body record exactly as before.
   const selection = normalizeSelectionText(extracted.selection ?? '');
   const content = selection || extracted.content;
+  // PBI 2026-12-09-06: no `force` — the three entries honor the same
+  // exclusion rule as the popup's normal record (domain filter,
+  // privacy-header verdict, trusted-domain verdict). Excluded pages are
+  // rejected by the pipeline gates before the AI step, so they are never
+  // recorded nor AI-sent. Only the popup's "record anyway" sends force.
   const payload = {
     url: extracted.url,
     title: extracted.title,
     content,
-    force: true,
     skipAi: false,
     ...(selection ? { contentOrigin: SELECTION_CONTENT_ORIGIN } : {}),
   };

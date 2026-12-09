@@ -36,10 +36,13 @@ import {
   buildErrorResult,
   buildPrivatePageResult,
   buildResult,
+  notifyExclusionBlocked,
   notifyRecordingError,
   notifyObsidianConflict,
   notifyObsidianSaveSuccess,
 } from './resultBuilder.js';
+import { getMessage, getMessageOr } from '../../utils/i18n.js';
+import { resolveReasonLabel } from '../../utils/reasonLabel.js';
 import { PrivatePageError, DuplicateError, RegenerateUpdateError } from './steps/index.js';
 import { ErrorStrategy, decideRecoveryOwner, isRegenerateRecord, unwrapStepFailure, type OfflineJobKind, type PipelineError, type RecordingContext } from './types.js';
 import type { RecordingResult } from '../../messaging/types.js';
@@ -52,6 +55,13 @@ export interface OutcomeNotifier {
   notifyError(title: string, message: string): void;
   notifySaveSuccess(title: string): void;
   notifyObsidianConflict(title: string, options?: { regenerate?: boolean }): void;
+  /**
+   * Exclusion-block notice (PBI 2026-12-09-06): reason label + popup
+   * "record anyway" guidance for manual records refused by an exclusion
+   * gate. Optional so existing fakes keep working — without it the outcome
+   * falls back to the generic notifyError card.
+   */
+  notifyExclusionBlocked?: ((title: string, reasonLabel: string) => void) | undefined;
 }
 
 /**
@@ -82,7 +92,50 @@ const prodNotifier: OutcomeNotifier = {
   notifyError: (title, message) => notifyRecordingError(title, message),
   notifySaveSuccess: (title) => notifyObsidianSaveSuccess(title),
   notifyObsidianConflict: (title, options) => notifyObsidianConflict(title, options),
+  notifyExclusionBlocked: (title, reasonLabel) => notifyExclusionBlocked(title, reasonLabel),
 };
+
+/**
+ * Exclusion-gate errors the entries must surface as reason + popup guidance
+ * (PBI 2026-12-09-06). PERMISSION_REQUIRED / INVALID_URL are NOT exclusion
+ * judgments — force never bypassed them and the popup owns their UX — so
+ * they keep the generic card.
+ */
+const EXCLUSION_GATE_ERRORS: ReadonlySet<string> = new Set([
+  'DOMAIN_BLOCKED',
+  'DOMAIN_NOT_TRUSTED',
+]);
+
+/**
+ * User-facing reason label for an exclusion-gate error code. Falls back to
+ * the raw code when the locale entry is missing, so the notice never renders
+ * blank.
+ */
+function exclusionGateReasonLabel(errorCode: string): string {
+  if (errorCode === 'DOMAIN_BLOCKED') {
+    return getMessageOr('excludedReasonDomainBlocked', 'excluded by the domain filter');
+  }
+  return getMessageOr('excludedReasonDomainNotTrusted', 'domain is not trusted for recording');
+}
+
+/**
+ * Single card for a manual record refused by an exclusion gate: the reason
+ * label plus the popup "record anyway" guidance. Prefers the exclusion
+ * seam; fakes without it fall back to the generic error card so no caller
+ * crashes and no rejection ever goes silent.
+ */
+function notifyManualExclusion(
+  context: RecordingContext,
+  adapters: OutcomeAdapters,
+  reasonLabel: string,
+): void {
+  const title = context.data.title;
+  if (adapters.notifier.notifyExclusionBlocked) {
+    adapters.notifier.notifyExclusionBlocked(title, reasonLabel);
+    return;
+  }
+  adapters.notifier.notifyError(title, reasonLabel);
+}
 
 /**
  * Settle wrapper (PBI 2026-11-07-10, 案B): the single discard point for
@@ -179,6 +232,17 @@ export function decideStepOutcome(
     // PBI 2026-10-31-01: the popup answers "why was this not recorded" from
     // the latest skip reason, so the settled refusal records it here.
     settleOutcomeWrite(adapters.skipRecorder.recordSkip('private-page'), 'skip', context.traceId);
+    // PBI 2026-12-09-06: the auto valid-visit path stays silent here (its
+    // handler owns the privacy-confirm card). A manual record — the popup,
+    // the 3 entries — has no such card, so the exclusion notice (reason +
+    // popup guidance) fires instead of silence.
+    if (context.data.recordType === 'manual') {
+      notifyManualExclusion(
+        context,
+        adapters,
+        resolveReasonLabel(original.reason, getMessage),
+      );
+    }
     return { done: true, result: buildPrivatePageResult(context, original) };
   }
   if (original instanceof DuplicateError) {
@@ -240,7 +304,14 @@ export function decideStepOutcome(
       );
     }
     const result = buildErrorResult(context, error);
-    adapters.notifier.notifyError(context.data.title, error.message);
+    // PBI 2026-12-09-06: a manual record refused by an exclusion gate gets
+    // the reason + popup-guidance card instead of the raw-code card. The
+    // auto path keeps the legacy generic notice.
+    if (context.data.recordType === 'manual' && EXCLUSION_GATE_ERRORS.has(error.message)) {
+      notifyManualExclusion(context, adapters, exclusionGateReasonLabel(error.message));
+    } else {
+      adapters.notifier.notifyError(context.data.title, error.message);
+    }
     return { done: true, result };
   }
   const pipelineError: PipelineError = {

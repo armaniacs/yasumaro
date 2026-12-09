@@ -86,7 +86,7 @@ Yasumaro はページを開いただけでは記録しません。**実際に読
 
 ただし、ポップアップの通常の手動記録ではドメインフィルター・プライバシーヘッダー判定・信頼ドメイン判定が適用されます。ドメインフィルターで除外したページや、プライベートページと検出されて止まった場合に表示される「それでも記録」では、これら3つの判定がバイパスされます。
 
-手動記録は重複チェックをスキップします。右クリックのコンテキストメニュー、アドレスバー、`Alt+Shift+Y` からも手動記録できます。この3つの入口では、上の3つの判定を適用せずに記録します。
+手動記録は重複チェックをスキップします。右クリックのコンテキストメニュー、アドレスバー、`Alt+Shift+Y` からも手動記録できます。この3つの入口では、ポップアップの通常の手動記録と同じ3つの判定(ドメインフィルター・プライバシーヘッダー判定・信頼ドメイン判定)が適用されます。除外に当たるページは記録されず、AI 送信も行われません。理由の通知からポップアップを開き「それでも記録」を使うと記録できます。アドレスバーの実機での記録可否は未確認のため、読めない URL の場合は記録せず案内を表示します(権限追加は行わない)。
 
 ### よくある質問
 
@@ -196,7 +196,7 @@ Even if a page doesn't meet the Smart Detection conditions, you can still record
 
 Normal manual recording from the popup still passes the domain filter, privacy header, and trust-domain checks. "Record Anyway", shown on a page excluded by the domain filter or when recording stops because the page was detected as private, bypasses all three checks.
 
-Manual recording skips duplicate checks. You can also record manually from the right-click context menu, the address bar, or `Alt+Shift+Y`. These three entry points record without applying the three checks above.
+Manual recording skips duplicate checks. You can also record manually from the right-click context menu, the address bar, or `Alt+Shift+Y`. These three entry points apply the same three checks as the popup's normal manual record (domain filter, privacy-header verdict, trusted-domain verdict). A page matching an exclusion is not recorded and is never sent to AI. Open the popup from the notice and use "Record anyway" to record it. On-device address-bar behavior is still unverified, so an unreadable URL is never recorded and shows guidance instead (no permission is added).
 
 ### FAQ
 

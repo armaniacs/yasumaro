@@ -1952,10 +1952,18 @@ describe('service-worker handlers', () => {
                         title: 'Example',
                         url: 'https://example.com',
                         content: 'body text',
-                        force: true,
                         skipAi: false,
                         recordType: 'manual',
                     }),
+                    expect.any(Object)
+                );
+            }, { interval: 1 });
+            // PBI 2026-12-09-06: the entries send NO force — excluded pages
+            // are rejected by the pipeline gates (same rule as the popup's
+            // normal record). Only the popup's "record anyway" forces.
+            await vi.waitFor(() => {
+                expect(injectedRecordingPipeline!.record).toHaveBeenCalledWith(
+                    expect.not.objectContaining({ force: true }),
                     expect.any(Object)
                 );
             }, { interval: 1 });

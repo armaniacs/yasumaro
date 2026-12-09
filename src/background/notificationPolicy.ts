@@ -171,6 +171,34 @@ export function recordSuccessOptions(
 }
 
 /**
+ * Exclusion-block notice (PBI 2026-12-09-06). Shown when a manual record is
+ * refused by an exclusion gate (domain filter, privacy headers, trusted
+ * domain): the body names the reason and points at the popup's "record
+ * anyway" escape hatch instead of the raw error code. The page title is
+ * attacker-controlled (sender/tab title), so it goes through the same
+ * sanitizer as the other title-carrying rows.
+ */
+export function excludedRecordOptions(
+  input: IconPayloadInput & {
+    pageTitle: string;
+    reasonLabel: string;
+    resolve: NotificationTextResolver;
+  },
+): NotificationPayload {
+  const safePageTitle = sanitizePageTitleForNotification(input.pageTitle);
+  return {
+    type: 'basic',
+    iconUrl: input.iconUrl,
+    title: input.resolve('excludedRecordBlockedTitle', 'Recording blocked by exclusion setting'),
+    message: input.resolve(
+      'excludedRecordBlockedBody',
+      `“${safePageTitle}” was not recorded (${input.reasonLabel}). To record it anyway, open the Yasumaro popup and use “Record anyway”.`,
+      [safePageTitle, input.reasonLabel],
+    ),
+  };
+}
+
+/**
  * Obsidian write-conflict notice (PBI 2026-11-24-05). Shown only when a 412
  * persists after the single rewrite — never for a resolved conflict or a
  * non-412 failure. Carries the sanitized page title only: no note body, no
