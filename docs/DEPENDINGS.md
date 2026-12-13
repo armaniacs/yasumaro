@@ -2,14 +2,14 @@
 
 依存パッケージの棚卸し、ライセンスポリシーとの照合結果、アップデート確認の仕組みと最終確認日、現在の運用方針をまとめた文書。
 
-- 最終確認日: 2026-11-27（依存更新ラウンドで minor/patch を反映。監査スコープは §3 の二層化定義に従う）
+- 最終確認日: 2026-12-13（node-forge 1.4.4 で GHSA-86w9 検出消滅を確認し §6.1 の受容を終了。監査スコープは §3 の二層化定義に従う）
 - 対象: `package.json` の `dependencies` / `devDependencies` / `overrides`、および lockfile 上の推移依存
 
 ## 1. 依存の全体像
 
 - ランタイム依存（配布物に同梱）: 2 件のみ。いずれも SQLite WASM 関連
 - 開発依存: 29 件。ビルド・テスト・静的解析ツールチェーンで、配布物には含まれない
-- lockfile 上のパッケージ総数: 938（うち `node_modules` に実インストールされてライセンス走査の対象になるのは 744）
+- lockfile 上のパッケージ総数: 938（うち `node_modules` に実インストールされてライセンス走査の対象になるのは 756）
 - 動作環境: Node.js >= 24、npm >= 10（`engines` フィールド）
 
 ### ランタイム依存
@@ -104,14 +104,14 @@
 ## 4. 現在の扱い
 
 - ランタイム依存は配布物に同梱される。Firefox ビルドでは `wasm/wa-sqlite-async.wasm` を同一オリジンからロードする
-- `THIRD_PARTY_NOTICES.md`: `npm run generate-notices` で手動生成する。CI での自動検証は生成結果が macOS / Linux で差異を出すため 2026-07-19 に削除済み。最終生成は 2026-11-28（744 パッケージ分）で、現在の 744 パッケージと一致
+- `THIRD_PARTY_NOTICES.md`: `npm run generate-notices` で手動生成する。CI での自動検証は生成結果が macOS / Linux で差異を出すため 2026-07-19 に削除済み。最終生成は 2026-12-13（756 パッケージ分）で、現在の 756 パッケージと一致
 - `sbom.json`: CycloneDX 形式。`.gitignore` 対象でコミットしない。CI が生成し、90 日間アーティファクトとして保管する
 - 更新運用: lockfile を事実源とし、バージョン範囲内の更新は lockfile の更新で取り込む。脆弱性は CI（prod スコープ）+ 日常 gate（`validate` 内 audit warn）+ 週次監査（フル）+ リリースゲート（二層判定）+ 文書鮮度検査（`check:dependings`）の 5 層で検出する。各層のスコープ定義は §3 の表を正とし、CI と release で「監査」の意味がずれないようにする。文書数値の更新は `npm run generate:dependings` で行い、§5 の判定文と §6 の受容記録は手書きのままとする
 
 ## 5. 判定と注意点
 
-- 判定: ライセンスポリシー上の問題なし。全 756 パッケージが許容ライセンスに適合（2026-11-26 実測）。prod スコープの脆弱性 critical / high は 0 件。フル監査の dev-only HIGH 4 件（node-forge 系、同一原因の重複検出）は §6.1 の受容記録に基づき warn として出荷を継続する
-- `THIRD_PARTY_NOTICES.md` は 2026-11-26 に 744 パッケージ分で再生成済みで、lockfile 由来の件数と一致している
+- 判定: ライセンスポリシー上の問題なし。全 756 パッケージが許容ライセンスに適合（2026-12-13 実測）。prod スコープの脆弱性 critical / high は 0 件。フル監査の dev-only HIGH は 0 件（node-forge 系 4 件は node-forge 1.4.4 で解消、§6.1 参照）
+- `THIRD_PARTY_NOTICES.md` は 2026-12-13 に 756 パッケージ分で再生成済みで、lockfile 由来の件数と一致している
 - 未反映の更新は 1 件。`@peculiar/webcrypto` 2.0.0 は webcrypto-core 2 系の parity 未実測のため保留（1.7.2 の JWK `alg` 修正は範囲内 patch として適用済み）。`typescript` 7 は移行完了（`typescript` ^7.0.2、oxlint 化で `@typescript-eslint/*` 撤去）のため本項目から除去した
 
 ## 6. リスク受容記録
@@ -127,8 +127,9 @@
   - 当拡張は Android で動作しない（wxt.config.ts に明記）。`web-ext run` の Android 経路は未使用
   - node-forge が実行されるのは adbkit の ADB 認証路のみで、通常の build では発火しない
 - 受容内容: `release:check:deps` の HIGH 4 件（同一原因の重複検出）を既知・受容として出荷を継続する
+- 解消: node-forge 1.4.4 で GHSA-86w9-cpqp-85rv の検出が消滅（2026-12-13 に `npm audit` フル監査で HIGH 0 件を確認、node-forge 自体の検出なし）。本受容は終了し、今後の検出は新規として扱う
 - 期限・再評価トリガー: wxt / web-ext の次回更新時、または node-forge に修正版・後継が出た時。月次トリアージで確認する
-- 記録日: 2026-10-25
+- 記録日: 2026-10-25（受容）、2026-12-13（解消確認）
 
 ### 6.2 受容書ひな形
 
