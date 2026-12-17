@@ -1,4 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { repoRootFromUrl } from '../../../testDir/repoRoot.js';
 const mockGetAll = vi.hoisted(() => vi.fn());
 const mockSet = vi.hoisted(() => vi.fn());
 
@@ -207,9 +210,14 @@ vi.mock('../../utils/errorUtils.js', () => ({
 
 import {
   createReviewSummaryGenerator,
+  formatAiAttempts,
   generateStatsSection,
   generateReviewMarkdown,
+  hasExhaustedAiRetryBudget,
+  readAiAttempts,
+  REVIEW_SUMMARY_MAX_AI_ATTEMPTS,
 } from '../reviewSummaryGenerator.js';
+import { MAX_QUERY_ROWS } from '../../utils/computeLimits.js';
 import type { AIService } from '../ai/AIService.js';
 import type { AISummaryResult } from '../ai/AIService.js';
 import type { SqliteClient } from '../sqlite/offscreenGateway.js';
@@ -401,7 +409,13 @@ describe('generateWeeklySummary', () => {
 
     const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
     expect(result).toEqual({ generated: false, reason: 'download-failed' });
-    expect(mockSet).not.toHaveBeenCalled();
+    // PBI 2026-12-18-03: the download failure now advances the automatic
+    // failure counter, and only the completion marker stays unwritten.
+    expect(mockSet).toHaveBeenCalledWith(StorageKeys.REVIEW_SUMMARY_AI_RETRY_WEEK, '2026-W27:1');
+    expect(mockSet).not.toHaveBeenCalledWith(
+      StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_WEEK,
+      expect.anything(),
+    );
   });
 
   it('uses default export path when not configured', async () => {
@@ -522,7 +536,13 @@ describe('generateMonthlySummary', () => {
 
     const result = await generator.generateMonthlySummary(new Date('2026-07-15'));
     expect(result).toEqual({ generated: false, reason: 'download-failed' });
-    expect(mockSet).not.toHaveBeenCalled();
+    // PBI 2026-12-18-03: one automatic failure is recorded for the month, and
+    // the completion marker is not written.
+    expect(mockSet).toHaveBeenCalledWith(StorageKeys.REVIEW_SUMMARY_AI_RETRY_MONTH, '2026-06:1');
+    expect(mockSet).not.toHaveBeenCalledWith(
+      StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_MONTH,
+      expect.anything(),
+    );
   });
 });
 
@@ -711,10 +731,13 @@ describe('AI-failure retry cap (PBI 2026-12-09-03)', () => {
   });
 
   it('stops resending after 3 automatic attempts for the same period', async () => {
-    const { generator, generateSummary } = failingHarness({ [RETRY_WEEK]: '2026-W27:3' });
+    const { generator, generateSummary, queryMock } = failingHarness({ [RETRY_WEEK]: '2026-W27:3' });
     const result = await generator.generateWeeklySummary(new Date('2026-07-08'));
     expect(result).toEqual({ generated: false, reason: 'ai-failed' });
-    // The cap gates the AI call itself: no 4th send for this period.
+    // PBI 2026-12-18-03: the cap is checked BEFORE the period query, so an
+    // exhausted week no longer pays the 10k-row scan and the full join on
+    // every 5-minute tick — and the AI call is not made either.
+    expect(queryMock).not.toHaveBeenCalled();
     expect(generateSummary).not.toHaveBeenCalled();
     expect((globalThis as any).chrome.downloads.download).not.toHaveBeenCalled();
   });
@@ -801,6 +824,150 @@ describe('AI-failure retry cap (PBI 2026-12-09-03)', () => {
     const result = await harness.generator.generateWeeklySummary(new Date('2026-07-08'));
     expect(result).toEqual({ generated: true, reason: 'generated' });
     expect(mockSet).toHaveBeenCalledWith(RETRY_WEEK, '');
+  });
+
+  it('counts a download failure and then stops before the query (BDD: download 失敗が上限に数えられる)', async () => {
+    // Sequential runs observe each other's counter writes through this mirror,
+    // so the test pins the real accumulation behavior (no real-time waits).
+    const harness = createHarness();
+    let retryValue = '2026-W27:2';
+    mockGetAll.mockImplementation(async () => ({
+      review_summary_enabled: true,
+      local_markdown_export_path: 'Yasumaro',
+      ...(retryValue ? { [RETRY_WEEK]: retryValue } : {}),
+    }) as any);
+    mockSet.mockImplementation(async (key: string, value: unknown) => {
+      if (key === RETRY_WEEK) retryValue = value as string;
+    });
+    harness.queryMock.mockResolvedValue(mockRows([makeEntry({ summary: 'Some summary' })]));
+    harness.generateSummary.mockResolvedValue({ success: true, summary: 'Digest' });
+    (globalThis as any).chrome.downloads.download = vi.fn().mockRejectedValue(new Error('download blocked'));
+    const date = new Date('2026-07-08');
+
+    expect(await harness.generator.generateWeeklySummary(date)).toEqual({
+      generated: false,
+      reason: 'download-failed',
+    });
+    // PBI 2026-12-18-03: this path used to leave the counter untouched, so the
+    // paid AI call repeated every tick with no cap.
+    expect(retryValue).toBe('2026-W27:3');
+
+    // The next automatic run is stopped before the query by the same cap.
+    expect(await harness.generator.generateWeeklySummary(date)).toEqual({
+      generated: false,
+      reason: 'ai-failed',
+    });
+    expect(harness.queryMock).toHaveBeenCalledTimes(1);
+    expect(harness.generateSummary).toHaveBeenCalledTimes(1);
+    expect((globalThis as any).chrome.downloads.download).toHaveBeenCalledTimes(1);
+  });
+
+  it('counts a completion-marker write failure and still throws', async () => {
+    // PBI 2026-12-18-03: the marker write failure must advance the counter
+    // BEFORE the exception leaves (a swallowed throw would silently leave a
+    // generated week without its marker), and the throw itself is unchanged.
+    const harness = createHarness();
+    mockGetAll.mockResolvedValue({
+      review_summary_enabled: true,
+      local_markdown_export_path: 'Yasumaro',
+      [RETRY_WEEK]: '2026-W27:1',
+    } as any);
+    harness.queryMock.mockResolvedValue(mockRows([makeEntry({ summary: 'Some summary' })]));
+    harness.generateSummary.mockResolvedValue({ success: true, summary: 'Digest' });
+    mockSet.mockImplementation(async (key: string) => {
+      if (key === StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_WEEK) throw new Error('storage quota exceeded');
+    });
+
+    await expect(harness.generator.generateWeeklySummary(new Date('2026-07-08'))).rejects.toThrow(
+      'storage quota exceeded',
+    );
+    expect(mockSet).toHaveBeenCalledWith(RETRY_WEEK, '2026-W27:2');
+  });
+
+  it('a manual download failure does not consume the automatic budget', async () => {
+    const harness = createHarness();
+    let retryValue = '';
+    mockGetAll.mockImplementation(async () => ({
+      review_summary_enabled: true,
+      local_markdown_export_path: 'Yasumaro',
+      ...(retryValue ? { [RETRY_WEEK]: retryValue } : {}),
+    }) as any);
+    mockSet.mockImplementation(async (key: string, value: unknown) => {
+      if (key === RETRY_WEEK) retryValue = value as string;
+    });
+    harness.queryMock.mockResolvedValue(mockRows([makeEntry({ summary: 'Some summary' })]));
+    harness.generateSummary.mockResolvedValue({ success: true, summary: 'Digest' });
+    (globalThis as any).chrome.downloads.download = vi.fn().mockRejectedValue(new Error('download blocked'));
+
+    expect(await harness.generator.generateWeeklySummary(new Date('2026-07-08'), { manual: true })).toEqual({
+      generated: false,
+      reason: 'download-failed',
+    });
+    expect(retryValue).toBe('');
+  });
+
+  it('queries with the batch MAX_QUERY_ROWS cap instead of an inline literal', async () => {
+    // PBI 2026-12-18-03: the generator and the digest batch read the same week,
+    // so both take the cap from MAX_QUERY_ROWS (QUERY_CAPS.plain). The runtime
+    // value alone cannot tell the reference from a literal (both are 10000), so
+    // the source is pinned too: a reintroduced `limit: 10000` fails this test.
+    const harness = createHarness();
+    mockGetAll.mockResolvedValue({
+      review_summary_enabled: true,
+      local_markdown_export_path: 'Yasumaro',
+    } as any);
+    harness.queryMock.mockResolvedValue(mockRows([makeEntry({ summary: 'Some summary' })]));
+    harness.generateSummary.mockResolvedValue({ success: false, summary: '' });
+
+    await harness.generator.generateWeeklySummary(new Date('2026-07-08'));
+
+    const op = harness.queryMock.mock.calls[0]?.[0] as { limit: number };
+    expect(op.limit).toBe(MAX_QUERY_ROWS);
+
+    const source = readFileSync(
+      join(repoRootFromUrl(import.meta.url), 'src/background/reviewSummaryGenerator.ts'),
+      'utf8',
+    );
+    expect(source).toContain('limit: MAX_QUERY_ROWS');
+    expect(source).not.toContain('limit: 10000');
+  });
+});
+
+describe('AI attempt counter codec (PBI 2026-12-18-03)', () => {
+  const KEY = '2026-W27';
+
+  it.each([
+    ['undefined', undefined],
+    ['empty string (cleared counter)', ''],
+    ['garbage', 'abc'],
+    ['no separator', KEY],
+    ['another period', '2026-W26:2'],
+    ['non-integer attempt', `${KEY}:x`],
+    ['fractional attempt', `${KEY}:1.5`],
+    ['negative attempt', `${KEY}:-1`],
+    ['nested separator', `${KEY}:2:3`],
+  ])('reads %s as zero attempts', (_label, raw) => {
+    expect(readAiAttempts(raw, KEY)).toBe(0);
+    expect(hasExhaustedAiRetryBudget(raw, KEY)).toBe(false);
+  });
+
+  it('round-trips a normal value through serialize and parse', () => {
+    expect(formatAiAttempts(KEY, 2)).toBe(`${KEY}:2`);
+    expect(readAiAttempts(formatAiAttempts(KEY, 2), KEY)).toBe(2);
+  });
+
+  it('treats the cleared value as zero attempts after a success', () => {
+    // Success writes '' (the clear), which must mean "no failures yet".
+    expect(readAiAttempts('', KEY)).toBe(0);
+    expect(hasExhaustedAiRetryBudget('', KEY)).toBe(false);
+  });
+
+  it('only reports exhaustion at or above REVIEW_SUMMARY_MAX_AI_ATTEMPTS', () => {
+    expect(hasExhaustedAiRetryBudget(formatAiAttempts(KEY, REVIEW_SUMMARY_MAX_AI_ATTEMPTS - 1), KEY)).toBe(false);
+    expect(hasExhaustedAiRetryBudget(formatAiAttempts(KEY, REVIEW_SUMMARY_MAX_AI_ATTEMPTS), KEY)).toBe(true);
+    expect(hasExhaustedAiRetryBudget(formatAiAttempts(KEY, REVIEW_SUMMARY_MAX_AI_ATTEMPTS + 1), KEY)).toBe(true);
+    // A counter for another period never spends this period's budget.
+    expect(hasExhaustedAiRetryBudget('2026-W26:3', KEY)).toBe(false);
   });
 });
 describe('generateStatsSection (edge cases)', () => {

@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { waitForMock } from '../../../testDir/waitPolicy.js';
-import { runReviewDigestBatch, DIGEST_BATCH_CHUNK_SIZE } from '../scheduling/digestBatchAlarm.js';
+import { runReviewDigestBatch, DIGEST_BATCH_CHUNK_SIZE, __resetDigestRetryStopLogForTesting } from '../scheduling/digestBatchAlarm.js';
 import { DIGEST_BATCH_CHECKPOINT_KEY } from '../scheduling/digestBatchCheckpointStore.js';
 import { buildCompletedWeekPeriod } from '../reviewSummaryGenerator.js';
 import type { ReviewSummaryGenerator } from '../reviewSummaryGenerator.js';
@@ -17,6 +17,18 @@ import type { StorageArea } from '../../utils/ports.js';
 import { StorageKeys } from '../../utils/storage/types.js';
 import type { SqliteClient } from '../sqlite/offscreenGateway.js';
 import type { BrowsingLogRecord } from '../../utils/sqlite-types.js';
+
+// The stop log is counted: the retry-budget stop must log once per period, not
+// once per 5-minute tick (PBI 2026-12-18-03 — addLog costs a 500-entry
+// chrome.storage.local read/write per call).
+vi.mock('../../utils/logger/core.js', async () =>
+  (await import('../../../testDir/mocks/logger.js')).createLoggerModuleMock({
+    addLog: 'fn',
+    LogType: { INFO: 'INFO', WARN: 'WARN', ERROR: 'ERROR' },
+  }),
+);
+
+import { addLog } from '../../utils/logger/core.js';
 
 // 動作変更 (ユーザー可視): both digest paths summarize the completed previous
 // week, so the batch's shared marker value is the completed week's key.
@@ -47,13 +59,14 @@ function makeMemoryArea(): Pick<StorageArea, 'get' | 'set' | 'remove'> {
  * publisher writing the shared marker mid-run (the seam the production
  * store reads through getAll()).
  */
-function makeReader(enabled: boolean, marker = ''): {
+function makeReader(enabled: boolean, marker = '', retryWeek = ''): {
   reader: SettingsReader;
   settings: Record<string, unknown>;
 } {
   const settings: Record<string, unknown> = {
     [StorageKeys.REVIEW_SUMMARY_ENABLED]: enabled,
     [StorageKeys.REVIEW_SUMMARY_LAST_GENERATED_WEEK]: marker,
+    [StorageKeys.REVIEW_SUMMARY_AI_RETRY_WEEK]: retryWeek,
   };
   return {
     reader: {
@@ -102,6 +115,7 @@ function makeDeps(overrides: {
   enabled?: boolean;
   consent?: boolean;
   marker?: string;
+  retryWeek?: string;
   query?: ReturnType<typeof vi.fn>;
   generator?: ReviewSummaryGenerator;
 } = {}): AlarmHandlerDeps & {
@@ -109,7 +123,11 @@ function makeDeps(overrides: {
   writer: { set: ReturnType<typeof vi.fn> };
 } {
   const area = makeMemoryArea();
-  const { reader, settings } = makeReader(overrides.enabled ?? true, overrides.marker ?? '');
+  const { reader, settings } = makeReader(
+    overrides.enabled ?? true,
+    overrides.marker ?? '',
+    overrides.retryWeek ?? '',
+  );
   const writer = makeWriter();
   return {
     sqliteClient: { query: overrides.query ?? makeQuery([]) } as unknown as SqliteClient,
@@ -193,6 +211,65 @@ describe('runReviewDigestBatch — execution-time gates', () => {
     // full data instead of a few minutes of the new week.
     expect(op.dateFrom).toBe(buildCompletedWeekPeriod(new Date()).start);
     expect(op.dateTo).toBe(buildCompletedWeekPeriod(new Date()).end);
+  });
+
+  it('stops before the query, drops the dead checkpoint and logs once per period when the retry budget is exhausted', async () => {
+    // BDD (PBI 2026-12-18-03): an exhausted week must not pay the 10k-row
+    // query, the fold or the ~10k-id checkpoint write on every 5-minute tick.
+    const query = makeQuery(makeRows(['a']));
+    const generator = makeGenerator();
+    const deps = makeDeps({ query, generator, retryWeek: `${WEEK_KEY}:3` });
+    const port = storageOf(deps);
+    await port.set({ [DIGEST_BATCH_CHECKPOINT_KEY]: { periodKey: WEEK_KEY, nextIndex: 1, processedIds: [1] } });
+    const log = vi.mocked(addLog);
+    log.mockClear();
+    __resetDigestRetryStopLogForTesting();
+
+    await runReviewDigestBatch(deps);
+    expect(query).not.toHaveBeenCalled();
+    expect(generator.generateWeeklySummary).not.toHaveBeenCalled();
+    // 死んだ進捗は捨てる: an exhausted week's checkpoint can never be published.
+    expect(await port.get([DIGEST_BATCH_CHECKPOINT_KEY])).toEqual({});
+    // No completion marker is written: the week stays retryable by hand.
+    expect(deps.writer.set).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledWith(
+      'WARN',
+      'Review digest batch stopped: AI retry cap reached for this week',
+      expect.objectContaining({ weekKey: WEEK_KEY }),
+    );
+
+    // The next tick of the same period stops again but adds no log (the
+    // per-append storage read/write must not come back through the log path).
+    const secondDeps = makeDeps({ query, generator, retryWeek: `${WEEK_KEY}:3` });
+    await runReviewDigestBatch(secondDeps);
+    expect(query).not.toHaveBeenCalled();
+    expect(log).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not stop when the exhausted counter belongs to another week', async () => {
+    // A counter for an older period must not spend the current week's budget
+    // (readAiAttempts/formatAiAttempts period match).
+    const query = makeQuery(makeRows(['a']));
+    const deps = makeDeps({ query, retryWeek: '2020-W01:3' });
+    await runReviewDigestBatch(deps);
+    expect(query).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the checkpoint when the setting is disabled, even with an exhausted budget', async () => {
+    // 検査順序の固定 (PBI 2026-12-18-03 落とし穴): the retry-budget stop lives
+    // AFTER the setting/consent gates, so a disabled feature never throws away
+    // resume progress.
+    const query = makeQuery(makeRows(['a']));
+    const deps = makeDeps({ enabled: false, query, retryWeek: `${WEEK_KEY}:3` });
+    const port = storageOf(deps);
+    await port.set({ [DIGEST_BATCH_CHECKPOINT_KEY]: { periodKey: WEEK_KEY, nextIndex: 1, processedIds: [1] } });
+
+    await runReviewDigestBatch(deps);
+    expect(query).not.toHaveBeenCalled();
+    expect(await port.get([DIGEST_BATCH_CHECKPOINT_KEY])).toEqual({
+      [DIGEST_BATCH_CHECKPOINT_KEY]: { periodKey: WEEK_KEY, nextIndex: 1, processedIds: [1] },
+    });
   });
 });
 
