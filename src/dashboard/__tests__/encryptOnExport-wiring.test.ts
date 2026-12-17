@@ -20,7 +20,20 @@ const hoisted = vi.hoisted(() => ({
   mockExportEncryptedSettings: vi.fn(),
   mockSaveEncryptedExportToFile: vi.fn(),
   mockExportSettings: vi.fn(),
+  mockIsEncryptOnExportEnabled: vi.fn(),
 }));
+
+// 共有述語 (PBI 2026-12-18-01) を spy で包む。実装は本物をそのまま使うので
+// 既存 9 件の意味は変わらず、両経路が述語を通ったことを呼び出し回数で示せる。
+vi.mock('../../utils/storage/encryptOnExportPolicy.js', async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import('../../utils/storage/encryptOnExportPolicy.js')>();
+  hoisted.mockIsEncryptOnExportEnabled.mockImplementation(actual.isEncryptOnExportEnabled);
+  return {
+    ...actual,
+    isEncryptOnExportEnabled: hoisted.mockIsEncryptOnExportEnabled,
+  };
+});
 
 vi.mock('../../utils/storage/SettingsRepository.js', () => ({
   settingsRepository: {
@@ -240,5 +253,56 @@ describe('encryptOnExport wiring (PBI 2026-12-09-01)', () => {
     expect(hoisted.mockExportSettings).toHaveBeenCalled();
     expect(hoisted.mockExportEncryptedSettings).not.toHaveBeenCalled();
     expect(hoisted.mockSaveEncryptedExportToFile).not.toHaveBeenCalled();
+  });
+
+  // PBI 2026-12-18-01: 表示 (loadSettings) と実行 (handleExport) が同じ述語を
+  // 通ること。truth table を両経路に適用し、一致を 1 本で示す。
+  it('表示と実行が同じ共有述語を通り、破損値でも両経路の暗号化可否が一致する', async () => {
+    const { MasterPasswordController } = await import('../masterPassword.js');
+    const { handleExport } = await import('../../utils/settingsExportImportUiCore.js');
+
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ['未設定', {}],
+      ['true', { mp_encrypt_on_export: true }],
+      ['false', { mp_encrypt_on_export: false }],
+      ["文字列 'false'", { mp_encrypt_on_export: 'false' }],
+      ['null', { mp_encrypt_on_export: null }],
+      ['0', { mp_encrypt_on_export: 0 }],
+      ['{}', { mp_encrypt_on_export: {} }],
+    ];
+
+    for (const [label, stored] of cases) {
+      const saved = { mp_protection_enabled: true, ...stored };
+
+      // 表示経路
+      vi.clearAllMocks();
+      hoisted.mockGetAll.mockResolvedValue(saved);
+      buildMasterPasswordDom();
+      const controller = new MasterPasswordController();
+      await controller.loadSettings();
+      const displayed = (document.getElementById('encryptOnExport') as HTMLInputElement).checked;
+      expect(
+        hoisted.mockIsEncryptOnExportEnabled,
+        `${label}: 表示経路が共有述語を通る`
+      ).toHaveBeenCalledTimes(1);
+
+      // 実行経路
+      vi.clearAllMocks();
+      hoisted.mockGetAll.mockResolvedValue(saved);
+      hoisted.mockExportEncryptedSettings.mockResolvedValue({
+        success: true,
+        encryptedData: { ciphertext: 'test' },
+      });
+      let authOpened = false;
+      await handleExport({ showStatus: vi.fn() }, (_type, action) => {
+        authOpened = true;
+        void action('password');
+      });
+      expect(
+        hoisted.mockIsEncryptOnExportEnabled,
+        `${label}: 実行経路が共有述語を通る`
+      ).toHaveBeenCalledTimes(1);
+      expect(authOpened, `${label}: 実行の暗号化可否が表示と一致する`).toBe(displayed);
+    }
   });
 });

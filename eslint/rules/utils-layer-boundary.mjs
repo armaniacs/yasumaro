@@ -63,6 +63,9 @@ const LAYER0_FILES = [
   'src/utils/storage/apiKeyTransition.ts',
   // Canonical API-key field list: dependency-free by design (PBI 2026-09-27).
   'src/utils/storage/apiKeyFields.ts',
+  // Encrypt-on-export fail-closed predicate: the one owner of the `!== false`
+  // reading, shared by the export path and the settings display (PBI 2026-12-18-01).
+  'src/utils/storage/encryptOnExportPolicy.ts',
   // Visit-gating default thresholds: no imports (PBI 2026-09-28-28).
   'src/utils/visitThresholds.ts',
   // Cap registry: dependency-free constants.

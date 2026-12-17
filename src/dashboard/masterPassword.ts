@@ -25,6 +25,7 @@ import {
   RotationInProgressError,
 } from '../utils/storage/encryptionSession.js';
 import { settingsRepository } from '../utils/storage/SettingsRepository.js';
+import { isEncryptOnExportEnabled } from '../utils/storage/encryptOnExportPolicy.js';
 import { StorageKeys } from '../utils/storage/types.js';
 import {
   validateAndSetPasswordErrors,
@@ -617,8 +618,9 @@ export class MasterPasswordController {
 
   /**
    * 設定をロードする。
-   * encryptOnExport の表示は保存値に連動する。未保存 (getAll の既定 true)
-   * を含む false 以外はオン表示に倒す (PBI 2026-12-09-01: fail-closed)。
+   * encryptOnExport の表示は保存値に連動する。解釈 (false だけが平文、未設定・
+   * 破損値はオン表示) の owner は isEncryptOnExportEnabled で、エクスポート
+   * 実行の分岐も同じ述語を通る (PBI 2026-12-09-01 / 2026-12-18-01)。
    * 読み取りに失敗したら現在の表示のままにして、パネル初期化を壊さない。
    * エクスポート実行時は handleExport が保存値を再読するため、表示だけ
    * が古い状態にはならない。
@@ -640,7 +642,7 @@ export class MasterPasswordController {
     try {
       const settings = await settingsRepository.getAll();
       if (this.dom.encryptOnExport) {
-        this.dom.encryptOnExport.checked = settings[StorageKeys.MP_ENCRYPT_ON_EXPORT] !== false;
+        this.dom.encryptOnExport.checked = isEncryptOnExportEnabled(settings);
       }
     } catch {
       // Keep the current display; the export path re-reads the saved value
