@@ -90,7 +90,12 @@ RICE 降順のまま。逸脱なし。
 - `notifyExclusionBlocked?` の任意アダプタ (`src/background/pipeline/recordingOutcome.ts:58-65,127-138`): 本番実装 1 つと fake 8 つが省略するためだけの継ぎ目。再検討トリガー = 次に `OutcomeNotifier` を触る時。fake を埋めて必須メソッド化する方が安い。
 - `getNextMondayAt` の `|| 7` 非対称 (`src/background/scheduling/alarmRegistry.ts:195-204`): 月曜 08:00 時点で翌週になる既存挙動。週次は 5 分 tick のバッチが補完するため実害小。再検討トリガー = 週次 alarm の時刻仕様を変える時。
 
+## 検証中に見つけた未解決事象 (次ラウンドの候補)
+
+- マスターパスワード設定の E2E がまれに reencrypt abort で落ちる: PR #267 の初回 CI で `testDir/e2e/master-password-forgot-recovery.spec.ts` が `masterPasswordReencryptAborted` (`Could not decrypt obsidian_api_key`) により 1 件失敗し、同ジョブ再実行は全緑だった。本ラウンドの変更は当該経路に触れていない (`src/dashboard/masterPassword.ts` の変更はエクスポート時暗号化チェックボックスの表示述語のみ)。ローカルでは headless で拡張機能の service worker が起動せず当該 spec が fixme スキップになるため再現できていない。再検討トリガー = 同じ spec が再度 CI で落ちた時、または匿名 KEK の生成 (`getOrCreateEncryptionKey`) と設定マイグレーションの同時実行に触る時。その時は「平文シード + 設定有効化」で abort しうる経路 (既存 ciphertext が previous/next のどちらの KEK でも復号できない状態) を fake ストレージで再現するところから始める。
+
 ## 成果物
 
 - PBI 6 件: dev-docs/archived/pbi/2026-12-18-01-refactor-encrypt-export-predicate.md 〜 dev-docs/archived/pbi/2026-12-18-06-refactor-monthly-alarm-arm.md (全て完了・アーカイブ済み)
 - 本台帳と pbi/00-INDEX.md の round5 セクション
+- 実装 PR: #267 (batch1 = 01+06 並列、batch2 = 02+03+04 並列、batch3 = 05 直列。最終ゲートは validate 20029 tests + build 緑)
