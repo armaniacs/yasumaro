@@ -530,6 +530,10 @@ export function createReviewSummaryGenerator(options: CreateReviewSummaryGenerat
 // also the digest batch's owners of the weekly period key + window
 // (digestBatchAlarm.ts reuses buildCompletedWeekPeriod so both paths guard
 // the same completed-week 'YYYY-Www' marker value without drift).
-// buildCompletedMonthPeriod is the monthly counterpart: the generator and the
-// alarm re-arm derive the same completed-month 'YYYY-MM' marker from it.
+// buildCompletedMonthPeriod is the monthly counterpart for the generator:
+// generateMonthlySummary derives the completed 'YYYY-MM' marker from it. The
+// alarm side does not share it — the registry re-arms with
+// getNextMonthFirstDayAt (the next 1st at 09:00) and the generator derives the
+// completed month from the firing time, so the two meet at the firing, not at
+// a shared marker builder.
 export { getISOWeekNumber, getISOWeekYear, getWeekPeriod, getMonthPeriod, buildWeekPeriod, buildCompletedWeekPeriod, buildMonthPeriod, buildCompletedMonthPeriod, generateStatsSection, generateReviewMarkdown };

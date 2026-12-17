@@ -460,7 +460,10 @@ describe('createAlarmRegistry', () => {
       const { create, clear, restore } = stubChromeAlarms();
       try {
         const generator = makeReviewGenerator();
-        const registry = createAlarmRegistry(makeDeps({ reviewSummaryGenerator: generator }));
+        // PBI 2026-12-18-06: the re-arm is gated on the enabled flag, so the
+        // reader must report enabled here (makeDeps defaults to disabled).
+        const settingsReader = makeReader(true);
+        const registry = createAlarmRegistry(makeDeps({ reviewSummaryGenerator: generator, settingsReader }));
         registry.handleAlarm(alarm('yasumaro-review-monthly'));
         await waitForMock(() => expect(generator.generateMonthlySummary).toHaveBeenCalledTimes(1));
 
@@ -490,6 +493,33 @@ describe('createAlarmRegistry', () => {
         // firing can never re-reserve the month it just summarized.
         const thisMonthFirst = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
         expect(spec.when).toBeGreaterThan(thisMonthFirst);
+        // The enabled flag is read at execution time, exactly once.
+        expect(settingsReader.getAll).toHaveBeenCalledTimes(1);
+        // The re-arm owns only the monthly alarm: the periodic weekly schedule
+        // is never reset from here.
+        expect(create).not.toHaveBeenCalledWith('yasumaro-review-weekly', expect.anything());
+        expect(clear).not.toHaveBeenCalledWith('yasumaro-review-weekly');
+      } finally {
+        restore();
+      }
+    });
+
+    it('does not re-arm the monthly one-shot when the setting is disabled (PBI 2026-12-18-06)', async () => {
+      const { create, clear, restore } = stubChromeAlarms();
+      try {
+        const generator = makeReviewGenerator();
+        const settingsReader = makeReader(false);
+        const registry = createAlarmRegistry(makeDeps({ reviewSummaryGenerator: generator, settingsReader }));
+        registry.handleAlarm(alarm('yasumaro-review-monthly'));
+        await waitForMock(() => expect(generator.generateMonthlySummary).toHaveBeenCalledTimes(1));
+
+        // The generation still runs (it returns `disabled` itself); only the
+        // re-arm is gated, so a disabled feature stops waking the worker.
+        await waitForMock(() => expect(clear).toHaveBeenCalledWith('yasumaro-review-monthly'));
+        await drainMacrotask();
+
+        expect(create).not.toHaveBeenCalled();
+        expect(settingsReader.getAll).toHaveBeenCalledTimes(1);
       } finally {
         restore();
       }
@@ -500,7 +530,11 @@ describe('createAlarmRegistry', () => {
       try {
         const generator = makeReviewGenerator();
         vi.mocked(generator.generateMonthlySummary).mockRejectedValueOnce(new Error('ai down'));
-        const registry = createAlarmRegistry(makeDeps({ reviewSummaryGenerator: generator }));
+        // Enabled, otherwise the finally would (correctly) skip the re-arm and
+        // this regression would hide behind the flag.
+        const registry = createAlarmRegistry(
+          makeDeps({ reviewSummaryGenerator: generator, settingsReader: makeReader(true) }),
+        );
         registry.handleAlarm(alarm('yasumaro-review-monthly'));
         await waitForMock(() => expect(generator.generateMonthlySummary).toHaveBeenCalledTimes(1));
 
@@ -565,6 +599,29 @@ describe('createAlarmRegistry', () => {
           'yasumaro-review-monthly',
           expect.objectContaining({ periodInMinutes: expect.anything() }),
         );
+      } finally {
+        restore();
+      }
+    });
+
+    it('runs the review-summary install exactly once per installAll (one create per alarm, PBI 2026-12-18-06)', async () => {
+      const { create, restore } = stubChromeAlarms();
+      try {
+        const settingsReader = makeReader(true);
+        const registry = createAlarmRegistry(makeDeps({ settingsReader }));
+        await registry.installAll();
+
+        // Before this PBI both review rows carried the install hook, so
+        // installAll ran it twice: 2 creates per alarm, 2 INFO log lines.
+        const weeklyCreates = create.mock.calls.filter((call) => call[0] === 'yasumaro-review-weekly');
+        const monthlyCreates = create.mock.calls.filter((call) => call[0] === 'yasumaro-review-monthly');
+        expect(weeklyCreates).toHaveLength(1);
+        expect(monthlyCreates).toHaveLength(1);
+        expect(
+          addLogMock.mock.calls.filter((call) => call[1] === 'Review summary alarms installed'),
+        ).toHaveLength(1);
+        // One settings read covers both alarms.
+        expect(settingsReader.getAll).toHaveBeenCalledTimes(1);
       } finally {
         restore();
       }
