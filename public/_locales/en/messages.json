@@ -6305,6 +6305,22 @@
     "message": "Blocked by the user's domain filter",
     "description": "Capture-failure explanation shown when the page was refused by the user's domain filter"
   },
+  "captureFailure_domainNotTrusted": {
+    "message": "Domain is not trusted for recording",
+    "description": "Capture-failure explanation shown when the page was refused by the domain trust check"
+  },
+  "captureFailure_invalidUrl": {
+    "message": "The page URL is invalid, so it was not recorded",
+    "description": "Capture-failure explanation shown when the page URL could not be resolved"
+  },
+  "captureFailure_permissionRequired": {
+    "message": "Recording permission for this site is missing",
+    "description": "Capture-failure explanation shown when the host permission is not granted"
+  },
+  "captureFailure_urlSetLimitExceeded": {
+    "message": "The per-record URL limit was reached",
+    "description": "Capture-failure explanation shown when the stored URL set reached its limit"
+  },
   "sessionTimelineTab": {
     "message": "Session Playback",
     "description": "Sidebar label for the session-timeline playback panel"

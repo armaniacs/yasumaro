@@ -48,6 +48,7 @@ src/utils/failureTaxonomy.ts
 src/utils/vfsCapabilities.ts
 src/utils/storage/apiKeyTransition.ts
 src/utils/storage/apiKeyFields.ts
+src/utils/storage/encryptOnExportPolicy.ts ― エクスポート時暗号化の fail-closed 述語（PBI 2026-12-18-01）。表示と実行が同じ判定を通る
 src/utils/visitThresholds.ts
 src/utils/limits.ts
 src/utils/loopbackPorts.ts
@@ -65,7 +66,9 @@ src/utils/scopeHash.ts ― confirm token の scope SHA-256 計算（chrome 非�
   offscreen / dashboard / テストのいずれも同じ判定を共有できる。
 - `storage/` 配下で Layer 0 なのは `apiKeyTransition.ts`（KEK 切替の純粋判定コア。
   chrome・storage・crypto provider を import せず、復号は注入する）と
-  `apiKeyFields.ts`（canonical 一覧。依存なしが設計）の2本だけ。
+  `apiKeyFields.ts`（canonical 一覧。依存なしが設計）と
+  `encryptOnExportPolicy.ts`（エクスポート時暗号化の fail-closed 述語。判定だけを持ち、
+  保存値の読み取りは呼び出し側に残す）の3本だけ。
   storage I/O を持つ層は Layer 1（`storage/types.ts` 等）に置く。
 
 

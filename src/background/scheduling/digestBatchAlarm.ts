@@ -44,10 +44,26 @@
  * makes today. The folded digest is therefore not yet consumed; consuming
  * the folded chunks as incremental AI folds is the deferred follow-up and
  * rides this module's publishDigest seam.
+ *
+ * 停止契約 (PBI 2026-12-18-03): the AI retry budget is checked before the
+ * period query, right after the shared-marker pre-check. Once a week's
+ * REVIEW_SUMMARY_MAX_AI_ATTEMPTS automatic failures are spent, every tick
+ * stops before the 10k-row query, the fold and the ~10k-id checkpoint write
+ * (previously only the generator's post-join check stopped the AI call, so
+ * every tick still paid the full scan). The stop drops the checkpoint as dead
+ * progress, writes no marker (the week stays retryable by hand and by next
+ * week), and logs at most once per period through module-level state — never
+ * through storage, which would re-add a 500-entry log read/write per tick.
+ * The generator keeps the same pre-check (the weekly alarm calls it
+ * directly), so neither path is the loophole.
  */
 
 import { runDigestBatch, type DigestBatchEntry } from './digestBatchJob.js';
-import { buildCompletedWeekPeriod } from '../reviewSummaryGenerator.js';
+import {
+  buildCompletedWeekPeriod,
+  hasExhaustedAiRetryBudget,
+  REVIEW_SUMMARY_MAX_AI_ATTEMPTS,
+} from '../reviewSummaryGenerator.js';
 import { createProductionDigestBatchCheckpointStore } from './digestBatchCheckpointStore.js';
 import type { DigestCheckpointStore } from './digestBatchJob.js';
 import { StorageKeys } from '../../utils/storage/types.js';
@@ -68,6 +84,27 @@ export const DIGEST_BATCH_CHUNK_SIZE = 200;
 
 /** Latest run token — a newer tick invalidates the previous run's fold. */
 let latestRunToken = 0;
+
+/**
+ * Period key whose "retry budget exhausted" stop was already logged in this
+ * SW lifetime (PBI 2026-12-18-03). The stop itself recurs every 5-minute tick
+ * until the week changes, and addLog appends through a 500-entry
+ * chrome.storage.local array (read -> push -> prune -> write), so logging per
+ * tick would recreate the very storage write traffic this pre-check removes.
+ * Module state (not storage) keeps it to one log per period; one extra log
+ * after an SW restart is accepted.
+ */
+let loggedExhaustedRetryPeriod: string | null = null;
+
+/**
+ * Test hook: clears the one-log-per-period memory. This state deliberately
+ * lives for the whole SW lifetime, so a test that pins "the second tick of the
+ * same period adds no log" must start from a clean slate
+ * (envelopePolicy.ts's __resetAbsentVersionCountForTesting precedent).
+ */
+export function __resetDigestRetryStopLogForTesting(): void {
+  loggedExhaustedRetryPeriod = null;
+}
 
 /**
  * Session key for the run token. The service worker is ephemeral (MV3):
@@ -175,6 +212,23 @@ export async function runReviewDigestBatch(deps: AlarmHandlerDeps): Promise<void
   // completed week is dead progress — drop it so storage stays clean.
   if ((await store.loadCompletedPeriod()) === period.storageKey) {
     await store.clearCheckpoint();
+    return;
+  }
+
+  // 停止契約 (PBI 2026-12-18-03): 自動再送の予算を使い切った週は、1 万行
+  // クエリ・全件 fold・約 1 万 id の checkpoint 書込を一切走らせない。generator
+  // の前段判定と同じ codec (hasExhaustedAiRetryBudget) を共有する。checkpoint は
+  // 死んだ進捗なので、完了マーカーと同じ扱いで捨てる。この検査は設定・同意ゲート
+  // と完了マーカー検査の後ろに置く: 無効化中・同意撤回中に進捗を消さない。
+  if (hasExhaustedAiRetryBudget(settings[StorageKeys.REVIEW_SUMMARY_AI_RETRY_WEEK], period.storageKey)) {
+    await store.clearCheckpoint();
+    if (loggedExhaustedRetryPeriod !== period.storageKey) {
+      loggedExhaustedRetryPeriod = period.storageKey;
+      addLog(LogType.WARN, 'Review digest batch stopped: AI retry cap reached for this week', {
+        weekKey: period.storageKey,
+        maxAttempts: REVIEW_SUMMARY_MAX_AI_ATTEMPTS,
+      });
+    }
     return;
   }
 

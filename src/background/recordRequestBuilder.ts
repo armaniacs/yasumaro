@@ -11,8 +11,9 @@
  * forgets one fails a type check instead of silently degrading analytics.
  *
  * Source policy rows capture the per-surface deltas (force, duplicate
- * checking, already-processed, record type). Explicit fields win over the
- * policy so callers keep control where they had it.
+ * checking, already-processed, record type, exclusion-notice surface).
+ * Explicit fields win over the policy so callers keep control where they had
+ * it.
  */
 
 import type { RecordingData, ContentResponse } from '../messaging/types.js';
@@ -76,24 +77,54 @@ interface SourcePolicy {
   skipObsidianAppend?: boolean;
   skipLocalMarkdownExport?: boolean;
   recordType: 'manual' | 'auto';
+  /**
+   * PBI 2026-12-18-05: does the exclusion notice (reason + popup guidance)
+   * fire for this surface? true only where no screen of the surface's own
+   * explains the refusal — the 3 entries (omnibox / Alt+Shift+Y / context
+   * menu) have no UI at all. Every other surface shows the refusal where the
+   * user is already looking, so an OS notice would be a second (and, for the
+   * popup, misdirected) copy. `recordType` cannot answer this: it is 'manual'
+   * for the entries, the popup preview and the popup's direct send alike.
+   * Required, not optional, so a new source fails the type check until the
+   * author decides who explains its refusals.
+   */
+  exclusionNotice: boolean;
 }
 
 const SOURCE_POLICY: Record<RecordRequestSource, SourcePolicy> = {
-  'manual': { skipDuplicateCheck: true, recordType: 'manual' },
-  'save': { skipDuplicateCheck: true, recordType: 'manual' },
+  // The 3 entries: the notice is their only explanation surface (their
+  // handlers deliberately own no UI). Preview/direct-send callers pass
+  // previewOnly, which the outcome predicate subtracts.
+  'manual': { skipDuplicateCheck: true, recordType: 'manual', exclusionNotice: true },
+  // Popup save: the popup shows the error inline.
+  'save': { skipDuplicateCheck: true, recordType: 'manual', exclusionNotice: false },
   // The full-pipeline retry re-runs the record as the user initiated it:
-  // no force, duplicates skipped, manual semantics.
-  'offline-retry': { force: false, skipDuplicateCheck: true, recordType: 'manual' },
-  'notification-confirm': { force: true, skipDuplicateCheck: true, recordType: 'auto' },
-  'valid-visit': { skipDuplicateCheck: false, recordType: 'auto' },
+  // no force, duplicates skipped, manual semantics. It is silent here
+  // because the 5-minute alarm would otherwise repeat the same notice for
+  // up to MAX_RETRY_COUNT attempts and the original attempt already spoke.
+  'offline-retry': {
+    force: false,
+    skipDuplicateCheck: true,
+    recordType: 'manual',
+    exclusionNotice: false,
+  },
+  'notification-confirm': {
+    force: true,
+    skipDuplicateCheck: true,
+    recordType: 'auto',
+    exclusionNotice: false,
+  },
+  'valid-visit': { skipDuplicateCheck: false, recordType: 'auto', exclusionNotice: false },
   // PBI 04: in-place regenerate — same-row UPDATE, side effects skipped, and
   // force stays OFF by default (gate rejections surface a force opt-in instead;
   // the handler passes fields.force explicitly only when the user picks it).
+  // The dashboard converts the failure for the regenerate panel.
   'regenerate': {
     skipDuplicateCheck: true,
     skipObsidianAppend: true,
     skipLocalMarkdownExport: true,
     recordType: 'manual',
+    exclusionNotice: false,
   },
 };
 
@@ -281,6 +312,14 @@ export function buildRecordRequest(
       force: fields.force ?? policy.force,
       skipAi: fields.skipAi,
       previewOnly: fields.previewOnly,
+      // PBI 2026-12-18-05: the notice surface is policy-owned, not
+      // caller-owned — it rides RecordingData so the outcome policy decides
+      // without knowing which handler built the request. The policy row
+      // still records the decision as false; only the notifying surface
+      // materializes the key, because the predicate reads `=== true` (absent
+      // and false are the same answer) and several callers pin the exact
+      // built-payload shape of the silent surfaces.
+      exclusionNotice: policy.exclusionNotice ? true : undefined,
       skipDuplicateCheck: policy.skipDuplicateCheck,
       alreadyProcessed: policy.alreadyProcessed,
       maskedCount: fields.maskedCount,

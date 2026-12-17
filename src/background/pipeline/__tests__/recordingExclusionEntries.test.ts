@@ -134,8 +134,10 @@ import { PrivacyPipeline } from '../../privacyPipeline.js';
 import { ObsidianClient } from '../../obsidianClient.js';
 import { createRecordingOrchestrator } from '../RecordingOrchestrator.js';
 import { noStepDelay } from '../../__tests__/helpers/makeRecordingLogic.js';
-import { buildRecordRequest } from '../../recordRequestBuilder.js';
+import { buildRecordRequest, buildOfflineRetryRequest } from '../../recordRequestBuilder.js';
+import { shouldNotifyExclusion } from '../recordingOutcome.js';
 import type { OutcomeAdapters } from '../recordingOutcome.js';
+import type { RecordingData } from '../../../messaging/types.js';
 
 const MockedObsidianClient = ObsidianClient as MockedClass<typeof ObsidianClient>;
 const MockedPrivacyPipeline = PrivacyPipeline as MockedClass<typeof PrivacyPipeline>;
@@ -287,9 +289,11 @@ describe('exclusion entries (PBI 2026-12-09-06)', () => {
     expect(mockProcess).not.toHaveBeenCalled();
     // Reason notified with popup guidance; no raw-code error card.
     expect(adapters.notifier.notifyExclusionBlocked).toHaveBeenCalledTimes(1);
+    // Label pinned to the real en message, not expect.any(String): a wrong
+    // code→label branch used to pass the loose matcher (PBI 2026-12-18-02).
     expect(adapters.notifier.notifyExclusionBlocked).toHaveBeenCalledWith(
       'Entry page',
-      expect.any(String),
+      'excluded by the domain filter',
     );
     expect(adapters.notifier.notifyError).not.toHaveBeenCalled();
   });
@@ -315,6 +319,13 @@ describe('exclusion entries (PBI 2026-12-09-06)', () => {
     expect(result.error).toContain('DOMAIN_NOT_TRUSTED');
     expect(mockProcess).not.toHaveBeenCalled();
     expect(adapters.notifier.notifyExclusionBlocked).toHaveBeenCalledTimes(1);
+    // PBI 2026-12-18-02: the trust refusal shows its own label — the old
+    // if/else resolver returned this code's label as the *else* branch, so any
+    // third exclusion code would have been mislabelled silently.
+    expect(adapters.notifier.notifyExclusionBlocked).toHaveBeenCalledWith(
+      'Entry page',
+      'domain is not trusted for recording',
+    );
     expect(adapters.notifier.notifyError).not.toHaveBeenCalled();
   });
 
@@ -387,5 +398,233 @@ describe('exclusion entries (PBI 2026-12-09-06)', () => {
     expect(result.error).toContain('DOMAIN_BLOCKED');
     expect(mockProcess).not.toHaveBeenCalled();
     expect(legacyNotifier.notifyError).toHaveBeenCalledTimes(1);
+  });
+});
+
+/**
+ * PBI 2026-12-18-05 — the exclusion notice belongs to surfaces with no screen
+ * of their own. Each case below is the payload the real caller builds, so the
+ * SOURCE_POLICY row (not the gate) decides who explains the refusal.
+ */
+describe('exclusion notice surface (PBI 2026-12-18-05)', () => {
+  let mockProcess: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    mockProcess = vi.fn().mockResolvedValue({ summary: 'AI summary', maskedCount: 0 });
+    MockedPrivacyPipeline.mockImplementation(function (this: any) {
+      this.process = mockProcess;
+    });
+    MockedObsidianClient.mockImplementation(function (this: any) {
+      this.appendToDailyNote = vi.fn();
+    });
+    MockedTrustChecker.mockImplementation(function (this: any) {
+      this.checkDomain = vi.fn().mockResolvedValue({
+        canProceed: true,
+        showAlert: false,
+        reason: undefined,
+        trustResult: { level: 'trusted', source: 'jp-anchor' as const },
+      });
+    });
+  });
+
+  it('popup preview of a private page: no exclusion notice, no error notice', async () => {
+    const adapters = makeAdapters();
+    const pipeline = makePipeline(
+      async () => ({ isPrivate: true, reason: 'cache-control', headers: {} }),
+      adapters,
+    );
+
+    const result = await pipeline.record(
+      // Exactly what recordingHandlers.ts:262-270 builds for PREVIEW_RECORD.
+      buildRecordRequest('manual', {
+        title: 'Preview page',
+        url: 'https://mail.example.com/inbox',
+        content: 'page body',
+        skipAi: false,
+        previewOnly: true,
+      }),
+      { settings: mockSettings },
+    );
+
+    expect(result.error).toContain('PRIVATE_PAGE_DETECTED');
+    // The popup renders the reason inline plus a "Record Anyway" button, so an
+    // OS notice would repeat it and point at a window the user is in.
+    expect(adapters.notifier.notifyExclusionBlocked).not.toHaveBeenCalled();
+    expect(adapters.notifier.notifyError).not.toHaveBeenCalled();
+  });
+
+  it('popup preview of a blocked domain: no exclusion notice, no generic error notice', async () => {
+    // @ts-expect-error - mock
+    domainUtils.isDomainAllowed.mockResolvedValue(false);
+    const adapters = makeAdapters();
+    const pipeline = makePipeline(async () => ({ isPrivate: false }), adapters);
+
+    const result = await pipeline.record(
+      buildRecordRequest('manual', {
+        title: 'Preview page',
+        url: 'https://blocked.example.com/page',
+        content: 'page body',
+        skipAi: false,
+        previewOnly: true,
+      }),
+      { settings: mockSettings },
+    );
+
+    expect(result.error).toContain('DOMAIN_BLOCKED');
+    // The popup renders the refusal itself, so an exclusion code must produce
+    // neither card: the exclusion notice AND the generic raw-code card are
+    // both OS notifications the user already has on screen (PBI 2026-12-18-05).
+    expect(adapters.notifier.notifyExclusionBlocked).not.toHaveBeenCalled();
+    expect(adapters.notifier.notifyError).not.toHaveBeenCalled();
+  });
+
+  it('popup save of a blocked domain: no exclusion notice, no generic error notice', async () => {
+    // @ts-expect-error - mock
+    domainUtils.isDomainAllowed.mockResolvedValue(false);
+    const adapters = makeAdapters();
+    const pipeline = makePipeline(async () => ({ isPrivate: false }), adapters);
+
+    const result = await pipeline.record(
+      // recordingHandlers.ts:307 builds SAVE_RECORD with source 'save'.
+      buildRecordRequest('save', {
+        title: 'Saved page',
+        url: 'https://blocked.example.com/page',
+        content: 'page body',
+        skipAi: false,
+      }),
+      { settings: mockSettings },
+    );
+
+    expect(result.error).toContain('DOMAIN_BLOCKED');
+    expect(adapters.notifier.notifyExclusionBlocked).not.toHaveBeenCalled();
+    expect(adapters.notifier.notifyError).not.toHaveBeenCalled();
+  });
+
+  it('offline retry of a blocked domain: no exclusion notice, no generic error notice', async () => {
+    // @ts-expect-error - mock
+    domainUtils.isDomainAllowed.mockResolvedValue(false);
+    const adapters = makeAdapters();
+    const pipeline = makePipeline(async () => ({ isPrivate: false }), adapters);
+
+    // offlineQueueProcessor.ts:207 rebuilds the retry through this builder.
+    const result = await pipeline.record(
+      buildOfflineRetryRequest({
+        title: 'Queued page',
+        url: 'https://blocked.example.com/page',
+        content: 'page body',
+      }),
+      { settings: mockSettings },
+    );
+
+    expect(result.error).toContain('DOMAIN_BLOCKED');
+    // Up to MAX_RETRY_COUNT alarm replays would otherwise repeat the notice.
+    expect(adapters.notifier.notifyExclusionBlocked).not.toHaveBeenCalled();
+    expect(adapters.notifier.notifyError).not.toHaveBeenCalled();
+  });
+
+  it('regenerate of a blocked domain: no exclusion notice, no generic error notice', async () => {
+    // @ts-expect-error - mock
+    domainUtils.isDomainAllowed.mockResolvedValue(false);
+    const adapters = makeAdapters();
+    const pipeline = makePipeline(async () => ({ isPrivate: false }), adapters);
+
+    const result = await pipeline.record(
+      // recordingHandlers.ts:373 builds REGENERATE_SUMMARY with this source;
+      // the dashboard converts the failure for its own panel.
+      buildRecordRequest('regenerate', {
+        title: 'Regenerated page',
+        url: 'https://blocked.example.com/page',
+        content: 'page body',
+        targetEntryId: 7,
+      }),
+      { settings: mockSettings },
+    );
+
+    expect(result.error).toContain('DOMAIN_BLOCKED');
+    expect(adapters.notifier.notifyExclusionBlocked).not.toHaveBeenCalled();
+    expect(adapters.notifier.notifyError).not.toHaveBeenCalled();
+  });
+
+  it('auto valid-visit keeps the legacy generic notice for an exclusion code', async () => {
+    // recordType 'auto' is not a manual surface, so the NN05 surface policy
+    // never applied to it: an exclusion code still produces the generic raw
+    // code card and never the popup-guidance notice.
+    // @ts-expect-error - mock
+    domainUtils.isDomainAllowed.mockResolvedValue(false);
+    const adapters = makeAdapters();
+    const pipeline = makePipeline(async () => ({ isPrivate: false }), adapters);
+
+    const result = await pipeline.record(
+      buildRecordRequest('valid-visit', {
+        title: 'Visited page',
+        url: 'https://blocked.example.com/page',
+        content: 'page body',
+      }),
+      { settings: mockSettings },
+    );
+
+    expect(result.error).toContain('DOMAIN_BLOCKED');
+    expect(adapters.notifier.notifyExclusionBlocked).not.toHaveBeenCalled();
+    expect(adapters.notifier.notifyError).toHaveBeenCalledTimes(1);
+  });
+
+  it('documented residual: popup direct send (manual, no preview) still notifies once', async () => {
+    // PII_CONFIRMATION_UI disabled (previewFlow.ts:88-98) sends MANUAL_RECORD
+    // with source 'manual' and no previewOnly, so the policy flag cannot tell
+    // it apart from an entry. Accepted residual (PBI 2026-12-18-05):
+    // (1) the setting defaults to true (defaults.ts), so this is not the
+    // default path; (2) the popup still shows the failure inline with a force
+    // retry (recordSession.ts:600-656); (3) the guidance is therefore
+    // redundant, not wrong. Revisit when ManualRecordMessage or the sender
+    // contract changes.
+    // @ts-expect-error - mock
+    domainUtils.isDomainAllowed.mockResolvedValue(false);
+    const adapters = makeAdapters();
+    const pipeline = makePipeline(async () => ({ isPrivate: false }), adapters);
+
+    const result = await pipeline.record(
+      buildRecordRequest('manual', {
+        title: 'Direct page',
+        url: 'https://blocked.example.com/page',
+        content: 'page body',
+        skipAi: false,
+        previewOnly: false,
+      }),
+      { settings: mockSettings },
+    );
+
+    expect(result.error).toContain('DOMAIN_BLOCKED');
+    expect(adapters.notifier.notifyExclusionBlocked).toHaveBeenCalledTimes(1);
+    expect(adapters.notifier.notifyExclusionBlocked).toHaveBeenCalledWith(
+      'Direct page',
+      'excluded by the domain filter',
+    );
+    // Only one card: the exclusion notice replaces the generic one.
+    expect(adapters.notifier.notifyError).not.toHaveBeenCalled();
+  });
+});
+
+describe('shouldNotifyExclusion (PBI 2026-12-18-05)', () => {
+  const data = (fields: Partial<RecordingData>): RecordingData => ({
+    title: 'T',
+    url: 'https://example.com/',
+    content: 'c',
+    ...fields,
+  });
+
+  it('is the only place that decides: previewOnly false + flag true notifies', () => {
+    expect(shouldNotifyExclusion(data({ previewOnly: false, exclusionNotice: true }))).toBe(true);
+    expect(shouldNotifyExclusion(data({ exclusionNotice: true }))).toBe(true);
+  });
+
+  it('preview always wins over the surface flag', () => {
+    expect(shouldNotifyExclusion(data({ previewOnly: true, exclusionNotice: true }))).toBe(false);
+    expect(shouldNotifyExclusion(data({ previewOnly: true, exclusionNotice: false }))).toBe(false);
+  });
+
+  it('an absent flag means no notice (entry surfaces must opt in)', () => {
+    expect(shouldNotifyExclusion(data({}))).toBe(false);
+    expect(shouldNotifyExclusion(data({ previewOnly: false }))).toBe(false);
+    expect(shouldNotifyExclusion(data({ exclusionNotice: false }))).toBe(false);
   });
 });

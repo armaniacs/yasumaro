@@ -43,9 +43,10 @@ import {
 } from './resultBuilder.js';
 import { getMessage, getMessageOr } from '../../utils/i18n.js';
 import { resolveReasonLabel } from '../../utils/reasonLabel.js';
+import { gateErrorSpec } from '../../utils/recordingGateTable.js';
 import { PrivatePageError, DuplicateError, RegenerateUpdateError } from './steps/index.js';
 import { ErrorStrategy, decideRecoveryOwner, isRegenerateRecord, unwrapStepFailure, type OfflineJobKind, type PipelineError, type RecordingContext } from './types.js';
-import type { RecordingResult } from '../../messaging/types.js';
+import type { RecordingData, RecordingResult } from '../../messaging/types.js';
 
 /**
  * Notifier adapter: shows the user-visible outcome of a recording.
@@ -96,26 +97,40 @@ const prodNotifier: OutcomeNotifier = {
 };
 
 /**
- * Exclusion-gate errors the entries must surface as reason + popup guidance
- * (PBI 2026-12-09-06). PERMISSION_REQUIRED / INVALID_URL are NOT exclusion
- * judgments — force never bypassed them and the popup owns their UX — so
- * they keep the generic card.
+ * Exclusion-notice label for a gate rejection, or null when the gate spec
+ * says this rejection is not an exclusion judgment (PBI 2026-12-18-02).
+ * `GATE_ERROR_SPECS.reasonKey` owns which label a code shows; the only rule
+ * for "no notice" is a null reasonKey or exclusionNotice:false — never
+ * "fall back to the other code's label", which is what silently mislabelled
+ * every second exclusion code.
+ *
+ * The fallback when the locale entry is missing is the raw code, so the
+ * notice never renders blank and never borrows a peer's prose.
  */
-const EXCLUSION_GATE_ERRORS: ReadonlySet<string> = new Set([
-  'DOMAIN_BLOCKED',
-  'DOMAIN_NOT_TRUSTED',
-]);
+function exclusionNoticeLabel(errorCode: string): string | null {
+  const spec = gateErrorSpec(errorCode);
+  if (spec?.exclusionNotice !== true || spec.reasonKey === null) return null;
+  return getMessageOr(spec.reasonKey, errorCode);
+}
 
 /**
- * User-facing reason label for an exclusion-gate error code. Falls back to
- * the raw code when the locale entry is missing, so the notice never renders
- * blank.
+ * Single owner of "does this record surface the exclusion notice?" —
+ * PBI 2026-12-18-05. Before this predicate the two outcome gates compared
+ * `recordType === 'manual'`, which is also true for the popup preview, the
+ * popup's direct send, save and regenerate; those surfaces already show the
+ * refusal where the user is looking, so the notice contradicted the screen
+ * (and the 5-minute offline retry repeated it up to MAX_RETRY_COUNT times).
+ *
+ * Both conditions must hold:
+ * - `exclusionNotice` is the per-surface policy flag materialized by
+ *   recordRequestBuilder (only the 3 entries have no UI of their own);
+ * - `previewOnly` subtracts the preview of any surface: the source stays
+ *   'manual' during a preview, so the flag alone would resurrect the notice.
+ * An absent flag means no notice (fail-closed), so a hand-built RecordingData
+ * cannot notify by accident.
  */
-function exclusionGateReasonLabel(errorCode: string): string {
-  if (errorCode === 'DOMAIN_BLOCKED') {
-    return getMessageOr('excludedReasonDomainBlocked', 'excluded by the domain filter');
-  }
-  return getMessageOr('excludedReasonDomainNotTrusted', 'domain is not trusted for recording');
+export function shouldNotifyExclusion(data: RecordingData): boolean {
+  return data.previewOnly !== true && data.exclusionNotice === true;
 }
 
 /**
@@ -232,11 +247,11 @@ export function decideStepOutcome(
     // PBI 2026-10-31-01: the popup answers "why was this not recorded" from
     // the latest skip reason, so the settled refusal records it here.
     settleOutcomeWrite(adapters.skipRecorder.recordSkip('private-page'), 'skip', context.traceId);
-    // PBI 2026-12-09-06: the auto valid-visit path stays silent here (its
-    // handler owns the privacy-confirm card). A manual record — the popup,
-    // the 3 entries — has no such card, so the exclusion notice (reason +
-    // popup guidance) fires instead of silence.
-    if (context.data.recordType === 'manual') {
+    // PBI 2026-12-18-05: who explains the refusal is the surface's decision
+    // (shouldNotifyExclusion). The auto path stays silent here (its handler
+    // owns the privacy-confirm card); the 3 entries have no UI, so the notice
+    // fires for them; the popup already shows the reason inline.
+    if (shouldNotifyExclusion(context.data)) {
       notifyManualExclusion(
         context,
         adapters,
@@ -305,10 +320,26 @@ export function decideStepOutcome(
     }
     const result = buildErrorResult(context, error);
     // PBI 2026-12-09-06: a manual record refused by an exclusion gate gets
-    // the reason + popup-guidance card instead of the raw-code card. The
-    // auto path keeps the legacy generic notice.
-    if (context.data.recordType === 'manual' && EXCLUSION_GATE_ERRORS.has(error.message)) {
-      notifyManualExclusion(context, adapters, exclusionGateReasonLabel(error.message));
+    // the reason + popup-guidance card instead of the raw-code card. Which
+    // codes count as an exclusion judgment is owned by
+    // GATE_ERROR_SPECS.exclusionNotice (PBI 2026-12-18-02).
+    // PBI 2026-12-18-05: whether this surface speaks up at all is owned by
+    // shouldNotifyExclusion. The entries are the only manual surface that
+    // speaks; every other manual surface (popup preview / direct send / save /
+    // regenerate / offline retry) explains the refusal where the user is
+    // looking, so it gets no OS card at all — not even the generic one, which
+    // was the second half of the same double notify. Auto records keep the
+    // legacy generic notice (their refusal is not an exclusion judgment this
+    // policy owns).
+    const isExclusionCode = gateErrorSpec(error.message)?.exclusionNotice === true;
+    if (isExclusionCode && context.data.recordType === 'manual') {
+      if (shouldNotifyExclusion(context.data)) {
+        notifyManualExclusion(
+          context,
+          adapters,
+          exclusionNoticeLabel(error.message) ?? error.message,
+        );
+      }
     } else {
       adapters.notifier.notifyError(context.data.title, error.message);
     }

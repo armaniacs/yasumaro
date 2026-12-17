@@ -9,6 +9,7 @@
  */
 
 import { settingsRepository } from './storage/SettingsRepository.js';
+import { isEncryptOnExportEnabled } from './storage/encryptOnExportPolicy.js';
 import type { Settings } from './storage/types.js';
 import { errorMessage } from './errorUtils.js';
 import { getMessage, getMessageOr } from './i18n.js';
@@ -100,10 +101,11 @@ export async function handleExport(
   }
 
   const isMpEnabled = settings.mp_protection_enabled === true;
-  // Fail-closed: an unset or corrupted flag encrypts rather than silently
-  // writing plaintext (PBI 2026-12-09-01). getAll() default-fills true for
-  // users with no saved value, so this only bites on non-boolean garbage.
-  const isMpEncryptOnExport = settings.mp_encrypt_on_export !== false;
+  // Fail-closed (only an explicit false writes plaintext) is owned by
+  // encryptOnExportPolicy: the settings checkbox calls the same predicate, so
+  // the displayed state and this branch cannot disagree (PBI 2026-12-18-01).
+  // Do not restate the comparison here.
+  const isMpEncryptOnExport = isEncryptOnExportEnabled(settings);
 
   if (isMpEnabled && isMpEncryptOnExport) {
     showPasswordAuthModal('export', async (password) => {

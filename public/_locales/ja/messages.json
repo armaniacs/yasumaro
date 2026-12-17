@@ -6287,6 +6287,22 @@
     "message": "ユーザーのドメインフィルターでブロックされました",
     "description": "ドメインフィルターが拒否したページの記録失敗の説明"
   },
+  "captureFailure_domainNotTrusted": {
+    "message": "信頼されていないドメインのため記録されませんでした",
+    "description": "信頼チェックが拒否したページの記録失敗の説明"
+  },
+  "captureFailure_invalidUrl": {
+    "message": "URLが無効なため記録できませんでした",
+    "description": "URLを解決できず記録できなかった場合の説明"
+  },
+  "captureFailure_permissionRequired": {
+    "message": "このサイトへの記録権限がないため記録できませんでした",
+    "description": "ホスト権限が無く記録できなかった場合の説明"
+  },
+  "captureFailure_urlSetLimitExceeded": {
+    "message": "記録できるURLの上限に達したため記録できませんでした",
+    "description": "記録済みURLの集合が上限に達した場合の説明"
+  },
   "sessionTimelineTab": {
     "message": "セッション再生",
     "description": "セッション再生パネルのサイドバーラベル"

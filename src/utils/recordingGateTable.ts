@@ -17,7 +17,93 @@ export type RecordingGate = (typeof RECORDING_DECISION_ORDER)[number];
 
 export interface GateVerdict {
   allow: boolean;
-  error?: string;
+  error?: GateErrorCode;
+}
+
+// ============================================================================
+// Gate error codes: the vocabulary plus the UX attributes each code carries
+// (PBI 2026-12-18-02). Before this table the same three facts — is the
+// refusal force-bypassable, does it surface the exclusion notice, which label
+// does it show — were hand-written next to each consumer:
+// recordingHandlers' FORCE_OFFERABLE_ERRORS, recordingOutcome's
+// EXCLUSION_GATE_ERRORS, and a non-exhaustive if/else label resolver whose
+// else branch would have mislabelled any third exclusion code. The live drift
+// they produced: a trust refusal stayed unlisted in the diagnostics panel.
+// One row per code now owns all three facts.
+// ============================================================================
+
+/**
+ * Every code the gate functions in this module can emit. `GateVerdict.error`
+ * is this union rather than `string`, so the vocabulary is owned here and an
+ * unlisted code fails `tsc` instead of leaking as a bare string.
+ */
+export type GateErrorCode =
+  | 'DOMAIN_BLOCKED'
+  | 'DOMAIN_NOT_TRUSTED'
+  | 'PRIVATE_PAGE_DETECTED'
+  | 'INVALID_URL'
+  | 'PERMISSION_REQUIRED'
+  | 'same_day'
+  | 'URL_SET_LIMIT_EXCEEDED';
+
+/** UX attributes of one gate error code — the consumers' only source. */
+export interface GateErrorSpec {
+  /**
+   * true when the caller may re-offer the recording with an explicit force
+   * retry. Only the gates that honor `force` (domain filter / trust) plus the
+   * privacy gate's confirmation prompt qualify: force does not bypass
+   * decidePermission or an unparsable URL.
+   */
+  forceOfferable: boolean;
+  /**
+   * true when a manual record refused by this code surfaces the exclusion
+   * notice (reason label + popup guidance) instead of the raw-code card.
+   * PRIVATE_PAGE_DETECTED is deliberately false: its notice belongs to the
+   * PrivatePageError branch (which carries the privacy reason), so claiming it
+   * here would double-notify. The auto path keeps the generic notice either way.
+   */
+  exclusionNotice: boolean;
+  /** i18n key for the exclusion-notice label; null when no notice fires. */
+  reasonKey: string | null;
+}
+
+export const GATE_ERROR_SPECS: Record<GateErrorCode, GateErrorSpec> = {
+  DOMAIN_BLOCKED: {
+    forceOfferable: true,
+    exclusionNotice: true,
+    reasonKey: 'excludedReasonDomainBlocked',
+  },
+  DOMAIN_NOT_TRUSTED: {
+    forceOfferable: true,
+    exclusionNotice: true,
+    reasonKey: 'excludedReasonDomainNotTrusted',
+  },
+  PRIVATE_PAGE_DETECTED: {
+    forceOfferable: true,
+    exclusionNotice: false,
+    reasonKey: null,
+  },
+  INVALID_URL: { forceOfferable: false, exclusionNotice: false, reasonKey: null },
+  PERMISSION_REQUIRED: { forceOfferable: false, exclusionNotice: false, reasonKey: null },
+  // Duplicate gate: neither refusal is force-bypassable and neither is an
+  // exclusion judgment — the popup owns their UX.
+  same_day: { forceOfferable: false, exclusionNotice: false, reasonKey: null },
+  URL_SET_LIMIT_EXCEEDED: { forceOfferable: false, exclusionNotice: false, reasonKey: null },
+};
+
+/** Type guard so `GATE_ERROR_SPECS` is never indexed by a raw string. */
+export function isGateErrorCode(code: string): code is GateErrorCode {
+  return Object.prototype.hasOwnProperty.call(GATE_ERROR_SPECS, code);
+}
+
+/**
+ * Spec for a code that crossed a string boundary (an error message, a
+ * persisted outcome). Returns undefined for unknown codes — the caller's
+ * shrink path, never a thrown error.
+ */
+export function gateErrorSpec(code: string | undefined): GateErrorSpec | undefined {
+  if (code === undefined) return undefined;
+  return isGateErrorCode(code) ? GATE_ERROR_SPECS[code] : undefined;
 }
 
 // ============================================================================

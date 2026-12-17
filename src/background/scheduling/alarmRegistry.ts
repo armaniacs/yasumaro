@@ -95,6 +95,15 @@ const REVIEW_WEEKLY_ALARM = 'yasumaro-review-weekly';
 const REVIEW_MONTHLY_ALARM = 'yasumaro-review-monthly';
 
 /**
+ * Firing time of both standing review alarms (next Monday / next 1st at
+ * 09:00 local). Single source of truth: the weekly install, the monthly
+ * arm and the monthly re-arm all read it, so moving the schedule is a
+ * one-line edit (PBI 2026-12-18-06).
+ */
+const REVIEW_FIRE_HOUR = 9;
+const REVIEW_FIRE_MINUTE = 0;
+
+/**
  * Get-then-create install for the standing daily purge, the same guard as
  * ensureDailyFlushArmed (localMarkdownIdleFlusher.ts) through the same pure
  * shouldCreateStandingAlarm decision: Chrome cancels and replaces a same-name
@@ -174,21 +183,50 @@ async function runOfflineNetworkRetry(deps: AlarmHandlerDeps): Promise<void> {
   ]);
 }
 
+/**
+ * Single owner of the "reserve the next 1st 09:00" procedure for the monthly
+ * review alarm: clear -> enabled gate -> create (one-shot, no period).
+ *
+ * Both arming paths call this: install (installReviewSummary) and the month
+ * job's re-arm. Routing the re-arm through the same gate is what stops a
+ * disabled feature from waking the worker once a month; before this, the
+ * re-arm cleared and re-created unconditionally and the generator only
+ * returned `disabled` after the wake-up.
+ *
+ * Failure policy: this function does not swallow errors. If the caller's
+ * settings read throws, no alarm is created (the firing one-shot is already
+ * gone) and the registry's uniform catch logs it; the next Service Worker
+ * startup re-installs through installAll. That is the same fail-closed
+ * outcome as a disabled setting, and it is never silent.
+ */
+async function armMonthlyReviewAlarm(enabled: boolean): Promise<void> {
+  await chrome.alarms.clear(REVIEW_MONTHLY_ALARM);
+  if (!enabled) return;
+  // PBI 2026-12-09-02: one-shot, re-armed on every firing. Month lengths
+  // vary, so a fixed 31-day period drifts off the 1st after short months.
+  await chrome.alarms.create(REVIEW_MONTHLY_ALARM, {
+    when: getNextMonthFirstDayAt(REVIEW_FIRE_HOUR, REVIEW_FIRE_MINUTE),
+  });
+}
+
 async function installReviewSummary(settingsReader: SettingsReader): Promise<void> {
+  // One settings read for both alarms: the enabled flag is resolved here and
+  // handed to the monthly arm, so installAll costs a single getAll.
   const settings = await settingsReader.getAll();
-  if (!settings[StorageKeys.REVIEW_SUMMARY_ENABLED]) {
-    await chrome.alarms.clear(REVIEW_WEEKLY_ALARM);
-    await chrome.alarms.clear(REVIEW_MONTHLY_ALARM);
+  const enabled = Boolean(settings[StorageKeys.REVIEW_SUMMARY_ENABLED]);
+  // Disabled: clear both and create neither (the pre-existing behavior).
+  await chrome.alarms.clear(REVIEW_WEEKLY_ALARM);
+  if (!enabled) {
+    await armMonthlyReviewAlarm(false);
     return;
   }
-  await chrome.alarms.clear(REVIEW_WEEKLY_ALARM);
-  await chrome.alarms.create(REVIEW_WEEKLY_ALARM, { when: getNextMondayAt(9, 0), periodInMinutes: 7 * 24 * 60 });
-  // PBI 2026-12-09-02: the monthly alarm is a one-shot re-armed on every
-  // firing (see the REVIEW_MONTHLY_ALARM run row): a fixed 31-day period
-  // drifts off the 1st after short months. The first arming still lands on
-  // the next 1st 09:00.
-  await chrome.alarms.clear(REVIEW_MONTHLY_ALARM);
-  await chrome.alarms.create(REVIEW_MONTHLY_ALARM, { when: getNextMonthFirstDayAt(9, 0) });
+  // The weekly row stays a periodic alarm (unchanged since PBI 2026-12-09-02):
+  // the month job's re-arm must not touch it, or the weekday anchor resets.
+  await chrome.alarms.create(REVIEW_WEEKLY_ALARM, {
+    when: getNextMondayAt(REVIEW_FIRE_HOUR, REVIEW_FIRE_MINUTE),
+    periodInMinutes: 7 * 24 * 60,
+  });
+  await armMonthlyReviewAlarm(enabled);
   addLog(LogType.INFO, 'Review summary alarms installed');
 }
 
@@ -216,8 +254,8 @@ function getNextMonthFirstDayAt(hour: number, minute: number): number {
 // tests (month/year boundaries, short-month rollover), not by waiting.
 export { getNextMonthFirstDayAt };
 
-// Factory, not a module constant: conditional install hooks capture deps
-// (the review-summary jobs need deps.settingsReader to read the enabled flag).
+// Factory, not a module constant: the install hooks and the monthly run
+// capture deps (they read deps.settingsReader for the enabled flag).
 const createJobs = (deps: AlarmHandlerDeps): AlarmJobSpec[] => [
   { name: DAILY_PURGE_ALARM, install: installDailyPurge, run: runDailyPurge },
   { name: 'yasumaro-local-md-flush', install: installLocalMdScheduler, run: runLocalMdFlush },
@@ -230,18 +268,26 @@ const createJobs = (deps: AlarmHandlerDeps): AlarmJobSpec[] => [
     run: async () => { await deps.reviewSummaryGenerator.generateWeeklySummary(); },
   },
   {
+    /**
+     * PBI 2026-12-18-06: no install hook here on purpose. installAll walks
+     * every row, so the install hook that used to sit on both review rows ran
+     * installReviewSummary twice per Service Worker start — four clear+create
+     * calls and two INFO logs — and the weekly row's install already arms this
+     * one-shot from the same settings read. Ownership stays one row per alarm:
+     * the monthly row owns the re-arm below, the weekly row owns install.
+     */
     name: REVIEW_MONTHLY_ALARM,
-    install: () => installReviewSummary(deps.settingsReader),
-    // PBI 2026-12-09-02: one-shot re-arm. Month lengths vary, so a fixed
-    // 31-day period drifts off the 1st after short months; every firing
-    // re-reserves the next 1st 09:00 instead. The re-arm runs even when the
-    // generation is skipped or fails, so the next month still fires.
-    run: async () => {
+    // PBI 2026-12-09-02: one-shot re-arm. Every firing re-reserves the next
+    // 1st 09:00, even when the generation is skipped or fails, so the next
+    // month still fires. PBI 2026-12-18-06: the flag is re-read at execution
+    // time — a disabled feature must not re-arm itself (which would wake the
+    // worker monthly just to log `disabled`).
+    run: async (runDeps) => {
       try {
-        await deps.reviewSummaryGenerator.generateMonthlySummary();
+        await runDeps.reviewSummaryGenerator.generateMonthlySummary();
       } finally {
-        await chrome.alarms.clear(REVIEW_MONTHLY_ALARM);
-        await chrome.alarms.create(REVIEW_MONTHLY_ALARM, { when: getNextMonthFirstDayAt(9, 0) });
+        const settings = await runDeps.settingsReader.getAll();
+        await armMonthlyReviewAlarm(Boolean(settings[StorageKeys.REVIEW_SUMMARY_ENABLED]));
       }
     },
   },

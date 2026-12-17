@@ -50,6 +50,15 @@ export const CAPTURE_FAILURE_REASONS: readonly CaptureFailureReason[] = [
   // displayed as an unlisted internal reason). Permission by the same reading
   // as PRIVATE_PAGE_DETECTED - the user's own domain filter excluded the page.
   { code: 'DOMAIN_BLOCKED', category: 'permission', i18nKey: 'captureFailure_domainBlocked' },
+  // PBI 2026-12-18-02: the trust gate's refusal reaches this table the same way
+  // DOMAIN_BLOCKED does (deriveOutcomeCode quotes the worker's error verbatim).
+  // Before this row the diagnostics panel showed it as an unlisted internal
+  // reason; permission by the same reading as the two rows above.
+  { code: 'DOMAIN_NOT_TRUSTED', category: 'permission', i18nKey: 'captureFailure_domainNotTrusted' },
+  // PBI 2026-12-18-02: gate-table code — buildErrorResult persists it verbatim.
+  { code: 'INVALID_URL', category: 'kind', i18nKey: 'captureFailure_invalidUrl' },
+  // PBI 2026-12-18-02: gate-table code — buildErrorResult persists it verbatim.
+  { code: 'PERMISSION_REQUIRED', category: 'permission', i18nKey: 'captureFailure_permissionRequired' },
   { code: 'csp_blocked', category: 'csp', i18nKey: 'captureFailure_cspBlocked' },
   { code: 'non-html', category: 'kind', i18nKey: 'captureFailure_nonHtml' },
   { code: 'unsupported-kind', category: 'kind', i18nKey: 'captureFailure_unsupportedKind' },
@@ -64,6 +73,8 @@ export const CAPTURE_FAILURE_REASONS: readonly CaptureFailureReason[] = [
   { code: 'obsidian-write-conflict', category: 'storage', i18nKey: 'captureFailure_obsidianWriteConflict' },
   { code: 'pipeline-error', category: 'storage', i18nKey: 'captureFailure_pipelineError' },
   { code: 'same_day', category: 'duplicate', i18nKey: 'captureFailure_sameDay' },
+  // PBI 2026-12-18-02: gate-table code — buildErrorResult persists it verbatim.
+  { code: 'URL_SET_LIMIT_EXCEEDED', category: 'duplicate', i18nKey: 'captureFailure_urlSetLimitExceeded' },
 ];
 
 /** Classified outcome: the category plus whether the code is listed. */
