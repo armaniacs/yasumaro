@@ -92,5 +92,5 @@ RICE 降順のまま。逸脱なし。
 
 ## 成果物
 
-- PBI 6 件: pbi/2026-12-18-01-refactor-encrypt-export-predicate.md 〜 pbi/2026-12-18-06-refactor-monthly-alarm-arm.md
+- PBI 6 件: dev-docs/archived/pbi/2026-12-18-01-refactor-encrypt-export-predicate.md 〜 dev-docs/archived/pbi/2026-12-18-06-refactor-monthly-alarm-arm.md (全て完了・アーカイブ済み)
 - 本台帳と pbi/00-INDEX.md の round5 セクション

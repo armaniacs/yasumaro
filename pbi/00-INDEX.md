@@ -1001,6 +1001,19 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
 
+### 2026-12-18 大局的コード改善 round5 (6件) 完了 ― 6件
+
+2026-12-18 の大局的コード改善 (holistic-code-improvement) round5。v6.9.87 で入った PBI 2026-12-09-01〜06 の差分を対象に、4 観点 (DRY / SoC・境界 / 拡張性 / 堅牢性) を並列調査して確定した 6 件。診断の主眼は「新しく足した 1 本の機能が、既存の継ぎ目 (gate 表・結果契約・surface 区分) に乗らず、判定と語彙を呼び出し側に複製している」こと。バッチ1 (01+06 並列) → バッチ2 (02+03+04 並列) → バッチ3 (05 直列) の 3 バッチで実装し、最終ゲートは validate 20029 tests 全緑 + build 緑。RICE 採点表・依存マップ・様子見リストは [2026-12-18-00-backlog-holistic-review.md](2026-12-18-00-backlog-holistic-review.md) を参照。
+
+| NN | PBI | 元テーマ | RICE | SP | 難易度 | 副作用 |
+|---|---|---|---:|---:|---|---|
+| 01 | [エクスポート時暗号化の fail-closed 述語](../dev-docs/archived/pbi/2026-12-18-01-refactor-encrypt-export-predicate.md) | 様子見から昇格 | 10.00 | 1 | 🟢 | 🟢 |
+| 02 | [除外コード語彙の SSOT 化](../dev-docs/archived/pbi/2026-12-18-02-refactor-exclusion-code-ssot.md) | テーマ1 | 7.00 | 3 | 🔴 | 🟡 |
+| 03 | [週次ダイジェストの再試行停止契約](../dev-docs/archived/pbi/2026-12-18-03-fix-digest-retry-stop-contract.md) | テーマ3 | 6.40 | 3 | 🔴 | 🟡 |
+| 04 | [レビューサマリ結果契約の一本化](../dev-docs/archived/pbi/2026-12-18-04-refactor-review-summary-result-contract.md) | テーマ2 | 6.00 | 2 | 🟡 | 🟢 |
+| 05 | [除外通知の surface 判定](../dev-docs/archived/pbi/2026-12-18-05-fix-exclusion-notice-surface.md) | テーマ4 | 5.00 | 2 | 🟡 | 🟡 |
+| 06 | [月次 alarm の arm 一本化](../dev-docs/archived/pbi/2026-12-18-06-refactor-monthly-alarm-arm.md) | テーマ5 | 4.00 | 1 | 🟢 | 🟢 |
+
 ### 2026-12-07 DASHBOARD_SQLITE 4-hop codec/retry 単一 owner 化 (arch-loop 候補4) 完了 ― 1件
 
 arch-delivery-loop 診断の候補4 (RICE 0.19・推奨強度「弱」・Confidence 0.5) を、全面実施の裁定のもと 6 条件を DoD に格上げして Wave 0-3 の 4 PR で実施。Wave 0: dashboardHop 単一 owner + golden pin + contract-derived fake + worker/backend 形状契約。Wave 1: gateway dumb executor + DashboardRetryOptions 廃止 + hop/subtype mismatch fail-closed。Wave 2: archive adapter 形式化 + メモ化。Wave 3: 呼び出し側 flag 凍結 + LAYERS/CHANGELOG。retry/timeout 値はバイト同一凍結、validator/token/staging・型 pin は不変。全 wave で挙動不変・CI 全緑。

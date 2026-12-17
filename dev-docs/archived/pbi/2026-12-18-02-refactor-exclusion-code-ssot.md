@@ -58,14 +58,14 @@ Scenario: force 再提示の可否が属性表から導かれる
 ```
 
 ## 受け入れ基準
-- [ ] `src/utils/recordingGateTable.ts` に union 型 `GateErrorCode` と属性表 `GATE_ERROR_SPECS: Record<GateErrorCode, GateErrorSpec>` が存在し、`GateVerdict.error` の型が `GateErrorCode` になっている (裸の string を廃止)
-- [ ] `GATE_ERROR_SPECS` は gate 表が発行しうる 7 値 (DOMAIN_BLOCKED / DOMAIN_NOT_TRUSTED / PRIVATE_PAGE_DETECTED / INVALID_URL / PERMISSION_REQUIRED / same_day / URL_SET_LIMIT_EXCEEDED) を漏れなく持ち、不足は tsc が検出する
-- [ ] `recordingHandlers.ts` の `FORCE_OFFERABLE_ERRORS` が削除され、force 可否は属性表の `forceOfferable` から引く
-- [ ] `recordingOutcome.ts` の `EXCLUSION_GATE_ERRORS` と `exclusionGateReasonLabel` の if/else が削除され、通知可否は `exclusionNotice`、ラベルは `reasonKey` から引く。`PRIVATE_PAGE_DETECTED` は `reasonKey: null` として既存の privacy ラベル経路 (`resolveReasonLabel`) に委ね、二重化しない
-- [ ] gate 表が発行する全コード (DOMAIN_NOT_TRUSTED / INVALID_URL / PERMISSION_REQUIRED / URL_SET_LIMIT_EXCEEDED を含む) が `CAPTURE_FAILURE_REASONS` に正しい category で載り、各 i18nKey が ja/en 両方の `public/_locales` に存在する
-- [ ] gate 表の全コードが `CAPTURE_FAILURE_REASONS` にあることを検査する coverage pin が新設され、例外リストを持たない (既知の欠落を正常化しない。不足は赤になる)
-- [ ] 除外通知ラベルがコードごとの実文字列で pin され、`expect.any(String)` が置き換わっている
-- [ ] `npm run validate` 緑、CHANGELOG [Unreleased] に表示変更 4 件が記載されている
+- [x] `src/utils/recordingGateTable.ts` に union 型 `GateErrorCode` と属性表 `GATE_ERROR_SPECS: Record<GateErrorCode, GateErrorSpec>` が存在し、`GateVerdict.error` の型が `GateErrorCode` になっている (裸の string を廃止)
+- [x] `GATE_ERROR_SPECS` は gate 表が発行しうる 7 値 (DOMAIN_BLOCKED / DOMAIN_NOT_TRUSTED / PRIVATE_PAGE_DETECTED / INVALID_URL / PERMISSION_REQUIRED / same_day / URL_SET_LIMIT_EXCEEDED) を漏れなく持ち、不足は tsc が検出する
+- [x] `recordingHandlers.ts` の `FORCE_OFFERABLE_ERRORS` が削除され、force 可否は属性表の `forceOfferable` から引く
+- [x] `recordingOutcome.ts` の `EXCLUSION_GATE_ERRORS` と `exclusionGateReasonLabel` の if/else が削除され、通知可否は `exclusionNotice`、ラベルは `reasonKey` から引く。`PRIVATE_PAGE_DETECTED` は `reasonKey: null` として既存の privacy ラベル経路 (`resolveReasonLabel`) に委ね、二重化しない
+- [x] gate 表が発行する全コード (DOMAIN_NOT_TRUSTED / INVALID_URL / PERMISSION_REQUIRED / URL_SET_LIMIT_EXCEEDED を含む) が `CAPTURE_FAILURE_REASONS` に正しい category で載り、各 i18nKey が ja/en 両方の `public/_locales` に存在する
+- [x] gate 表の全コードが `CAPTURE_FAILURE_REASONS` にあることを検査する coverage pin が新設され、例外リストを持たない (既知の欠落を正常化しない。不足は赤になる)
+- [x] 除外通知ラベルがコードごとの実文字列で pin され、`expect.any(String)` が置き換わっている
+- [x] `npm run validate` 緑、CHANGELOG [Unreleased] に表示変更 4 件が記載されている
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -142,10 +142,10 @@ grep -rn "forceOfferable\|needsForce" src --include="*.ts" | grep -v __tests__  
 - **診断ラベルは翻訳キーの存在だけでは不十分**: `getMessageOr` はキー欠落時に fallback を返すため、キー未追加でも表示は空にならない。locale pin で ja/en の実在を確認する
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする
-- [ ] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: CHANGELOG [Unreleased]。check-docs-chars 緑
-- [ ] `npm run validate` 緑
-- [ ] 意図しない挙動変更が無いこと (dom 差分が DOMAIN_NOT_TRUSTED の診断表示 1 件のみ) を PR 本文で説明
+- [x] 全 BDD シナリオが自動テストとして実装されパスする
+- [x] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: CHANGELOG [Unreleased]。check-docs-chars 緑
+- [x] `npm run validate` 緑
+- [x] 意図しない挙動変更が無いこと (dom 差分が DOMAIN_NOT_TRUSTED の診断表示 1 件のみ) を PR 本文で説明

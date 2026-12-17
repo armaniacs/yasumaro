@@ -67,14 +67,14 @@ Scenario: severity が表から決まり ERROR_REASONS が不要になる
 ```
 
 ## 受け入れ基準
-- [ ] `REASON_MESSAGES` が唯一の表になり、各行が `key` / `fallback` / `severity` ('success' | 'info' | 'error') を持つ。`ERROR_REASONS` は削除され、className は表の severity から決まる
-- [ ] `KNOWN_REASONS` は手書き Set ではなく `REASON_MESSAGES` のキーから導出される (`Object.keys` 由来)。union の値を handler 内で再スペルした箇所が 0 になる
-- [ ] 表のキー集合と `ReviewSummaryResultReason` の一致が型 (`satisfies Record<ReviewSummaryResultReason, ...>`) とテスト (キー集合 pin) の両方で固定される。union に値を足すとどちらかが赤になることを Red で確認済み
-- [ ] レスポンスは `ResponseForType<'GENERATE_REVIEW_SUMMARY'>` を基に受け、legacy 互換のため `reason` のみ `string` へ widen する。手書きの shape 再宣言 (`as { success: boolean; generated?: boolean; reason?: string }`) が消える
-- [ ] 未知 reason のときの表示が「履歴なし」ではなく汎用の失敗文言になり、className は 'error'、未知の reason 値は 1 回だけログに残る。例外は投げない
-- [ ] reason 無し + `generated: true` は従来どおり generated として扱う (旧 service worker 互換を落とさない)
-- [ ] 既知 7 reason + generated の文言と className が変更前と byte-identical であることがテストで固定される
-- [ ] npm run validate 緑 (新規テストは Red→Green を確認、既存テストの期待値変更は「未知 reason の文言」1 件のみ)
+- [x] `REASON_MESSAGES` が唯一の表になり、各行が `key` / `fallback` / `severity` ('success' | 'info' | 'error') を持つ。`ERROR_REASONS` は削除され、className は表の severity から決まる
+- [x] `KNOWN_REASONS` は手書き Set ではなく `REASON_MESSAGES` のキーから導出される (`Object.keys` 由来)。union の値を handler 内で再スペルした箇所が 0 になる
+- [x] 表のキー集合と `ReviewSummaryResultReason` の一致が型 (`satisfies Record<ReviewSummaryResultReason, ...>`) とテスト (キー集合 pin) の両方で固定される。union に値を足すとどちらかが赤になることを Red で確認済み
+- [x] レスポンスは `ResponseForType<'GENERATE_REVIEW_SUMMARY'>` を基に受け、legacy 互換のため `reason` のみ `string` へ widen する。手書きの shape 再宣言 (`as { success: boolean; generated?: boolean; reason?: string }`) が消える
+- [x] 未知 reason のときの表示が「履歴なし」ではなく汎用の失敗文言になり、className は 'error'、未知の reason 値は 1 回だけログに残る。例外は投げない
+- [x] reason 無し + `generated: true` は従来どおり generated として扱う (旧 service worker 互換を落とさない)
+- [x] 既知 7 reason + generated の文言と className が変更前と byte-identical であることがテストで固定される
+- [x] npm run validate 緑 (新規テストは Red→Green を確認、既存テストの期待値変更は「未知 reason の文言」1 件のみ)
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -143,9 +143,9 @@ grep -rn "GENERATE_REVIEW_SUMMARY" src --include="*.ts" | head -n 20 # 送受信
 - **`generated` の重複解消に手を出さない**: バッチ消費者が `generated` を読むため、契約からの削除は別 PBI
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする
-- [ ] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: 必要なら CHANGELOG [Unreleased] のリファクタリング節。check-docs-chars 緑
-- [ ] npm run validate 緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする
+- [x] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: 必要なら CHANGELOG [Unreleased] のリファクタリング節。check-docs-chars 緑
+- [x] npm run validate 緑

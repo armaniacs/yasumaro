@@ -78,14 +78,14 @@ Scenario: 期間が変われば再び試行できる
 ```
 
 ## 受け入れ基準
-- [ ] 自動実行の上限判定が `already-generated` 判定の直後、`sqliteClient.query` より前に移動している (`reviewSummaryGenerator.ts:400-411` の範囲)。上限到達済みならクエリ・join・AI・download のいずれも走らない
-- [ ] `download-failed` とマーカー書込失敗も同じ自動失敗カウンタに加算され、加算処理が 1 つの記録関数に集約されている (AI 失敗・download 失敗・マーカー書込失敗の 3 経路が同じ関数を通る)
-- [ ] カウンタの読み書きが純粋な parse/serialize 関数を共有している (書き込みの手書きテンプレートと読み取りの `lastIndexOf(':')` が別実装のまま残っていない)。破損値・別期間・非整数・負値は従来どおり 0 として扱う
-- [ ] バッチ tick が完了マーカー事前検査の直後・クエリの前に上限到達を検査し、到達済みなら checkpoint を捨てて return する。同一期間でログを追加するのは 1 tick だけ (毎 tick の storage 書込を再発させない)
-- [ ] generator の `limit: 10000` が `MAX_QUERY_ROWS` 参照になり、バッチと同じ出所であることがコメントで明示されている
-- [ ] `src/messaging/types.ts:332-340` の `ReviewSummaryResultReason` が変更されていない (新しい reason の追加も `generated` の三値化もなし)。dashboard の `REASON_MESSAGES` は既存のまま網羅性を保つ
-- [ ] 手動実行は上限到達後も AI 呼び出しを試行でき、カウンタを読むだけで書かない (既存挙動の維持)
-- [ ] `npm run validate` 緑
+- [x] 自動実行の上限判定が `already-generated` 判定の直後、`sqliteClient.query` より前に移動している (`reviewSummaryGenerator.ts:400-411` の範囲)。上限到達済みならクエリ・join・AI・download のいずれも走らない
+- [x] `download-failed` とマーカー書込失敗も同じ自動失敗カウンタに加算され、加算処理が 1 つの記録関数に集約されている (AI 失敗・download 失敗・マーカー書込失敗の 3 経路が同じ関数を通る)
+- [x] カウンタの読み書きが純粋な parse/serialize 関数を共有している (書き込みの手書きテンプレートと読み取りの `lastIndexOf(':')` が別実装のまま残っていない)。破損値・別期間・非整数・負値は従来どおり 0 として扱う
+- [x] バッチ tick が完了マーカー事前検査の直後・クエリの前に上限到達を検査し、到達済みなら checkpoint を捨てて return する。同一期間でログを追加するのは 1 tick だけ (毎 tick の storage 書込を再発させない)
+- [x] generator の `limit: 10000` が `MAX_QUERY_ROWS` 参照になり、バッチと同じ出所であることがコメントで明示されている
+- [x] `src/messaging/types.ts:332-340` の `ReviewSummaryResultReason` が変更されていない (新しい reason の追加も `generated` の三値化もなし)。dashboard の `REASON_MESSAGES` は既存のまま網羅性を保つ
+- [x] 手動実行は上限到達後も AI 呼び出しを試行でき、カウンタを読むだけで書かない (既存挙動の維持)
+- [x] `npm run validate` 緑
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -169,9 +169,9 @@ grep -rn "limit: 10000" src/background --include=*.ts                     # リ�
 - **カウンタのクリアを忘れない**: 成功時は従来どおり `''` を書く。共有 codec 化しても「`''` は試行 0 回」の意味をテストで固定する
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする
-- [ ] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: CHANGELOG [Unreleased]、`reviewSummaryGenerator.ts` と `digestBatchAlarm.ts` のモジュールコメントに停止契約を追記。check-docs-chars 緑
-- [ ] `npm run validate` 緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする
+- [x] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: CHANGELOG [Unreleased]、`reviewSummaryGenerator.ts` と `digestBatchAlarm.ts` のモジュールコメントに停止契約を追記。check-docs-chars 緑
+- [x] `npm run validate` 緑

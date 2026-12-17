@@ -55,14 +55,14 @@ Scenario: 未設定は既定で暗号化される
 ```
 
 ## 受け入れ基準
-- [ ] `src/utils/` 配下に純粋な述語 (`isEncryptOnExportEnabled` など) が 1 本だけ存在し、保存値の解釈 (`!== false`) がそこにのみ書かれている
-- [ ] `src/utils/settingsExportImportUiCore.ts` のエクスポート実行分岐がその述語を通る (106 行目相当のインライン比較が消えている)
-- [ ] `src/dashboard/masterPassword.ts:643` 相当の表示判定が同じ述語を通る (インライン比較が消えている)
-- [ ] 述語の truth table が pin テストで固定される: `false` のみ false を返し、`undefined` / `null` / `'false'` / `0` / `''` / `{}` / `[]` / `true` は true を返す
-- [ ] 表示と実行が同じ述語を通ることを 1 本のテストで示す (同じ入力表を表示経路と実行経路に適用し、結果が一致する)
-- [ ] `entrypoints/options/index.html:1841` の `checked` が `DEFAULT_SETTINGS` の値と同値であることを 1 点だけ固定し、それ以上の二重管理を増やしていない (テストかコメントのどちらか一方)
-- [ ] 新規ファイルを層宣言の SSOT に登録済み (`eslint/rules/utils-layer-boundary.mjs` のリストと `dev-docs/LAYERS.md` の分類表の両方、`npm run lint:layers-docs` 緑)
-- [ ] 挙動 byte-identical: 既存テストを無変更で緑に保ち、`npm run validate` 緑
+- [x] `src/utils/` 配下に純粋な述語 (`isEncryptOnExportEnabled` など) が 1 本だけ存在し、保存値の解釈 (`!== false`) がそこにのみ書かれている
+- [x] `src/utils/settingsExportImportUiCore.ts` のエクスポート実行分岐がその述語を通る (106 行目相当のインライン比較が消えている)
+- [x] `src/dashboard/masterPassword.ts:643` 相当の表示判定が同じ述語を通る (インライン比較が消えている)
+- [x] 述語の truth table が pin テストで固定される: `false` のみ false を返し、`undefined` / `null` / `'false'` / `0` / `''` / `{}` / `[]` / `true` は true を返す
+- [x] 表示と実行が同じ述語を通ることを 1 本のテストで示す (同じ入力表を表示経路と実行経路に適用し、結果が一致する)
+- [x] `entrypoints/options/index.html:1841` の `checked` が `DEFAULT_SETTINGS` の値と同値であることを 1 点だけ固定し、それ以上の二重管理を増やしていない (テストかコメントのどちらか一方)
+- [x] 新規ファイルを層宣言の SSOT に登録済み (`eslint/rules/utils-layer-boundary.mjs` のリストと `dev-docs/LAYERS.md` の分類表の両方、`npm run lint:layers-docs` 緑)
+- [x] 挙動 byte-identical: 既存テストを無変更で緑に保ち、`npm run validate` 緑
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -134,8 +134,8 @@ npm run lint:layers-docs
 - **層リスト登録を忘れない**: 新規ファイルは未登録だと逆辺検査しか効かず、`lint:layers-docs` の双方向照合で drift になる
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする
-- [ ] カバレッジ: 既存を維持 (述語は truth table で全分岐)
-- [ ] コードレビュー完了
-- [ ] ドキュメント更新: `dev-docs/LAYERS.md` の分類表 (新規ファイル登録)、必要なら CHANGELOG [Unreleased]。`node scripts/check-docs-chars.mjs` 0 違反
-- [ ] `npm run validate` 緑 + `npm run lint:layers-docs` 緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする
+- [x] カバレッジ: 既存を維持 (述語は truth table で全分岐)
+- [x] コードレビュー完了
+- [x] ドキュメント更新: `dev-docs/LAYERS.md` の分類表 (新規ファイル登録)、必要なら CHANGELOG [Unreleased]。`node scripts/check-docs-chars.mjs` 0 違反
+- [x] `npm run validate` 緑 + `npm run lint:layers-docs` 緑

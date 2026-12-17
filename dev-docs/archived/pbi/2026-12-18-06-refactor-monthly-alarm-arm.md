@@ -60,14 +60,14 @@ Scenario: 無効な状態の起動は両方の alarm を消して作らない
 ```
 
 ## 受け入れ基準
-- [ ] `armMonthlyReviewAlarm(settingsReader)` が存在し、「clear -> 有効判定 -> create (次の 1 日 09:00)」を 1 箇所に持つ。install フックと月次 run の再予約の両方がこの関数を呼び、clear + create の手書きが他に残っていない
-- [ ] 発火時刻が `REVIEW_FIRE_HOUR` / `REVIEW_FIRE_MINUTE` の名前付き定数 1 箇所に集約され、`grep -n "9, 0" src/background/scheduling/alarmRegistry.ts` が 0 行になる
-- [ ] 再予約が有効判定を通る。無効設定で月次発火を流すと `generateMonthlySummary` は呼ばれるが `create` は呼ばれず、既存 alarm が clear されたままになる
-- [ ] install フックの二重が解消される。`installAll` 1 回あたりの `yasumaro-review-weekly` と `yasumaro-review-monthly` の create が各 1 回、INFO ログが 1 行になる
-- [ ] 週次 alarm の spec (`when` + `periodInMinutes: 7 * 24 * 60`) と、再予約が週次 alarm に触れないことが既存テストで維持される
-- [ ] `src/background/reviewSummaryGenerator.ts:529-535` のコメントが実装に一致する (alarm 側は `getNextMonthFirstDayAt` のみを使い、`buildCompletedMonthPeriod` を共有しない)。generator の diff はコメント行だけで、関数本体と export に変更がない
-- [ ] 無効設定での `installAll` は両 alarm を clear し create を呼ばない (既存テストの期待値を維持)
-- [ ] `npm run validate` 緑
+- [x] `armMonthlyReviewAlarm(settingsReader)` が存在し、「clear -> 有効判定 -> create (次の 1 日 09:00)」を 1 箇所に持つ。install フックと月次 run の再予約の両方がこの関数を呼び、clear + create の手書きが他に残っていない
+- [x] 発火時刻が `REVIEW_FIRE_HOUR` / `REVIEW_FIRE_MINUTE` の名前付き定数 1 箇所に集約され、`grep -n "9, 0" src/background/scheduling/alarmRegistry.ts` が 0 行になる
+- [x] 再予約が有効判定を通る。無効設定で月次発火を流すと `generateMonthlySummary` は呼ばれるが `create` は呼ばれず、既存 alarm が clear されたままになる
+- [x] install フックの二重が解消される。`installAll` 1 回あたりの `yasumaro-review-weekly` と `yasumaro-review-monthly` の create が各 1 回、INFO ログが 1 行になる
+- [x] 週次 alarm の spec (`when` + `periodInMinutes: 7 * 24 * 60`) と、再予約が週次 alarm に触れないことが既存テストで維持される
+- [x] `src/background/reviewSummaryGenerator.ts:529-535` のコメントが実装に一致する (alarm 側は `getNextMonthFirstDayAt` のみを使い、`buildCompletedMonthPeriod` を共有しない)。generator の diff はコメント行だけで、関数本体と export に変更がない
+- [x] 無効設定での `installAll` は両 alarm を clear し create を呼ばない (既存テストの期待値を維持)
+- [x] `npm run validate` 緑
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -132,9 +132,9 @@ grep -rn "installAll()" entrypoints/background/index.ts src/background/service-w
 - **alarm 名の文字列を変えない**: `yasumaro-review-weekly` / `yasumaro-review-monthly` は既存テストで固定されている。本 PBI は設置手順の集約であり、名前の変更は挙動変更 PBI の領分
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする
-- [ ] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
-- [ ] コードレビュー完了
-- [ ] リファクタリング完了 (グリーン後)
-- [ ] ドキュメント更新: CHANGELOG [Unreleased]。check-docs-chars 緑
-- [ ] `npm run validate` 緑
+- [x] 全 BDD シナリオが自動テストとして実装されパスする
+- [x] カバレッジ: 既存カバレッジを維持 (低下時は PR で説明)
+- [x] コードレビュー完了
+- [x] リファクタリング完了 (グリーン後)
+- [x] ドキュメント更新: CHANGELOG [Unreleased]。check-docs-chars 緑
+- [x] `npm run validate` 緑

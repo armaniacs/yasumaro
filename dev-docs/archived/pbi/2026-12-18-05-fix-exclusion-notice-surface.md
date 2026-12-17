@@ -72,14 +72,14 @@ Scenario: save と regenerate の失敗は画面内だけで説明する
 ```
 
 ## 受け入れ基準
-- [ ] 除外通知の可否を単一の predicate (例: `shouldNotifyExclusion(data)`) が決め、`recordingOutcome.ts` の 2 ゲートが同じ predicate を呼ぶ (`recordType === 'manual'` の直接比較が消える)
-- [ ] popup プレビュー (`previewOnly`) では PrivatePageError 分岐・FATAL/RETRY 分岐のどちらでも `notifyExclusionBlocked` が呼ばれない
-- [ ] save / regenerate / offline-retry でも通知が出ない (SOURCE_POLICY の per-surface フラグで表現し、呼び出し側に判断を複製しない)
-- [ ] 3 つのエントリ (omnibox / Alt+Shift+Y / context menu) では従来どおり 1 回だけ通知が出る (`recordingExclusionEntries.test.ts` の既存期待値が無変更で緑)
-- [ ] popup 直送 (PII_CONFIRMATION_UI 無効時の MANUAL_RECORD) の残余通知をどう扱うかが、実コードを根拠にコメントとテスト (documented residual) で固定される
-- [ ] 通知本文キー `excludedRecordBlockedTitle` / `excludedRecordBlockedBody` の文言を変更しない (変更が必要になった場合のみ ja/en 両方を更新)
-- [ ] 記録結果・保存・AI 送信・再試行条件の挙動が変わらない (既存テスト無変更で緑)
-- [ ] npm run validate 緑
+- [x] 除外通知の可否を単一の predicate (例: `shouldNotifyExclusion(data)`) が決め、`recordingOutcome.ts` の 2 ゲートが同じ predicate を呼ぶ (`recordType === 'manual'` の直接比較が消える)
+- [x] popup プレビュー (`previewOnly`) では PrivatePageError 分岐・FATAL/RETRY 分岐のどちらでも `notifyExclusionBlocked` が呼ばれない
+- [x] save / regenerate / offline-retry でも通知が出ない (SOURCE_POLICY の per-surface フラグで表現し、呼び出し側に判断を複製しない)
+- [x] 3 つのエントリ (omnibox / Alt+Shift+Y / context menu) では従来どおり 1 回だけ通知が出る (`recordingExclusionEntries.test.ts` の既存期待値が無変更で緑)
+- [x] popup 直送 (PII_CONFIRMATION_UI 無効時の MANUAL_RECORD) の残余通知をどう扱うかが、実コードを根拠にコメントとテスト (documented residual) で固定される
+- [x] 通知本文キー `excludedRecordBlockedTitle` / `excludedRecordBlockedBody` の文言を変更しない (変更が必要になった場合のみ ja/en 両方を更新)
+- [x] 記録結果・保存・AI 送信・再試行条件の挙動が変わらない (既存テスト無変更で緑)
+- [x] npm run validate 緑
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -162,11 +162,11 @@ grep -rn "recordType:" src --include="*.ts" | grep -v __tests__ | grep -v record
 - **オフライン再試行の戻り値を変えない**: 通知抑制は outcome の副作用だけ。`offlineQueueProcessor.ts:211` の false (再試行継続) の意味を変えるとジョブの終了条件が変わる
 
 ## Definition of Done
-- [ ] 全 BDD シナリオが自動テストとして実装されパスする
-- [ ] predicate の組み合わせ表と `SOURCE_POLICY` の全 6 surface が単体テストで固定される
-- [ ] 既存 `recordingExclusionEntries.test.ts` の期待値が無変更で緑 (エントリの通知 1 回)
-- [ ] documented residual (popup 直送) がテストで固定され、許容理由がコメントに残る
-- [ ] 記録結果・保存・AI 送信・再試行条件の挙動変更なし
-- [ ] ドキュメント更新: CHANGELOG [Unreleased]。check-docs-chars 緑
-- [ ] npm run validate 緑
-- [ ] コードレビュー完了
+- [x] 全 BDD シナリオが自動テストとして実装されパスする
+- [x] predicate の組み合わせ表と `SOURCE_POLICY` の全 6 surface が単体テストで固定される
+- [x] 既存 `recordingExclusionEntries.test.ts` の期待値が無変更で緑 (エントリの通知 1 回)
+- [x] documented residual (popup 直送) がテストで固定され、許容理由がコメントに残る
+- [x] 記録結果・保存・AI 送信・再試行条件の挙動変更なし
+- [x] ドキュメント更新: CHANGELOG [Unreleased]。check-docs-chars 緑
+- [x] npm run validate 緑
+- [x] コードレビュー完了
