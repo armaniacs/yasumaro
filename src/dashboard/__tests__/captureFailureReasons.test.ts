@@ -6,11 +6,15 @@
  * and the scope lists carry the PBI's explicit in/out targets.
  */
 import { describe, it, expect } from 'vitest';
+import fs from 'node:fs';
+import path from 'node:path';
 import {
   CAPTURE_FAILURE_REASONS,
   CAPTURE_SCOPE,
   classifyCaptureFailure,
 } from '../captureFailureReasons.js';
+
+const repoRoot = path.resolve(__dirname, '../../..');
 
 describe('classifyCaptureFailure (対象外の理由表示: 沈黙の失敗にしない)', () => {
   it('classifies the permission denials', () => {
@@ -28,6 +32,57 @@ describe('classifyCaptureFailure (対象外の理由表示: 沈黙の失敗に�
       category: 'permission',
       known: true,
     });
+    // PBI 2026-12-18-02: the trust gate's refusal used to classify as an
+    // unlisted internal error (deriveOutcomeCode persists it verbatim), so the
+    // panel said "unknown internal failure". Permission, like DOMAIN_BLOCKED.
+    expect(classifyCaptureFailure('DOMAIN_NOT_TRUSTED')).toEqual({
+      code: 'DOMAIN_NOT_TRUSTED',
+      category: 'permission',
+      known: true,
+    });
+    // PBI 2026-12-18-02: the remaining gate refusals that buildErrorResult
+    // persists verbatim. Permission for the missing host grant, kind for an
+    // unresolvable URL, duplicate for the URL-set ceiling.
+    expect(classifyCaptureFailure('PERMISSION_REQUIRED')).toEqual({
+      code: 'PERMISSION_REQUIRED',
+      category: 'permission',
+      known: true,
+    });
+    expect(classifyCaptureFailure('INVALID_URL')).toEqual({
+      code: 'INVALID_URL',
+      category: 'kind',
+      known: true,
+    });
+    expect(classifyCaptureFailure('URL_SET_LIMIT_EXCEEDED')).toEqual({
+      code: 'URL_SET_LIMIT_EXCEEDED',
+      category: 'duplicate',
+      known: true,
+    });
+  });
+
+  it('backs the gate reasons the diagnostics panel displays with ja/en locale keys', () => {
+    // Scoped deliberately: most older rows in the table predate their locale
+    // keys (getMessageOr falls back to the raw code for those), so this pins
+    // the gate rows PBI 2026-12-18-02 added rather than re-opening that legacy
+    // gap here.
+    const pinned: ReadonlyArray<readonly [string, string]> = [
+      ['DOMAIN_NOT_TRUSTED', 'captureFailure_domainNotTrusted'],
+      ['INVALID_URL', 'captureFailure_invalidUrl'],
+      ['PERMISSION_REQUIRED', 'captureFailure_permissionRequired'],
+      ['URL_SET_LIMIT_EXCEEDED', 'captureFailure_urlSetLimitExceeded'],
+    ];
+    const unpublished = (['ja', 'en'] as const).flatMap((locale) => {
+      const messages = JSON.parse(
+        fs.readFileSync(path.join(repoRoot, 'public/_locales', locale, 'messages.json'), 'utf8'),
+      ) as Record<string, { message: string }>;
+      return pinned
+        .filter(([code, key]) => {
+          const entry = CAPTURE_FAILURE_REASONS.find((row) => row.code === code);
+          return entry?.i18nKey !== key || !messages[key]?.message;
+        })
+        .map(([code]) => `${locale}:${code}`);
+    });
+    expect(unpublished).toEqual([]);
   });
 
   it('classifies the CSP / kind / consent / storage / duplicate codes', () => {

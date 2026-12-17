@@ -287,9 +287,11 @@ describe('exclusion entries (PBI 2026-12-09-06)', () => {
     expect(mockProcess).not.toHaveBeenCalled();
     // Reason notified with popup guidance; no raw-code error card.
     expect(adapters.notifier.notifyExclusionBlocked).toHaveBeenCalledTimes(1);
+    // Label pinned to the real en message, not expect.any(String): a wrong
+    // code→label branch used to pass the loose matcher (PBI 2026-12-18-02).
     expect(adapters.notifier.notifyExclusionBlocked).toHaveBeenCalledWith(
       'Entry page',
-      expect.any(String),
+      'excluded by the domain filter',
     );
     expect(adapters.notifier.notifyError).not.toHaveBeenCalled();
   });
@@ -315,6 +317,13 @@ describe('exclusion entries (PBI 2026-12-09-06)', () => {
     expect(result.error).toContain('DOMAIN_NOT_TRUSTED');
     expect(mockProcess).not.toHaveBeenCalled();
     expect(adapters.notifier.notifyExclusionBlocked).toHaveBeenCalledTimes(1);
+    // PBI 2026-12-18-02: the trust refusal shows its own label — the old
+    // if/else resolver returned this code's label as the *else* branch, so any
+    // third exclusion code would have been mislabelled silently.
+    expect(adapters.notifier.notifyExclusionBlocked).toHaveBeenCalledWith(
+      'Entry page',
+      'domain is not trusted for recording',
+    );
     expect(adapters.notifier.notifyError).not.toHaveBeenCalled();
   });
 

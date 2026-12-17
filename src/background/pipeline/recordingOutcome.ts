@@ -43,6 +43,7 @@ import {
 } from './resultBuilder.js';
 import { getMessage, getMessageOr } from '../../utils/i18n.js';
 import { resolveReasonLabel } from '../../utils/reasonLabel.js';
+import { gateErrorSpec } from '../../utils/recordingGateTable.js';
 import { PrivatePageError, DuplicateError, RegenerateUpdateError } from './steps/index.js';
 import { ErrorStrategy, decideRecoveryOwner, isRegenerateRecord, unwrapStepFailure, type OfflineJobKind, type PipelineError, type RecordingContext } from './types.js';
 import type { RecordingResult } from '../../messaging/types.js';
@@ -96,26 +97,20 @@ const prodNotifier: OutcomeNotifier = {
 };
 
 /**
- * Exclusion-gate errors the entries must surface as reason + popup guidance
- * (PBI 2026-12-09-06). PERMISSION_REQUIRED / INVALID_URL are NOT exclusion
- * judgments — force never bypassed them and the popup owns their UX — so
- * they keep the generic card.
+ * Exclusion-notice label for a gate rejection, or null when the gate spec
+ * says this rejection is not an exclusion judgment (PBI 2026-12-18-02).
+ * `GATE_ERROR_SPECS.reasonKey` owns which label a code shows; the only rule
+ * for "no notice" is a null reasonKey or exclusionNotice:false — never
+ * "fall back to the other code's label", which is what silently mislabelled
+ * every second exclusion code.
+ *
+ * The fallback when the locale entry is missing is the raw code, so the
+ * notice never renders blank and never borrows a peer's prose.
  */
-const EXCLUSION_GATE_ERRORS: ReadonlySet<string> = new Set([
-  'DOMAIN_BLOCKED',
-  'DOMAIN_NOT_TRUSTED',
-]);
-
-/**
- * User-facing reason label for an exclusion-gate error code. Falls back to
- * the raw code when the locale entry is missing, so the notice never renders
- * blank.
- */
-function exclusionGateReasonLabel(errorCode: string): string {
-  if (errorCode === 'DOMAIN_BLOCKED') {
-    return getMessageOr('excludedReasonDomainBlocked', 'excluded by the domain filter');
-  }
-  return getMessageOr('excludedReasonDomainNotTrusted', 'domain is not trusted for recording');
+function exclusionNoticeLabel(errorCode: string): string | null {
+  const spec = gateErrorSpec(errorCode);
+  if (spec?.exclusionNotice !== true || spec.reasonKey === null) return null;
+  return getMessageOr(spec.reasonKey, errorCode);
 }
 
 /**
@@ -306,9 +301,13 @@ export function decideStepOutcome(
     const result = buildErrorResult(context, error);
     // PBI 2026-12-09-06: a manual record refused by an exclusion gate gets
     // the reason + popup-guidance card instead of the raw-code card. The
-    // auto path keeps the legacy generic notice.
-    if (context.data.recordType === 'manual' && EXCLUSION_GATE_ERRORS.has(error.message)) {
-      notifyManualExclusion(context, adapters, exclusionGateReasonLabel(error.message));
+    // auto path keeps the legacy generic notice. Which codes count as an
+    // exclusion judgment is owned by GATE_ERROR_SPECS.exclusionNotice
+    // (PBI 2026-12-18-02).
+    const exclusionLabel =
+      context.data.recordType === 'manual' ? exclusionNoticeLabel(error.message) : null;
+    if (exclusionLabel !== null) {
+      notifyManualExclusion(context, adapters, exclusionLabel);
     } else {
       adapters.notifier.notifyError(context.data.title, error.message);
     }

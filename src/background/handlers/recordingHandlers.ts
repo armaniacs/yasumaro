@@ -9,6 +9,7 @@ import { getMessage } from '../../utils/i18n.js';
 import { StorageKeys } from '../../utils/storage/types.js';
 import { encodeUrlSafeBase64 } from './urlNotificationHandlers.js';
 import { resolveReasonLabel } from '../../utils/reasonLabel.js';
+import { gateErrorSpec } from '../../utils/recordingGateTable.js';
 import { onTabUrlChanged, resolveNavTrailFields } from '../navTrail/navTrailTracker.js';
 import { NotificationHelper } from '../notificationHelper.js';
 import type { RecordOptions } from '../pipeline/RecordingOrchestrator.js';
@@ -77,18 +78,6 @@ export interface RegenerateSummaryHandlerDeps {
   recordingPipeline: RecordingRunner;
   fetchExtracted: (url: string, cleanseMode: RegenerateCleanseMode) => Promise<ContentResponse>;
 }
-
-/**
- * Gate rejections the handler may re-offer as an explicit force retry
- * (Ask Q1C: force stays off by default; only these are force-bypassable —
- * PERMISSION_REQUIRED/INVALID_URL are not, because force does not bypass
- * decidePermission/validateUrl).
- */
-const FORCE_OFFERABLE_ERRORS: ReadonlySet<string> = new Set([
-  'DOMAIN_BLOCKED',
-  'DOMAIN_NOT_TRUSTED',
-  'PRIVATE_PAGE_DETECTED',
-]);
 
 // ============================================================================
 // Factory functions
@@ -394,16 +383,17 @@ export function createRegenerateSummaryHandler(deps: RegenerateSummaryHandlerDep
         const result = await deps.recordingPipeline.record(data, { settings });
 
         // Gate rejection on the non-force path → offer the explicit force retry
-        // (Ask Q1C). PERMISSION_REQUIRED / INVALID_URL are intentionally absent:
-        // force does not bypass decidePermission / validateUrl. When the caller
-        // ALREADY forced and the gate still rejected, re-offering force is
-        // noise — the pipeline result passes through unchanged.
+        // (Ask Q1C: force stays off by default). Which codes are force-bypassable
+        // is owned by GATE_ERROR_SPECS.forceOfferable, not by a set here.
+        // PERMISSION_REQUIRED / INVALID_URL carry false: force does not bypass
+        // decidePermission / validateUrl. When the caller ALREADY forced and the
+        // gate still rejected, re-offering force is noise — the pipeline result
+        // passes through unchanged.
         if (
           !result.success &&
           !result.skipped &&
           force !== true &&
-          result.error !== undefined &&
-          FORCE_OFFERABLE_ERRORS.has(result.error)
+          gateErrorSpec(result.error)?.forceOfferable === true
         ) {
           sendResponse({ ...result, needsForce: true });
           return;
