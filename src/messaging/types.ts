@@ -184,6 +184,14 @@ export interface RecordingData {
   skipDuplicateCheck?: boolean;
   alreadyProcessed?: boolean;
   previewOnly?: boolean;
+  /**
+   * PBI 2026-12-18-05: true when this surface has no screen of its own that
+   * can explain an exclusion refusal, so the OS notice is the only place the
+   * reason can appear. Set by recordRequestBuilder from its per-source policy
+   * — never by a caller and never derived from `recordType` (that flag is
+   * 'manual' for both the entries and the popup).
+   */
+  exclusionNotice?: boolean;
   requireConfirmation?: boolean;
   headerValue?: string;
   recordType?: RecordType;

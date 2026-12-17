@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { buildRecordRequest, extractOfflinePayload, buildOfflineRetryRequest, pickRecordDiagnostics } from '../recordRequestBuilder.js';
-import type { RecordDiagnosticsSource } from '../recordRequestBuilder.js';
+import type { RecordDiagnosticsSource, RecordRequestSource } from '../recordRequestBuilder.js';
 import type { ContentResponse } from '../../messaging/types.js';
 import type { ManualRecordMessage } from '../messageTypes.js';
 import type { AiSummaryCleansedReason } from '../../utils/commonTypes.js';
@@ -12,9 +12,13 @@ describe('buildRecordRequest (PBI 2026-09-12-04)', () => {
   it('applies the per-source policy table', () => {
     const base = { title: 'T', url: 'https://example.com', content: 'c' };
 
+    // PBI 2026-12-18-05: only the notifying surface materializes
+    // exclusionNotice; the others omit the key (the predicate reads
+    // `=== true`, so absent and false are the same answer, and the payload
+    // shape callers pin stays unchanged).
     expect(buildRecordRequest('manual', base)).toEqual({
       title: 'T', url: 'https://example.com', content: 'c',
-      skipDuplicateCheck: true, recordType: 'manual',
+      skipDuplicateCheck: true, recordType: 'manual', exclusionNotice: true,
     });
     expect(buildRecordRequest('save', base)).toEqual({
       title: 'T', url: 'https://example.com', content: 'c',
@@ -31,6 +35,11 @@ describe('buildRecordRequest (PBI 2026-09-12-04)', () => {
     expect(buildRecordRequest('valid-visit', base)).toEqual({
       title: 'T', url: 'https://example.com', content: 'c',
       skipDuplicateCheck: false, recordType: 'auto',
+    });
+    expect(buildRecordRequest('regenerate', base)).toEqual({
+      title: 'T', url: 'https://example.com', content: 'c',
+      skipDuplicateCheck: true, skipObsidianAppend: true, skipLocalMarkdownExport: true,
+      recordType: 'manual',
     });
   });
 
@@ -166,6 +175,9 @@ describe('offline retry preserves enqueued diagnostics (PBI 2026-09-12-04)', () 
       maskedCount: 3, pageBytes: 100, candidateBytes: 90,
       aiSummaryCleansedReason: 'keyword',
     });
+    // PBI 2026-12-18-05: the retry is silent — the 5-minute alarm replays
+    // would otherwise repeat the same exclusion notice.
+    expect('exclusionNotice' in request).toBe(false);
     // Queue-only fields (summary/tags) do not leak into the record request.
     expect(request).not.toHaveProperty('summary');
     expect(request).not.toHaveProperty('tags');
@@ -422,5 +434,65 @@ describe('SOURCE_POLICY never enables the alreadyProcessed kill-switch (fail-clo
     expect(tableStart).toBeGreaterThan(-1);
     const tableBlock = source.slice(tableStart, source.indexOf('};', tableStart));
     expect(tableBlock).not.toMatch(/alreadyProcessed\s*:/);
+  });
+});
+
+describe('exclusion-notice surface policy (PBI 2026-12-18-05)', () => {
+  // Who explains an exclusion refusal is a per-surface fact, not a
+  // recordType fact: 'manual' covers the 3 entries, the popup preview, the
+  // popup's direct send, save and regenerate. Only the entries have no UI of
+  // their own, so only 'manual' materializes exclusionNotice: true.
+  const ALL_SOURCES: readonly RecordRequestSource[] = [
+    'manual',
+    'save',
+    'offline-retry',
+    'notification-confirm',
+    'valid-visit',
+    'regenerate',
+  ];
+
+  const EXPECTED: Record<RecordRequestSource, boolean> = {
+    'manual': true,
+    'save': false,
+    'offline-retry': false,
+    'notification-confirm': false,
+    'valid-visit': false,
+    'regenerate': false,
+  };
+
+  it('materializes the flag only for the notifying surface, absent elsewhere', () => {
+    for (const source of ALL_SOURCES) {
+      const request = buildRecordRequest(source, {
+        title: 'T', url: 'https://example.com', content: 'c',
+      });
+      if (EXPECTED[source]) {
+        expect(request.exclusionNotice, `source=${source}`).toBe(true);
+      } else {
+        expect('exclusionNotice' in request, `source=${source}`).toBe(false);
+      }
+    }
+  });
+
+  it('keeps the flag policy-owned: a caller cannot set it through the fields', () => {
+    // The shared diagnostic spread must not carry it — otherwise a surface
+    // could opt itself into the notice (or out of it) without touching the
+    // policy row. `previewOnly` is the only subtraction, and it is wire-level.
+    const out = pickRecordDiagnostics({ exclusionNotice: true } as never);
+    expect('exclusionNotice' in out).toBe(false);
+    const request = buildRecordRequest('save', {
+      title: 'T', url: 'https://example.com', content: 'c',
+      ...out,
+    });
+    expect('exclusionNotice' in request).toBe(false);
+  });
+
+  it('declares exclusionNotice on every SOURCE_POLICY row (covers future sources)', () => {
+    // Required by the SourcePolicy interface, but the row is what makes a new
+    // source answer the question instead of inheriting a neighbour's answer.
+    const source = readFileSync(new URL('../recordRequestBuilder.ts', import.meta.url), 'utf-8');
+    const tableStart = source.indexOf('const SOURCE_POLICY');
+    expect(tableStart).toBeGreaterThan(-1);
+    const tableBlock = source.slice(tableStart, source.indexOf('};', tableStart));
+    expect(tableBlock.match(/exclusionNotice\s*:/g) ?? []).toHaveLength(ALL_SOURCES.length);
   });
 });

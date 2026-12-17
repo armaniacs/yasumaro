@@ -46,7 +46,7 @@ import { resolveReasonLabel } from '../../utils/reasonLabel.js';
 import { gateErrorSpec } from '../../utils/recordingGateTable.js';
 import { PrivatePageError, DuplicateError, RegenerateUpdateError } from './steps/index.js';
 import { ErrorStrategy, decideRecoveryOwner, isRegenerateRecord, unwrapStepFailure, type OfflineJobKind, type PipelineError, type RecordingContext } from './types.js';
-import type { RecordingResult } from '../../messaging/types.js';
+import type { RecordingData, RecordingResult } from '../../messaging/types.js';
 
 /**
  * Notifier adapter: shows the user-visible outcome of a recording.
@@ -111,6 +111,26 @@ function exclusionNoticeLabel(errorCode: string): string | null {
   const spec = gateErrorSpec(errorCode);
   if (spec?.exclusionNotice !== true || spec.reasonKey === null) return null;
   return getMessageOr(spec.reasonKey, errorCode);
+}
+
+/**
+ * Single owner of "does this record surface the exclusion notice?" —
+ * PBI 2026-12-18-05. Before this predicate the two outcome gates compared
+ * `recordType === 'manual'`, which is also true for the popup preview, the
+ * popup's direct send, save and regenerate; those surfaces already show the
+ * refusal where the user is looking, so the notice contradicted the screen
+ * (and the 5-minute offline retry repeated it up to MAX_RETRY_COUNT times).
+ *
+ * Both conditions must hold:
+ * - `exclusionNotice` is the per-surface policy flag materialized by
+ *   recordRequestBuilder (only the 3 entries have no UI of their own);
+ * - `previewOnly` subtracts the preview of any surface: the source stays
+ *   'manual' during a preview, so the flag alone would resurrect the notice.
+ * An absent flag means no notice (fail-closed), so a hand-built RecordingData
+ * cannot notify by accident.
+ */
+export function shouldNotifyExclusion(data: RecordingData): boolean {
+  return data.previewOnly !== true && data.exclusionNotice === true;
 }
 
 /**
@@ -227,11 +247,11 @@ export function decideStepOutcome(
     // PBI 2026-10-31-01: the popup answers "why was this not recorded" from
     // the latest skip reason, so the settled refusal records it here.
     settleOutcomeWrite(adapters.skipRecorder.recordSkip('private-page'), 'skip', context.traceId);
-    // PBI 2026-12-09-06: the auto valid-visit path stays silent here (its
-    // handler owns the privacy-confirm card). A manual record — the popup,
-    // the 3 entries — has no such card, so the exclusion notice (reason +
-    // popup guidance) fires instead of silence.
-    if (context.data.recordType === 'manual') {
+    // PBI 2026-12-18-05: who explains the refusal is the surface's decision
+    // (shouldNotifyExclusion). The auto path stays silent here (its handler
+    // owns the privacy-confirm card); the 3 entries have no UI, so the notice
+    // fires for them; the popup already shows the reason inline.
+    if (shouldNotifyExclusion(context.data)) {
       notifyManualExclusion(
         context,
         adapters,
@@ -300,14 +320,26 @@ export function decideStepOutcome(
     }
     const result = buildErrorResult(context, error);
     // PBI 2026-12-09-06: a manual record refused by an exclusion gate gets
-    // the reason + popup-guidance card instead of the raw-code card. The
-    // auto path keeps the legacy generic notice. Which codes count as an
-    // exclusion judgment is owned by GATE_ERROR_SPECS.exclusionNotice
-    // (PBI 2026-12-18-02).
-    const exclusionLabel =
-      context.data.recordType === 'manual' ? exclusionNoticeLabel(error.message) : null;
-    if (exclusionLabel !== null) {
-      notifyManualExclusion(context, adapters, exclusionLabel);
+    // the reason + popup-guidance card instead of the raw-code card. Which
+    // codes count as an exclusion judgment is owned by
+    // GATE_ERROR_SPECS.exclusionNotice (PBI 2026-12-18-02).
+    // PBI 2026-12-18-05: whether this surface speaks up at all is owned by
+    // shouldNotifyExclusion. The entries are the only manual surface that
+    // speaks; every other manual surface (popup preview / direct send / save /
+    // regenerate / offline retry) explains the refusal where the user is
+    // looking, so it gets no OS card at all — not even the generic one, which
+    // was the second half of the same double notify. Auto records keep the
+    // legacy generic notice (their refusal is not an exclusion judgment this
+    // policy owns).
+    const isExclusionCode = gateErrorSpec(error.message)?.exclusionNotice === true;
+    if (isExclusionCode && context.data.recordType === 'manual') {
+      if (shouldNotifyExclusion(context.data)) {
+        notifyManualExclusion(
+          context,
+          adapters,
+          exclusionNoticeLabel(error.message) ?? error.message,
+        );
+      }
     } else {
       adapters.notifier.notifyError(context.data.title, error.message);
     }
