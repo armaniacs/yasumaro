@@ -22,16 +22,16 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import { GATE_ERROR_SPECS, gateErrorSpec } from '../../../utils/recordingGateTable.js';
+import { GATE_ERROR_SPECS, gateErrorSpec } from '../../utils/recordingGateTable.js';
 import {
   CAPTURE_FAILURE_REASONS,
   classifyCaptureFailure,
-} from '../../../dashboard/captureFailureReasons.js';
+} from '../captureFailureReasons.js';
 
 /** Every code the gate table can emit (the spec table is exhaustive by type). */
 const GATE_CODES: readonly string[] = Object.keys(GATE_ERROR_SPECS);
 
-const repoRoot = path.resolve(__dirname, '../../../..');
+const repoRoot = path.resolve(__dirname, '../../..');
 
 function readLocale(locale: 'ja' | 'en'): Record<string, { message: string }> {
   return JSON.parse(
