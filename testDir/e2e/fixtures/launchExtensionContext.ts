@@ -102,6 +102,14 @@ export type LaunchExtensionContextOptions = {
    * fixture can be passed through under exactOptionalPropertyTypes.)
    */
   locale?: string | undefined;
+  /**
+   * Run Chromium headed when false (undefined keeps the Playwright default,
+   * which is headless). Fixtures pass the project's `headless` test option so
+   * `use: { headless: false }` — the interaction project — actually reaches
+   * this manual launch; without it the option was dead config and SW-initiated
+   * downloads never surfaced (PBI 2026-12-18-09).
+   */
+  headless?: boolean | undefined;
   /** storage seeds, see ExtensionSeedPolicy */
   seedPolicy?: ExtensionSeedPolicy;
 };
@@ -186,6 +194,7 @@ export async function launchExtensionContext(
     context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
       ...(options.locale ? { locale: options.locale } : {}),
+      ...(options.headless !== undefined ? { headless: options.headless } : {}),
       args,
       serviceWorkers: 'allow',
       acceptDownloads: true,

@@ -243,6 +243,22 @@ describe('launchExtensionContext', () => {
     vi.clearAllTimers();
   });
 
+  it('forwards headless only when given, leaving the Playwright default otherwise', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout'] });
+    const context = makeFakeContext([{ url: () => 'chrome-extension://id/sw.js' }]);
+    mockLaunch.mockResolvedValue(context as never);
+
+    await launchExtensionContext();
+    expect(mockLaunch.mock.calls[0]![1]).not.toHaveProperty('headless');
+
+    await launchExtensionContext({ headless: false });
+    expect(mockLaunch.mock.calls[1]![1]).toMatchObject({ headless: false });
+
+    await launchExtensionContext({ headless: true });
+    expect(mockLaunch.mock.calls[2]![1]).toMatchObject({ headless: true });
+    vi.clearAllTimers();
+  });
+
   it('returns null when launch throws (headless skip contract)', async () => {
     mockLaunch.mockRejectedValue(new Error('headless environment'));
 

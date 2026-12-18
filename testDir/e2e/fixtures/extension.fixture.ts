@@ -20,8 +20,11 @@ export interface ExtensionFixtureOptions {
 }
 
 export const test = base.extend<ExtensionFixtureOptions & ExtensionFixtures>({
-  context: async ({ locale }, use) => {
-    const context = await launchExtensionContext({ locale });
+  context: async ({ locale, headless }, use) => {
+    // Forward the built-in `headless` test option (a project sets it via
+    // `use: { headless: false }`); launchExtensionContext does not read the
+    // Playwright config on its own.
+    const context = await launchExtensionContext({ locale, headless });
     if (!context) {
       test.fixme(true, HEADLESS_FIXME_MESSAGE);
       return;

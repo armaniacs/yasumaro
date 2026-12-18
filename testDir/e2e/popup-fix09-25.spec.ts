@@ -25,11 +25,11 @@ type PopupFixtures = {
 };
 
 const testExt = base.extend<PopupFixtures>({
-  popupContext: async ({}, use) => {
+  popupContext: async ({ headless }, use) => {
     // Fresh-consent launch: no storage is seeded (consent: false), so the
     // privacy modal stays visible. Deliberately not createPopupFixture —
     // that helper dismisses the modal, which these specs must observe.
-    const context = await launchExtensionContext({ seedPolicy: { consent: false } });
+    const context = await launchExtensionContext({ headless, seedPolicy: { consent: false } });
     if (!context) {
       test.fixme(true, HEADLESS_FIXME_MESSAGE);
       return;
@@ -53,9 +53,10 @@ test.describe('Popup width range & wrapping (fix 09) @extension', () => {
   let context: BrowserContext;
   let page: Page;
 
-  test.beforeAll(async () => {
+  test.beforeAll(async ({ headless }) => {
     const launched = await launchExtensionContext({
       locale: 'ja',
+      headless,
       seedPolicy: { consent: true, settingsMigrated: true },
     });
     if (!launched) {

@@ -10,6 +10,8 @@
 
 ### 修正
 
+- 調査レポート生成完了のステータスが件数ではなく `{0}` をそのまま表示していたのを修正(メッセージ `researchReportDone` だけが Chrome の置換に乗らない `{0}` を使っていた。`$1` と placeholders に直し、件数が入るようにした)
+
 - 診断パネルで「unlisted の内部エラー」と表示されていた記録拒否理由を修正(PBI 2026-12-18-02。信頼ドメイン拒否 `DOMAIN_NOT_TRUSTED`、権限なし `PERMISSION_REQUIRED`、無効 URL `INVALID_URL`、URL 上限 `URL_SET_LIMIT_EXCEEDED` が記録結果コードとして永続化されながら理由表に無く、内部エラー扱いで表示されていた。理由表に権限・種別・重複のカテゴリと日英の説明を追加。あわせて除外コードの属性(force で回避できるか・通知を出すか・表示ラベル)を 1 つの表に集約し、コード追加時の記入漏れを型とテストで止める)
 
 - レビューサマリの理由が未知のとき「対象期間の履歴がない」と誤案内していたのを修正(PBI 2026-12-18-04。古い service worker や将来の理由追加で表示が実態と食い違っていた。未知の理由は汎用の失敗文言で表示し、値をログに残す。`generated: true` が同時に届く場合は成功表示を維持)
@@ -23,6 +25,8 @@
 
 
 - Ask 履歴の E2E 2 件を CI に戻し、失敗系 1 件を追加(PBI 2026-12-18-08。オンデバイス AI の経路は Service Worker の `globalThis.LanguageModel` を擬似に差し替える fixture で検証し、production コードは変えない。実モデルで回すときは `E2E_REAL_BUILTIN_AI=1`。あわせて ask 検索が質問文を literal に照合するため自然文では no_evidence になることをテスト側で吸収し、引用順の不定も集合比較に直した。CI の E2E 除外は `--grep-invert @headed-only` のみになり、test ジョブは 137 → 140 件)
+
+- 調査レポートの E2E 2 件を CI に戻した(PBI 2026-12-18-09。`launchExtensionContext` がプロジェクトの `headless` オプションを転送するようにして `interaction` を実際に headed で起動し、SW 起点のダウンロードは headed でも page のイベントに出ないため SW の `chrome.downloads.download` の引数を記録して検証する形に変更)。CI の除外タグと `--grep-invert` は全廃、test ジョブは 140 → 142 件
 
 ### リファクタリング
 

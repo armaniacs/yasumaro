@@ -93,30 +93,38 @@ describe('extension E2E job', () => {
     );
   });
 
-  it('excludes only the headed-only report specs, and ask history no longer needs a skip tag', () => {
-    // Ask history used to be skipped as @requires-ai; it now runs against the
-    // fake LanguageModel installed in the service worker (PBI 2026-12-18-08),
-    // so neither of its describes may carry a skip tag again. The research
-    // report specs stay out until the headed launch is forwarded
-    // (PBI 2026-12-18-09): they call no AI, only the SW download needs headed.
+  it('runs every E2E spec CI selects: no skip tag remains', () => {
+    // Ask history runs against the fake LanguageModel (PBI 2026-12-18-08)
+    // and the research-report download specs run headed because the launch
+    // forwards the interaction project's headless option (PBI 2026-12-18-09).
+    // A re-added skip tag would silently drop either without any CI signal.
     const commandLines = text('test')
       .split('\n')
       .filter((line) => !/^\s*#/.test(line))
       .join('\n');
-    expect(commandLines).toContain('--grep-invert @headed-only');
-    expect(commandLines).not.toContain('@requires-ai');
+    expect(commandLines).not.toContain('--grep-invert');
     const askSpec = readFileSync(join(repoRoot, 'testDir/e2e', 'ask-history.spec.ts'), 'utf8');
     expect(askSpec).not.toContain('@requires-ai');
     expect(askSpec).not.toContain('@headed-only');
     const reportSpec = readFileSync(join(repoRoot, 'testDir/e2e', 'history-panel-ui.spec.ts'), 'utf8');
-    expect(reportSpec).toContain('@headed-only');
-    const reportDescribe = reportSpec.slice(
-      reportSpec.indexOf("test.describe('Research report"),
-      reportSpec.indexOf("test.describe('Research report") + 120,
+    expect(reportSpec).not.toContain('@requires-ai');
+    expect(reportSpec).not.toContain('@headed-only');
+  });
+
+  it('forwards the project headless option to the manual extension launch', () => {
+    // The interaction project sets headless: false, but the fixture calls
+    // launchPersistentContext directly, so the option only works if every
+    // launching fixture passes its built-in `headless` fixture through.
+    for (const fixture of ['extension.fixture.ts', 'dashboard-shared.fixture.ts', 'popup-shared.fixture.ts']) {
+      const src = readFileSync(join(repoRoot, 'testDir/e2e/fixtures', fixture), 'utf8');
+      expect(src, `${fixture} does not forward headless`).toMatch(/launchExtensionContext\(\{[\s\S]*?\bheadless\b/);
+    }
+    const config = readFileSync(join(repoRoot, 'testDir/playwright.config.ts'), 'utf8');
+    const interactionProject = config.slice(
+      config.indexOf("name: 'interaction',"),
+      config.indexOf("name: 'a11y',"),
     );
-    // The report generator makes no AI call, so the old @requires-ai tag on
-    // these two was wrong (they were skipped for the headed launch instead).
-    expect(reportDescribe).not.toContain('@requires-ai');
+    expect(interactionProject).toMatch(/headless:\s*false/);
   });
 
   it('keeps every shard report rather than overwriting one artifact', () => {
@@ -160,7 +168,7 @@ describe('extension E2E job', () => {
     expect(script).not.toContain('--grep @extension');
     // Same exclusion as CI, or the local mirror fails on a machine without a
     // live AI backend.
-    expect(script).toContain('--grep-invert @headed-only');
+    expect(script).not.toContain('--grep-invert');
   });
 });
 

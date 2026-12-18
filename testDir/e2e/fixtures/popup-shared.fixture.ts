@@ -95,8 +95,8 @@ export function createPopupFixture(options: CreatePopupFixtureOptions) {
   const { seedPolicy, tabStub = 'none', initScript } = options;
 
   const test = base.extend<PopupFixtures>({
-    context: async ({}, use) => {
-      const context = await launchExtensionContext({ seedPolicy });
+    context: async ({ headless }, use) => {
+      const context = await launchExtensionContext({ headless, seedPolicy });
       if (!context) {
         test.fixme(true, HEADLESS_FIXME_MESSAGE);
         return;
