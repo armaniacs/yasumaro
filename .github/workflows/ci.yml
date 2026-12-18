@@ -6,6 +6,14 @@ on:
   pull_request:
     branches: [main]
 
+# Least privilege for the whole workflow. Every job here only reads the
+# repository (the artifact upload/download steps use the run-scoped artifact
+# token, not GITHUB_TOKEN), so `contents: read` is the whole grant. Without this
+# block the default token is whatever the repository setting allows, and CodeQL
+# flags the workflow for not narrowing it.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
