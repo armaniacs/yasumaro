@@ -82,6 +82,8 @@ const LAYER0_FILES = [
   // background (confirmTokenManager) and the neutral messaging layer so the
   // latter keeps no dynamic edge to background (PBI 2026-10-09-16).
   'src/utils/scopeHash.ts',
+  // Web Locks wrapper for cross-context shared-state initialization (PBI 2026-12-19).
+  'src/utils/crossContextLock.ts',
 ];
 
 // Layer 1 files enforced by this rule (v1 scope). Files listed in LAYERS.md

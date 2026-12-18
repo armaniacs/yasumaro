@@ -28,10 +28,14 @@
 
 import { getWebCrypto, wrapStringWithKey, unwrapStringWithKey, type AeadStringEnvelope } from './primitives.js';
 import { createIdbKeyStorage, type IdbKeyStorage } from './idbKeyStorage.js';
+import { withCrossContextLock } from '../crossContextLock.js';
 
 const DB_NAME = 'yasumaro-secret-crypto';
 const STORE_NAME = 'secret-wrapping-key';
 const KEY_ID = 'secret-kek-v1';
+
+/** Web Locks name serializing first-time secret-wrapping-key creation across contexts. */
+export const SECRET_WRAPPING_KEY_INIT_LOCK_NAME = 'yasumaro:secret-wrapping-key-init';
 
 /** Versioned envelope stored under ENCRYPTION_SECRET (object, never a bare string). */
 export interface SecretEnvelope extends AeadStringEnvelope {
@@ -99,16 +103,21 @@ export async function getOrCreateSecretWrappingKey(): Promise<CryptoKey | null> 
     return null;
   }
   try {
-    const existing = await storage.get();
-    if (existing) {
-      return existing;
-    }
-    const created = await getWebCrypto().subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
-      'encrypt',
-      'decrypt',
-    ]);
-    await storage.put(created);
-    return created;
+    // Serialize across pages/SW too: two contexts creating different KEKs would
+    // leave one of them wrapping ENCRYPTION_SECRET with a key that is not the
+    // one persisted in IndexedDB. Re-read under the lock so the waiter reuses it.
+    return await withCrossContextLock(SECRET_WRAPPING_KEY_INIT_LOCK_NAME, async () => {
+      const existing = await storage.get();
+      if (existing) {
+        return existing;
+      }
+      const created = await getWebCrypto().subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
+        'encrypt',
+        'decrypt',
+      ]);
+      await storage.put(created);
+      return created;
+    });
   } catch {
     return null;
   }

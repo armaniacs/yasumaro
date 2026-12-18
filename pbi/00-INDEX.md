@@ -1009,6 +1009,10 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
 
+### 2026-12-19 匿名 KEK 初期化競合の修正 (1件) 完了 ― 01
+
+- [匿名暗号化キーの初回生成をコンテキスト間で排他しマスターパスワード E2E flake を修正する](../dev-docs/archived/pbi/2026-12-19-01-fix-anonymous-kek-cross-context-race.md)(✅ 完了 2026-12-19、PR #277。拡張ページと Service Worker が別々に匿名 salt + secret を初回生成し、一方の KEK で暗号化した API キーがもう一方で復号できず `Could not decrypt obsidian_api_key` で abort する問題を、Web Locks の排他ロックと待機後の再読込で解消。secret wrapping KEK の初回生成にも同じ排他を適用。回帰テスト 6 件を追加し、`validate` 20055 tests 緑)
+
 ### 2026-12-18 E2E 残件 (1件) 完了 ― 09 (headed 起動オプションの転送)
 
 - [調査レポート E2E が headed で走るよう起動オプションを転送する](../dev-docs/archived/pbi/2026-12-18-09-fix-e2e-headed-context-option.md)(✅ 完了 2026-12-19、PR #274。`launchExtensionContext` に `headless` を足し、fixture が組込の `headless` オプションを転送して `interaction` プロジェクトの `headless: false` が実際に届くようにした。あわせて、headed でも SW 起点ダウンロードは page の download イベントに出ないことが判明したため、テストは SW の `chrome.downloads.download` の引数を記録して data URL を検証する形に変更。ステータス文言の `{0}` が置換されていなかった i18n バグも `$1` + placeholders に修正。CI の除外タグと `--grep-invert` を全廃し、test ジョブは 140 → 142 件)
