@@ -66,7 +66,7 @@ GitHub issue #226 (Obsidian デイリーノートのファイル名カスタマ�
 
 ### 2026-12-02 AI モデルの復旧導線 (issue #221) issue221 (1件) ― ✅ 1件完了・アーカイブ済み 🔧非機能追加
 
-GitHub issue #221 (Gemini の既定モデルが古い) の調査 (2026-12-02) から起票した 1 件。既定は v6.3.2 から gemini-3.1-flash-lite で、報告の 1.5 は旧保存値。空欄保存ガード (settingsPipeline) のため UI から保存済みモデルを未設定 (既定追従) に戻す手段がなく、Gemini API の not found エラーだけでは復旧できないのが実害。動的モデル取得 (ListModels) は選択ポリシーが定数と同じく腐るため不採用とし、「推奨モデルに戻す」ボタンと接続テストの復旧案内で閉じる。併せて未設定フォールバックの SSOT 整合を行う (openai / openai2 のカタログ既定 gpt-3.5-turbo は実効既定 URL の Groq で不通)。既定値の世代更新 (Gemini 4 Hydrogen は現行既定比 5〜6 倍) は四半期レビュー (2027-01) の管轄で変えない。PBI は [2026-12-02-04-fix-ai-model-reset-guidance.md](2026-12-02-04-fix-ai-model-reset-guidance.md) を参照。
+GitHub issue #221 (Gemini の既定モデルが古い) の調査 (2026-12-02) から起票した 1 件。既定は v6.3.2 から gemini-3.1-flash-lite で、報告の 1.5 は旧保存値。空欄保存ガード (settingsPipeline) のため UI から保存済みモデルを未設定 (既定追従) に戻す手段がなく、Gemini API の not found エラーだけでは復旧できないのが実害。動的モデル取得 (ListModels) は選択ポリシーが定数と同じく腐るため不採用とし、「推奨モデルに戻す」ボタンと接続テストの復旧案内で閉じる。併せて未設定フォールバックの SSOT 整合を行う (openai / openai2 のカタログ既定 gpt-3.5-turbo は実効既定 URL の Groq で不通)。既定値の世代更新 (Gemini 4 Hydrogen は現行既定比 5〜6 倍) は四半期レビュー (2027-01) の管轄で変えない。PBI は [2026-12-02-04-fix-ai-model-reset-guidance.md](../dev-docs/archived/pbi/2026-12-02-04-fix-ai-model-reset-guidance.md) を参照。
 
 | NN | PBI | 種別 | RICE | SP | 備考 |
 |---|---|---|---:|---:|---|
@@ -74,7 +74,7 @@ GitHub issue #221 (Gemini の既定モデルが古い) の調査 (2026-12-02) �
 
 ### 2026-12-02 Issue #214 残差 (.db エクスポートの 64MiB 上限) issue214 (1件) ― ✅ 1件完了・アーカイブ済み 🔧非機能追加
 
-GitHub issue #214 の残差分析 (2026-12-02) から起票した 1 件。報告の本体 (backup 応答の number[] 増幅、~8x) は v6.9.81 で修正済みだが、エクスポート経路は単一メッセージ転送のままなので DB 約 48MiB 超 (base64 4/3 増幅に対する chrome 1 メッセージ上限 64MiB から算出。サポート内のインポート 10 万行で到達しうる帯域、フルフィデリティ 50,000 行 = 27.8MB 実測ピンあり) で同じエラーが再現する。復元ホップ (v6.9.79) と対称の staging チャンク転送で閉じる方針。fallback/IDB 経路はバイナリバックアップ非対応 (BINARY_BACKUP_UNSUPPORTED_ERROR) で fail-closed 済み、対応不要を確認済み。PBI は [2026-12-02-03-fix-db-export-chunked-transfer.md](2026-12-02-03-fix-db-export-chunked-transfer.md) を参照。
+GitHub issue #214 の残差分析 (2026-12-02) から起票した 1 件。報告の本体 (backup 応答の number[] 増幅、~8x) は v6.9.81 で修正済みだが、エクスポート経路は単一メッセージ転送のままなので DB 約 48MiB 超 (base64 4/3 増幅に対する chrome 1 メッセージ上限 64MiB から算出。サポート内のインポート 10 万行で到達しうる帯域、フルフィデリティ 50,000 行 = 27.8MB 実測ピンあり) で同じエラーが再現する。復元ホップ (v6.9.79) と対称の staging チャンク転送で閉じる方針。fallback/IDB 経路はバイナリバックアップ非対応 (BINARY_BACKUP_UNSUPPORTED_ERROR) で fail-closed 済み、対応不要を確認済み。PBI は [2026-12-02-03-fix-db-export-chunked-transfer.md](../dev-docs/archived/pbi/2026-12-02-03-fix-db-export-chunked-transfer.md) を参照。
 
 | NN | PBI | 種別 | RICE | SP | 備考 |
 |---|---|---|---:|---:|---|
@@ -3405,11 +3405,13 @@ backlog: [2026-09-05-00-backlog-arch5.md](../dev-docs/archived/pbi/2026-09-05-00
 
 | 状態 | 件数 |
 |---|---|
-| ⬜ 未着手・仕上げ待ち | 0（全アクティブ PBI 完了・アーカイブ済み） |
+| ⬜ 未着手・仕上げ待ち | 2（`2026-12-18-07` 未着手 / `2026-12-09-07` 実機確認待ちの部分実装） |
 | ⛔ 見送り・将来候補・条件待ち | 12（見送り 1: `2026-11-24-09` / 将来候補 4: `2026-11-24-10〜13` / トリガー・ゲート待ち・継続運用 7: `09-05-32`, `09-22-11`, `09-25-26`, `09-25-29`, `09-25-30`, `11-07-backlog`, `11-08-18`） |
-| **`pbi/` 残存ファイル合計** | **46 ファイル（INDEX 1 / 保留・将来・監視 PBI 12 / backlog・監査台帳 33。2026-11-26 実測: `ls pbi/*.md` = 46）** |
-| アーカイブ済みPBI | 1687（`dev-docs/archived/pbi/*.md`、2026-11-26 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
-| アーカイブ済み実装計画 | 189（`dev-docs/archived/plans/*.md`、2026-11-26 実測） |
+| **`pbi/` 残存ファイル合計** | **57 ファイル（INDEX 1 / 個別 PBI 14 / backlog・監査台帳 42。2026-12-19 実測: `ls pbi/*.md` = 57）** |
+| アーカイブ済みPBI | 1777（`dev-docs/archived/pbi/*.md`、2026-12-19 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
+| アーカイブ済み実装計画 | 189（`dev-docs/archived/plans/*.md`、2026-12-19 実測） |
+
+※ 2026-12-19 再同期: PBI 棚卸し（pbi-cleanup）で集計を実測値へ更新（`pbi/` 残存 46→57、アーカイブ済み PBI 1687→1777）。ドリフト修正として、完了済み PBI を指す 2 箇所のリンク（`2026-12-02-03` / `2026-12-02-04`）をアーカイブ先へ張り直した。アーカイブ対象（A: 全 [x] または INDEX 実装済み）は 0 件（全 [x] の `09-25-26` は監視契約の文書化完了で、INDEX の 🔵 監視中のため残置。`2026-11-24-14` は監査台帳のため C 分類で残置）。詳細はコミットメッセージを参照。
 
 ※ 数算（2026-10-13 再測）: アーカイブ済みPBI = `ls dev-docs/archived/pbi/*.md | wc -l`、アーカイブ済み実装計画 = `ls dev-docs/archived/plans/*.md | wc -l`、pbi/ 残存 = `ls pbi/*.md | wc -l`。旧 1166 / 153 は実ファイル数と乖離していたため実数へ再同期した。数値は ls 実行時点の実数。
 
