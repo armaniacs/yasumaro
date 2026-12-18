@@ -490,4 +490,12 @@ describe('scope', () => {
     const other = readFileSync(join(process.cwd(), '.github/workflows/tests.yml'), 'utf8');
     expect(other).not.toMatch(/paths-filter/);
   });
+
+  it('narrows GITHUB_TOKEN to contents: read', () => {
+    // CodeQL's "Workflow does not contain permissions" finding is merge-blocking
+    // (it lands as an unresolved review thread), and the fix is one block that a
+    // later edit can silently drop. Every job here only reads the repository.
+    const head = lines.slice(0, lines.indexOf('jobs:')).join('\n');
+    expect(head).toMatch(/^permissions:\n {2}contents: read$/m);
+  });
 });
