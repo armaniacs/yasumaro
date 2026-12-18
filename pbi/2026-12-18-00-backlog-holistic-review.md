@@ -93,6 +93,7 @@ RICE 降順のまま。逸脱なし。
 ## 検証中に見つけた未解決事象 (次ラウンドの候補)
 
 - マスターパスワード設定の E2E がまれに reencrypt abort で落ちる: PR #267 の初回 CI で `testDir/e2e/master-password-forgot-recovery.spec.ts` が `masterPasswordReencryptAborted` (`Could not decrypt obsidian_api_key`) により 1 件失敗し、同ジョブ再実行は全緑だった。本ラウンドの変更は当該経路に触れていない (`src/dashboard/masterPassword.ts` の変更はエクスポート時暗号化チェックボックスの表示述語のみ)。ローカルでは headless で拡張機能の service worker が起動せず当該 spec が fixme スキップになるため再現できていない。再検討トリガー = 同じ spec が再度 CI で落ちた時、または匿名 KEK の生成 (`getOrCreateEncryptionKey`) と設定マイグレーションの同時実行に触る時。その時は「平文シード + 設定有効化」で abort しうる経路 (既存 ciphertext が previous/next のどちらの KEK でも復号できない状態) を fake ストレージで再現するところから始める。
+  - 2026-12-19 更新: 再検討トリガーに該当 (PR #275 の CI で同型の失敗が発生し、PR #276 の CI でも再現)。原因は `getOrCreateAnonymousSecretKey` の `Mutex` がコンテキスト単位で、設定画面と Service Worker が別々に匿名 salt + secret を生成し、後勝ちの storage と別の KEK で暗号化した API キーが `ReencryptionAbortedError` になっていたこと。Web Locks による初回生成の排他を PBI 2026-12-19-01 (`dev-docs/archived/pbi/2026-12-19-01-fix-anonymous-kek-cross-context-race.md`) として実装し、回帰テストを追加した。
 
 ## 成果物
 

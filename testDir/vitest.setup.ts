@@ -462,3 +462,73 @@ if (typeof global.matchMedia === 'undefined') {
 // Global alert and confirm mocks
 global.alert = vi.fn(() => {});
 global.confirm = vi.fn(() => false); // Default to cancel
+
+// ============================================================================
+// Web Locks polyfill (jsdom / wasm-quickjs-dom lack navigator.locks)
+// ============================================================================
+// Production code serializes cross-context initializers through Web Locks
+// (crossContextLock.ts, rotationLock.ts). Node's own navigator.locks is used
+// where present; DOM test environments only need in-realm serialization
+// semantics for the same-realm tests.
+if (typeof globalThis.navigator !== 'undefined' && !('locks' in globalThis.navigator)) {
+  type LockRequest = {
+    name: string;
+    mode: LockMode;
+    ifAvailable: boolean;
+    callback: (lock: Lock | null) => unknown;
+  };
+  const tails = new Map<string, Promise<void>>();
+  const held = new Set<string>();
+  const pending: Array<{ name: string; mode: LockMode }> = [];
+  const locks = {
+    request(
+      name: string,
+      optionsOrCallback: LockOptions | ((lock: Lock | null) => unknown),
+      maybeCallback?: (lock: Lock | null) => unknown,
+    ): Promise<unknown> {
+      const options = typeof optionsOrCallback === 'function' ? {} : optionsOrCallback;
+      const callback =
+        typeof optionsOrCallback === 'function' ? optionsOrCallback : maybeCallback;
+      if (!callback) throw new TypeError('Lock callback is required');
+      const request: LockRequest = {
+        name,
+        mode: options.mode ?? 'exclusive',
+        ifAvailable: options.ifAvailable ?? false,
+        callback,
+      };
+      if (request.ifAvailable && held.has(name)) {
+        return Promise.resolve(callback(null));
+      }
+      pending.push({ name, mode: request.mode });
+      const previous = tails.get(name) ?? Promise.resolve();
+      const run = previous.then(async () => {
+        const index = pending.findIndex((p) => p.name === name);
+        if (index >= 0) pending.splice(index, 1);
+        held.add(name);
+        try {
+          return await request.callback({ name, mode: request.mode } as Lock);
+        } finally {
+          held.delete(name);
+        }
+      });
+      tails.set(
+        name,
+        run.then(
+          () => undefined,
+          () => undefined,
+        ),
+      );
+      return run;
+    },
+    query(): Promise<LockManagerSnapshot> {
+      return Promise.resolve({
+        held: [...held].map((name) => ({ name, mode: 'exclusive' as LockMode })),
+        pending: pending.map((entry) => ({ ...entry })),
+      });
+    },
+  };
+  Object.defineProperty(globalThis.navigator, 'locks', {
+    value: locks,
+    configurable: true,
+  });
+}

@@ -42,6 +42,7 @@ import {
   registerAnonymousKeyResolver,
 } from './encryptionSessionCore.js';
 import { Mutex } from '../Mutex.js';
+import { withCrossContextLock } from '../crossContextLock.js';
 
 // ============================================================================
 // Module-private secret state (secret cache half of the old 4-var block)
@@ -53,6 +54,10 @@ let cachedHmacSecret: string | null = null;
 // この区間をロックしないと片方が誤って新しいsecretを生成し、既存の
 // 暗号化済みAPIキーが復号不能になる（2026-08-12インシデントの再発防止）。
 const encryptionKeyMutex = new Mutex();
+
+/** Web Locks name serializing first-time anonymous salt+secret creation across
+ * extension pages and the service worker (see getOrCreateAnonymousSecretKey). */
+export const ANONYMOUS_SECRET_INIT_LOCK_NAME = 'yasumaro:anonymous-secret-init';
 
 // ============================================================================
 // Anonymous secret envelope (ENCRYPTION_SECRET)
@@ -193,86 +198,98 @@ export async function getOrCreateAnonymousSecretKey(): Promise<CryptoKey> {
             return cached;
         }
 
-        const recheck = await chrome.storage.local.get([
-            StorageKeys.ENCRYPTION_SALT,
-            StorageKeys.ENCRYPTION_SECRET,
-        ]);
-        let saltBase64 = recheck[StorageKeys.ENCRYPTION_SALT] as string;
-        const storedSecret = recheck[StorageKeys.ENCRYPTION_SECRET] as string | SecretEnvelope | undefined;
-        let secret: string | undefined;
+        // クロスコンテキスト排他: 拡張ページと Service Worker は別モジュール実体
+        // なので、モジュール内 Mutex だけでは初回の salt + secret 生成が両方で
+        // 走り、片方が保存した secret と別の secret で暗号化した API キーが復号
+        // 不能になる（2026-12-19 の CI flake）。Web Lock 待機後に storage を
+        // 読み直し、他コンテキストが作った salt + secret を共有する。
+        return await withCrossContextLock(ANONYMOUS_SECRET_INIT_LOCK_NAME, async () => {
+            const cachedAfterLock = getCachedEncryptionKey();
+            if (cachedAfterLock) {
+                return cachedAfterLock;
+            }
 
-        if (saltBase64 && !storedSecret) {
-            const restored = await restoreSecretFromSessionIfPresent();
-            if (restored !== undefined) {
-                secret = restored;
-                // Session-rescued plaintext takes the same envelope road as
-                // legacy secrets — but durability wins over wrapping. Without a
-                // KEK the only copy would stay in chrome.storage.session, which
-                // Chrome clears on restart or update; a later read would then
-                // find a salt with no secret and regenerate the pair, orphaning
-                // every API key encrypted under the lost one. So keep the
-                // pre-PBI-25-25 behavior (plaintext in local) and wrap it on a
-                // later call.
-                const kek = await getOrCreateSecretWrappingKey();
-                if (!kek) {
-                    await chrome.storage.local.set({ [StorageKeys.ENCRYPTION_SECRET]: restored });
-                    await chrome.storage.session.remove(StorageKeys.ENCRYPTION_SECRET);
-                } else {
-                    const envelope = await wrapSecretWithKey(restored, kek);
-                    if ((await unwrapSecretWithKey(envelope, kek)) === restored) {
-                        await chrome.storage.local.set({ [StorageKeys.ENCRYPTION_SECRET]: envelope });
+            const recheck = await chrome.storage.local.get([
+                StorageKeys.ENCRYPTION_SALT,
+                StorageKeys.ENCRYPTION_SECRET,
+            ]);
+            let saltBase64 = recheck[StorageKeys.ENCRYPTION_SALT] as string;
+            const storedSecret = recheck[StorageKeys.ENCRYPTION_SECRET] as string | SecretEnvelope | undefined;
+            let secret: string | undefined;
+
+            if (saltBase64 && !storedSecret) {
+                const restored = await restoreSecretFromSessionIfPresent();
+                if (restored !== undefined) {
+                    secret = restored;
+                    // Session-rescued plaintext takes the same envelope road as
+                    // legacy secrets — but durability wins over wrapping. Without a
+                    // KEK the only copy would stay in chrome.storage.session, which
+                    // Chrome clears on restart or update; a later read would then
+                    // find a salt with no secret and regenerate the pair, orphaning
+                    // every API key encrypted under the lost one. So keep the
+                    // pre-PBI-25-25 behavior (plaintext in local) and wrap it on a
+                    // later call.
+                    const kek = await getOrCreateSecretWrappingKey();
+                    if (!kek) {
+                        await chrome.storage.local.set({ [StorageKeys.ENCRYPTION_SECRET]: restored });
                         await chrome.storage.session.remove(StorageKeys.ENCRYPTION_SECRET);
+                    } else {
+                        const envelope = await wrapSecretWithKey(restored, kek);
+                        if ((await unwrapSecretWithKey(envelope, kek)) === restored) {
+                            await chrome.storage.local.set({ [StorageKeys.ENCRYPTION_SECRET]: envelope });
+                            await chrome.storage.session.remove(StorageKeys.ENCRYPTION_SECRET);
+                        }
                     }
                 }
             }
-        }
 
-        if (storedSecret !== undefined && !secret) {
-            if (isSecretEnvelope(storedSecret)) {
-                // Wrapped envelope: unwrap with the dedicated KEK. KEK loss
-                // is fail-closed — explicit error, no regeneration (which
-                // would orphan existing encrypted API keys), no deletion.
-                const kek = await loadSecretWrappingKey();
-                if (!kek) {
-                    throw new Error('ENCRYPTION_UNAVAILABLE: secret wrapping key unavailable (IndexedDB)');
+            if (storedSecret !== undefined && !secret) {
+                if (isSecretEnvelope(storedSecret)) {
+                    // Wrapped envelope: unwrap with the dedicated KEK. KEK loss
+                    // is fail-closed — explicit error, no regeneration (which
+                    // would orphan existing encrypted API keys), no deletion.
+                    const kek = await loadSecretWrappingKey();
+                    if (!kek) {
+                        throw new Error('ENCRYPTION_UNAVAILABLE: secret wrapping key unavailable (IndexedDB)');
+                    }
+                    secret = await unwrapSecretWithKey(storedSecret, kek);
+                } else if (typeof storedSecret === 'string') {
+                    // Legacy plaintext: keep serving it (no data loss), then
+                    // migrate to an envelope when the KEK is available.
+                    secret = storedSecret;
+                    await migrateLegacySecretToEnvelope(storedSecret);
                 }
-                secret = await unwrapSecretWithKey(storedSecret, kek);
-            } else if (typeof storedSecret === 'string') {
-                // Legacy plaintext: keep serving it (no data loss), then
-                // migrate to an envelope when the KEK is available.
-                secret = storedSecret;
-                await migrateLegacySecretToEnvelope(storedSecret);
             }
-        }
 
-        if (!saltBase64 && storedSecret !== undefined) {
-            // Salt and secret are written in one set(), so a stored secret
-            // without its salt means the record is damaged. Generating a fresh
-            // pair here would replace the only copy of the wrapped secret and
-            // orphan every API key encrypted under it, so report the
-            // corruption instead — the same reason the KEK path above refuses
-            // to regenerate. (A fresh install has neither key and still
-            // generates normally.)
-            throw new Error('CORRUPTION: encryption salt missing');
-        }
+            if (!saltBase64 && storedSecret !== undefined) {
+                // Salt and secret are written in one set(), so a stored secret
+                // without its salt means the record is damaged. Generating a fresh
+                // pair here would replace the only copy of the wrapped secret and
+                // orphan every API key encrypted under it, so report the
+                // corruption instead — the same reason the KEK path above refuses
+                // to regenerate. (A fresh install has neither key and still
+                // generates normally.)
+                throw new Error('CORRUPTION: encryption salt missing');
+            }
 
-        if (saltBase64 && !storedSecret && !secret) {
-            // Session rescue found nothing. Generating a pair here would
-            // overwrite the existing salt and orphan every API key encrypted
-            // under it, so report the corruption and leave storage untouched.
-            throw new Error('CORRUPTION: encryption secret missing');
-        }
+            if (saltBase64 && !storedSecret && !secret) {
+                // Session rescue found nothing. Generating a pair here would
+                // overwrite the existing salt and orphan every API key encrypted
+                // under it, so report the corruption and leave storage untouched.
+                throw new Error('CORRUPTION: encryption secret missing');
+            }
 
-        if (!saltBase64 || !secret) {
-            ({ saltBase64, secret } = await generateAndPersistSecret());
-        }
+            if (!saltBase64 || !secret) {
+                ({ saltBase64, secret } = await generateAndPersistSecret());
+            }
 
-        const salt = base64ToBytes(saltBase64);
+            const salt = base64ToBytes(saltBase64);
 
-        // ランダムなsecretとsaltからPBKDF2でキー導出
-        const key = await deriveKey(secret, salt);
-        setCachedEncryptionKey(key);
-        return key;
+            // ランダムなsecretとsaltからPBKDF2でキー導出
+            const key = await deriveKey(secret, salt);
+            setCachedEncryptionKey(key);
+            return key;
+        });
     } finally {
         encryptionKeyMutex.release();
     }
