@@ -690,6 +690,15 @@ PR 1 本あたりの実測（ubuntu 4 vCPU、2026-12-18 の run）:
   （PBI 2026-12-18-09）で外すと決めた。どのジョブも選んでいなかった 4 件が
   「黙って落ちる」のではなく「タグで外れている」状態になり、ローカルでは
   `--project=interaction` で従来どおり実行できる。
+  **追記（2026-12-19 の終わり）**: 残った調査レポート 2 件も CI に戻した
+  （PBI 2026-12-18-09）。`launchExtensionContext` が `headless` を受け取り、
+  fixture がプロジェクトの `headless` オプションを転送するようにしたが、headed でも
+  SW 起点の `chrome.downloads.download` は page の download イベントに出なかった
+  （Playwright の download イベントはページ起点だけを拾う）。テストは SW の
+  `chrome.downloads.download` 呼び出しの引数を記録し data URL を復号して Markdown を
+  検証する形にし、あわせて `{0}` が置換されていなかった `researchReportDone` の
+  メッセージを `$1` + placeholders に直した。CI の除外タグと `--grep-invert` は
+  全廃され、test ジョブは 142 tests / 49 files（+2）。
 - ユニット: `unit-tests` ジョブを 2 シャードで回し（`test:perf -- --shard=i/2`）、
   `test-perf-gate` が `test:perf:merge` で全シャードの計測を統合してから予算を判定する。
   `build` は `validate` と `test-perf-gate` の両方を待つ。

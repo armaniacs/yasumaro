@@ -14,13 +14,12 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
-### 2026-12-18 E2E の残件 (context 共有・headed 起動) (2件) ― ⬜ 未着手 🔧非機能追加
+### 2026-12-18 E2E の残件 (context 共有) (1件) ― ⬜ 未着手 🔧非機能追加
 
-2026-12-18 の CI 変更 (3 シャード化と二重実行の除去) の後に実施したなぜなぜ分析 30 回 x 3 視点の結果。実測 (CI run 50307777356) は 233 実行 / 75 ファイル実行 / テスト本体 510.2s、起動費は 1 回 0.6〜0.8 秒。旧見積もりの −300 秒は誤りで、ファイルごとの起動が残るため上限は 1 シャード約 28 秒。10 (重複除去、1 SP) は 2026-12-19 に PR #272、08 (Ask 履歴を SW の擬似 LanguageModel で CI に戻す、3 SP) は同日 PR #273 で完了・アーカイブ済み。残りの実行順は 09 (headed 起動オプションの転送とレポート 2 件、3 SP) → 07 (context 共有、8 SP)。分析の全文は `dev-docs/whywhy-2026-12-19-e2e-remaining-pbis.md`。
+2026-12-18 の CI 変更 (3 シャード化と二重実行の除去) の後に実施したなぜなぜ分析 30 回 x 3 視点の結果。実測 (CI run 50307777356) は 233 実行 / 75 ファイル実行 / テスト本体 510.2s、起動費は 1 回 0.6〜0.8 秒。旧見積もりの −300 秒は誤りで、ファイルごとの起動が残るため上限は 1 シャード約 28 秒。10 (重複除去、1 SP) は 2026-12-19 に PR #272、08 (Ask 履歴を SW の擬似 LanguageModel で CI に戻す、3 SP) は同日 PR #273、09 (headed 起動オプションの転送とレポート 2 件、3 SP) は同日 PR #274 で完了・アーカイブ済み。残りは 07 (context 共有、8 SP)。分析の全文は `dev-docs/whywhy-2026-12-19-e2e-remaining-pbis.md`。
 
 | NN | PBI | 種別 | SP | 難易度 | 副作用 |
 |---|---|---|---:|---|---|
-| 09 | [調査レポート E2E が headed で走るよう起動オプションを転送する](2026-12-18-09-fix-e2e-headed-context-option.md) | 🔧非機能追加 | 3 | 🟡 | 🟡 |
 | 07 | [E2E の extension context をファイル単位で共有して起動固定費を削る](2026-12-18-07-refactor-e2e-context-reuse.md) | 🔧非機能追加 | 8 | 🔴 | 🟡 |
 
 ### 2026-12-09 利用者向けドキュメント刷新で見つかった不具合と未確認事項 (7件) ― 🔶 部分実装 (01〜06完了・アーカイブ済み、07は実機確認待ち) 🔧非機能追加
@@ -1009,6 +1008,10 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
+
+### 2026-12-18 E2E 残件 (1件) 完了 ― 09 (headed 起動オプションの転送)
+
+- [調査レポート E2E が headed で走るよう起動オプションを転送する](../dev-docs/archived/pbi/2026-12-18-09-fix-e2e-headed-context-option.md)(✅ 完了 2026-12-19、PR #274。`launchExtensionContext` に `headless` を足し、fixture が組込の `headless` オプションを転送して `interaction` プロジェクトの `headless: false` が実際に届くようにした。あわせて、headed でも SW 起点ダウンロードは page の download イベントに出ないことが判明したため、テストは SW の `chrome.downloads.download` の引数を記録して data URL を検証する形に変更。ステータス文言の `{0}` が置換されていなかった i18n バグも `$1` + placeholders に修正。CI の除外タグと `--grep-invert` を全廃し、test ジョブは 140 → 142 件)
 
 ### 2026-12-18 E2E 残件 (2件) 完了 ― 08 (Ask 履歴の擬似 LanguageModel)
 

@@ -43,12 +43,12 @@ Scenario: CI で実行される
 ```
 
 ## 受け入れ基準
-- [ ] `launchExtensionContext` が起動オプションを受け取り、`headless` を `launchPersistentContext` に転送する。fixture はプロジェクトの指定 (Playwright の `use.headless` 等) を読んで渡す。`extension` プロジェクトの既定 (headless) は変えない
-- [ ] `interaction` プロジェクトの起動が実際に headed になる (`xvfb-run` の CI で確認)
+- [x] `launchExtensionContext` が起動オプションを受け取り、`headless` を `launchPersistentContext` に転送する。fixture はプロジェクトの指定 (Playwright の `use.headless` 等) を読んで渡す。`extension` プロジェクトの既定 (headless) は変えない
+- [x] `interaction` プロジェクトの起動が実際に headed になる (`xvfb-run` の CI で確認)
 - [x] `history-panel-ui.spec.ts:142` の `@requires-ai` を `@headed-only` に直し、そのコメントから「4 セクションは実 AI が作る」という誤った説明を消す (2026-12-19、PR #271 で実施済み)
-- [ ] この 2 件の `@headed-only` を外して CI で緑にする (現在の `--grep-invert @headed-only` を外す。PBI 2026-12-18-08 の完了で Ask 履歴は `@requires-ai` を使わなくなった)
-- [ ] `npm run validate` が通る
-- [ ] ローカルの headed 起動で 2 件が緑になる (実機確認)
+- [x] この 2 件の `@headed-only` を外して CI で緑にする (現在の `--grep-invert @headed-only` を外す。PBI 2026-12-18-08 の完了で Ask 履歴は `@requires-ai` を使わなくなった)
+- [x] `npm run validate` が通る
+- [x] ローカルの headed 起動で 2 件が緑になる (実機確認)
 
 ## テスト戦略
 - Red: `@headed-only` を外した 2 件が、現在の headless 起動で CI で落ちる (2026-12-18 の shard 3 で実測済み)
@@ -98,10 +98,36 @@ grep -n "requires-ai\|headed-only\|grep-invert" .github/workflows/tests.yml pack
 - **除外タグは 09 で全部外れる。** 08 完了後は `@headed-only` の 2 件だけが外れており、09 完了で CI の `--grep-invert` は不要になる。消し忘れるとテストが 2 件増えないので、pin テストで「同じ除外が残っていない」ことを確かめる
 - ESM import は `.js` 拡張子必須。コメントは非自明な WHY のみ。絵文字禁止
 
+## 完了記録 (2026-12-19、PR #274)
+
+受け入れ基準どおりに `headless` を転送したが、それだけでは 2 件は通らなかった。
+実装中に 2 つの追加の壁が見つかり、同じ PR で直した。
+
+1. **headed でも SW 起点ダウンロードは `page.waitForEvent('download')` に出ない。**
+   spec の「headed なら見える」というコメントの前提が誤りだった (Playwright の
+   download イベントはページ起点のダウンロードだけを拾う)。テストは Service Worker の
+   `chrome.downloads.download` を `evaluate` で包んで引数 (`url` = data URL、
+   `filename`、`saveAs`、`conflictAction`) を記録し、data URL を base64 デコードして
+   Markdown 本文 (4 セクション・要約・引用 URL・未読穴) とファイル名を assert する形に
+   変えた。実ファイルは書かず、SW が Chrome に渡す内容を検証する。
+2. **ステータスの `researchReportDone` が `{0}` のまま表示されていた。**
+   en/ja のメッセージが Chrome の `$1` 置換に乗らない `{0}` を使っていた (この 2 件
+   だけが `{0}`、他は `$1` + placeholders)。`Report generated ($1 records).` /
+   `レポートを生成しました(記録 $1 件)。` + `placeholders` に直した。テストは
+   Linux CI の `--lang=en-US` と macOS の OS ロケール解決 (TESTING_GUIDE) の両方に
+   合うよう `/3 records|記録 3 件/` の両対応にした。
+- ローカル headed 実機確認: `--project=interaction` で history-panel-ui 2 件が pass
+  (4.9s)、interaction 全体は 25 tests 中 24 passed / 1 skipped (41.1s)。
+- CI: `--grep-invert @headed-only` を `tests.yml` と `package.json` のミラーから削除。
+  test ジョブの選択は 140 → 142 tests / 49 files、pin テストは「除外タグ・`--grep-invert`
+  が残っていないこと」と「fixture が `headless` を転送すること」を固定する。
+- `launchExtensionContext` の単体テストに `headless` の転送 (未指定ならキーを渡さない、
+  false/true は渡す) を追加。`npm run validate` 緑。
+
 ## Definition of Done
-- [ ] `headless` が `launchExtensionContext` から Playwright に転送され、`interaction` が headed で起動する
-- [ ] `history-panel-ui.spec.ts` の 2 件が CI で緑 (test ジョブの実行数が +2)
-- [ ] `@headed-only` タグが 2 件から外れ、CI と `test:e2e:ci` から `--grep-invert` が消える
-- [ ] interaction 全 24 件の前後の所要時間が PR 本文に記録されている
-- [ ] 起動オプション転送の単体テストがある (ならなくても引数組み立ての pin)
-- [ ] `npm run validate` が通る
+- [x] `headless` が `launchExtensionContext` から Playwright に転送され、`interaction` が headed で起動する
+- [x] `history-panel-ui.spec.ts` の 2 件が CI で緑 (test ジョブの実行数が 142、+2)
+- [x] `@headed-only` タグが 2 件から外れ、CI と `test:e2e:ci` から `--grep-invert` が消える
+- [x] interaction 全 25 件の前後の所要時間が PR 本文に記録されている (ローカル headed で 41.1s)
+- [x] 起動オプション転送の単体テストがある (未指定・false・true の 3 通り)
+- [x] `npm run validate` が通る

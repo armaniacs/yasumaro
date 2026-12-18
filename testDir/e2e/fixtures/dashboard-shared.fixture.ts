@@ -45,10 +45,11 @@ export function createDashboardFixture(options: CreateDashboardFixtureOptions) {
   const fixedLocale = options.locale;
 
   const test = base.extend<DashboardFixtures>({
-    context: async ({ locale }, use) => {
+    context: async ({ locale, headless }, use) => {
       const effectiveLocale = fixedLocale ?? locale ?? undefined;
       const context = await launchExtensionContext({
         ...(effectiveLocale ? { locale: effectiveLocale } : {}),
+        headless,
         seedPolicy,
       });
       if (!context) {

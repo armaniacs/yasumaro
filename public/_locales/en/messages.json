@@ -2354,7 +2354,13 @@
     "message": "Could not generate a report. Please try again later."
   },
   "researchReportDone": {
-    "message": "Report generated ({0} records)."
+    "message": "Report generated ($1 records).",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
   "researchReportTargetLabel": {
     "message": "Target collection"

@@ -84,6 +84,12 @@ spec. Keep specs passing both on Linux CI and on macOS local runs.
   fake is skipped then. Note the ask search matches the question text literally
   (FTS trigram / LIKE), so a question must contain a term that occurs in the
   seeded rows to find evidence.
+- **Headed launch and SW-initiated downloads**: `launchExtensionContext` forwards
+  the project's `headless` option (the `interaction` project sets
+  `headless: false`, so its tests run headed under xvfb in CI). Even headed,
+  `chrome.downloads.download` from the service worker never surfaces as a page
+  `download` event; the research-report specs capture the SW call's arguments
+  via `serviceWorkers()[0].evaluate` and decode the `data:` URL instead.
 
 ## Rust CLI schema fixtures
 

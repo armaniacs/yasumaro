@@ -9,9 +9,9 @@
  * path); the UI is driven through the real sidebar navigation. The fixture
  * context is per-test, so each test seeds its own rows.
  */
+import type { BrowserContext } from '@playwright/test';
 import { test, expect } from './fixtures/seeded-history-panel.fixture.js';
 import { migrationSettled, poll } from './fixtures/dashboardSqliteHelpers.js';
-import { readFileSync } from 'node:fs';
 
 test.use({ locale: 'en-US' });
 
@@ -139,7 +139,68 @@ test.describe('History panel UI @extension', () => {
   });
 });
 
-test.describe('Research report @interaction @headed-only (PBI 2026-10-23-09; panel split PBI 2026-11-01-04)', () => {
+/**
+ * Capture chrome.downloads.download() calls at the service-worker boundary.
+ *
+ * WHY not page.waitForEvent('download'): the research report is delivered by
+ * chrome.downloads.download from the service worker, and Playwright's download
+ * event only covers page-initiated downloads — it never fires for SW-initiated
+ * ones, neither headless nor headed (directly probed: the SW call resolves
+ * with a download id, no event fires). Patching the single call records what
+ * the SW actually asked Chrome to download (data URL + filename), and the
+ * assertions decode the data URL for the Markdown content.
+ */
+const CAPTURED_DOWNLOADS_KEY = '__owE2eCapturedDownloads';
+
+interface CapturedDownload {
+  url: string;
+  filename: string;
+  saveAs?: boolean;
+  conflictAction?: string;
+}
+
+async function captureServiceWorkerDownloads(context: BrowserContext): Promise<void> {
+  const sw = context.serviceWorkers()[0];
+  expect(sw, 'download capture needs a running extension service worker').toBeTruthy();
+  await sw!.evaluate((key) => {
+    const g = globalThis as unknown as Record<string, unknown>;
+    g[key] = [];
+    const downloads = chrome.downloads as unknown as { download: (...args: unknown[]) => unknown };
+    downloads.download = (...args: unknown[]) => {
+      const options = (args[0] ?? {}) as {
+        url?: string;
+        filename?: string;
+        saveAs?: boolean;
+        conflictAction?: string;
+      };
+      (g[key] as unknown[]).push({
+        url: String(options.url ?? ''),
+        filename: String(options.filename ?? ''),
+        saveAs: options.saveAs,
+        conflictAction: options.conflictAction,
+      });
+      return Promise.resolve(2);
+    };
+  }, CAPTURED_DOWNLOADS_KEY);
+}
+
+async function readCapturedDownloads(context: BrowserContext): Promise<CapturedDownload[]> {
+  const sw = context.serviceWorkers()[0];
+  expect(sw, 'download capture needs a running extension service worker').toBeTruthy();
+  const captured = await sw!.evaluate((key) => {
+    const g = globalThis as unknown as Record<string, unknown>;
+    return (g[key] as unknown[] | undefined) ?? [];
+  }, CAPTURED_DOWNLOADS_KEY);
+  return captured as CapturedDownload[];
+}
+
+function decodeMarkdownDataUrl(url: string): string {
+  const prefix = 'data:text/markdown;base64,';
+  expect(url.startsWith(prefix), `unexpected download URL prefix: ${url.slice(0, 40)}`).toBe(true);
+  return Buffer.from(url.slice(prefix.length), 'base64').toString('utf8');
+}
+
+test.describe('Research report @interaction (PBI 2026-10-23-09; panel split PBI 2026-11-01-04)', () => {
   // BDD: レポートが生成される + 送り先に届く — the selected collection
   // (default: all records) becomes the scope, the button delivers the
   // four-section Markdown through the existing local-download path, and the
@@ -152,10 +213,13 @@ test.describe('Research report @interaction @headed-only (PBI 2026-10-23-09; pan
   // the SW call resolves with a download id, no event fires). Page-initiated
   // downloads (CSV/JSON anchor path) stay @extension. Logic itself is pinned
   // headless by generator/handler/gateway unit tests. The report runs no AI:
-  // researchReportGenerator builds all four sections from the seeded rows, so
-  // the only thing missing in CI is the headed launch, which
-  // launchExtensionContext does not forward yet (PBI 2026-12-18-09). CI skips
-  // these by `--grep-invert @headed-only` until then.
+  // researchReportGenerator builds all four sections from the seeded rows.
+  // The interaction project sets headless: false and launchExtensionContext
+  // forwards it (PBI 2026-12-18-09), so CI runs these headed under xvfb.
+  test.beforeEach(async ({ context }) => {
+    await captureServiceWorkerDownloads(context);
+  });
+
   test.describe('', () => {
     test.use({
       panelSeedParams: {
@@ -192,6 +256,7 @@ test.describe('Research report @interaction @headed-only (PBI 2026-10-23-09; pan
 
     test('generating downloads a four-section Markdown report and confirms delivery', async ({
       seededHistoryPanel,
+      context,
     }) => {
       const { page } = seededHistoryPanel;
       await page.locator('[data-panel="panel-research-report"]').click();
@@ -200,14 +265,15 @@ test.describe('Research report @interaction @headed-only (PBI 2026-10-23-09; pan
       const generateButton = region.locator('[data-report-action="generate"]');
       await expect(generateButton).toBeVisible({ timeout: 15000 });
 
-      const downloadPromise = page.waitForEvent('download');
       await generateButton.click();
-      const download = await downloadPromise;
-
-      expect(download.suggestedFilename()).toMatch(/^research-.*\.md$/);
-      const savedPath = await download.path();
-      expect(savedPath).toBeTruthy();
-      const content = readFileSync(savedPath!, 'utf-8');
+      await expect
+        .poll(async () => (await readCapturedDownloads(context)).length, { timeout: 15_000 })
+        .toBe(1);
+      const [download] = await readCapturedDownloads(context);
+      expect(download!.filename).toMatch(/research-.*\.md$/);
+      expect(download!.saveAs).toBe(false);
+      expect(download!.conflictAction).toBe('overwrite');
+      const content = decodeMarkdownDataUrl(download!.url);
       expect(content).toContain('# 調査レポート');
       expect(content).toContain('## 要旨');
       expect(content).toContain('## 時系列');
@@ -219,11 +285,13 @@ test.describe('Research report @interaction @headed-only (PBI 2026-10-23-09; pan
       expect(content).toContain('Report E2E Gamma');
       expect(content).toContain('https://report-e2e.test/alpha');
 
-      // 送達確認: the status reports the delivered record count (file pins
-      // locale en-US, so the English done text applies).
-      await expect(region.locator('.research-report-status')).toContainText('3 records', {
-        timeout: 15000,
-      });
+      // 送達確認: the status reports the delivered record count. Linux CI
+      // honours --lang=en-US while macOS resolves chrome.i18n against the OS
+      // locale (TESTING_GUIDE), so accept both wordings.
+      await expect(region.locator('.research-report-status')).toContainText(
+        /3 records|記録 3 件/,
+        { timeout: 15000 },
+      );
     });
   });
 
@@ -283,6 +351,7 @@ test.describe('Research report @interaction @headed-only (PBI 2026-10-23-09; pan
 
     test('an empty match fails with a reason and a retry after restoring scope succeeds', async ({
       seededHistoryPanel,
+      context,
     }) => {
       const { page } = seededHistoryPanel;
       await page.locator('[data-panel="panel-research-report"]').click();
@@ -300,17 +369,21 @@ test.describe('Research report @interaction @headed-only (PBI 2026-10-23-09; pan
       await target.selectOption('col-e2e-report-empty');
 
       await generateButton.click();
-      // 縮退の出口: the raw reason surfaces — never a fake done state.
+      // 縮退の出口: the raw reason surfaces — never a fake done state, and no
+      // download is requested for an empty selection.
       await expect(status).toContainText('no_records', { timeout: 15000 });
+      expect(await readCapturedDownloads(context)).toHaveLength(0);
 
       // 再送: restore the scope to the matching collection, generate again.
       await target.selectOption('col-e2e-report-retry');
 
-      const downloadPromise = page.waitForEvent('download');
       await generateButton.click();
-      const download = await downloadPromise;
-      expect(download.suggestedFilename()).toMatch(/^research-.*\.md$/);
-      await expect(status).toContainText('records', { timeout: 15000 });
+      await expect
+        .poll(async () => (await readCapturedDownloads(context)).length, { timeout: 15_000 })
+        .toBe(1);
+      const [download] = await readCapturedDownloads(context);
+      expect(download!.filename).toMatch(/research-.*\.md$/);
+      await expect(status).toContainText(/2 records|記録 2 件/, { timeout: 15000 });
     });
   });
 });

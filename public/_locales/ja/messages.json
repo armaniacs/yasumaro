@@ -2291,7 +2291,13 @@
     "message": "レポートを生成できませんでした。時間をおいて再試行してください。"
   },
   "researchReportDone": {
-    "message": "レポートを生成しました(記録 {0} 件)。"
+    "message": "レポートを生成しました(記録 $1 件)。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
   },
   "researchReportTargetLabel": {
     "message": "対象コレクション"
