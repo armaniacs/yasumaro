@@ -42,6 +42,16 @@ npm run build
 ```
 `chrome://extensions` で「デベロッパーモード」を有効にし、「パッケージ化されていない拡張機能を読み込む」から `dist/chromium-mv3` フォルダを選択します。
 
+#### ビルド出力の警告
+
+ビルドは設計上避けられない警告を 2 種類出します（Firefox 専用 entrypoint のスキップと、単一ファイル IIFE の `background` が 500 kB を超える件）。`scripts/buildWarningContract.mjs` に理由つきで登録し、`scripts/wxt-build.mjs` が次の 3 つを検査します。
+
+- 登録に無い警告が出たらビルドを失敗させる
+- 登録した警告が出なくなったらビルドを失敗させる（登録の陳腐化を検出する）
+- ビルドされた JS がファイル別のサイズ予算（`CHUNK_BUDGETS`）を超えたらビルドを失敗させる
+
+予算や登録を変えるときは、実測値と理由を同じコミットで更新します。警告を見えなくするためにログレベルは下げません。
+
 ### CI パイプライン
 
 このプロジェクトには以下の2つの CI ワークフローが定義されています：
@@ -545,6 +555,16 @@ npm test
 npm run build
 ```
 Enable "Developer mode" at `chrome://extensions`, click "Load unpacked", and select the `dist/chromium-mv3` folder.
+
+#### Build output warnings
+
+The build emits two warnings that the project's design makes unavoidable (a Firefox-only entrypoint being skipped, and the single-file IIFE `background` chunk exceeding 500 kB). Both are registered with a reason in `scripts/buildWarningContract.mjs`, and `scripts/wxt-build.mjs` fails the build when:
+
+- a warning is not registered
+- a registered warning no longer appears (a stale entry would normalize the next real occurrence)
+- a built JS file exceeds its per-file budget in `CHUNK_BUDGETS`
+
+When changing a budget or a registration, update the measured value and the reason in the same commit. Do not lower the log level to hide warnings.
 
 ### CI Pipeline
 

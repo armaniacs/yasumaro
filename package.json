@@ -5,14 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "wxt",
-    "build": "node scripts/sync-version.mjs && node scripts/check-version-consistency.js && wxt build",
-    "build:store": "node scripts/sync-version.mjs && node scripts/check-version-consistency.js && wxt build && node scripts/build-store-zip.mjs",
+    "build": "node scripts/sync-version.mjs && node scripts/check-version-consistency.js && node scripts/wxt-build.mjs",
+    "build:store": "node scripts/sync-version.mjs && node scripts/check-version-consistency.js && node scripts/wxt-build.mjs && node scripts/build-store-zip.mjs",
     "build:docs-i18n": "node scripts/sync-docs-translations.mjs",
     "build:docs-pii": "esbuild docs-src/pii-sandbox.ts --bundle --outfile=docs/assets/pii-sandbox.js --format=iife --global-name=PiiSandbox",
     "build:wasm": "node scripts/build-wasm.mjs",
     "test:wasm": "node scripts/wasm-crates.mjs test",
-    "build:edge": "node scripts/sync-version.mjs && node scripts/check-version-consistency.js && wxt build --browser edge && node scripts/build-store-zip.mjs",
-    "build:brave": "node scripts/sync-version.mjs && node scripts/check-version-consistency.js && wxt build && node scripts/build-store-zip.mjs",
+    "build:edge": "node scripts/sync-version.mjs && node scripts/check-version-consistency.js && node scripts/wxt-build.mjs --browser edge && node scripts/build-store-zip.mjs",
+    "build:brave": "node scripts/sync-version.mjs && node scripts/check-version-consistency.js && node scripts/wxt-build.mjs && node scripts/build-store-zip.mjs",
     "build:watch": "wxt build --watch",
     "update-preset": "node --loader ts-node/esm scripts/update-preset-domains.ts",
     "update-manifest": "npx ts-node scripts/update-manifest-from-preset.ts",
@@ -73,7 +73,7 @@
     "smoke:ga": "node scripts/ga-smoke/index.mjs",
     "smoke:ga:live": "node scripts/ga-smoke/index.mjs --live",
     "check:deps:audit-warn": "node scripts/release-checks/check-deps.mjs --audit-warn",
-    "build:firefox": "node scripts/sync-version.mjs && node scripts/check-version-consistency.js && wxt build -b firefox"
+    "build:firefox": "node scripts/sync-version.mjs && node scripts/check-version-consistency.js && node scripts/wxt-build.mjs -b firefox"
   },
   "keywords": [
     "obsidian",
