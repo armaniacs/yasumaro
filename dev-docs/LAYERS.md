@@ -58,6 +58,7 @@ src/utils/cleansingBadge.ts
 src/utils/registrableDomain.ts
 src/utils/domClear.ts ― Element クリアの共有 seam（popup から re-export、dashboard も直接利用。document/chrome 非依存の純関数）
 src/utils/scopeHash.ts ― confirm token の scope SHA-256 計算（chrome 非依存の純関数。background と messaging が共有、PBI 2026-10-09-16）
+src/utils/crossContextLock.ts ― クロスコンテキスト共有状態初期化の Web Locks ラッパー（chrome 非依存・lock manager 注入可、PBI 2026-12-19）
 ```
 
 注記:
