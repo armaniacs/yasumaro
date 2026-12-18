@@ -677,11 +677,13 @@ PR 1 本あたりの実測（ubuntu 4 vCPU、2026-12-18 の run）:
   `needs: test` の `e2e-summary` ジョブが 1 回だけ投稿する。
 - extension プロジェクトに `grepInvert: /@interaction/` を入れ、重複実行を設定側で
   断つ。`@interaction` の持ち場は headed の interaction プロジェクト。これで CI が
-  選ぶ E2E は 253 tests（68 が重複実行）から 185 tests（重複 0）になる。実モデルが
-  要る 4 tests には `@requires-ai` を付け、CI は `--grep-invert @requires-ai` で外す。
-  どのジョブも選んでいなかった 4 件が「黙って落ちる」のではなく「タグで外れている」
-  状態になり、ローカルでは `--project=interaction` で従来どおり実行できる
-  （実モデルがない環境では落ちるので、その分は PBI 2026-12-18-08 で拾う）。
+  選ぶ E2E は 253 tests（68 が重複実行）から 185 tests（重複 0）になる。CI で回せない
+  4 tests はタグで外す。Ask 履歴の 2 件はオンデバイスモデルを呼ぶので `@requires-ai`、
+  調査レポートの 2 件は AI 不使用で headed 起動の SW ダウンロードが要るだけなので
+  `@headed-only`。CI は `--grep-invert "@requires-ai|@headed-only"` で外す
+  （2026-12-19 の再分析で 2 種に分けた。PBI 2026-12-18-08 / 09）。どのジョブも
+  選んでいなかった 4 件が「黙って落ちる」のではなく「タグで外れている」状態になり、
+  ローカルでは `--project=interaction` で従来どおり実行できる。
 - ユニット: `unit-tests` ジョブを 2 シャードで回し（`test:perf -- --shard=i/2`）、
   `test-perf-gate` が `test:perf:merge` で全シャードの計測を統合してから予算を判定する。
   `build` は `validate` と `test-perf-gate` の両方を待つ。

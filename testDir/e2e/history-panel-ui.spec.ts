@@ -139,7 +139,7 @@ test.describe('History panel UI @extension', () => {
   });
 });
 
-test.describe('Research report @interaction @requires-ai (PBI 2026-10-23-09; panel split PBI 2026-11-01-04)', () => {
+test.describe('Research report @interaction @headed-only (PBI 2026-10-23-09; panel split PBI 2026-11-01-04)', () => {
   // BDD: レポートが生成される + 送り先に届く — the selected collection
   // (default: all records) becomes the scope, the button delivers the
   // four-section Markdown through the existing local-download path, and the
@@ -151,11 +151,11 @@ test.describe('Research report @interaction @requires-ai (PBI 2026-10-23-09; pan
   // SW-initiated downloads to page/context waitForEvent (directly probed:
   // the SW call resolves with a download id, no event fires). Page-initiated
   // downloads (CSV/JSON anchor path) stay @extension. Logic itself is pinned
-  // headless by generator/handler/gateway unit tests.
-  //
-  // @requires-ai: the four sections come from a real AI backend, so CI runs with
-  // `--grep-invert @requires-ai`. Unit tests cover the generator; what needs a
-  // live model is the round trip. Tracked in PBI 2026-12-18-08.
+  // headless by generator/handler/gateway unit tests. The report runs no AI:
+  // researchReportGenerator builds all four sections from the seeded rows, so
+  // the only thing missing in CI is the headed launch, which
+  // launchExtensionContext does not forward yet (PBI 2026-12-18-09). CI skips
+  // these by `--grep-invert @headed-only` until then.
   test.describe('', () => {
     test.use({
       panelSeedParams: {

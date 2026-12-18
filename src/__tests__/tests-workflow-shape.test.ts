@@ -93,15 +93,26 @@ describe('extension E2E job', () => {
     );
   });
 
-  it('excludes the specs that need a live AI backend, by tag', () => {
-    // Those 4 specs never ran in CI: they carry neither @extension nor @a11y,
-    // so no job's selector matched them. They need a real model and fail here
-    // without one. Selecting the interaction project by name pulled them in,
-    // so the exclusion has to be explicit rather than a side effect of a grep.
-    expect(text('test')).toContain('--grep-invert @requires-ai');
-    for (const spec of ['ask-history.spec.ts', 'history-panel-ui.spec.ts']) {
-      expect(readFileSync(join(repoRoot, 'testDir/e2e', spec), 'utf8')).toContain('@requires-ai');
-    }
+  it('excludes the two kinds of specs CI cannot run, each by its own tag', () => {
+    // Neither spec ran in CI before the projects were named (they carry
+    // neither @extension nor @a11y). Selecting the interaction project pulled
+    // them in, and they fail for different reasons: Ask history calls the
+    // on-device LanguageModel (PBI 2026-12-18-08), while the research report
+    // downloads from the SW and needs a headed launch (PBI 2026-12-18-09).
+    // One tag for both would hide that split and mislabel the report specs.
+    expect(text('test')).toContain('--grep-invert "@requires-ai|@headed-only"');
+    expect(readFileSync(join(repoRoot, 'testDir/e2e', 'ask-history.spec.ts'), 'utf8')).toContain(
+      '@requires-ai',
+    );
+    const reportSpec = readFileSync(join(repoRoot, 'testDir/e2e', 'history-panel-ui.spec.ts'), 'utf8');
+    expect(reportSpec).toContain('@headed-only');
+    const reportDescribe = reportSpec.slice(
+      reportSpec.indexOf("test.describe('Research report"),
+      reportSpec.indexOf("test.describe('Research report") + 120,
+    );
+    // The report generator makes no AI call, so the old @requires-ai tag on
+    // these two was wrong (they were skipped for the headed launch instead).
+    expect(reportDescribe).not.toContain('@requires-ai');
   });
 
   it('keeps every shard report rather than overwriting one artifact', () => {
@@ -133,7 +144,7 @@ describe('extension E2E job', () => {
     expect(script).not.toContain('--grep @extension');
     // Same exclusion as CI, or the local mirror fails on a machine without a
     // live AI backend.
-    expect(script).toContain('--grep-invert @requires-ai');
+    expect(script).toContain("--grep-invert '@requires-ai|@headed-only'");
   });
 });
 
