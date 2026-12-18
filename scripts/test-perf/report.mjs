@@ -65,7 +65,10 @@ function parseShard(value) {
 
 const shard = shardFlag ? parseShard(shardFlag.slice('--shard='.length)) : null;
 const mergeDir = mergeFlag ? resolve(ROOT, mergeFlag.slice('--merge-dir='.length)) : null;
-const RAW_NAME = shard ? `.test-perf-raw-${shard.index}-of-${shard.total}.json` : '.test-perf-raw.json';
+// No leading dot: upload-artifact ignores hidden files by default, and an
+// artifact that silently uploads nothing makes the gate below a no-op. That is
+// exactly what happened on the first sharded CI run.
+const RAW_NAME = shard ? `test-perf-raw-${shard.index}-of-${shard.total}.json` : 'test-perf-raw.json';
 const raw = join(REPORT_DIR, RAW_NAME);
 // Only a measuring run creates the report directory. A merge reads what the
 // artifact download put there, so a typo'd path must fail instead of being
@@ -97,10 +100,10 @@ function loadMergedPayload(dir) {
     process.exit(1);
   }
   const names = entries
-    .filter((name) => /^\.test-perf-raw.*\.json$/.test(name))
+    .filter((name) => /^test-perf-raw.*\.json$/.test(name))
     .sort();
   if (names.length === 0) {
-    console.error(`test-perf: no .test-perf-raw*.json under ${label} — nothing to merge`);
+    console.error(`test-perf: no test-perf-raw*.json under ${label} — nothing to merge`);
     process.exit(1);
   }
   const merged = mergePayloads(names.map((name) => JSON.parse(readFileSync(join(dir, name), 'utf8'))));

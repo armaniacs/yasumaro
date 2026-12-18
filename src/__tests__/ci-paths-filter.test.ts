@@ -287,8 +287,10 @@ describe('job structure', () => {
     expect(unit).toContain('matrix:');
     expect(unit).toContain('npm run test:perf -- --shard=${{ matrix.shard }}/2');
     // A shard cannot judge the budget (its count is half the suite), so it must
-    // upload raw measurements only.
-    expect(unit).toContain('bench/reports/.test-perf-raw-*.json');
+    // upload raw measurements only — with a path upload-artifact can see (no
+    // leading dot: hidden files are skipped and the artifact came up empty).
+    expect(unit).toContain('bench/reports/test-perf-raw-*.json');
+    expect(unit).toContain('if-no-files-found: error');
 
     const gate = body('test-perf-gate');
     expect(gate).toContain('npm run test:perf:merge');

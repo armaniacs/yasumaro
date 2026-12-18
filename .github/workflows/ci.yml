@@ -204,7 +204,12 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-perf-raw-${{ matrix.shard }}
-          path: bench/reports/.test-perf-raw-*.json
+          path: bench/reports/test-perf-raw-*.json
+          # No file means the gate job has nothing to judge, which turns the
+          # budget into a silent no-op. This is how the first sharded run failed:
+          # the raw files were dot-prefixed and upload-artifact skips hidden
+          # files by default.
+          if-no-files-found: error
           retention-days: 7
 
   test-perf-gate:

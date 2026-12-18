@@ -11,7 +11,7 @@ E2E の wall 時間の約 6 割はテスト本体ではなく extension context 
 | 指標 | 実測 |
 |---|---|
 | E2E ステップ | 528s（テスト本体の合計 519.5s、実質直列） |
-| テスト数 | 253（`--grep @extension` 時代。現行は project 明示 + `grepInvert` で 189。重複 68 を除去、未実行だった `@interaction` 単独の 4 を追加） |
+| テスト数 | 253（`--grep @extension` 時代。現行は project 明示 + `grepInvert` + `--grep-invert @requires-ai` で 185。重複 68 を除去、未実行だった `@interaction` 単独の 4 は実モデルが要るためタグで除外） |
 | 1 テストの中央値 / 平均 / p90 | 1.60s / 2.05s / 2.70s |
 | 2 秒未満のテスト | 181 件（251.9s） |
 | context 起動の見積もり | 1 テストあたり 1.0〜1.3s（SW 登録待ち 200ms ポーリング込み） |

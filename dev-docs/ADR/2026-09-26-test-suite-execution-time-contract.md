@@ -664,7 +664,8 @@ PR 1 本あたりの実測（ubuntu 4 vCPU、2026-12-18 の run）:
    本来の持ち場は interaction プロジェクトで、headless 側の実行は重複。
 4. **`@interaction` だけを持つ 4 tests はどこでも実行されていなかった。** どの
    ジョブの選択条件（`--grep @extension` / `--grep @a11y` / `--project=usability`）
-   にも一致しなかった。
+   にも一致しなかった。これは偶然で、選ばれていれば落ちていた。4 件はオンデバイス
+   モデルまたは実ゲートウェイを必要とするため、CI には AI バックエンドが無い。
 
 ### 決定
 
@@ -676,8 +677,11 @@ PR 1 本あたりの実測（ubuntu 4 vCPU、2026-12-18 の run）:
   `needs: test` の `e2e-summary` ジョブが 1 回だけ投稿する。
 - extension プロジェクトに `grepInvert: /@interaction/` を入れ、重複実行を設定側で
   断つ。`@interaction` の持ち場は headed の interaction プロジェクト。これで CI が
-  選ぶ E2E は 253 tests（68 が重複実行）から 189 tests（重複 0、未実行だった 4 tests を
-  含む）になる。
+  選ぶ E2E は 253 tests（68 が重複実行）から 185 tests（重複 0）になる。実モデルが
+  要る 4 tests には `@requires-ai` を付け、CI は `--grep-invert @requires-ai` で外す。
+  どのジョブも選んでいなかった 4 件が「黙って落ちる」のではなく「タグで外れている」
+  状態になり、ローカルでは `--project=interaction` で従来どおり実行できる
+  （実モデルがない環境では落ちるので、その分は PBI 2026-12-18-08 で拾う）。
 - ユニット: `unit-tests` ジョブを 2 シャードで回し（`test:perf -- --shard=i/2`）、
   `test-perf-gate` が `test:perf:merge` で全シャードの計測を統合してから予算を判定する。
   `build` は `validate` と `test-perf-gate` の両方を待つ。
@@ -692,9 +696,16 @@ PR 1 本あたりの実測（ubuntu 4 vCPU、2026-12-18 の run）:
 パスで重複排除する（古い未分割の raw ファイルや再試行したシャードが同じファイルを
 2 回数えると、カウントが膨らんで存在しない回帰として落ちる）。
 
-E2E の選択は `npx playwright test --list` で確認した。新しい選択条件で 189 tests、
-`project` をまたいで重複するテストは 0。旧条件（`--grep @extension`）は 253 tests で、
-そのうち 68 が重複実行だった。
+E2E の選択は `npx playwright test --list` で確認した。新しい選択条件で 185 tests
+（62 ファイル）、`project` をまたいで重複するテストは 0。旧条件
+（`--grep @extension`）は 253 tests で、そのうち 68 が重複実行だった。
+
+初回のシャード CI では `test-perf-gate` が落ちた。計測ファイルを
+`.test-perf-raw-i-of-N.json` という隠しファイル名で書いていたため、
+`actions/upload-artifact` の既定（`include-hidden-files: false`）で何も
+アップロードされず、統合する生データが無かった。ファイル名から先頭のドットを外し、
+アップロード側を `if-no-files-found: error` にして、同じ失敗が「ゲートが空振りする」
+形で通らないようにした。
 
 ### 却下した選択肢
 

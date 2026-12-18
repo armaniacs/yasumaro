@@ -105,8 +105,9 @@ test.describe('Ask history (PBI 2026-10-23-08)', () => {
     });
   });
 
-  test.describe('answered with citations @interaction (BDD: 引用付きで答える)', () => {
-    // Requires the on-device model (headed run with built-in AI available).
+  test.describe('answered with citations @interaction @requires-ai (BDD: 引用付きで答える)', () => {
+    // Requires the on-device model (headed run with built-in AI available), so CI
+    // runs with `--grep-invert @requires-ai` and skips it.
     test.use({
       panelSeedParams: {
         rows: wasmRows(),
@@ -146,8 +147,9 @@ test.describe('Ask history (PBI 2026-10-23-08)', () => {
     });
   });
 
-  test.describe('collection target @interaction (BDD: 対象コレクションを選んだ)', () => {
-    // Requires the on-device model (headed run with built-in AI available).
+  test.describe('collection target @interaction @requires-ai (BDD: 対象コレクションを選んだ)', () => {
+    // Requires the on-device model (headed run with built-in AI available), so CI
+    // runs with `--grep-invert @requires-ai` and skips it.
     test.use({
       panelSeedParams: {
         rows: [
