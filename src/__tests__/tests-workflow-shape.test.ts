@@ -93,17 +93,21 @@ describe('extension E2E job', () => {
     );
   });
 
-  it('excludes the two kinds of specs CI cannot run, each by its own tag', () => {
-    // Neither spec ran in CI before the projects were named (they carry
-    // neither @extension nor @a11y). Selecting the interaction project pulled
-    // them in, and they fail for different reasons: Ask history calls the
-    // on-device LanguageModel (PBI 2026-12-18-08), while the research report
-    // downloads from the SW and needs a headed launch (PBI 2026-12-18-09).
-    // One tag for both would hide that split and mislabel the report specs.
-    expect(text('test')).toContain('--grep-invert "@requires-ai|@headed-only"');
-    expect(readFileSync(join(repoRoot, 'testDir/e2e', 'ask-history.spec.ts'), 'utf8')).toContain(
-      '@requires-ai',
-    );
+  it('excludes only the headed-only report specs, and ask history no longer needs a skip tag', () => {
+    // Ask history used to be skipped as @requires-ai; it now runs against the
+    // fake LanguageModel installed in the service worker (PBI 2026-12-18-08),
+    // so neither of its describes may carry a skip tag again. The research
+    // report specs stay out until the headed launch is forwarded
+    // (PBI 2026-12-18-09): they call no AI, only the SW download needs headed.
+    const commandLines = text('test')
+      .split('\n')
+      .filter((line) => !/^\s*#/.test(line))
+      .join('\n');
+    expect(commandLines).toContain('--grep-invert @headed-only');
+    expect(commandLines).not.toContain('@requires-ai');
+    const askSpec = readFileSync(join(repoRoot, 'testDir/e2e', 'ask-history.spec.ts'), 'utf8');
+    expect(askSpec).not.toContain('@requires-ai');
+    expect(askSpec).not.toContain('@headed-only');
     const reportSpec = readFileSync(join(repoRoot, 'testDir/e2e', 'history-panel-ui.spec.ts'), 'utf8');
     expect(reportSpec).toContain('@headed-only');
     const reportDescribe = reportSpec.slice(
@@ -156,7 +160,7 @@ describe('extension E2E job', () => {
     expect(script).not.toContain('--grep @extension');
     // Same exclusion as CI, or the local mirror fails on a machine without a
     // live AI backend.
-    expect(script).toContain("--grep-invert '@requires-ai|@headed-only'");
+    expect(script).toContain('--grep-invert @headed-only');
   });
 });
 
