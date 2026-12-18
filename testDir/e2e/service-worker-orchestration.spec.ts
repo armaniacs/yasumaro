@@ -15,10 +15,13 @@ import { CURRENT_PROTOCOL_VERSION } from '../../src/messaging/protocol.js';
  *
  * Run with: npx playwright test --config testDir/playwright.config.ts --project=interaction
  *
- * Tagged @interaction (extension-context tests) AND @extension so the CI e2e
- * run (`--grep @extension`, which ANDs with the project grep) executes them —
- * same pattern as pii-wasm-initialization.spec.ts. Without @extension these
- * tests never ran on CI.
+ * Tagged @interaction because CI selects the interaction project by name
+ * (`--project=interaction`), which is where chrome.* -API tests live. The
+ * @extension tag on the same titles is history: the CI run used to be a bare
+ * `--grep @extension`, so a test without it never ran (same pattern as
+ * pii-wasm-initialization.spec.ts). The extension project now excludes
+ * @interaction via `grepInvert`, so the extra tag no longer makes these tests
+ * run twice.
  */
 
 const test = testInteraction;

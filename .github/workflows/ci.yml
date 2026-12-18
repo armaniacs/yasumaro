@@ -161,20 +161,74 @@ jobs:
       # individually and a second full pass would duplicate them all.
       - name: Test type baseline gate
         run: npm run type-check:test:baseline
-      # test:perf runs the whole unit suite itself, so using it here instead of
-      # `npm test` costs no extra CI time and additionally enforces the
-      # per-file budget in bench/baselines/test-perf.budget.json.
-      #
+      # The unit suite runs in the sharded `unit-tests` jobs below. This job
+      # keeps only the gates that are cheap (~45s total) so the two things that
+      # take minutes — the suite and the E2E shards — run side by side on
+      # separate runners instead of back to back on one.
+
+  unit-tests:
+    # Two shards of the unit suite. `test:perf` is the runner (not plain
+    # `vitest run`) because it writes the per-file measurements the budget gate
+    # reads; a shard measures its own files and the gate job merges them.
+    needs: changes
+    if: ${{ needs.changes.outputs.validate == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm ci
       # VITEST_MAX_WORKERS is pinned rather than left to
       # `os.availableParallelism() - 2`. ubuntu-latest is 4 vCPU, so the config's
       # formula would give 2 workers, and the config's own measurements on one
       # 8-core box put that at 303s against 184s for 3 workers (+65%). Pinning 3
       # restores Vitest's previous CI parallelism and makes the runner's budget
       # explicit instead of inferred.
-      - name: Run Tests + per-file budget
+      - name: Run tests (shard ${{ matrix.shard }}/2)
         env:
           VITEST_MAX_WORKERS: 3
-        run: npm run test:perf
+        run: npm run test:perf -- --shard=${{ matrix.shard }}/2
+      # Raw measurements only: a shard cannot judge the budget, because the
+      # gated metric is a count over the whole suite and half a suite is half
+      # the count.
+      - name: Upload raw per-file measurements (shard ${{ matrix.shard }})
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-perf-raw-${{ matrix.shard }}
+          path: bench/reports/.test-perf-raw-*.json
+          retention-days: 7
+
+  test-perf-gate:
+    # Single owner of the per-file budget verdict (bench/baselines/
+    # test-perf.budget.json). It runs only when every shard succeeded: a
+    # partial merge would pass the count gate trivially, which is the same
+    # dead-gate failure the budget's ADR exists to prevent.
+    needs: [changes, unit-tests]
+    if: ${{ !cancelled() && needs.changes.outputs.validate == 'true' && needs.unit-tests.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Download shard measurements
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          pattern: test-perf-raw-*
+          path: bench/reports
+          merge-multiple: true
+      - name: Merge shards and judge the per-file budget
+        run: npm run test:perf:merge
       - name: Upload per-file cost report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -345,11 +399,14 @@ jobs:
         run: node scripts/check-pbi-dod.js
 
   build:
-    needs: [changes, validate]
+    # validate carries the cheap gates; test-perf-gate owns the suite's budget.
+    # Waiting on the gate keeps the artifact from shipping on a red suite now
+    # that the suite is not inside validate.
+    needs: [changes, validate, test-perf-gate]
     # `!cancelled()` is required, not decorative: without a status function in
     # the expression GitHub skips the job before the `if` is evaluated, so a
     # skipped validate would silently decide build's fate.
-    if: ${{ !cancelled() && needs.changes.outputs.build == 'true' && needs.validate.result == 'success' }}
+    if: ${{ !cancelled() && needs.changes.outputs.build == 'true' && needs.validate.result == 'success' && needs['test-perf-gate'].result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

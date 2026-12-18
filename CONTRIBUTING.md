@@ -58,15 +58,17 @@ npm run build
 
 | ワークフロー | トリガー | 内容 |
 |------------|---------|------|
-| **ci.yml** | PR（main宛て）/ main への push | `npm run validate`（type-check + test）+ `npm run build` |
-| **tests.yml** | PR（全ブランチ） | `npm run type-check` + `npm test` + Playwright E2E テスト（`@extension` タグ） + PR コメント投稿 |
+| **ci.yml** | PR（main宛て）/ main への push | lint・type-check などのゲート（`validate`）+ ユニットテスト（`unit-tests` 2 シャード → `test-perf-gate` が統合判定）+ `npm run build` |
+| **tests.yml** | PR（全ブランチ） | Playwright E2E テスト（`test` 3 シャード、usability、firefox-storage）+ PR コメント投稿 |
 
 - テスト実行前に `npm ci` で依存関係をインストールします
 - すべて Node.js 24 上で実行されます
-- PR 作成時・更新時は `tests.yml` がテスト結果を PR コメントとして自動投稿します（既存コメントは上書き更新されます）
-- PR 作成時は type-check、test、E2E テスト、PR コメントが1つのワークフローで直列実行され、重複は発生しません
+- PR 作成時・更新時は `tests.yml` の `e2e-summary` が E2E の結果を PR コメントとして自動投稿します（既存コメントは上書き更新されます）
+- ユニットテストと E2E は別ワークフローで並列に走ります。ユニットテストは 2 シャード、E2E は 3 シャードに分かれ、どちらも別ランナーで実行されます
 - `tests.yml` の E2E テスト（Playwright）は `xvfb-run` でヘッドレス実行されます
-- テスト成果物（Playwright レポート）は7日間保持されます
+- テスト成果物（Playwright レポート、ファイル別コストレポート）は 7〜30 日間保持されます
+
+ユニットテストのシャードは計測だけを行い、予算判定は `test-perf-gate` が全シャードの計測を統合して行います。シャード単位で判定すると、ゲートが数える「スイート全体のファイル数」が半分になり、常に合格してしまうためです。
 
 #### `ci.yml` のジョブは変更 path で起動する
 
@@ -572,15 +574,17 @@ This project defines two CI workflows:
 
 | Workflow | Trigger | Description |
 |----------|---------|-------------|
-| **ci.yml** | PR (against main) / push to main | `npm run validate` (type-check + test) + `npm run build` |
-| **tests.yml** | PR (all branches) | `npm run type-check` + `npm test` + Playwright E2E tests (`@extension` tag) + PR comment posting |
+| **ci.yml** | PR (against main) / push to main | lint/type-check gates (`validate`) + unit tests (`unit-tests`, 2 shards → `test-perf-gate` owns the verdict) + `npm run build` |
+| **tests.yml** | PR (all branches) | Playwright E2E tests (`test`, 3 shards, plus usability and firefox-storage) + PR comment posting |
 
 - Dependencies are installed via `npm ci` before running tests
 - All workflows run on Node.js 24
-- On PR creation/update, `tests.yml` automatically posts test results as a PR comment (existing comments are updated in-place)
-- On PR, all checks (type-check, test, E2E, PR comment) run sequentially in a single workflow ― no duplicate executions
+- On PR creation/update the `e2e-summary` job in `tests.yml` posts the E2E outcome as a PR comment (existing comments are updated in-place)
+- Unit tests and E2E run in separate workflows, in parallel. The unit suite is split into 2 shards and E2E into 3, each on its own runner
 - E2E tests (Playwright) in `tests.yml` run headlessly via `xvfb-run`
-- Test artifacts (Playwright reports) are retained for 7 days
+- Test artifacts (Playwright reports, the per-file cost report) are retained for 7 to 30 days
+
+A unit-test shard only measures; `test-perf-gate` merges every shard and judges the budget. Judging per shard would halve the file count the gate compares, so it would always pass.
 
 #### `ci.yml` jobs only start when their inputs change
 
@@ -593,18 +597,21 @@ longer triggers a WASM rebuild or an extension build.
 | `Classify changed paths` | Always (it does the classification) |
 | `gitleaks` | **Always** (secret scan; never path-gated) |
 | `validate` | At least one file outside `.md`, `docs/**` and `LICENSE` changed |
+| `unit-tests` | Same classification as `validate` (the suite is sharded across 2 runners) |
+| `test-perf-gate` | Same classification as `validate`, after every `unit-tests` shard succeeded |
 | `wasm-test` | `wasm/**`, `scripts/wasm-crates.mjs`, `package.json`, `package-lock.json`, or CI config changed |
 | `dod-check` | `pbi/**`, `scripts/check-pbi-dod.js`, or CI config changed |
 | `cli` | `cli/**` or `.github/workflows/ci.yml` changed (`cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`) |
-| `build` | `src/**`, `entrypoints/**`, `public/**`, `wasm/**`, dependency files or CI config changed ― **and only if `validate` succeeded** |
+| `build` | `src/**`, `entrypoints/**`, `public/**`, `wasm/**`, dependency files or CI config changed ― **and only if `validate` and `test-perf-gate` succeeded** |
 
 The design point worth knowing: `validate` is decided by *subtracting* a docs
 list from "every file", not by allowlisting the inputs it is known to read. A new
 file extension or a new top-level directory therefore lands in `validate`
 automatically, so newly added inputs cannot slip through unvalidated.
 
-`tests.yml` (`a11y` / `usability` / `firefox-storage` / `test`) is never
-path-gated and always runs.
+`tests.yml` (`usability` / `firefox-storage` / `test` / `e2e-summary`) is never
+path-gated and always runs. The axe-core specs run inside the `usability` job:
+they were 6s of tests behind ~45s of setup that this job already pays.
 
 **To run the gates yourself**: add a throwaway comment line to
 `.github/workflows/ci.yml`, or touch any file the classification covers (such as
