@@ -20,10 +20,11 @@
  * See dev-docs/ADR/2026-09-26-test-suite-execution-time-contract.md
  */
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mergePayloads } from './merge.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const REPORT_DIR = join(ROOT, 'bench', 'reports');
@@ -35,8 +36,44 @@ function percentile(sorted, p) {
   return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))];
 }
 
-const raw = join(REPORT_DIR, '.test-perf-raw.json');
-mkdirSync(REPORT_DIR, { recursive: true });
+/**
+ * Sharding exists so CI can split the suite across runners (each runner has 4
+ * vCPU; one suite at 3 workers takes ~200s there, two shards take ~110s each).
+ * A shard measures only its own files, so it must NOT judge the budget: the
+ * gate is a count (DOM env files) over the whole suite, and a half-suite count
+ * would pass trivially. Shards write a per-shard raw file; `--merge-dir`
+ * unions them and judges the budget exactly as an unsharded run does.
+ */
+const args = process.argv.slice(2);
+const shardFlag = args.find((a) => a.startsWith('--shard='));
+const mergeFlag = args.find((a) => a.startsWith('--merge-dir='));
+
+function parseShard(value) {
+  const match = /^(\d+)\/(\d+)$/.exec(value ?? '');
+  if (!match) {
+    console.error(`test-perf: --shard must look like 1/2, got "${value}"`);
+    process.exit(1);
+  }
+  const index = Number(match[1]);
+  const total = Number(match[2]);
+  if (index < 1 || index > total) {
+    console.error(`test-perf: shard ${index} is outside 1..${total}`);
+    process.exit(1);
+  }
+  return { index, total };
+}
+
+const shard = shardFlag ? parseShard(shardFlag.slice('--shard='.length)) : null;
+const mergeDir = mergeFlag ? resolve(ROOT, mergeFlag.slice('--merge-dir='.length)) : null;
+// No leading dot: upload-artifact ignores hidden files by default, and an
+// artifact that silently uploads nothing makes the gate below a no-op. That is
+// exactly what happened on the first sharded CI run.
+const RAW_NAME = shard ? `test-perf-raw-${shard.index}-of-${shard.total}.json` : 'test-perf-raw.json';
+const raw = join(REPORT_DIR, RAW_NAME);
+// Only a measuring run creates the report directory. A merge reads what the
+// artifact download put there, so a typo'd path must fail instead of being
+// created empty and reporting "nothing to merge" against the wrong directory.
+if (!mergeDir) mkdirSync(REPORT_DIR, { recursive: true });
 
 const cores = os.availableParallelism();
 // Sampled before the run on purpose. The suite saturates every core for its
@@ -46,18 +83,70 @@ const cores = os.availableParallelism();
 const loadBefore = os.loadavg()[0];
 const contendedBefore = loadBefore > cores;
 
-const run = spawnSync('npx', ['vitest', 'run', '--reporter=json', `--outputFile=${raw}`], {
-  cwd: ROOT,
-  stdio: ['ignore', 'inherit', 'inherit'],
-  shell: process.platform === 'win32',
-});
-
-if (run.status !== 0) {
-  console.error('test-perf: vitest run failed; budget not evaluated');
-  process.exit(run.status ?? 1);
+/**
+ * Load every raw file in `dir` and union them into one JSON-reporter-shaped
+ * payload. The union rules live in merge.mjs so they can be unit-tested; the
+ * per-shard wall spans are kept separately because `startTime`/`endTime` are
+ * wall-clock epochs from different machines.
+ */
+function loadMergedPayload(dir) {
+  const shown = relative(ROOT, dir);
+  const label = shown.startsWith('..') ? dir : shown;
+  let entries;
+  try {
+    entries = readdirSync(dir);
+  } catch (error) {
+    console.error(`test-perf: cannot read ${label}: ${error.message}`);
+    process.exit(1);
+  }
+  const names = entries
+    .filter((name) => /^test-perf-raw.*\.json$/.test(name))
+    .sort();
+  if (names.length === 0) {
+    console.error(`test-perf: no test-perf-raw*.json under ${label} — nothing to merge`);
+    process.exit(1);
+  }
+  const merged = mergePayloads(names.map((name) => JSON.parse(readFileSync(join(dir, name), 'utf8'))));
+  return { ...merged, shards: names.length };
 }
 
-const payload = JSON.parse(readFileSync(raw, 'utf8'));
+let payload;
+let wallOverrideMs = null;
+let mergedShardCount = 0;
+
+if (mergeDir) {
+  if (shard) {
+    console.error('test-perf: --merge-dir and --shard are mutually exclusive');
+    process.exit(1);
+  }
+  const merged = loadMergedPayload(mergeDir);
+  payload = merged.payload;
+  wallOverrideMs = merged.wallOverrideMs;
+  mergedShardCount = merged.shards;
+  console.log(`test-perf: merged ${mergedShardCount} shard file(s) from ${relative(ROOT, mergeDir)}`);
+} else {
+  const run = spawnSync(
+    'npx',
+    ['vitest', 'run', '--reporter=json', `--outputFile=${raw}`, ...(shard ? [`--shard=${shard.index}/${shard.total}`] : [])],
+    {
+      cwd: ROOT,
+      stdio: ['ignore', 'inherit', 'inherit'],
+      shell: process.platform === 'win32',
+    },
+  );
+
+  if (run.status !== 0) {
+    console.error('test-perf: vitest run failed; budget not evaluated');
+    process.exit(run.status ?? 1);
+  }
+
+  payload = JSON.parse(readFileSync(raw, 'utf8'));
+  if (shard) {
+    console.log(
+      `test-perf: shard ${shard.index}/${shard.total} measured ${payload.numTotalTests ?? 0} tests; budget judged on the merged run`,
+    );
+  }
+}
 
 const files = (payload.testResults ?? [])
   .map((entry) => {
@@ -88,7 +177,9 @@ const files = (payload.testResults ?? [])
 
 // The JSON reporter has no totalTime field; wall is the span from the earliest
 // file start to the latest file end.
-const wallMs = files.length > 0 ? Math.max(...files.map((f) => f.end)) - Math.min(...files.map((f) => f.start)) : 0;
+const wallMs =
+  wallOverrideMs ??
+  (files.length > 0 ? Math.max(...files.map((f) => f.end)) - Math.min(...files.map((f) => f.start)) : 0);
 
 const totalMs = files.reduce((s, f) => s + f.ms, 0);
 const assertionTotalMs = files.reduce((s, f) => s + f.assertionMs, 0);
@@ -156,6 +247,20 @@ const report = [
   '',
   'Generated by `npm run test:perf`. Budget: `bench/baselines/test-perf.budget.json`.',
   '',
+  ...(mergedShardCount > 0
+    ? [
+        `Merged from ${mergedShardCount} shard file(s): the counts and times below cover the union of`,
+        'the shards, so the budget is judged on the whole suite. `wall` is the longest shard, not the',
+        'sum of them.',
+        '',
+      ]
+    : shard
+      ? [
+          `Shard ${shard.index}/${shard.total}: this file describes one shard, so the budget is NOT`,
+          'judged here. The gate job merges every shard raw file with `--merge-dir`.',
+          '',
+        ]
+      : []),
   'Both time columns cover the TEST PHASE ONLY. The JSON reporter has no span',
   'that reaches a file lifecycle, so the per-file fixed cost the ADR puts at',
   '~74% of the run (environment, transform, import, the shared setup file) is',
@@ -191,6 +296,14 @@ console.log(`test-perf: wrote ${relative(ROOT, REPORT_PATH)}`);
 if (failures > 0) {
   console.error('test-perf: the suite has failures; fix those before judging the budget');
   process.exit(1);
+}
+
+// A shard sees only its own files, so a count gate judged here would pass
+// trivially (half the suite is half the DOM files). The merge job owns the
+// verdict; this run only has to be green and produce its raw file.
+if (shard) {
+  console.log(`test-perf: shard ${shard.index}/${shard.total} wrote ${relative(ROOT, raw)}; budget judged after merge`);
+  process.exit(0);
 }
 
 const budget = JSON.parse(readFileSync(BUDGET_PATH, 'utf8')).budget;

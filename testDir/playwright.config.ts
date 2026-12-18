@@ -83,10 +83,15 @@ export default defineConfig({
       name: 'extension',
       testDir: './e2e',
       grep: /@extension/,  // Only run tests tagged @extension
+      // 20 specs are tagged `@interaction @extension` because they need
+      // chrome.* APIs. The interaction project below is their home (headed
+      // Chromium); without this exclusion both projects ran the same 20 tests
+      // (~25s per CI run) and only the headless copy was redundant.
+      grepInvert: /@interaction/,
       // PBI 2026-11-24-20: real-time-heavy specs (stay/scroll/flood-guard)
       // live in extension-heavy below. testIgnore keeps the fast
-      // `--project=extension` run free of them, while the CI shape
-      // (`--grep @extension` with no --project) still runs both projects.
+      // `--project=extension` run free of them; CI names both projects
+      // (`--project=extension --project=extension-heavy`).
       testIgnore: [
         '**/content-script-recording.spec.ts',
         '**/capture-late-rescan.spec.ts',

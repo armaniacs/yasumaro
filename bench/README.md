@@ -114,9 +114,12 @@ per-PR.
 ### The exception: unit-suite wall time
 
 `npm run test:perf` (`scripts/test-perf/report.mjs`) gates the **test suite's own**
-execution cost against `bench/baselines/test-perf.budget.json`, and it runs in
-the `validate` CI job in place of plain `npm test`. It deliberately does not
-follow the "wall is never gated" rule above, for one reason: the suite's cost is
+execution cost against `bench/baselines/test-perf.budget.json`. In CI the suite
+runs sharded (`test:perf -- --shard=i/N` in the `unit-tests` matrix), and
+`npm run test:perf:merge` unions the shard measurements in `test-perf-gate`,
+which owns the verdict — a shard that judged the budget would compare half the
+suite against the full count and pass trivially. It deliberately does not follow
+the "wall is never gated" rule above, for one reason: the suite's cost is
 per-file fixed overhead — a fork, an environment, a transform and the shared
 setup file per file — and nothing else in the repository holds that down. If
 wall is ungated there too, the cost has no gate at all.
@@ -131,8 +134,8 @@ What it gates, and what it does not:
   workers, 184s at 3, 303s at 2 on one 8-core box, and CI is a 4-vCPU runner at a
   pinned 3 workers. A checked-in threshold for either would be so loose it
   catches nothing or so tight it fails on a routine runner difference. Since
-  `build` declares `needs: validate`, that failure would also block the build
-  artifact, so the times are shown for a human rather than enforced.
+  `build` declares `needs: test-perf-gate`, that failure would also block the
+  build artifact, so the times are shown for a human rather than enforced.
 - **The JSON reporter cannot measure fixed cost.** `startTime`/`endTime` bracket
   the test phase only — measured, summed span 84.67ms against summed assertion
   durations 84.07ms — so every per-file number here excludes environment,

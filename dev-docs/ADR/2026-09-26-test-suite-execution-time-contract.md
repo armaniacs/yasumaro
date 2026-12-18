@@ -634,3 +634,84 @@ wall の絶対値はマシン依存のため、最終確認は CI(4 vCPU)で行�
 |---|---|---|
 | wasm-quickjs-dom への全面移行(退避なし) | 10 ファイルが環境差異で失敗(2.4%) | 部分採用。退避 14 ファイルは jsdom 維持 |
 | happy-dom への一括移行 | (2026-09-26 の実測のまま) | 引き続き却下 |
+
+## 追記（2026-12-18）: CI での実行形態をシャード化する
+
+### 何が起きていたか
+
+PR 1 本あたりの実測（ubuntu 4 vCPU、2026-12-18 の run）:
+
+| ジョブ | wall | テスト本体 | 内訳 |
+|---|---:|---:|---|
+| `validate`（ユニット） | 240s | 199s | `VITEST_MAX_WORKERS=3` |
+| `test`（E2E） | 575s | 528s | 253 tests、`workers: 1` |
+| `usability` | 177s | 125s | 48 passed |
+| `a11y` | 55s | 6s | セットアップが 45s |
+
+2 つの無駄が見つかった。
+
+1. **E2E の二重実行。** `test` ジョブは `--grep @extension` だけで project を指定して
+   いなかった。usability 配下の spec は `@extension` タグも持つため、extension
+   プロジェクトと usability プロジェクトの両方が同じ 48 tests を実行していた
+   （104.8s、E2E ステップの 20%）。同じ 48 tests は `usability` ジョブが
+   `--project=usability` で既に実行している。
+2. **E2E が完全に直列。** テスト本体の合計 519.5s に対しステップが 528s で、並列度は
+   ほぼ 1.0。`workers: 1` は 4 つの許可 loopback ポートを取り合う制約（redirect-policy
+   の設計メモ）によるもので、単純に上げられない。
+3. **interaction プロジェクトの二重実行。** `@interaction` を持つ 20 tests は
+   `@extension` も持つため、extension プロジェクト（headless）と interaction
+   プロジェクト（headed）の両方が実行していた（25.3s）。chrome.* API を使うテストの
+   本来の持ち場は interaction プロジェクトで、headless 側の実行は重複。
+4. **`@interaction` だけを持つ 4 tests はどこでも実行されていなかった。** どの
+   ジョブの選択条件（`--grep @extension` / `--grep @a11y` / `--project=usability`）
+   にも一致しなかった。これは偶然で、選ばれていれば落ちていた。4 件はオンデバイス
+   モデルまたは実ゲートウェイを必要とするため、CI には AI バックエンドが無い。
+
+### 決定
+
+- E2E: `--project=extension --project=extension-heavy --project=interaction` を明示し、
+  3 シャードに分ける。usability は自前のジョブが持つ。`a11y` は `usability` ジョブへ
+  統合し、`--project=a11y` で回す（6s のテストのために 45s のセットアップを払わない。
+  タグで選ぶと将来 usability 配下の spec が `@a11y` を得たときに同じジョブで 2 回走る）。
+  PR コメントはシャードごとに書くと最後の 1 本の結果が全体を代表してしまうため、
+  `needs: test` の `e2e-summary` ジョブが 1 回だけ投稿する。
+- extension プロジェクトに `grepInvert: /@interaction/` を入れ、重複実行を設定側で
+  断つ。`@interaction` の持ち場は headed の interaction プロジェクト。これで CI が
+  選ぶ E2E は 253 tests（68 が重複実行）から 185 tests（重複 0）になる。実モデルが
+  要る 4 tests には `@requires-ai` を付け、CI は `--grep-invert @requires-ai` で外す。
+  どのジョブも選んでいなかった 4 件が「黙って落ちる」のではなく「タグで外れている」
+  状態になり、ローカルでは `--project=interaction` で従来どおり実行できる
+  （実モデルがない環境では落ちるので、その分は PBI 2026-12-18-08 で拾う）。
+- ユニット: `unit-tests` ジョブを 2 シャードで回し（`test:perf -- --shard=i/2`）、
+  `test-perf-gate` が `test:perf:merge` で全シャードの計測を統合してから予算を判定する。
+  `build` は `validate` と `test-perf-gate` の両方を待つ。
+- **シャードは予算を判定しない。** ゲートする量はスイート全体の DOM env files の
+  カウントであり、半スイートを全量の上限と比べれば常に合格する。これは ADR R4 が
+  潰した「判定に到達しないゲート」と同じ失敗なので、判定の owner を 1 ジョブに固定する。
+
+### 検証
+
+ローカルで `--shard=1/2` と `--shard=2/2` を走らせ、`test:perf:merge` の統合結果が
+シャードなしの実行と一致することを確認した（DOM env files 438 / 438）。統合は絶対
+パスで重複排除する（古い未分割の raw ファイルや再試行したシャードが同じファイルを
+2 回数えると、カウントが膨らんで存在しない回帰として落ちる）。
+
+E2E の選択は `npx playwright test --list` で確認した。新しい選択条件で 185 tests
+（62 ファイル）、`project` をまたいで重複するテストは 0。旧条件
+（`--grep @extension`）は 253 tests で、そのうち 68 が重複実行だった。
+
+初回のシャード CI では `test-perf-gate` が落ちた。計測ファイルを
+`.test-perf-raw-i-of-N.json` という隠しファイル名で書いていたため、
+`actions/upload-artifact` の既定（`include-hidden-files: false`）で何も
+アップロードされず、統合する生データが無かった。ファイル名から先頭のドットを外し、
+アップロード側を `if-no-files-found: error` にして、同じ失敗が「ゲートが空振りする」
+形で通らないようにした。
+
+### 却下した選択肢
+
+| 案 | 判断 |
+|---|---|
+| 1 ランナー内で `workers: 2` 以上 | 却下。4 つの許可 loopback ポートを取り合う制約が残る。シャードは別マシンなので衝突しない |
+| extension プロジェクトから `@interaction` を消さずに重複を許容 | 却下。headless 側の 20 tests は同じテストの 2 回目で、検出力を増やさない |
+| E2E の extension context を使い回す | 保留（別 PBI）。253 tests の中央値 1.6s の大半が context 起動だが、テスト間で storage シードが混ざるため `launchExtensionContext` の seed policy 設計から見直す必要がある |
+| a11y ジョブを残す | 却下。テスト 6s に対してセットアップ 45s |

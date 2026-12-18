@@ -31,6 +31,14 @@ const lines = raw.split('\n');
 
 /* ------------------------------------------------------------------ parsing */
 
+/** Lines of one job's block: its `id:` line through the line before the next job. */
+function jobLines(id: string): string[] {
+  const start = lines.indexOf(`  ${id}:`);
+  expect(start, `job "${id}" is missing from ci.yml`).toBeGreaterThan(-1);
+  const end = lines.findIndex((l, i) => i > start && /^ {2}[a-z][\w-]*:$/.test(l));
+  return lines.slice(start, end === -1 ? undefined : end);
+}
+
 interface Job {
   name: string;
   /** `needs:` verbatim, or undefined. */
@@ -241,6 +249,9 @@ describe('job structure', () => {
 
   it.each([
     ['validate', 'validate'],
+    // The suite moved out of validate (it now shards across runners), so its
+    // jobs must read the same classification validate does.
+    ['unit-tests', 'validate'],
     ['wasm-test', 'wasm'],
     ['dod-check', 'pbi'],
     ['cli', 'cli'],
@@ -251,14 +262,39 @@ describe('job structure', () => {
     expect(found?.needs).toBe('changes');
   });
 
-  it('cannot let build outlive validate', () => {
+  it('cannot let build outlive validate or the test budget gate', () => {
     const build = jobs.get('build');
-    expect(build?.needs).toBe('[changes, validate]');
+    expect(build?.needs).toBe('[changes, validate, test-perf-gate]');
     // `!cancelled()` is required: without a status function in the `if`,
     // GitHub skips build before the expression is even evaluated.
     expect(build?.condition).toContain('!cancelled()');
     expect(build?.condition).toContain("needs.validate.result == 'success'");
+    // The suite is no longer inside validate, so a red suite only blocks the
+    // artifact if build waits on the job that owns it.
+    expect(build?.condition).toContain("needs['test-perf-gate'].result == 'success'");
     expect(build?.condition).toContain("needs.changes.outputs.build == 'true'");
+  });
+
+  it('keeps the suite in sharded jobs and the budget verdict in a single merge job', () => {
+    const body = (id: string) => jobLines(id).join('\n');
+
+    // validate must stay cheap: a reintroduced `test:perf` here would run the
+    // whole suite a second time on every PR.
+    expect(body('validate')).not.toContain('test:perf');
+    expect(body('validate')).not.toContain('vitest');
+
+    const unit = body('unit-tests');
+    expect(unit).toContain('matrix:');
+    expect(unit).toContain('npm run test:perf -- --shard=${{ matrix.shard }}/2');
+    // A shard cannot judge the budget (its count is half the suite), so it must
+    // upload raw measurements only — with a path upload-artifact can see (no
+    // leading dot: hidden files are skipped and the artifact came up empty).
+    expect(unit).toContain('bench/reports/test-perf-raw-*.json');
+    expect(unit).toContain('if-no-files-found: error');
+
+    const gate = body('test-perf-gate');
+    expect(gate).toContain('npm run test:perf:merge');
+    expect(gate).toContain('needs.unit-tests.result == \'success\'');
   });
 
   it('declares every classification output it is consumed through', () => {
@@ -324,10 +360,7 @@ describe('behavioural matrix', () => {
   });
 
   it('runs fmt, clippy -D warnings and test in the cli job with SHA-pinned actions', () => {
-    const start = lines.indexOf('  cli:');
-    expect(start).toBeGreaterThan(-1);
-    const end = lines.findIndex((l, i) => i > start && /^ {2}[a-z][\w-]*:$/.test(l));
-    const body = lines.slice(start, end === -1 ? undefined : end).join('\n');
+    const body = jobLines('cli').join('\n');
     expect(body).toContain('cargo fmt --manifest-path cli/Cargo.toml --check');
     expect(body).toMatch(/cargo clippy --manifest-path cli\/Cargo\.toml .*-- -D warnings/);
     expect(body).toContain('cargo test --manifest-path cli/Cargo.toml');
