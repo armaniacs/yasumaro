@@ -14,7 +14,7 @@
 - 2 件が CI で落ちた原因は、ダウンロードが SW の `chrome.downloads.download` 起点で、headless Chromium の `page.waitForEvent('download')` に流れないこと (`history-panel-ui.spec.ts:149-154,203-205`)
 - `launchExtensionContext` は `chromium.launchPersistentContext('', {...})` を headless を渡さずに呼び、Playwright の既定は `headless: true` (`node_modules/playwright-core/types/types.d.ts:17865-17871`)
 - `interaction` プロジェクトは `playwright.config.ts:141-153` で `headless: false` を指定しているが、これは Playwright 標準の browser fixture に効くだけ。リポジトリは context を自前で起動するので `use.headless` が読まれていない
-- 2026-12-18 に 4 件へ一律 `@requires-ai` を付けたが、この 2 件は AI 不使用のためタグが誤り。`@headed-only` に直す
+- 2026-12-18 に 4 件へ一律 `@requires-ai` を付けたが、この 2 件は AI 不使用のためタグが誤り。2026-12-19 に `@headed-only` へ訂正済み (PR #271、コメントも訂正済み)
 
 ## BDD受け入れシナリオ
 
@@ -45,8 +45,8 @@ Scenario: CI で実行される
 ## 受け入れ基準
 - [ ] `launchExtensionContext` が起動オプションを受け取り、`headless` を `launchPersistentContext` に転送する。fixture はプロジェクトの指定 (Playwright の `use.headless` 等) を読んで渡す。`extension` プロジェクトの既定 (headless) は変えない
 - [ ] `interaction` プロジェクトの起動が実際に headed になる (`xvfb-run` の CI で確認)
-- [ ] `history-panel-ui.spec.ts:142` の `@requires-ai` を `@headed-only` に直し、そのコメントから「4 セクションは実 AI が作る」という誤った説明を消す
-- [ ] この 2 件の `@headed-only` を外して CI で緑にする (`tests.yml` の除外は `@requires-ai` のみに戻す)
+- [x] `history-panel-ui.spec.ts:142` の `@requires-ai` を `@headed-only` に直し、そのコメントから「4 セクションは実 AI が作る」という誤った説明を消す (2026-12-19、PR #271 で実施済み)
+- [ ] この 2 件の `@headed-only` を外して CI で緑にする (現在の `--grep-invert @headed-only` を外す。PBI 2026-12-18-08 の完了で Ask 履歴は `@requires-ai` を使わなくなった)
 - [ ] `npm run validate` が通る
 - [ ] ローカルの headed 起動で 2 件が緑になる (実機確認)
 
@@ -57,7 +57,7 @@ Scenario: CI で実行される
 - E2E: 3 シャードで 185 → 187 件 (08 完了後は 187 → 189 件)
 
 ## 見積もり
-3 SP / 依存: なし。PBI 2026-12-18-08 とは独立だが、CI の除外正規表現 (`@requires-ai|@headed-only`) を共有するため、タグの変更をどちらが先にやっても干渉しないよう、08 側の手順に 2 タグ指定を先に入れておく。
+3 SP / 依存: PBI 2026-12-18-08 は完了済み (PR #273)。現在 CI の E2E 除外は `--grep-invert @headed-only` のみで、この 2 件が外れている。09 ではこの除外と pin を外す。
 
 ## 技術的考慮事項
 - **なぜなぜ分析**: 原因系・検証系・設計系の各 30 回を 08 とあわせて実施し、要旨は `dev-docs/whywhy-2026-12-19-e2e-remaining-pbis.md` に記録。要点は「`launchPersistentContext` は手動起動なのでプロジェクトの `use.headless` を読まない。`interaction` の `headless: false` は事実上死んだ設定。headed 化は interaction 全 24 件の起動時間と安定性に波及するため、08 と分離して 2 件の実行可否とあわせて計測する」。
@@ -77,15 +77,15 @@ grep -n "requires-ai\|headed-only\|grep-invert" .github/workflows/tests.yml pack
 確認結果 (2026-12-18):
 - `launchExtensionContext.ts:186-192` は `channel` / `locale` / `args` / `serviceWorkers` / `acceptDownloads` のみ渡す。`headless` なし。型の既定は true (types.d.ts:17865-17871)
 - `playwright.config.ts:152` の `headless: false` は `interaction` のみ。fixture 側は `use.headless` を読んでいない
-- `history-panel-ui.spec.ts:142` の describe が `@interaction @requires-ai`、`:156-158` に「4 sections come from a real AI backend」という誤ったコメントがある (09 で直す)
-- `tests-workflow-shape.test.ts:94-106` が両 spec の `@requires-ai` 存在と CI の `--grep-invert @requires-ai` を pin している
+- `history-panel-ui.spec.ts:142` の describe は `@interaction @headed-only` (PR #271 で訂正済み)。コメントも headed 起動の説明に直っている
+- `tests-workflow-shape.test.ts` が CI の `--grep-invert @headed-only` と `history-panel-ui` の `@headed-only`、ask-history に除外タグが無いことを pin している
 
 ### 実装手順
 1. `LaunchExtensionContextOptions` に `headless?: boolean` を足し、`launchPersistentContext` に渡す (未指定なら渡さなかった従来の挙動と同じにする)
 2. fixture 側で Playwright の `headless` オプションを読み、`launchExtensionContext` に渡す。`extension-shared.fixture` (PBI 07) を作る際も key に含める
-3. `history-panel-ui.spec.ts` の `@requires-ai` を `@headed-only` に直し、誤ったコメントを「SW 起点ダウンロードは headed でのみ page の download イベントに出る」に直す
-4. CI の除外を `--grep-invert @requires-ai` に戻す (08 が先に済んでいれば) か、2 タグ指定のまま `@headed-only` を外す
-5. `tests-workflow-shape.test.ts` の pin を、`history-panel-ui` に `@headed-only` が付いていることと CI が `@requires-ai` を外すことの検証に更新する
+3. `history-panel-ui.spec.ts` のタグとコメントは PR #271 で訂正済み。実装では触らない
+4. CI の `--grep-invert @headed-only` を外す (および `package.json` の `test:e2e:ci` ミラーからも外す)
+5. `tests-workflow-shape.test.ts` の pin を、`history-panel-ui` に除外タグが無いことと CI のコマンドに `--grep-invert` が無いことの検証に更新する
 6. CI 3 シャードで interaction 全 24 件と新たに入った 2 件を確認し、所要時間を比較する
 7. ローカルの headed 起動で 2 件が通ることを実機確認し、`dev-docs/ADR/2026-09-26-test-suite-execution-time-contract.md` に追記する
 
@@ -95,13 +95,13 @@ grep -n "requires-ai\|headed-only\|grep-invert" .github/workflows/tests.yml pack
 - **起動に時間がかかる。** headed は headless より起動が遅い場合がある。3 シャードの wall と相互作用 (シャードの偏り) を確認する
 - **`--headless` を独自に渡さない。** Playwright の `headless` オプションを使わず `args` に `--headless` を足すと意味が二重になる。Playwright のオプションで渡す
 - **既存テストの前提変更。** interaction の他のテストは headless で緑だった。headed で新たに落ちるものが出たら、それは headed でしか露出しない不具合か前提の脆さなので、テストを直すか隔離して理由を残す
-- **`@requires-ai` タグの残存。** 09 の完了時点で残る `@requires-ai` は PBI 08 の ask-history 2 件だけ。08 が没か延期なら 2 タグ除外のまま
+- **除外タグは 09 で全部外れる。** 08 完了後は `@headed-only` の 2 件だけが外れており、09 完了で CI の `--grep-invert` は不要になる。消し忘れるとテストが 2 件増えないので、pin テストで「同じ除外が残っていない」ことを確かめる
 - ESM import は `.js` 拡張子必須。コメントは非自明な WHY のみ。絵文字禁止
 
 ## Definition of Done
 - [ ] `headless` が `launchExtensionContext` から Playwright に転送され、`interaction` が headed で起動する
 - [ ] `history-panel-ui.spec.ts` の 2 件が CI で緑 (test ジョブの実行数が +2)
-- [ ] `@headed-only` タグが 2 件に残り、CI の除外が `@requires-ai` の 1 タグに戻る (08 完了前提)
+- [ ] `@headed-only` タグが 2 件から外れ、CI と `test:e2e:ci` から `--grep-invert` が消える
 - [ ] interaction 全 24 件の前後の所要時間が PR 本文に記録されている
 - [ ] 起動オプション転送の単体テストがある (ならなくても引数組み立ての pin)
 - [ ] `npm run validate` が通る

@@ -14,13 +14,12 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
-### 2026-12-18 E2E の残件 (context 共有・AI 依存テスト・headed 起動) (3件) ― ⬜ 未着手 🔧非機能追加
+### 2026-12-18 E2E の残件 (context 共有・headed 起動) (2件) ― ⬜ 未着手 🔧非機能追加
 
-2026-12-18 の CI 変更 (3 シャード化と二重実行の除去) の後に実施したなぜなぜ分析 30 回 x 3 視点の結果。実測 (CI run 50307777356) は 233 実行 / 75 ファイル実行 / テスト本体 510.2s、起動費は 1 回 0.6〜0.8 秒。旧見積もりの −300 秒は誤りで、ファイルごとの起動が残るため上限は 1 シャード約 28 秒。10 (重複除去、1 SP) は 2026-12-19 に PR #272 で完了・アーカイブ済み。残りの実行順は 08 (ask-history 2 件を SW の擬似 LanguageModel で CI に戻す、3 SP) → 09 (headed 起動オプションの転送とレポート 2 件、3 SP) → 07 (context 共有、8 SP)。分析の全文は `dev-docs/whywhy-2026-12-19-e2e-remaining-pbis.md`。
+2026-12-18 の CI 変更 (3 シャード化と二重実行の除去) の後に実施したなぜなぜ分析 30 回 x 3 視点の結果。実測 (CI run 50307777356) は 233 実行 / 75 ファイル実行 / テスト本体 510.2s、起動費は 1 回 0.6〜0.8 秒。旧見積もりの −300 秒は誤りで、ファイルごとの起動が残るため上限は 1 シャード約 28 秒。10 (重複除去、1 SP) は 2026-12-19 に PR #272、08 (Ask 履歴を SW の擬似 LanguageModel で CI に戻す、3 SP) は同日 PR #273 で完了・アーカイブ済み。残りの実行順は 09 (headed 起動オプションの転送とレポート 2 件、3 SP) → 07 (context 共有、8 SP)。分析の全文は `dev-docs/whywhy-2026-12-19-e2e-remaining-pbis.md`。
 
 | NN | PBI | 種別 | SP | 難易度 | 副作用 |
 |---|---|---|---:|---|---|
-| 08 | [Ask 履歴 E2E を Service Worker の擬似 LanguageModel で CI に戻す](2026-12-18-08-test-e2e-ai-backend-stub.md) | 🔧非機能追加 | 3 | 🟡 | 🟢 |
 | 09 | [調査レポート E2E が headed で走るよう起動オプションを転送する](2026-12-18-09-fix-e2e-headed-context-option.md) | 🔧非機能追加 | 3 | 🟡 | 🟡 |
 | 07 | [E2E の extension context をファイル単位で共有して起動固定費を削る](2026-12-18-07-refactor-e2e-context-reuse.md) | 🔧非機能追加 | 8 | 🔴 | 🟡 |
 
@@ -1010,6 +1009,10 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
+
+### 2026-12-18 E2E 残件 (2件) 完了 ― 08 (Ask 履歴の擬似 LanguageModel)
+
+- [Ask 履歴 E2E を Service Worker の擬似 LanguageModel で CI に戻す](../dev-docs/archived/pbi/2026-12-18-08-test-e2e-ai-backend-stub.md)(✅ 完了 2026-12-19、PR #273。`testDir/e2e/fixtures/fakeBuiltInAi.ts` が `context.serviceWorkers()[0].evaluate` で `globalThis.LanguageModel` を差し替え、実モデルなしで Ask 履歴の回答 2 件を CI に復帰。失敗系 1 件も追加。CI の除外は `--grep-invert @headed-only` のみになり、test ジョブは 137 → 140 件。副産物として、ask 検索が質問文を literal に照合するため自然文の質問では no_evidence になること、引用の順序が rank 同点で不定だったことも判明し、テストを直した)
 
 ### 2026-12-18 E2E 残件 (1件) 完了 ― 10 (usability 重複の除去)
 

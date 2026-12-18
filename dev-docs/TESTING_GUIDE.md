@@ -75,6 +75,15 @@ spec. Keep specs passing both on Linux CI and on macOS local runs.
 - **No real-time waits**: E2E follows the same rule as unit tests (poll a
   readiness condition with an upper bound; keep polling intervals at 10
   seconds or less). See [TEST_RULE.md](TEST_RULE.md).
+- **On-device AI in Ask history E2E**: CI has no on-device model, so the
+  answered scenarios install a fake `globalThis.LanguageModel` in the service
+  worker (`testDir/e2e/fixtures/fakeBuiltInAi.ts`, PBI 2026-12-18-08) and
+  assert the wiring (local_only route, evidence prompt) rather than model
+  quality. To run the same spec against a real on-device model locally, set
+  `E2E_REAL_BUILTIN_AI=1` with headed Chromium that has the Prompt API; the
+  fake is skipped then. Note the ask search matches the question text literally
+  (FTS trigram / LIKE), so a question must contain a term that occurs in the
+  seeded rows to find evidence.
 
 ## Rust CLI schema fixtures
 
