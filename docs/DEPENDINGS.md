@@ -2,14 +2,14 @@
 
 依存パッケージの棚卸し、ライセンスポリシーとの照合結果、アップデート確認の仕組みと最終確認日、現在の運用方針をまとめた文書。
 
-- 最終確認日: 2026-12-13（node-forge 1.4.4 で GHSA-86w9 検出消滅を確認し §6.1 の受容を終了。監査スコープは §3 の二層化定義に従う）
+- 最終確認日: 2026-12-19（開発依存 18 件を最新化し `@peculiar/webcrypto` 2.0.0 の保留を解除。node-forge 1.4.4 で GHSA-86w9 の検出消滅を確認済みで §6.1 の受容は終了。監査スコープは §3 の二層化定義に従う）
 - 対象: `package.json` の `dependencies` / `devDependencies` / `overrides`、および lockfile 上の推移依存
 
 ## 1. 依存の全体像
 
 - ランタイム依存（配布物に同梱）: 2 件のみ。いずれも SQLite WASM 関連
 - 開発依存: 29 件。ビルド・テスト・静的解析ツールチェーンで、配布物には含まれない
-- lockfile 上のパッケージ総数: 938（うち `node_modules` に実インストールされてライセンス走査の対象になるのは 756）
+- lockfile 上のパッケージ総数: 979（うち `node_modules` に実インストールされてライセンス走査の対象になるのは 766）
 - 動作環境: Node.js >= 24、npm >= 10（`engines` フィールド）
 
 ### ランタイム依存
@@ -23,9 +23,9 @@
 
 | グループ | パッケージ（インストール済みバージョン） |
 |---|---|
-| ビルド | `wxt` (0.21.5), `vite` (8.3.8), `esbuild` (0.28.2), `typescript` (7.0.2) |
-| テスト | `vitest` (5.1.1), `@playwright/test` (1.65.1), `happy-dom` (21.0.4), `jsdom` (31.0.1), `@stryker-mutator/core` / `vitest-runner` (10.1.1), `better-sqlite3` (13.2.0) |
-| 静的解析 | `oxlint` (1.94.0), `eslint` (10.15.0), `knip` (6.47.0) |
+| ビルド | `wxt` (0.21.5), `vite` (8.4.4), `esbuild` (0.28.2), `typescript` (7.1.2) |
+| テスト | `vitest` (5.1.2), `@playwright/test` (1.66.1), `happy-dom` (21.0.4), `jsdom` (31.3.0), `@stryker-mutator/core` / `vitest-runner` (10.2.0), `better-sqlite3` (13.2.0) |
+| 静的解析 | `oxlint` (1.98.0), `eslint` (10.17.0), `knip` (6.56.2) |
 | コンプライアンス | `license-checker` (25.0.1), `@cyclonedx/cyclonedx-npm` (7.0.1) |
 
 ### overrides（ピン留め）
@@ -52,9 +52,9 @@
   - 禁止ライセンス: GPL, AGPL, LGPL, SSPL, OSL, EUPL, NPL, Commons Clause。ただし `(MIT OR GPL-3.0-or-later)` のように許容側を選択できるデュアルライセンスは例外
   - ライセンス不明（UNKNOWN）は警告のみで失敗にはしない
 
-### 照合結果（2026-11-26 実測）
+### 照合結果（2026-12-19 実測）
 
-- `npm run check-licenses` → 756 パッケージ、違反 0 件で PASS（2026-11-26 に再実行）
+- `npm run check-licenses` → 766 パッケージ、違反 0 件で PASS（2026-12-19 に再実行）
 - ランタイム依存 2 件はともに MIT であり、配布物への同梱にライセンス上の問題はない
 - `wa-sqlite` は上流の `package.json` に `license` フィールドが存在しない。同梱の `LICENSE` ファイルが MIT 文面であることを人間が検証済みであり、SBOM 生成時に `scripts/generate-sbom.mjs` の補正テーブル（`LICENSE_CORRECTIONS`、人間検証済みパッケージのみ登録を許可）で MIT を表明している
 
@@ -62,11 +62,20 @@
 
 | 確認経路 | 内容 | 実行タイミング | 最終確認日 |
 |---|---|---|---|
-| `npm run release:check:deps` | 二層判定。prod スコープ（`--omit=dev`、配布物に混入しうる範囲）の critical / high は失敗。dev-only（フル監査にのみ現れる）は §6 の到達可能性メモがあれば警告（通過）、なければ失敗 + `npm outdated` による重大パッケージのメジャードリフト警告（warn のみ）+ ライセンス検査 + 実インストールと lockfile の一致検査 | リリース時（`release:check`） | 2026-10-25（6.9.59、dev-only HIGH 4 件を warn として PASS） |
+| `npm run release:check:deps` | 二層判定。prod スコープ（`--omit=dev`、配布物に混入しうる範囲）の critical / high は失敗。dev-only（フル監査にのみ現れる）は §6 の到達可能性メモがあれば警告（通過）、なければ失敗 + `npm outdated` による重大パッケージのメジャードリフト警告（warn のみ）+ ライセンス検査 + 実インストールと lockfile の一致検査 | リリース時（`release:check`） | 2026-12-19（prod / dev-only high 0 件、PASS） |
 | `npm run check:deps:audit-warn`（`validate` に組込） | 上と同じ二層分類を fail→warn に読み替えて常時 exit 0 で報告。日常ゲートでの早期認知用。ネットワーク到達不能時も警告のみ | `npm run validate` の一部として毎回 | 2026-10-25（導入） |
-| `npm run check:dependings`（`release:check --category=dependings` に組込） | 本書 §1 の数値（ランタイム表・主要群表・件数・`THIRD_PARTY_NOTICES.md` 件数・最終確認日）と `package.json` / `package-lock.json` の突合。不一致は FAIL。数値の再生成は `npm run generate:dependings` | リリース時（`release:check`） | 2026-11-26（導入） |
+| `npm run check:dependings`（`release:check --category=dependings` に組込） | 本書 §1 の数値（ランタイム表・主要群表・件数・`THIRD_PARTY_NOTICES.md` 件数・最終確認日）と `package.json` / `package-lock.json` の突合。不一致は FAIL。数値の再生成は `npm run generate:dependings` | リリース時（`release:check`） | 2026-12-19（更新） |
 | CI（`.github/workflows/ci.yml`） | `npm audit --audit-level=high --omit=dev`（= prod スコープ。release gate の prod 層と同義）、`npm run check-licenses`、SBOM 生成とアーティファクト保存 | `package.json` / `package-lock.json` 等の変更を含む PR・push | 常時 |
 | `.github/workflows/security-audit.yml` | フル `npm audit`（devDependencies 含む、high 以上で失敗） | 毎週月曜 03:00 UTC + 手動起動 | 定期 |
+
+### 直近の依存更新（2026-12-19）
+
+- 反映済み（本書 §1 の数値に反映）: 開発依存 18 件を最新化。`typescript` 7.0.2→7.1.2、`vite` 8.3.8→8.4.4、`vitest` / `@vitest/coverage-v8` 5.1.1→5.1.2、`@playwright/test` 1.65.1→1.66.1、`jsdom` 31.0.1→31.3.0、`@stryker-mutator/core` / `vitest-runner` 10.1.1→10.2.0、`eslint` 10.15.0→10.17.0、`oxlint` 1.94.0→1.98.0、`oxc-parser` 0.156.0→0.163.0（exact pin）、`knip` 6.47.0→6.56.2、`@axe-core/playwright` 4.14.0→4.14.1、`@types/chrome` 0.3.7→0.3.10、`@types/node` 26.6.6→26.6.12、`web-ext` 10.8.0→10.10.0、`@peculiar/webcrypto` 1.7.2→2.0.0（メジャー）、`puppeteer-core` 25.18.1→26.3.0（メジャー）
+- 保留の解除: `@peculiar/webcrypto` 2.0.0 は crypto を含む全テストと型チェックの実測が通ったため適用した（ESM-only 化、peer の webcrypto-core 2 系への追随。ライセンス適合・ESM 環境で問題なし）
+- メジャー・注目点: `puppeteer-core` 26 は `installExtension()` の戻り値が Extension オブジェクトに変わったが、GA smoke の呼び出しは戻り値未使用。実 Firefox での `npm run smoke:ga` を次回リリース前に確認する。`@playwright/test` 1.66 はブラウザが Chromium 161 / Firefox 162 系へ上がるため、ローカルと CI でブラウザの再取得が必要。`oxc-parser` 0.163 と `knip` 6.56 の組み合わせで lockfile に knip 用の入れ子コピー（0.162.0）ができる
+- 意図的に未反映: なし（範囲外のメジャーなし）。`@types/node` は 26 系のまま（CI ランタイムは Node 24、方針は別途検討）
+- 検証: `npm run validate`、`npm run build`、`npm run check-licenses`、`npm run release:check:deps`、PR の CI 3 シャード E2E。`npm audit` は prod 0 / dev-only moderate 17（high・critical 0）
+- 履歴として残す: 2026-11-26 時点の記録は以下に据え置く
 
 ### 直近の依存更新（2026-11-26）
 
@@ -91,7 +100,7 @@
 
 ### 既知の限界
 
-- release gate の outdated チェックは current と wanted（要求範囲内の最新）を比較するため、`typescript` 7 のような範囲外メジャーは警告対象にならない。範囲外メジャーの把握は `npm outdated` の手動確認に依存する
+- release gate の outdated チェックは current と wanted（要求範囲内の最新）を比較するため、範囲外メジャーは警告対象にならない。範囲外メジャーの把握は `npm outdated` の手動確認に依存する
 - メジャードリフト警告の監視対象（`CRITICAL_PACKAGES`）: `wxt`, `@subframe7536/sqlite-wasm`, `vitest`, `@playwright/test`, `typescript`, `vite`, `eslint`, `wa-sqlite`
 
 ### 依存の実質的な更新
@@ -99,20 +108,21 @@
 - ランタイム依存は 2026-06-09（`wa-sqlite`）、2026-06-17（`@subframe7536/sqlite-wasm`）に導入。2026-11-26 時点の要求範囲は `@subframe7536/sqlite-wasm` ~1.4.1、`wa-sqlite` ~1.0.0
 - 開発依存の構成変更は 2026-07-24（未使用依存と Svelte ツールチェーンの削除）以降、oxlint 移行と TypeScript 7 移行（`@typescript-eslint/*` 撤去、`oxc-parser` 追加等）を反映済み
 - 2026-09-26: 範囲内の minor / patch 更新 9 件を lockfile に反映（vitest ペアは要求範囲を ^5.0.2 に更新）。反映後、`npm run validate` と `npm run release:check:deps` が PASS
+- 2026-12-19: 開発依存 18 件（minor / patch 16 と exact pin の oxc-parser、メジャー 2 件の @peculiar/webcrypto 2.0.0 / puppeteer-core 26.3.0）を lockfile に反映。lockfile 総数は 938→979、ライセンス走査対象は 756→766（knip の oxc-parser 入れ子と webcrypto の peer 群が主因）。全テスト・型・lint・ライセンス・ビルド・E2E の実測後に適用
 - 実効バージョンは lockfile で固定し、`npm ci` で再現する。lockfile と実インストールの不一致は release gate が失敗させる
 
 ## 4. 現在の扱い
 
 - ランタイム依存は配布物に同梱される。Firefox ビルドでは `wasm/wa-sqlite-async.wasm` を同一オリジンからロードする
-- `THIRD_PARTY_NOTICES.md`: `npm run generate-notices` で手動生成する。CI での自動検証は生成結果が macOS / Linux で差異を出すため 2026-07-19 に削除済み。最終生成は 2026-12-13（756 パッケージ分）で、現在の 756 パッケージと一致
+- `THIRD_PARTY_NOTICES.md`: `npm run generate-notices` で手動生成する。CI での自動検証は生成結果が macOS / Linux で差異を出すため 2026-07-19 に削除済み。最終生成は 2026-12-19（766 パッケージ分）で、現在の 766 パッケージと一致
 - `sbom.json`: CycloneDX 形式。`.gitignore` 対象でコミットしない。CI が生成し、90 日間アーティファクトとして保管する
 - 更新運用: lockfile を事実源とし、バージョン範囲内の更新は lockfile の更新で取り込む。脆弱性は CI（prod スコープ）+ 日常 gate（`validate` 内 audit warn）+ 週次監査（フル）+ リリースゲート（二層判定）+ 文書鮮度検査（`check:dependings`）の 5 層で検出する。各層のスコープ定義は §3 の表を正とし、CI と release で「監査」の意味がずれないようにする。文書数値の更新は `npm run generate:dependings` で行い、§5 の判定文と §6 の受容記録は手書きのままとする
 
 ## 5. 判定と注意点
 
-- 判定: ライセンスポリシー上の問題なし。全 756 パッケージが許容ライセンスに適合（2026-12-13 実測）。prod スコープの脆弱性 critical / high は 0 件。フル監査の dev-only HIGH は 0 件（node-forge 系 4 件は node-forge 1.4.4 で解消、§6.1 参照）
-- `THIRD_PARTY_NOTICES.md` は 2026-12-13 に 756 パッケージ分で再生成済みで、lockfile 由来の件数と一致している
-- 未反映の更新は 1 件。`@peculiar/webcrypto` 2.0.0 は webcrypto-core 2 系の parity 未実測のため保留（1.7.2 の JWK `alg` 修正は範囲内 patch として適用済み）。`typescript` 7 は移行完了（`typescript` ^7.0.2、oxlint 化で `@typescript-eslint/*` 撤去）のため本項目から除去した
+- 判定: ライセンスポリシー上の問題なし。全 766 パッケージが許容ライセンスに適合（2026-12-19 実測）。prod スコープの脆弱性 critical / high は 0 件。フル監査の dev-only HIGH は 0 件、moderate は 17 件（推移依存。node-forge 系は 1.4.4 で解消し §6.1 の受容は終了済み）
+- `THIRD_PARTY_NOTICES.md` は 2026-12-19 に 766 パッケージ分で再生成済みで、lockfile 由来の件数と一致している
+- 未反映の更新は 0 件。`@peculiar/webcrypto` 2.0.0 は 2026-12-19 に crypto テスト群の再実測を経て適用し保留を解除した。`typescript` 7 は移行完了済み（`typescript` ^7.1.2、oxlint 化で `@typescript-eslint/*` 撤去）
 
 ## 6. リスク受容記録
 
