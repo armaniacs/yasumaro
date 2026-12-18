@@ -133,6 +133,18 @@ describe('extension E2E job', () => {
     );
   });
 
+  it('cannot run the usability suite twice', () => {
+    // Every file under e2e/usability also carries @extension, so the extension
+    // project ran the same 48 tests as the usability job (94.3s across the
+    // three shards of the test job). The usability project owns the directory.
+    const config = readFileSync(join(repoRoot, 'testDir/playwright.config.ts'), 'utf8');
+    const extensionProject = config.slice(
+      config.indexOf("name: 'extension',"),
+      config.indexOf("name: 'extension-heavy',"),
+    );
+    expect(extensionProject).toContain("'**/usability/**'");
+  });
+
   it('keeps the local CI mirror selecting the same projects', () => {
     // `npm run test:e2e:ci` is how a developer reproduces the CI E2E job. Left
     // on `--grep @extension` it would keep running the usability project twice

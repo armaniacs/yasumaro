@@ -92,6 +92,11 @@ export default defineConfig({
       // live in extension-heavy below. testIgnore keeps the fast
       // `--project=extension` run free of them; CI names both projects
       // (`--project=extension --project=extension-heavy`).
+      //
+      // PBI 2026-12-18-10: every file under e2e/usability/ also carries
+      // @extension, so without this ignore the usability suite (48 tests,
+      // 94.3s in the sharded CI run) ran in both the test job and the
+      // usability job. The usability project below owns that directory.
       testIgnore: [
         '**/content-script-recording.spec.ts',
         '**/capture-late-rescan.spec.ts',
@@ -99,6 +104,7 @@ export default defineConfig({
         '**/recording-traceId.spec.ts',
         '**/session-timeline-reminders.spec.ts',
         '**/manual-entry-routes.spec.ts',
+        '**/usability/**',
       ],
       timeout: 60_000,
       expect: { timeout: 15_000 },
@@ -169,9 +175,11 @@ export default defineConfig({
     {
       // Usability suite (PBI 2026-09-13 backlog 0913a): task-completion,
       // a11y, i18n-layout, and friction-metrics specs. Scoped by directory
-      // rather than a grep tag — every file under e2e/usability/ already
-      // carries @extension too, so the two projects both run it, which is
-      // fine (task-friction-metrics.spec.ts is the only usability-only file).
+      // rather than a grep tag: every file here carries @extension too, so the
+      // extension project excludes `**/usability/**` (PBI 2026-12-18-10) and
+      // this project plus the usability CI job own the directory. Run this
+      // project or the whole suite for usability coverage; `--project=extension`
+      // alone no longer includes it.
       name: 'usability',
       testDir: './e2e/usability',
       timeout: 60_000,

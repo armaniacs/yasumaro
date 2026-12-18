@@ -21,10 +21,17 @@
 
 起動費の根拠は、ほかに何もしていないテストの実測: `constant-time-compare-availability.spec.ts` 1 件 0.7s、`pii-wasm-initialization.spec.ts` 1 件 0.9s、`service-worker-orchestration.spec.ts` 5 件が各 0.93s、`popup-version-display.spec.ts` 2 件が各 0.8s。context 起動 (Chromium プロセス + extension 読込 + SW 登録待ち 200ms ポーリング、`testDir/e2e/fixtures/launchExtensionContext.ts:43-47,145-163`) の費目が大半。
 
-理論上限は (テスト数 − ファイル数) x 起動費:
+理論上限は (テスト数 − ファイル数) x 起動費 (2026-12-18 の 233 実行 / 75 ファイル実行の時点):
 - 全ジョブ合算: (233 − 75) x 0.7 ≒ 111s
 - test ジョブ (3 シャード配分): (185 − 62) x 0.7 ≒ 86s → 1 シャードあたり約 28s が上限
 - 起動を共有できない Group C を除いた現実的な到達点: 1 シャード 20〜30 秒 / usability ジョブ 15〜25 秒
+
+**PBI 2026-12-18-10 完了後 (2026-12-19) のベースライン**: test ジョブ 137 実行 / 49 ファイル実行
+(extension 99・extension-heavy 18・interaction 20)、usability ジョブ 48 実行 / 13 ファイル実行。
+合計 185 実行 / 62 ファイル実行で、上限は (185 − 62) x 0.7 ≒ 86s、test ジョブ分は
+(137 − 49) x 0.7 ≒ 62s → 1 シャード約 20s。旧 233 実行の数値は重複除去前の記録として残す。
+また、重複除去後は test ジョブの最長シャードが shard 3 (本体 2.0m、shard 1 は 1.4m) と
+偏っており、壁時計は最大シャードで決まる。07 の計測では平均ではなく最大シャードを見る。
 
 ## BDD受け入れシナリオ
 
