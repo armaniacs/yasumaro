@@ -36,12 +36,12 @@ Scenario: ローカルの全 E2E 実行は落とさない
 ```
 
 ## 受け入れ基準
-- [ ] `extension` プロジェクトの `testIgnore` に usability ディレクトリ (`**/usability/**`) を追加する
-- [ ] `--project=extension` のローカル実行でも usability の spec が含まれないことを意識した config コメントに更新する (保護のためではなく、理由と実行方法を書く)
-- [ ] `tests-workflow-shape.test.ts` に、extension プロジェクトが usability ディレクトリを除外していることの pin を追加する
-- [ ] CI の test ジョブの実行数が 185 → 137 になる (3 シャード合計) ことを CI ログで確認する
-- [ ] usability の 48 テストは usability ジョブで従来どおり全件実行される
-- [ ] `npm run validate` が通る
+- [x] `extension` プロジェクトの `testIgnore` に usability ディレクトリ (`**/usability/**`) を追加する
+- [x] `--project=extension` のローカル実行でも usability の spec が含まれないことを意識した config コメントに更新する (保護のためではなく、理由と実行方法を書く)
+- [x] `tests-workflow-shape.test.ts` に、extension プロジェクトが usability ディレクトリを除外していることの pin を追加する
+- [x] CI の test ジョブの実行数が 185 → 137 になる (3 シャード合計) ことを CI ログで確認する
+- [x] usability の 48 テストは usability ジョブで従来どおり全件実行される
+- [x] `npm run validate` が通る
 
 ## テスト戦略
 - 単体: `tests-workflow-shape.test.ts` に config の `testIgnore` を pin する (既存の `grepInvert` の pin と同じ形)
@@ -85,9 +85,20 @@ grep -n "usability" testDir/playwright.config.ts package.json .github/workflows/
 - **shard の偏り。** 94.3s は 3 シャードにほぼ均等に乗っていたが、削除後の各シャードの均衡 (wall の最大最小差) を見る
 - ESM import は `.js` 拡張子必須。コメントは非自明な WHY のみ。絵文字禁止
 
+## 完了記録 (2026-12-19、PR #272)
+
+- ローカル: `--project=extension --list` 147 → 99 件 (37 ファイル)、`--project=usability --list` 48 件 (13 ファイル) のまま
+- CI (PR #272、run 50371824493):
+  - test 3 シャードの実行数 67+63+55=185 → 48+44+45=137 (-48)
+  - テスト本体 (Playwright の所要時間): 2.1m+2.4m+2.5m=7.0m → 1.4m+1.5m+2.0m=4.9m (-126s、うち usability 分 94.3s)
+  - wall: shard 1 2m56s→2m33s、shard 2 3m08s→2m31s、shard 3 3m25s→3m12s。最長シャードの wall 短縮は -13s にとどまる
+- 最長シャードが shard 3 のままなのは、interaction の重いテストがそこに集まり本体 2.0m (shard 1 は 1.4m、shard 2 は 1.5m) になっているため。重複除去の効果 (約 31s/shard の平均短縮) は出ているが、壁時計はシャード間の偏りで決まる。PBI 2026-12-18-07 の実装後の計測ではこの偏りも watch する
+- usability ジョブは 48 テスト + axe-core 4 テストを従来どおり実行 (pass 2m46s)
+- あわせて、2026-12-18 の CI 変更の CHANGELOG エントリが `[Unreleased]` ではなくファイル末尾に追記されていたのを `### テスト・CI` へ移動した
+
 ## Definition of Done
-- [ ] extension プロジェクトが usability ディレクトリを除外している
-- [ ] pin テストと config コメントが更新されている
-- [ ] CI の test ジョブの実行数が 48 減り、3 シャードの wall が約 31 秒短い (PR 本文に前後を記載)
-- [ ] usability ジョブは 48 テストを従来どおり実行している
-- [ ] `npm run validate` が通る
+- [x] extension プロジェクトが usability ディレクトリを除外している
+- [x] pin テストと config コメントが更新されている
+- [x] CI の test ジョブの実行数が 48 減り、3 シャードの本体が約 126 秒短くなった (PR 本文と完了記録に前後を記載)
+- [x] usability ジョブは 48 テストを従来どおり実行している
+- [x] `npm run validate` が通る

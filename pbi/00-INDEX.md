@@ -14,13 +14,12 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
-### 2026-12-18 E2E の残件 (context 共有・AI 依存テスト・headed 起動・重複) (4件) ― ⬜ 未着手 🔧非機能追加
+### 2026-12-18 E2E の残件 (context 共有・AI 依存テスト・headed 起動) (3件) ― ⬜ 未着手 🔧非機能追加
 
-2026-12-18 の CI 変更 (3 シャード化と二重実行の除去) の後に実施したなぜなぜ分析 30 回 x 3 視点の結果。実測 (CI run 50307777356) は 233 実行 / 75 ファイル実行 / テスト本体 510.2s、起動費は 1 回 0.6〜0.8 秒。旧見積もりの −300 秒は誤りで、ファイルごとの起動が残るため上限は 1 シャード約 28 秒。実行順は 10 (重複除去、1 SP) → 08 (ask-history 2 件を SW の擬似 LanguageModel で CI に戻す、3 SP) → 09 (headed 起動オプションの転送とレポート 2 件、3 SP) → 07 (context 共有、8 SP)。分析の全文は `dev-docs/whywhy-2026-12-19-e2e-remaining-pbis.md`。
+2026-12-18 の CI 変更 (3 シャード化と二重実行の除去) の後に実施したなぜなぜ分析 30 回 x 3 視点の結果。実測 (CI run 50307777356) は 233 実行 / 75 ファイル実行 / テスト本体 510.2s、起動費は 1 回 0.6〜0.8 秒。旧見積もりの −300 秒は誤りで、ファイルごとの起動が残るため上限は 1 シャード約 28 秒。10 (重複除去、1 SP) は 2026-12-19 に PR #272 で完了・アーカイブ済み。残りの実行順は 08 (ask-history 2 件を SW の擬似 LanguageModel で CI に戻す、3 SP) → 09 (headed 起動オプションの転送とレポート 2 件、3 SP) → 07 (context 共有、8 SP)。分析の全文は `dev-docs/whywhy-2026-12-19-e2e-remaining-pbis.md`。
 
 | NN | PBI | 種別 | SP | 難易度 | 副作用 |
 |---|---|---|---:|---|---|
-| 10 | [usability 48 テストが test ジョブでも走る重複を止める](2026-12-18-10-fix-e2e-usability-project-duplicate.md) | 🔧非機能追加 | 1 | 🟢 | 🟢 |
 | 08 | [Ask 履歴 E2E を Service Worker の擬似 LanguageModel で CI に戻す](2026-12-18-08-test-e2e-ai-backend-stub.md) | 🔧非機能追加 | 3 | 🟡 | 🟢 |
 | 09 | [調査レポート E2E が headed で走るよう起動オプションを転送する](2026-12-18-09-fix-e2e-headed-context-option.md) | 🔧非機能追加 | 3 | 🟡 | 🟡 |
 | 07 | [E2E の extension context をファイル単位で共有して起動固定費を削る](2026-12-18-07-refactor-e2e-context-reuse.md) | 🔧非機能追加 | 8 | 🔴 | 🟡 |
@@ -1011,6 +1010,10 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
+
+### 2026-12-18 E2E 残件 (1件) 完了 ― 10 (usability 重複の除去)
+
+- [usability 48 テストが test ジョブでも走る重複を止める](../dev-docs/archived/pbi/2026-12-18-10-fix-e2e-usability-project-duplicate.md)(✅ 完了 2026-12-19、PR #272。`extension` プロジェクトの `testIgnore` に `**/usability/**` を追加し、test ジョブの 3 シャード合計 185 → 137 件、テスト本体 7.0m → 4.9m(-126s、うち usability 分 94.3s)。最長シャードの wall は 3m25s → 3m12s(-13s) で、残る律速は interaction の重いテストが集まる shard 3 の偏り)
 
 ### 2026-12-18 大局的コード改善 round5 (6件) 完了 ― 6件
 
