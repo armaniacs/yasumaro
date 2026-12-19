@@ -9476,7 +9476,7 @@ MIT License
 
 ---
 
-## @types/node@26.6.12
+## @types/node@24.19.5
 
 - **License:** MIT
 - **Repository:** https://github.com/DefinitelyTyped/DefinitelyTyped
@@ -21631,7 +21631,7 @@ THE SOFTWARE.
 
 ---
 
-## htmlparser2@12.0.0
+## htmlparser2@10.1.0
 
 - **License:** MIT
 - **Repository:** https://github.com/fb55/htmlparser2
@@ -37014,7 +37014,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 
 ---
 
-## undici-types@8.9.0
+## undici-types@7.24.6
 
 - **License:** MIT
 - **Repository:** https://github.com/nodejs/undici

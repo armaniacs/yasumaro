@@ -93,7 +93,7 @@
     "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/chrome": "^0.3.10",
-    "@types/node": "^26.6.12",
+    "@types/node": "^24.19.5",
     "@vitest/coverage-v8": "^5.1.2",
     "adm-zip": "^0.6.1",
     "better-sqlite3": "^13.2.0",
@@ -121,7 +121,6 @@
   },
   "overrides": {
     "adm-zip": "^0.6.1",
-    "htmlparser2": "~12.0.0",
     "shell-quote": ">=1.10.0",
     "tmp": ">=0.2.6",
     "uuid": "^11.1.1"
