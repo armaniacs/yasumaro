@@ -9,6 +9,8 @@ import {
 } from './fixtures/dashboardSqliteHelpers.js';
 import { seedPrivacyConsent } from './fixtures/privacyConsentSeed.js';
 import { pickLoopbackPort, listenHttp } from './fixtures/localServers.js';
+// Opt-out (PBI 2026-12-18-07): extension-heavy real-time spec; SW/tab state must not leak across tests.
+test.use({ sharedContext: false });
 
 /**
  * manual-entry-routes.spec.ts

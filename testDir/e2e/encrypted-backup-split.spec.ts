@@ -25,6 +25,8 @@ import { mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
+// Opt-out (PBI 2026-12-18-07): encrypted backup flow depends on master-password/encryption state.
+test.use({ sharedContext: false });
 
 test.use({ locale: 'en-US' });
 

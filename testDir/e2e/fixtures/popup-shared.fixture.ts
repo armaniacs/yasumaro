@@ -8,15 +8,19 @@
  * interception) are injected via `initScript`, and the presence of the
  * chrome.tabs.query stub is explicit via `tabStub`.
  */
-import { test as base, Page } from '@playwright/test';
+import { Page } from '@playwright/test';
 import type { ChromiumBrowserContext } from 'playwright';
 import { dismissConsentModal } from './consentModal.js';
 import {
-  launchExtensionContext,
-  resolveExtensionId,
   HEADLESS_FIXME_MESSAGE,
+  resolveExtensionId,
   type ExtensionSeedPolicy,
 } from './launchExtensionContext.js';
+import {
+  sharedExtensionBase,
+  launchFreshContext,
+  type SharedContextOptions,
+} from './extension-shared.fixture.js';
 
 /**
  * chrome.tabs.query stub selection. The name makes the stub's presence
@@ -94,15 +98,40 @@ function commonPopupInit(tabStub: PopupTabStub): void {
 export function createPopupFixture(options: CreatePopupFixtureOptions) {
   const { seedPolicy, tabStub = 'none', initScript } = options;
 
-  const test = base.extend<PopupFixtures>({
-    context: async ({ headless }, use) => {
-      const context = await launchExtensionContext({ headless, seedPolicy });
-      if (!context) {
+  const test = sharedExtensionBase.extend<SharedContextOptions & PopupFixtures>({
+    context: async ({ headless, sharedContext, sharedExtensionManager }, use, testInfo) => {
+      const started = Date.now();
+
+      if (!sharedContext) {
+        const launched = await launchFreshContext({ headless, seedPolicy });
+        if (!launched) {
+          test.fixme(true, HEADLESS_FIXME_MESSAGE);
+          return;
+        }
+        const readyAt = Date.now();
+        await use(launched.context as ChromiumBrowserContext);
+        try {
+          await launched.context.close();
+        } finally {
+          sharedExtensionManager.recordFreshTest(testInfo, {
+            started,
+            readyAt,
+            launchMs: launched.launchMs,
+          });
+        }
+        return;
+      }
+
+      const handle = await sharedExtensionManager.acquire(testInfo, { headless }, seedPolicy);
+      if (!handle) {
         test.fixme(true, HEADLESS_FIXME_MESSAGE);
         return;
       }
-      await use(context as ChromiumBrowserContext);
-      await context.close();
+      try {
+        await use(handle.context as ChromiumBrowserContext);
+      } finally {
+        await sharedExtensionManager.finishSharedTest(testInfo, handle, started);
+      }
     },
 
     extensionId: async ({ context }, use) => {
@@ -110,10 +139,9 @@ export function createPopupFixture(options: CreatePopupFixtureOptions) {
       await use(await resolveExtensionId(context));
     },
 
-    popupPage: async ({ context, extensionId }, use) => {
-      // Use existing page or create new one
+    popupPage: async ({ context, extensionId, sharedContext }, use) => {
       const pages = context.pages();
-      const page: Page = pages[0] ?? (await context.newPage());
+      const page: Page = !sharedContext && pages[0] ? pages[0] : await context.newPage();
 
       // Capture console logs for debugging
       page.on('console', msg => {
@@ -129,7 +157,11 @@ export function createPopupFixture(options: CreatePopupFixtureOptions) {
 
       await dismissConsentModal(page);
 
-      await use(page);
+      try {
+        await use(page);
+      } finally {
+        if (sharedContext) await page.close().catch(() => undefined);
+      }
     },
   });
 

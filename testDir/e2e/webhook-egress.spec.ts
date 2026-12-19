@@ -37,6 +37,8 @@ export const test = createDashboardFixture({
   },
 });
 export { expect };
+// Opt-out (PBI 2026-12-18-07): egress CSP/network checks mutate settings and should start clean.
+test.use({ sharedContext: false });
 
 // Pin the locale for determinism, but keep wording assertions locale-agnostic:
 // headed Chromium inherits the OS UI language (ja on this machine), so

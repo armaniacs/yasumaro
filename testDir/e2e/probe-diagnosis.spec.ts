@@ -4,6 +4,8 @@ import {
   enableE2EProbe,
   waitForE2EProbeInit,
 } from './fixtures/e2eProbe.js';
+// Opt-out (PBI 2026-12-18-07): E2E probe arms session state consumed by content scripts.
+test.use({ sharedContext: false });
 
 /**
  * PBI 2026-11-24-20 probe init diagnosis (Outside-In RED).

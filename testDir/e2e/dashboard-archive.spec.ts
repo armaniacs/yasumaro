@@ -17,6 +17,8 @@
  */
 import { test, expect } from './fixtures/extension.fixture.js';
 import { createDashboardSqliteClient, openOptionsPage, poll, EXTENSION_VERSION } from './fixtures/dashboardSqliteHelpers.js';
+// Opt-out (PBI 2026-12-18-07): archive flow leaves OPFS staging and migration state behind.
+test.use({ sharedContext: false });
 
 const IMPORTED_URLS = ['https://archive-e2e.test/1', 'https://archive-e2e.test/2', 'https://archive-e2e.test/3'];
 

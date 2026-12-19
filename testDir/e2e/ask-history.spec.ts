@@ -6,6 +6,8 @@ import {
   restoreFakeLanguageModel,
   shouldUseFakeBuiltInAi,
 } from './fixtures/fakeBuiltInAi.js';
+// Opt-out (PBI 2026-12-18-07): SW global LanguageModel fake and availability cache live in SW memory.
+test.use({ sharedContext: false });
 
 /**
  * Ask-history E2E (PBI 2026-10-23-08; panel split PBI 2026-11-01-04).

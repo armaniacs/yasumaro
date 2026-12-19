@@ -115,10 +115,73 @@ export type LaunchExtensionContextOptions = {
 };
 
 /**
+ * Build the storage payload from the seed policy. Shared by the legacy
+ * addInitScript path and the shared-context per-test reset (which writes it
+ * from Node after clearing storage).
+ */
+export function buildSeedPayload(policy: ExtensionSeedPolicy): Record<string, unknown> {
+  const storage: Record<string, unknown> = {};
+  if (policy.consent !== false) {
+    storage.privacyConsent = { accepted: true, timestamp: Date.now() };
+  }
+  if (policy.settingsMigrated) storage.settings_migrated = true;
+  if (policy.breakingChangesShown) storage.breaking_changes_v5_shown = true;
+
+  const provider = policy.provider;
+  const flat: Record<string, unknown> = {};
+  if (provider?.name) flat.ai_provider = provider.name;
+  if (provider?.layout) flat.ai_provider_layout = provider.layout;
+  // 'synthesize' deliberately seeds no flat list — an explicit [] would be
+  // treated as user-configured and suppress the SW's synthesis.
+  if (provider?.priorityList === 'empty') flat.ai_provider_priority_list = [];
+  if (provider?.apiKey) flat.gemini_api_key = provider.apiKey;
+  Object.assign(storage, flat);
+  if (provider?.apiKey) storage.settings = { ...flat };
+
+  if (policy.onboardingCompleted) {
+    storage.settings = {
+      ...((storage.settings as Record<string, unknown> | undefined) ?? {}),
+      onboarding_wizard_completed: true,
+    };
+  }
+
+  return storage;
+}
+
+/**
+ * Seed payload for a shared context: the flat provider keys are folded into
+ * the authoritative `settings` blob up front (with a completed schema-v2
+ * migration record) because the SW's deferred migration runs once per SW
+ * lifetime and will not repeat between tests sharing a context.
+ */
+export function buildSharedSeedPayload(policy: ExtensionSeedPolicy): Record<string, unknown> {
+  const storage = buildSeedPayload(policy);
+  const providerKeys = ['ai_provider', 'ai_provider_layout', 'ai_provider_priority_list', 'gemini_api_key'] as const;
+  const hasProviderKey = providerKeys.some((key) => key in storage);
+  if (!hasProviderKey) return storage;
+
+  const settings: Record<string, unknown> = {
+    ...((storage.settings as Record<string, unknown> | undefined) ?? {}),
+  };
+  for (const key of providerKeys) {
+    if (key in storage) {
+      settings[key] = storage[key];
+      delete storage[key];
+    }
+  }
+  storage.settings = settings;
+  storage.settings_migrated = { schemaVersion: 2, stage: 'completed' };
+  return storage;
+}
+
+/**
  * Runs inside the browser (serialized by Playwright): builds the storage
  * payload from the policy and seeds it before any page script runs. The
  * payload construction mirrors the pre-unification fixture seeds exactly;
  * see testDir/__tests__/launchExtensionContext.test.ts for the parity table.
+ *
+ * Kept self-contained on purpose: Playwright serializes this function's
+ * source into the page, so it cannot call the Node-side `buildSeedPayload`.
  */
 export function seedInitScript(policy: ExtensionSeedPolicy): void {
   const storage: Record<string, unknown> = {};

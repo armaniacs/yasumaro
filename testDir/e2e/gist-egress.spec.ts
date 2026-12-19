@@ -44,6 +44,8 @@ export const test = createDashboardFixture({
   },
 });
 export { expect };
+// Opt-out (PBI 2026-12-18-07): egress CSP/network checks mutate settings and should start clean.
+test.use({ sharedContext: false });
 
 const VALID_PAT = 'e2e-valid-pat';
 const INVALID_PAT = 'e2e-invalid-pat';
