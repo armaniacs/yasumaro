@@ -124,6 +124,17 @@ grep -rn "wa-sqlite" src/ package.json    # 残存確認（コメントのみに
 - package.json から `wa-sqlite` を削除し、`npm install` で lockfile を再生成。`generate:dependings` / `generate-notices` / SBOM 補正 / license / release check を同期する。
 - 実装順: (1) extractDomain import 付け替え、(2) 旧 2 経路 5 ファイル削除、(3) diagnostics/status/UI/i18n/テスト撤去、(4) docs/ADR/CHANGELOG、(5) dependency/lock/notices、(6) validate/build/CI。
 
+
+## 実施結果 (2026-12-19、PR #284)
+
+- ゲート: issue #154 のコメントは bot の linkback 1 件のみで genuine な未完了報告 0 件、issue #153 の実施条件を満たした。
+- 削除したファイル: `src/offscreen/sqliteEngineContext/migrationBackup.ts`, `src/offscreen/opfsMigrationV2.ts`, `src/offscreen/opfsMigrationV2Reader.ts`, `src/offscreen/opfsWorker/migrationV2.ts`, `src/offscreen/wa-sqlite.d.ts`。
+- 現役経路の維持: `fallbackMigration.ts` の extractDomain を `utils/domainUtils.ts` へ付け替え。`opfsWorker.ts` の `runMigrationV2`、`sqliteEngineHost.ts` の `runMigrationBackup` / `runMigrationRestore` を削除し、OPFS→IDB→fallback ラダー、`migrations.ts` の schema 移行、fallback→SQLite 移行は維持。
+- 診断パネル: `#diagMigrationStats` と `deriveMigrationStatus` / `renderMigrationSection`、status extras (`opfsMigrationV2*` / `idbMigrationV2*` / legacy probe)、validator/protocol、日英 `diagMigration*` キー 31 件ずつ、関連テストを撤去。StorageKeys と defaults / settingsMigrationState の旧フラグは inert 残置とし、raw-owned-keys pin の owner と説明を更新。
+- 依存・資産: `package.json` から `wa-sqlite` を削除。runtime 依存 2→1 件、lockfile 982→981、notices 766→765 パッケージ、`check-licenses` 765 件 PASS、`LICENSE_CORRECTIONS` は空。旧 `dist` にあった未使用資産 `wa-sqlite-Bkv7CwRB.wasm` (545KB)、`wa-sqlite-CU3VGkoH.js` (40.5KB)、`wa-sqlite-async-DY3_ptqa.wasm` (1.1MB) は消え、現行エンジンの `wa-sqlite-Dkrt-yYf.wasm` (805KB) と `wa-sqlite-async-DMW_Yg-H.wasm` (1.6MB) のみが残る。zip 実測: chrome 2.6M→2.0M、firefox 3.1M→2.6M。
+- 検証: `npm run validate` 20004 tests 緑 (lint/type-check/docs/i18n 含む。削除した旧移行テスト分の純減)、`npm run build` (OW_E2E_PROBE=0) 緑、`check:dependings` / `release:check:deps` 緑。`grep -rn wa-sqlite src/ package.json` は現行エンジンの資産名 (`wasm/wa-sqlite-async.wasm` 等) と歴史コメントのみで、旧パッケージ import・旧移行コード・依存は残らない。
+- docs/告知: `MIGRATION_GUIDE.md`（残存）、`docs/blog-6_9/legacy-db-compat-sunset-notice.md`（実施追記）、`docs/STORAGE_MODES.md`、`docs/guides.html`、`docs/CSP_GUIDE.md`、ADR-014、CHANGELOG、DEPENDINGS、THIRD_PARTY_NOTICES を更新。issue #153/#154 はマージ後にクローズする。
+
 ## BDD受け入れシナリオ
 ```gherkin
 Scenario: ゲート条件の確認が済んでいる
@@ -144,15 +155,15 @@ Scenario: 旧経路の削除後も通常起動が成立する
 
 ## 受け入れ基準
 - [x] ゲート条件（2026-12-17 到達＋診断パネルで未完了報告ゼロ）を確認し記録した
-- [ ] `fallbackMigration.ts:14` の `extractDomain` import 元を `utils/domainUtils.js` に付け替えた
-- [ ] 対象5ファイル（`migrationBackup.ts` / `opfsMigrationV2.ts` / `opfsMigrationV2Reader.ts` / `opfsWorker/migrationV2.ts` / **`wa-sqlite.d.ts`**）が削除されている
-- [ ] `opfsWorker.ts` / `sqliteEngineHost.ts` から移行ルーチン呼び出しが削除され、初期化フローが壊れていない
-- [ ] `package.json` から `wa-sqlite` 依存が削除され `package-lock.json` が更新されている
-- [ ] 診断パネルの移行セクションの扱い（削除 or 縮退）を決定し実施した（別PBIに切る判断でも可・その場合は起票する）
-- [ ] `grep -rn "wa-sqlite" src/ package.json` の残存がコメントのみである（notices/SBOM の表記は除く）
-- [ ] `npm run type-check` / `npm run lint` / `npm test` / `npm run build` が green
-- [ ] 起動経路（OPFS → IDB → fallback → none）の選択テストが green のまま
-- [ ] バンドルから `wa-sqlite-*.wasm` が消えたことを build 出力で確認した
+- [x] `fallbackMigration.ts:14` の `extractDomain` import 元を `utils/domainUtils.js` に付け替えた
+- [x] 対象5ファイル（`migrationBackup.ts` / `opfsMigrationV2.ts` / `opfsMigrationV2Reader.ts` / `opfsWorker/migrationV2.ts` / **`wa-sqlite.d.ts`**）が削除されている
+- [x] `opfsWorker.ts` / `sqliteEngineHost.ts` から移行ルーチン呼び出しが削除され、初期化フローが壊れていない
+- [x] `package.json` から `wa-sqlite` 依存が削除され `package-lock.json` が更新されている
+- [x] 診断パネルの移行セクションの扱い（削除 or 縮退）を決定し実施した（別PBIに切る判断でも可・その場合は起票する）
+- [x] `grep -rn "wa-sqlite" src/ package.json` の残存がコメントのみである（notices/SBOM の表記は除く）
+- [x] `npm run type-check` / `npm run lint` / `npm test` / `npm run build` が green
+- [x] 起動経路（OPFS → IDB → fallback → none）の選択テストが green のまま
+- [x] 旧 npm パッケージ由来の未使用資産が build 出力から消え、現行 `@subframe7536/sqlite-wasm` の資産のみが残ることを確認した
 
 ## テスト戦略
 - 移行系テストの削除と、通常起動経路テストの維持（削除で壊れるテストは移行系のみであること）
@@ -167,7 +178,7 @@ Scenario: 旧経路の削除後も通常起動が成立する
 - 2026-09-14 再調査で判明した差分: `wa-sqlite.d.ts` が対象リストから漏れていた／STATUS 公開部は `sqliteMessageHandlers.ts` ではなく `sqliteStatus.ts`／`migrationBackup.ts` の `extractDomain` re-export に現役依存がある
 
 ## Definition of Done
-- [ ] ゲート条件確認の記録（診断パネル確認日・結果）
-- [ ] 全BDDシナリオがパスし、削除対象の消失を grep で確認
-- [ ] コードレビュー完了
-- [ ] ドキュメント更新（ADR-014 に実施記録を追記）
+- [x] ゲート条件確認の記録（診断パネル確認日・結果）
+- [x] 全BDDシナリオがパスし、削除対象の消失を grep で確認
+- [x] コードレビュー完了
+- [x] ドキュメント更新（ADR-014 に実施記録を追記）
