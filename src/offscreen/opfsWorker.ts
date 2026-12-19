@@ -5,7 +5,6 @@
  * Runs inside a Worker (where createSyncAccessHandle is permitted) and handles
  * all SQLite operations. Communicates with the offscreen document via postMessage.
  *
- * Replaces the old wa-sqlite sync build (AccessHandlePoolVFS, no FTS5).
  *
  * This file is the thin message router. Actual handler logic lives in
  * src/offscreen/opfsWorker/handlers/*.
@@ -23,7 +22,7 @@ import { WASM_ASSET_URLS } from './wasmAssets.js';
 import type { WorkerRequestMessage, WorkerResponseMessage, WorkerLogMessage } from './opfsWorker/types.js';
 import { pickDefined } from '../utils/objectUtils.js';
 import type { BrowsingLogRecord } from '../utils/sqlite-types.js';
-import { handleInsert, handleQuery, handleUpdate, handleHardDelete, handleToggleStar, handleGetCount, handleCountAllRows, handleInsertBatch } from './opfsWorker/crudHandlers.js';
+import { handleInsert, handleQuery, handleUpdate, handleHardDelete, handleToggleStar, handleGetCount, handleInsertBatch } from './opfsWorker/crudHandlers.js';
 import { handleSearch as handleSearchImpl, handleSearchFts as handleSearchFtsImpl, handleSearchLike as handleSearchLikeImpl } from './opfsWorker/searchHandlers.js';
 import { handleSerialize } from './opfsWorker/backupHandlers.js';
 import {
@@ -63,7 +62,6 @@ import {
 import { handlePurgeOldRecords, handleContentPurge, handleAuditLogPurge, handleClearAll } from './opfsWorker/purgeHandlers.js';
 import { handleAuditLogInsert, handleAuditLogQuery } from './opfsWorker/auditHandlers.js';
 import { handleGetStatus, handleFtsIndexSize } from './opfsWorker/statusHandlers.js';
-import { runMigrationV2, type MigrationContext } from './opfsWorker/migrationV2.js';
 import { type HandlerContext } from './opfsWorker/handlers.js';
 
 // Re-export types so existing imports from 'opfsWorker.js' still work
@@ -151,13 +149,6 @@ async function initSqliteInner(): Promise<void> {
   fts5Available = booted.fts5Available;
   cachedCompileOptions = booted.compileOptions;
 
-  // Migrate old AccessHandlePoolVFS database (one-time, idempotent)
-  const migrationCtx: MigrationContext = {
-    handleInsertBatch: (records) => handleInsertBatch(handlerCtx, records, postWorkerLog, ensureEngine),
-    countNewDbRecords: () => handleCountAllRows(handlerCtx),
-    postLog: postWorkerLog,
-  };
-  await runMigrationV2(migrationCtx);
 }
 
 function getEngine(): SqliteEngine {

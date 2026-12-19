@@ -82,7 +82,6 @@ vi.mock('../auditLogRepo.js', () => ({
 }));
 
 import { sqliteMessageHandlers } from '../sqliteMessageHandlers.js';
-import { StorageKeys } from '../../utils/storage/types.js';
 import { base64ToBytes } from '../../utils/crypto/index.js';
 
 // helper — call handler via Map and collect response
@@ -682,179 +681,21 @@ describe('sqliteMessageHandlers — purge handlers', () => {
   });
 });
 
-// ── handleStatus — branches 25-32 + oldOpfsDbExists / oldIdbDbExists ───────
-describe('sqliteMessageHandlers — handleStatus branching', () => {
-  let originalNavigatorStorage: unknown;
-  let originalIndexedDB: unknown;
-  let originalChromeStorageGet: unknown;
+// ── handleStatus: status is returned directly (legacy migration extras removed)
+describe('sqliteMessageHandlers — handleStatus', () => {
+  beforeEach(() => vi.clearAllMocks());
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    originalNavigatorStorage = (globalThis.navigator as unknown as Record<string, unknown>)?.storage;
-    originalIndexedDB = (globalThis as unknown as Record<string, unknown>).indexedDB;
-    // default success status
-    recordsRepoMock.getStatus.mockResolvedValue({ success: true, initialized: true, path: 'OPFS:test.db', fallback: false } as never);
-    // ensure chrome.storage.local.get is mockable (from vitest.setup)
-    // reset to resolved value per test
-  });
-
-  afterEach(() => {
-    vi.clearAllMocks();
-    // restore globals
-    if (originalNavigatorStorage !== undefined) {
-      try { (globalThis.navigator as unknown as Record<string, unknown>).storage = originalNavigatorStorage as never; } catch {}
-    }
-    if (originalIndexedDB !== undefined) {
-      (globalThis as unknown as Record<string, unknown>).indexedDB = originalIndexedDB as never;
-    }
-  });
-
-  it('returns result directly when getStatus success false (else branch of if result.success)', async () => {
+  it('returns result directly when getStatus success false', async () => {
     recordsRepoMock.getStatus.mockResolvedValue({ success: false, error: 'db down' } as never);
     const res = await callHandler('SQLITE_STATUS') as { success: boolean; error: string };
     expect(res.success).toBe(false);
     expect(res.error).toBe('db down');
   });
 
-  it('on success true, returns enriched status with storage values and legacy paths null when no legacy dbs', async () => {
-    // storage returns some values
-    (chrome.storage.local.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
-      [StorageKeys.OPFS_MIGRATION_V2_DONE]: true,
-      [StorageKeys.OPFS_MIGRATION_V2_LAST_ATTEMPTED_AT]: '2026-01-01',
-      [StorageKeys.OPFS_MIGRATION_V2_COMPLETED_AT]: '2026-01-02',
-      [StorageKeys.OPFS_MIGRATION_V2_RECORD_COUNT]: 42,
-      [StorageKeys.IDB_MIGRATION_V2_DONE]: false,
-    });
-    // navigator.storage.getDirectory fails -> oldOpfsDbExists false
-    (globalThis.navigator as unknown as Record<string, unknown>).storage = {
-      getDirectory: vi.fn().mockRejectedValue(new Error('no opfs')),
-    } as never;
-    (globalThis as unknown as Record<string, unknown>).indexedDB = {
-      databases: vi.fn().mockResolvedValue([]),
-    } as never;
-
+  it('returns the backend status result unchanged on success', async () => {
+    const status = { success: true, initialized: true, path: 'OPFS:test.db', fallback: false, fts5: true };
+    recordsRepoMock.getStatus.mockResolvedValue(status as never);
     const res = await callHandler('SQLITE_STATUS') as Record<string, unknown>;
-    expect(res.success).toBe(true);
-    expect(res.opfsMigrationV2Done).toBe(true);
-    expect(res.opfsLegacyDbPath).toBeNull();
-    expect(res.idbLegacyDbName).toBeNull();
-    expect(res.idbMigrationV2Done).toBe(false);
-  });
-
-  it('covers fallback defaults when storage returns empty (?? branches)', async () => {
-    (chrome.storage.local.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
-    (globalThis.navigator as unknown as Record<string, unknown>).storage = {
-      getDirectory: vi.fn().mockRejectedValue(new Error('no dir')),
-    } as never;
-    (globalThis as unknown as Record<string, unknown>).indexedDB = {
-      databases: vi.fn().mockResolvedValue([]),
-    } as never;
-
-    const res = await callHandler('SQLITE_STATUS') as Record<string, unknown>;
-    expect(res.opfsMigrationV2Done).toBe(false); // ?? false
-    expect(res.opfsMigrationV2LastAttemptedAt).toBeNull(); // ?? null
-    expect(res.opfsMigrationV2CompletedAt).toBeNull();
-    expect(res.opfsMigrationV2RecordCount).toBeNull();
-    expect(res.idbMigrationV2Done).toBe(false);
-  });
-
-  it('covers legacy paths present when old dbs exist (ternary branches)', async () => {
-    (chrome.storage.local.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
-    // mock OPFS exists
-    (globalThis.navigator as unknown as Record<string, unknown>).storage = {
-      getDirectory: vi.fn().mockResolvedValue({
-        getDirectoryHandle: vi.fn().mockResolvedValue({
-          getFileHandle: vi.fn().mockResolvedValue({}),
-        }),
-      }),
-    } as never;
-    (globalThis as unknown as Record<string, unknown>).indexedDB = {
-      databases: vi.fn().mockResolvedValue([{ name: 'idb-batch-atomic' }]),
-    } as never;
-
-    const res = await callHandler('SQLITE_STATUS') as Record<string, unknown>;
-    expect(res.opfsLegacyDbPath).toBe('yasumaro-opfs/yasumaro.db');
-    expect(res.idbLegacyDbName).toBe('idb-batch-atomic');
-  });
-
-  it('covers opfsLegacyExists false but idb legacy true split', async () => {
-    (chrome.storage.local.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
-    (globalThis.navigator as unknown as Record<string, unknown>).storage = {
-      getDirectory: vi.fn().mockRejectedValue(new Error('fail')),
-    } as never;
-    (globalThis as unknown as Record<string, unknown>).indexedDB = {
-      databases: vi.fn().mockResolvedValue([{ name: 'idb-batch-atomic' }, { name: 'other' }]),
-    } as never;
-    const res = await callHandler('SQLITE_STATUS') as Record<string, unknown>;
-    expect(res.opfsLegacyDbPath).toBeNull();
-    expect(res.idbLegacyDbName).toBe('idb-batch-atomic');
-  });
-
-  it('covers legacy IDB probe branches: unsupported databases API omits the field, throw reports null (PBI 2026-09-11-06)', async () => {
-    (chrome.storage.local.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
-    (globalThis.navigator as unknown as Record<string, unknown>).storage = {
-      getDirectory: vi.fn().mockResolvedValue({
-        getDirectoryHandle: vi.fn().mockRejectedValue(new Error('no dir')),
-      }),
-    } as never;
-    // databases unsupported -> probe returns null ("unknown") -> field omitted
-    // (asserting absence from a missing probe would make the panel show
-    // "Not applicable" on browsers without the API).
-    (globalThis as unknown as Record<string, unknown>).indexedDB = {} as never;
-    let res = await callHandler('SQLITE_STATUS') as Record<string, unknown>;
-    expect(res).not.toHaveProperty('idbLegacyDbName');
-
-    // now make databases throw -> probe false -> explicit null ("confirmed absent")
-    (globalThis as unknown as Record<string, unknown>).indexedDB = {
-      databases: vi.fn().mockRejectedValue(new Error('boom')),
-    } as never;
-    res = await callHandler('SQLITE_STATUS') as Record<string, unknown>;
-    expect(res.idbLegacyDbName).toBeNull();
-  });
-
-  it('covers oldOpfsDbExists getFileHandle failure -> false', async () => {
-    (chrome.storage.local.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
-    (globalThis.navigator as unknown as Record<string, unknown>).storage = {
-      getDirectory: vi.fn().mockResolvedValue({
-        getDirectoryHandle: vi.fn().mockResolvedValue({
-          getFileHandle: vi.fn().mockRejectedValue(new Error('no file')),
-        }),
-      }),
-    } as never;
-    (globalThis as unknown as Record<string, unknown>).indexedDB = {
-      databases: vi.fn().mockResolvedValue([]),
-    } as never;
-    const res = await callHandler('SQLITE_STATUS') as Record<string, unknown>;
-    expect(res.opfsLegacyDbPath).toBeNull();
-  });
-
-  it('covers catch branch when Promise.all rejects (chrome.storage.local.get throws)', async () => {
-    recordsRepoMock.getStatus.mockResolvedValue({ success: true, initialized: true } as never);
-    (chrome.storage.local.get as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('storage fail'));
-    // ensure old checks don't throw before Promise.all? They are parallel so one rejection triggers catch
-    (globalThis.navigator as unknown as Record<string, unknown>).storage = {
-      getDirectory: vi.fn().mockRejectedValue(new Error('opfs fail')),
-    } as never;
-    (globalThis as unknown as Record<string, unknown>).indexedDB = {
-      databases: vi.fn().mockResolvedValue([]),
-    } as never;
-
-    const res = await callHandler('SQLITE_STATUS') as Record<string, unknown>;
-    // catch branch sends raw result without enrichment
-    expect(res.success).toBe(true);
-    expect(res).not.toHaveProperty('opfsMigrationV2Done');
-  });
-
-  it('covers oldIdbDbExists databases.some false path', async () => {
-    (chrome.storage.local.get as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({});
-    (globalThis.navigator as unknown as Record<string, unknown>).storage = {
-      getDirectory: vi.fn().mockRejectedValue(new Error('no opfs')),
-    } as never;
-    (globalThis as unknown as Record<string, unknown>).indexedDB = {
-      databases: vi.fn().mockResolvedValue([{ name: 'other-db' }]),
-    } as never;
-    const res = await callHandler('SQLITE_STATUS') as Record<string, unknown>;
-    expect(res.idbLegacyDbName).toBeNull();
+    expect(res).toEqual(status);
   });
 });
-

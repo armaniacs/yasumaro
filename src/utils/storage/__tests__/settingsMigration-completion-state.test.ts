@@ -255,8 +255,7 @@ describe('settings migration — key classification is by stored value, not by n
     // PBI 2026-10-21-01: the AI usage counters, the SQLite engine migration
     // flags and the <all_urls> opt-in are read, written or removed straight
     // from top-level storage by their owning modules (aiUsageTracker.ts,
-    // migrationState.ts, sqliteEngineHost.ts, opfsWorker/migrationV2.ts,
-    // migrationBackup.ts, fallbackMigration.ts, sqliteStatus.ts,
+    // migrationState.ts, sqliteEngineHost.ts, fallbackMigration.ts,
     // contentFetchGateway.ts) and have no blob-side reader, so they belong to
     // the same "do not migrate" class as RECORDING_TRIGGERS above.
     it('keeps the AI usage counters, engine migration flags and the <all_urls> opt-in at the top level', () => {

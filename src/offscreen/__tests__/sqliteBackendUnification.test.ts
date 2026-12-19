@@ -48,11 +48,6 @@ vi.mock('../sqliteBoot.js', async (importOriginal) => {
   };
 });
 
-vi.mock('../opfsMigrationV2Reader.js', () => ({
-  readOldDbRecords: vi.fn().mockResolvedValue([]),
-  deleteOldDbFile: vi.fn().mockResolvedValue(undefined),
-}));
-
 // The shared chrome mock's storage.local.get answers with a promise and never
 // invokes the callback, and the worker's post-open V2 sweep uses the callback
 // form — so without this the boot never settles.
@@ -181,12 +176,10 @@ describe('database file name: one declaration', () => {
     return found;
   }
 
-  it('declares DB_FILENAME once, and the legacy name separately', () => {
-    // Two spellings of one name in two subsystems is how the file name drifts:
-    // renaming one leaves the other pointing at the old file, and the backend
-    // then opens a second, empty database rather than failing.
+  it('declares DB_FILENAME once after the legacy migration sunset', () => {
+    // The old OPFS filename constant was removed with the 2026-12-17 sunset;
+    // the current engine must keep one declaration so the backends cannot drift.
     expect(declarations()).toEqual([
-      { file: 'src/messaging/sqliteMessages.ts', name: 'LEGACY_OPFS_DB_FILENAME' },
       { file: 'src/offscreen/dbFilename.ts', name: 'DB_FILENAME' },
     ]);
   });

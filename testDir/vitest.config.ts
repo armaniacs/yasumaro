@@ -90,7 +90,6 @@ export default defineConfig({
         'src/offscreen/OpfsWorkerBackend.ts',
         'src/offscreen/IdbVfsBackend.ts',
         'src/offscreen/FallbackStorageAdapter.ts',
-        'src/offscreen/opfsMigrationV2Reader.ts',
         // Wiring/bootstrap modules without unit tests
         'src/background/confirmTokenManager.ts',
         'src/background/dashboardSqliteWiring.ts',

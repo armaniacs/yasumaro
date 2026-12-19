@@ -16,7 +16,7 @@ import { FallbackStorage } from '../storageFallback.js';
 import { INSERT_IGNORE_SQL, buildInsertParams } from '../schema.js';
 import { StorageKeys } from '../../utils/storage/types.js';
 import type { SqliteEngine } from '../sqliteEngine.js';
-import { extractDomain } from './migrationBackup.js';
+import { extractDomain } from '../../utils/domainUtils.js';
 import { execWithCache } from './idbEngineLifecycle.js';
 
 export interface FallbackMigrationState {

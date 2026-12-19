@@ -114,13 +114,6 @@ const STATUS_EXTRAS_DECODERS: { [K in keyof Required<SqliteStatusExtras>]-?: (va
   initError: (v, f) => (v === undefined ? undefined : optionalString(v, f)),
   compileOptions: (v, f) => optionalStringArray(v, f),
   compileOptionsSource: (v) => optionalCompileOptionsSource(v),
-  opfsMigrationV2Done: (v, f) => optionalBoolean(v, f),
-  opfsMigrationV2LastAttemptedAt: (v, f) => optionalNullableString(v, f),
-  opfsMigrationV2CompletedAt: (v, f) => optionalNullableString(v, f),
-  opfsMigrationV2RecordCount: (v, f) => optionalNullableNonNegativeNumber(v, f),
-  idbMigrationV2Done: (v, f) => optionalBoolean(v, f),
-  opfsLegacyDbPath: (v, f) => optionalNullableString(v, f),
-  idbLegacyDbName: (v, f) => optionalNullableString(v, f),
 };
 
 export function decodeStatusExtras(response: Record<string, unknown>): SqliteStatusExtras {
