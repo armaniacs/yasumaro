@@ -144,3 +144,23 @@ npm run smoke:ga -- --skip-build --write-log
 - Firefox の版 / 結果: firefox/162.0 / 合格 9・一部自動 1・不合格 0 (第 1 回は #8 と #10 が script.callFunction timed out (Puppeteer protocolTimeout) で不合格。Chrome / Edge で同一コードが合格しており flake 判定、同ツリー再実行 (--browsers=firefox --skip-build) で 10 フロー全合格)
 - 日本語 UI / 英語 UI の確認: ja: 合格 (rawMsg=false), en-US: 合格 (rawMsg=false)
 - 不合格と修正 PBI へのリンク: なし (タイムアウトは flake 判定。再発する場合は scripts/ga-smoke/drivers/firefoxDriver.mjs への protocolTimeout 設定追加を検討)
+
+### 自動実行記録 (2026-12-19)
+
+- 実施日: 2026-12-19
+- 拡張の版: 6.9.87 (manifest: 6.9.87, git: a014c52e6)
+- OS: macOS 27.2.1 (26B131)
+- Chrome の版 / 結果: not-installed / 未実施
+- Edge の版 / 結果: Microsoft Edge 158.0.4370.61 / 未実施
+- Firefox の版 / 結果: firefox/163.0 / 合格 9・一部自動 1・不合格 0
+- 日本語 UI / 英語 UI の確認: ja: 合格 (rawMsg=false), en-US: 合格 (rawMsg=false)
+- 不合格と修正 PBI へのリンク: なし
+
+### AMO 認証不要検証と残 blocker (2026-12-19)
+
+- publish-stores.test.ts: 52 tests 合格
+- `npx web-ext lint --source-dir dist/firefox-mv3`: errors 0 / notices 0 / warnings 0
+- `VERSION=6.9.87 OW_E2E_PROBE=0 node scripts/publish/amo-prepare-sources.mjs`: `dist/yasumaro-6.9.87-sources.zip` 準備 OK
+- AMO 実 sign: `AMO_AUTO_SUBMIT` / `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET` が環境に無いため未実施 (blocker。リリース workflow の secret で実行)
+- Chrome smoke: Google Chrome が環境に無いため未実施 (blocker)。Edge は導入済みだが任意のため未実施
+- 人手確認: #3 のブラウザ UI 3 経路、OS 通知クリック、通知・診断パネルの目視、PBI 2026-12-09-07 の実機手順通しと画像 8 枚の目視突合せは未完了のまま
