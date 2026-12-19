@@ -60,16 +60,42 @@ Scenario: 計測が退行を検知する
 ```
 
 ## 受け入れ基準
-- [ ] ファイル単位の共有 fixture が追加される (`testDir/e2e/fixtures/extension-shared.fixture.ts` 案)。key は `testInfo.file` + 起動に効くオプション (locale 等) で、key が変わったら context を立て直す
-- [ ] 共有 fixture は context だけを共有し、page はテストごとに新規作成する
-- [ ] 共有時はテスト間のリセットが既定で行われる: SQLite 行は `clear_before_seed` 既定 true、`settings` ブロブと `chrome.storage.session` は「全消し + 最小 seed」、migration 状態 (`yasumaro_migration_status` 等) は削除せず再 seed する
-- [ ] seed を context の `addInitScript` に置かない (reload で変更が戻り、永続化テストが壊れるため)。SW evaluate (`privacyConsentSeed.ts:9-23` の流儀) で書く
-- [ ] opt-out（共有しない）を新設の spec から明示でき、既定は共有になっている
-- [ ] 起動回数・起動合計・テスト本体会計が計測として出力され、退行時に気づける
-- [ ] 段階移行: Group A の 3〜5 spec で原型 → Group A 残り → Group B の順。各段階でフル E2E (3 シャード) を回す
-- [ ] `testDir/e2e` の主要 spec が緑のまま。共有で落ちる spec は opt-out にして理由をコメントに残す
-- [ ] シャード数と `workers: 1` の制約 (許可 loopback 4 ポート) を壊さない
-- [ ] `npm run validate` が通る
+- [x] ファイル単位の共有 fixture が追加される (`testDir/e2e/fixtures/extension-shared.fixture.ts`)。key は `testInfo.file` + 起動に効くオプション (project / locale / headless) で、key が変わったら context を立て直す
+- [x] 共有 fixture は context だけを共有し、page はテストごとに新規作成する
+- [x] 共有時はテスト間のリセットが既定で行われる: 前テスト以降は SQLite 行を `clear_all` で消去し、`chrome.storage.local` / `chrome.storage.session` は全消し + seed policy 再適用。migration 状態 (`settings_migrated` / `legacyStoreReadOnly` / `yasumaro_migration_status`) は保持する
+- [x] seed を context の `addInitScript` に置かない (reload で変更が戻り、永続化テストが壊れるため)。共有 context では最小の extension page (`permissions.html`) を reset sender として保持し、その evaluate から storage と `clear_all` を書く (SW の idle 終了に依存しない)
+- [x] opt-out（共有しない）を新設の spec から明示でき、既定は共有になっている (`sharedContext: false`、既定 true)
+- [x] 起動回数・起動合計・テスト本体会計が計測として出力され、退行時に気づける (テストごとに `[e2e-context]`、worker ごとに `[e2e-context-summary]`)
+- [x] 段階移行: 最小 spec で原型 → Group A (usability / interaction 含む) → Group B を既定共有で通し、全フル E2E で確認
+- [x] `testDir/e2e` の主要 spec が緑のまま。共有で落ちる spec は opt-out にして理由をコメントに残す (下記 23 spec)
+- [x] シャード数と `workers: 1` の制約 (許可 loopback 4 ポート) を壊さない
+- [x] `npm run validate` が通る
+
+## 実装結果 (2026-12-19)
+
+### 実装
+- `testDir/e2e/fixtures/extension-shared.fixture.ts`: worker スコープの `SharedExtensionManager` (key = project + `testInfo.file` + locale + headless) と、既定 true の `sharedContext` option。テストごとに storage 全消し + seed 再適用、再利用時は SQLite `clear_all`。前後で page を全消しし、テスト中は fixture が作った page だけを残す。reset 用の sender は `permissions.html` (privacy page を表示するだけ) を context ごとに 1 枚保持する
+- `launchExtensionContext.ts`: Node 側の `buildSeedPayload` と、共有用に provider キーを `settings` ブロブへ畳んで `settings_migrated` を completed schema v2 にする `buildSharedSeedPayload` を追加。`seedInitScript` は Playwright の関数シリアライズ都合で自己完結のまま維持し、unit test で parity を固定
+- `extension.fixture.ts` / `dashboard-shared.fixture.ts` / `popup-shared.fixture.ts`: 共有 base に載せ替え。opt-out 時は従来の `launchExtensionContext` + init script seed をそのまま使う。fixture の fresh/共有の両経路で起動回数・本体時間を記録
+- `seeded-history-panel.fixture.ts`: テスト終了時に page を閉じる
+- metrics: テストごとに `[e2e-context]` (`shared/reused/launchMs/resetMs/bodyMs/totalMs`)、worker ごとに `[e2e-context-summary]` (`tests/sharedTests/optOutTests/contextLaunches/launchTotalMs/resetTotalMs/bodyTotalMs`)
+- 実測は CI 結果で確定 (下記「計測」)
+
+### opt-out (23 spec、`sharedContext: false` + 理由コメント)
+- extension-heavy 実時間 6 件: `content-script-recording`、`capture-late-rescan`、`overcut-guard-recording`、`recording-traceId`、`session-timeline-reminders`、`manual-entry-routes`
+- 暗号・ロック 6 件: `dashboard-master-password-reencrypt`、`master-password-forgot-recovery`、`master-password-lock-ux`、`session-lock-fanout`、`encrypted-backup-split`、`log-import-ai-repair`
+- アーカイブ・件数厳密 4 件: `dashboard-archive`、`archive-required-verification`、`archive-recommended-verification`、`log-import-tolerant`
+- SW 状態・フック・egress 5 件: `probe-diagnosis`、`webhook-egress`、`gist-egress`、`ask-history` (SW の `LanguageModel` と可用性キャッシュ)、`regenerate-summary` (SW の AI 利用量・プロバイダ breaker 状態)
+- 順序依存・初回フロー 2 件: `onboarding-banner`、`usability/popup-onboarding-flow`
+- `popup-fix09-25` は元から spec 内 `beforeAll` の独自管理で共有 fixture を使わない (変更なし)
+
+### 計測 (PR #278 の CI、2026-12-19)
+
+- test ジョブ (3 シャード、142 tests): Playwright が出力したパスしたテストの合計は 306.4s → 254.0s (-52.4s、3 シャード合計)。ジョブ wall は 2m44s / 2m16s / 3m05s → 2m18s / 2m31s / 2m33s (最大シャード 3m05s → 2m33s で -32s、3 ジョブ合計 -43s)
+- usability ジョブ (52 tests = usability 48 + a11y 4): テスト合計 105.5s → 100.2s (-5.3s)、ジョブ wall 2m58s → 2m33s (-25s)
+- 計測ログの集計: test 3 シャードで fixture 経由の 134 tests が shared 69 / opt-out 65、context 起動 92 回 (起動合計 27.9s、平均 0.30s)、reset 合計 7.4s、body 合計 211.7s。usability は 48 tests が shared 44 / opt-out 4、起動 17 回 (起動合計 8.3s、平均 0.49s)、reset 合計 6.5s、body 合計 82.0s
+- 起動 1 回の実測 (0.30〜0.49s) は事前推定 0.6〜0.8s より小さく、opt-out 23 spec を隔離したため、目標 20〜30s/シャードに対して最大シャードで -32s (wall) / 平均約 -18s (テスト時間) と下限付近。共有リセットのコストは test ジョブ 7.4s / usability 6.5s。これ以上の短縮は Group C の隔離を崩す必要があるため、opt-out を維持して打ち止めとする
+- ローカル検証: `npm run validate` 20092 tests 緑、E2E は usability 45 passed / 3 skipped、interaction 24 passed / 1 skipped、extension は seed 修正後に全件確認 (CI で 3 シャード + usability 全緑)
 
 ## テスト戦略
 - Red: 共有 fixture を使う最小 spec で、2 つ目のテストが 1 つ目の storage 書き込みを見てしまうことを再現する
