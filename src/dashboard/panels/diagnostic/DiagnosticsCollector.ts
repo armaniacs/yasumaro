@@ -82,13 +82,6 @@ export interface DiagnosticsSnapshot {
     compileOptions?: string[];
     compileOptionsSource?: 'opfs-worker' | 'idb' | 'fallback';
     initError?: string;
-    opfsMigrationV2Done?: boolean;
-    opfsMigrationV2LastAttemptedAt?: string | null;
-    opfsMigrationV2CompletedAt?: string | null;
-    opfsMigrationV2RecordCount?: number | null;
-    idbMigrationV2Done?: boolean;
-    opfsLegacyDbPath?: string | null;
-    idbLegacyDbName?: string | null;
   } | null;
   deficiencies: ReturnType<typeof diagnoseDeficiencies>;
   builtInAi: BuiltInAiDiagnosticsResult | null;

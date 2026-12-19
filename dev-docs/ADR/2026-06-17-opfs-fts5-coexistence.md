@@ -118,3 +118,12 @@ ICU・形態素解析は現バンドル WASM に非搭載で、採用にはラ�
 
 - 実現性検証用の実機確認ハーネス（`src/offscreen/opfsSpike.ts` の `runOpfsSpikeA` / `SQLITE_OPFS_SPIKE` メッセージ経路 / 診断パネルの "Run OPFS Spike" ボタン）は 2026-09 に製品コードから完全削除した（PBI 2026-09-07-19）。一次検証としての役目は終了し、GitHub issue での使用実績もゼロだったため。
 - 案Aの継続的健全性確認は、診断パネルの OPFS 移行状態表示と divergence 警告（`offscreenUsesFallback` / `dashboardDetectsOpfs`）で代替する。製品 Worker（`opfsWorker.ts`）と CSP 設定は無変更。
+
+
+## Note (2026-12-19): 旧 wa-sqlite 移行コードのサンセット実施
+
+- ゲート確認: ADR-014 の日付ゲート 2026-12-17 は到達済み。告知 issue #154 のコメントは bot の linkback 1 件のみで genuine な「未完了」報告は 0 件、実施 issue #153 の条件を満たした。
+- 削除: `src/offscreen/sqliteEngineContext/migrationBackup.ts`、`src/offscreen/opfsMigrationV2.ts`、`src/offscreen/opfsMigrationV2Reader.ts`、`src/offscreen/opfsWorker/migrationV2.ts`、`src/offscreen/wa-sqlite.d.ts`。`opfsWorker.ts` の `runMigrationV2` 呼び出しと `sqliteEngineHost.ts` の backup/restore 呼び出しを除去し、現行の OPFS → IDB → fallback ラダーと `migrations.ts` の schema 移行は維持した。
+- 診断パネル: 旧「データベース移行」セクション (`#diagMigrationStats` と `diagMigration*` 文言、status extras、legacy DB probe) を撤去した。旧移行フラグの StorageKeys / defaults / classification は既存プロファイルの inert 残骸として残し、作家・読者・UI を削除した。
+- 依存: `package.json` から `wa-sqlite` を削除。runtime 依存は 2 → 1 件、lockfile 981、notices 765 パッケージ。`wasm/wa-sqlite-async.wasm` は現行 `@subframe7536/sqlite-wasm` の資産名なので維持した。
+- ドキュメント・告知: `docs/MIGRATION_GUIDE.md` / `docs/blog-6_9/legacy-db-compat-sunset-notice.md` / `docs/STORAGE_MODES.md` / `docs/guides.html` / CHANGELOG を更新し、PBI 2026-09-05-32 を完了・アーカイブする。

@@ -172,17 +172,6 @@ export type OffscreenBackupBeginResponse = { success: true; stagingName: string;
 /** TOGGLE_STAR: returns the new star state. */
 export type OffscreenToggleStarResponse = { success: true; is_starred: number } | OffscreenFailure;
 
-// ============================================================================
-// Legacy storage locations (PBI 2026-09-11-06) — pre-migration names that must
-// never change. Single source for the offscreen probes, the migration readers,
-// and the diagnostics labels; previously re-declared in 4 files with a
-// comment-enforced "must match" contract.
-// ============================================================================
-
-export const LEGACY_OPFS_POOL_DIR = 'yasumaro-opfs';
-export const LEGACY_OPFS_DB_FILENAME = 'yasumaro.db';
-export const LEGACY_IDB_NAME = 'idb-batch-atomic';
-
 /** STATUS: diagnostic info, present even on a partially-initialized DB. */
 export type OffscreenStatusResponse = {
   success: true;
@@ -193,13 +182,6 @@ export type OffscreenStatusResponse = {
   initError?: string;
   compileOptions?: string[];
   compileOptionsSource?: 'opfs-worker' | 'idb' | 'fallback';
-  opfsMigrationV2Done?: boolean;
-  opfsMigrationV2LastAttemptedAt?: string | null;
-  opfsMigrationV2CompletedAt?: string | null;
-  opfsMigrationV2RecordCount?: number | null;
-  idbMigrationV2Done?: boolean;
-  opfsLegacyDbPath?: string | null;
-  idbLegacyDbName?: string | null;
 } | OffscreenFailure;
 
 export type OffscreenStatusData = Extract<OffscreenStatusResponse, { success: true }>;
@@ -208,7 +190,6 @@ export type OffscreenStatusData = Extract<OffscreenStatusResponse, { success: tr
  * Single field list for every STATUS enrichment beyond the universal base
  * (initialized / path / fallback) — PBI 2026-09-11-03 (round 5). All hops
  * derive from this type:
- * - producer: `src/offscreen/sqliteStatus.ts` (collectMigrationExtras)
  * - gateway: `offscreenGateway.status()` pick (derived via pickStatusExtras)
  * - validator: `decodeStatusExtras` (decoder table keyed by this type)
  * - dashboard: `getSqliteStatus` return type
@@ -220,13 +201,6 @@ export type SqliteStatusExtras = {
   initError?: string;
   compileOptions?: string[];
   compileOptionsSource?: 'opfs-worker' | 'idb' | 'fallback';
-  opfsMigrationV2Done?: boolean;
-  opfsMigrationV2LastAttemptedAt?: string | null;
-  opfsMigrationV2CompletedAt?: string | null;
-  opfsMigrationV2RecordCount?: number | null;
-  idbMigrationV2Done?: boolean;
-  opfsLegacyDbPath?: string | null;
-  idbLegacyDbName?: string | null;
 };
 
 /** Dashboard-facing STATUS shape (base + extras). fts5 is guaranteed present

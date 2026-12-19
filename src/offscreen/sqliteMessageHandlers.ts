@@ -53,7 +53,6 @@ import { ARCHIVE_UNSUPPORTED_ERROR, type StorageBackend } from './StorageBackend
 import { supportsArchive, type ArchiveStaging } from './archiveStaging.js';
 import { UPDATABLE_FIELDS } from './schema.js';
 import { buildRecordFromPayload, validateRecordForInsert } from './browsingLogCodec.js';
-import { collectMigrationExtras } from './sqliteStatus.js';
 import type { SqliteMessage, SqliteMessageType } from '../messaging/sqliteMessages.js';
 
 export type SqliteHandler = (
@@ -186,17 +185,9 @@ async function handleSearch(msg: SqliteMessage, sendResponse: (r: unknown) => vo
   sendResponse(result);
 }
 
-// PBI 2026-09-11-06: STATUS enrichment (migration flags + legacy-DB probes)
-// moved to sqliteStatus.ts — field-isolated collection + the SSOT legacy-path
-// constants. This handler only merges the extras onto the backend's base shape.
 async function handleStatus(_msg: SqliteMessage, sendResponse: (r: unknown) => void): Promise<void> {
   const result = await sqliteGetStatus();
-  if (!result.success) {
-    sendResponse(result);
-    return;
-  }
-  const extras = await collectMigrationExtras();
-  sendResponse({ ...result, ...extras });
+  sendResponse(result);
 }
 
 async function handleClearAll(_msg: SqliteMessage, sendResponse: (r: unknown) => void): Promise<void> {

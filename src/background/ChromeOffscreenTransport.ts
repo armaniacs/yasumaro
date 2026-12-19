@@ -50,7 +50,7 @@ export class ChromeOffscreenTransport extends BaseOffscreenTransport {
     this.creatingOffscreenPromise = chrome.offscreen.createDocument({
       url: OFFSCREEN_DOCUMENT_PATH,
       reasons: [chrome.offscreen.Reason.WORKERS, chrome.offscreen.Reason.LOCAL_STORAGE],
-      justification: 'To access SQLite (wa-sqlite) for local browsing log storage.',
+      justification: 'To access SQLite (@subframe7536/sqlite-wasm) for local browsing log storage.',
     });
 
     try {

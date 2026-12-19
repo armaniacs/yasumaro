@@ -1784,99 +1784,6 @@
   "diagSavedUrls": {
     "message": "記録済みURL数"
   },
-  "diagMigrationTitle": {
-    "message": "旧データベース移行"
-  },
-  "diagMigrationOverall": {
-    "message": "旧データベースからの移行"
-  },
-  "diagMigrationCompleted": {
-    "message": "完了"
-  },
-  "diagMigrationNotCompleted": {
-    "message": "未完了（該当データがない場合を含む）"
-  },
-  "diagMigrationOpfsPath": {
-    "message": "OPFS経路"
-  },
-  "diagMigrationIdbPath": {
-    "message": "IDB経路"
-  },
-  "diagMigrationDoneSuffix": {
-    "message": "完了"
-  },
-  "diagMigrationPendingSuffix": {
-    "message": "未完了"
-  },
-  "diagMigrationFreshInstallNote": {
-    "message": "新規インストール直後は、移行処理が一度実行されるまで「確認中」と表示されることがあります。これは正常です。"
-  },
-  "diagMigrationGuideLink": {
-    "message": "移行ガイド"
-  },
-  "diagMigrationCheckingSuffix": {
-    "message": "確認中"
-  },
-  "diagMigrationNotApplicableSuffix": {
-    "message": "対象外（旧データなし）"
-  },
-  "diagMigrationCurrentEngine": {
-    "message": "現在使用中のエンジン"
-  },
-  "diagMigrationEngineOpfs": {
-    "message": "OPFS"
-  },
-  "diagMigrationEngineIdb": {
-    "message": "IndexedDB"
-  },
-  "diagMigrationEngineFallback": {
-    "message": "フォールバック（chrome.storage）"
-  },
-  "diagMigrationEngineUnknown": {
-    "message": "不明"
-  },
-  "diagMigrationRecommended": {
-    "message": "推奨"
-  },
-  "diagMigrationOpfsLegacyFound": {
-    "message": "旧OPFSデータベースの検出"
-  },
-  "diagMigrationIdbLegacyFound": {
-    "message": "旧IndexedDBデータベースの検出"
-  },
-  "diagMigrationYes": {
-    "message": "あり"
-  },
-  "diagMigrationNo": {
-    "message": "なし"
-  },
-  "diagMigrationNoAbsolutePath": {
-    "message": "OPFS・IndexedDBともにブラウザのサンドボックス内に保存され、OS上の実ファイルパスはWeb APIから取得できない仕様です（意図的な非公開）。上記はブラウザ内部の仮想パス／識別名です。"
-  },
-  "diagMigrationIdbExplanation": {
-    "message": "IndexedDB経路は、OPFS（Origin Private File System）のディレクトリAPIが利用できない環境向けのフォールバックです。該当しうる例: 拡張機能の初回起動直後でOPFS用のoffscreenドキュメント/Workerがまだ初期化されていない、ブラウザがOPFSのディレクトリAPIやWorker内でのSyncAccessHandleに未対応、シークレットモードなどストレージ機能が制限された環境。「現在使用中のエンジン」がOPFSであれば、この項目は通常「対象外」の意味合いで無視して構いません。"
-  },
-  "diagMigrationRecordCount": {
-    "message": "保存データ件数"
-  },
-  "diagMigrationStorageUsed": {
-    "message": "ストレージ使用量（拡張機能全体）"
-  },
-  "diagMigrationOpfsLastAttempted": {
-    "message": "OPFS 最終試行日時"
-  },
-  "diagMigrationOpfsCompletedAt": {
-    "message": "OPFS 完了日時"
-  },
-  "diagMigrationOpfsRecordCount": {
-    "message": "OPFS 移行件数"
-  },
-  "diagMigrationCheckingStaleHint": {
-    "message": "データは既に保存されているのに「確認中」が続く場合、OPFS Worker内の移行処理がステータスフラグを書き込めていない可能性があります（専用Worker（Worker()コンストラクタで生成されるスレッド）からchrome.storage.localにアクセスできないケースが原因として考えられます）。保存済みデータには影響しません。拡張機能の再読み込みで解消することがあります。解消しない場合も情報表示上の問題として扱って差し支えありません。"
-  },
-  "diagMigrationLegacyStillPresent": {
-    "message": "移行は完了していますが、旧データベースファイルがまだ残っています。保持していても問題はありませんが、ストレージを消費します。拡張機能を再読み込みすると削除される場合があります。"
-  },
   "diagSqliteTitle": {
     "message": "SQLite データベース"
   },
@@ -5839,18 +5746,36 @@
     "message": "{count} 件の記事 - {domains} - {date}",
     "description": "類似記事クラスタ 1 件の見出し。{count} は記事数、{domains} は媒体一覧、{date} は最新の訪問日",
     "placeholders": {
-      "count": { "content": "$1", "example": "2" },
-      "domains": { "content": "$2", "example": "a.example, b.example" },
-      "date": { "content": "$3", "example": "2026/10/22" }
+      "count": {
+        "content": "$1",
+        "example": "2"
+      },
+      "domains": {
+        "content": "$2",
+        "example": "a.example, b.example"
+      },
+      "date": {
+        "content": "$3",
+        "example": "2026/10/22"
+      }
     }
   },
   "similarityClusterRowCapNotice": {
     "message": "件数上限（{max} 件）のため、最新 {total} 件のうち {shown} 件のみを比較しています。",
     "description": "比較対象レコード上限で全期間が打ち切られたときの類似記事クラスタの通知",
     "placeholders": {
-      "shown": { "content": "$1", "example": "200" },
-      "total": { "content": "$2", "example": "5000" },
-      "max": { "content": "$3", "example": "200" }
+      "shown": {
+        "content": "$1",
+        "example": "200"
+      },
+      "total": {
+        "content": "$2",
+        "example": "5000"
+      },
+      "max": {
+        "content": "$3",
+        "example": "200"
+      }
     }
   },
   "similarityClusterError": {
@@ -6337,9 +6262,18 @@
     "message": "セッション {index}（{basis}、{count} ページ）",
     "description": "再生セッション 1 件の見出し。{index} は 1 起点の位置、{basis} は足跡の種別ラベル、{count} はページ数",
     "placeholders": {
-      "index": { "content": "$1", "example": "1" },
-      "basis": { "content": "$2", "example": "検索語" },
-      "count": { "content": "$3", "example": "3" }
+      "index": {
+        "content": "$1",
+        "example": "1"
+      },
+      "basis": {
+        "content": "$2",
+        "example": "検索語"
+      },
+      "count": {
+        "content": "$3",
+        "example": "3"
+      }
     }
   },
   "sessionTimelineBasisSearch": {
@@ -6382,21 +6316,27 @@
     "message": "連続$1$回",
     "description": "直近skip理由の連続回数",
     "placeholders": {
-      "1": { "content": "$1" }
+      "1": {
+        "content": "$1"
+      }
     }
   },
   "skipReasonTimes_one": {
     "message": "1 time in a row",
     "description": "直近skip理由の連続回数（英語の単数形）",
     "placeholders": {
-      "1": { "content": "$1" }
+      "1": {
+        "content": "$1"
+      }
     }
   },
   "skipReasonTimes_other": {
     "message": "$1$ times in a row",
     "description": "直近skip理由の連続回数（英語の複数形）",
     "placeholders": {
-      "1": { "content": "$1" }
+      "1": {
+        "content": "$1"
+      }
     }
   },
   "previewNoResponse": {

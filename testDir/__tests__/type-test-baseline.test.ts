@@ -125,7 +125,6 @@ describe('type-test baseline gate', () => {
             './jsdom-shim.d.ts',
             './**/*.ts',
             '../src/vite-env.d.ts',
-            '../src/offscreen/wa-sqlite.d.ts',
             '../src/**/__tests__/**/*',
             '../src/**/*.test.ts',
             '../src/**/*.spec.ts',

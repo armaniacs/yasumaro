@@ -123,12 +123,6 @@ describe('dashboardSqliteService — additional exports', () => {
         initialized: true, path: '/db.sqlite3', fallback: false, fts5: true,
         compileOptions: ['WASM', 'FTS5'], compileOptionsSource: 'opfs-worker',
         initError: undefined,
-        opfsMigrationV2Done: undefined,
-        opfsMigrationV2LastAttemptedAt: null,
-        opfsMigrationV2CompletedAt: null,
-        opfsMigrationV2RecordCount: null,
-        opfsLegacyDbPath: null,
-        idbLegacyDbName: null,
       });
     });
 
@@ -138,12 +132,6 @@ describe('dashboardSqliteService — additional exports', () => {
       expect(result).toEqual({
         initialized: false, path: '', fallback: true, fts5: false,
         compileOptions: undefined, compileOptionsSource: undefined, initError: undefined,
-        opfsMigrationV2Done: undefined,
-        opfsMigrationV2LastAttemptedAt: null,
-        opfsMigrationV2CompletedAt: null,
-        opfsMigrationV2RecordCount: null,
-        opfsLegacyDbPath: null,
-        idbLegacyDbName: null,
       });
     });
 
@@ -188,54 +176,6 @@ describe('dashboardSqliteService — additional exports', () => {
         });
       },
     );
-
-    it.each([
-      ['opfsMigrationV2Done', 'invalid'],
-      ['opfsMigrationV2LastAttemptedAt', 123],
-      ['opfsMigrationV2CompletedAt', {}],
-      ['opfsMigrationV2RecordCount', -1],
-      ['opfsMigrationV2RecordCount', Number.NaN],
-    ] as const)('rejects an invalid %s value', async (field, value) => {
-      givenResponse({
-        success: true,
-        initialized: true,
-        path: '/db.sqlite3',
-        fallback: false,
-        fts5: true,
-        [field]: value,
-      });
-
-      const result = await getSqliteStatus();
-
-      expect(result).toEqual({
-        initialized: false,
-        path: '',
-        fallback: false,
-        fts5: false,
-        initError: `Invalid SQLite response: ${field}`,
-      });
-    });
-
-    it('strictly decodes valid OPFS migration status fields', async () => {
-      givenResponse({
-        success: true,
-        initialized: true,
-        path: '/db.sqlite3',
-        fallback: false,
-        fts5: true,
-        opfsMigrationV2Done: true,
-        opfsMigrationV2LastAttemptedAt: '2026-08-11T10:00:00.000Z',
-        opfsMigrationV2CompletedAt: null,
-        opfsMigrationV2RecordCount: 3,
-      });
-
-      await expect(getSqliteStatus()).resolves.toMatchObject({
-        opfsMigrationV2Done: true,
-        opfsMigrationV2LastAttemptedAt: '2026-08-11T10:00:00.000Z',
-        opfsMigrationV2CompletedAt: null,
-        opfsMigrationV2RecordCount: 3,
-      });
-    });
   });
 
   describe('cleanupLegacyStorage', () => {

@@ -21,11 +21,6 @@ vi.mock('../utils/errorUtils.js', () => ({
   errorMessage: vi.fn((e: unknown) => (e instanceof Error ? e.message : String(e))),
 }));
 
-vi.mock('../opfsMigrationV2Reader.js', () => ({
-  readOldDbRecords: vi.fn().mockResolvedValue([]),
-  deleteOldDbFile: vi.fn().mockResolvedValue(undefined),
-}));
-
 vi.stubGlobal('chrome', {
   storage: {
     local: {

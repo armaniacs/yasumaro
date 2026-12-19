@@ -51,7 +51,6 @@ const CRITICAL_PACKAGES = [
   'typescript',
   'vite',
   'eslint',
-  'wa-sqlite',
 ];
 
 const OUTDATED_CACHE_PATH = join(ROOT_DIR, 'node_modules', '.cache', 'release-checks', 'outdated.json');

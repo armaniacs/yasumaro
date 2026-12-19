@@ -6,6 +6,8 @@
 
 ## 日本語
 
+> **2026-12-17 以降の版について**: 旧データベース（wa-sqlite）からの自動移行と診断パネルの「旧データベース移行」セクションは、2026-12-17 の提供終了に伴い以降の版から削除されました。旧形式データベースの履歴は現行版では読み込まれません。以下の旧 VFS 移行の記述は過去の版の履歴であり、現行のデータ移行（chrome.storage → SQLite、フォールバック → SQLite、バックアップ/復元など）は引き続き利用できます。
+
 ### 概要
 
 Yasumaro は v6.5.34 以降、旧データベース（wa-sqlite 製）から新しいデータベース（@subframe7536/sqlite-wasm）へ自動的にデータを移行します。移行はバックグラウンドで行われ、ユーザーの操作は基本的に不要です。
@@ -91,6 +93,8 @@ A. はい。各デバイスのブラウザで拡張機能が起動されるた�
 ---
 
 ## English
+
+> **For versions after 2026-12-17**: Automatic migration from the legacy wa-sqlite database and the "Legacy DB Migration" diagnostics section were removed from versions released after the 2026-12-17 sunset. Current versions do not read legacy-format history. The legacy VFS migration sections below are historical; current data migrations (chrome.storage → SQLite, fallback → SQLite, backup/restore, etc.) remain available.
 
 ### Overview
 

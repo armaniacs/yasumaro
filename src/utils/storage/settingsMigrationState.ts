@@ -203,9 +203,8 @@ const TOP_LEVEL_ONLY_KEYS: ReadonlySet<string> = new Set<string>([
     StorageKeys.AI_USAGE_REQUEST_COUNT,
     StorageKeys.AI_RATE_LIMIT_WINDOW_START,
     StorageKeys.AI_RATE_LIMIT_COUNT,
-    // SQLite engine migration state (sqliteEngineHost.ts, opfsWorker/
-    // migrationV2.ts, migrationBackup.ts, fallbackMigration.ts,
-    // migrationState.ts, sqliteStatus.ts): every one is read, written or
+    // SQLite engine migration state (sqliteEngineHost.ts, fallbackMigration.ts,
+    // migrationState.ts): every one is read, written or
     // removed directly through chrome.storage.local by its owning module and
     // has no blob-side reader. Migrating them would hide the record of the
     // engine migration (status/progress/retry/backup/done) from its owner, so

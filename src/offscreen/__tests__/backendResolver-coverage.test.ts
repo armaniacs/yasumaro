@@ -39,11 +39,6 @@ vi.mock('../sqliteEngineContext/idbEngineLifecycle.js', () => ({
   initIdbEngine: (...args: unknown[]) => mockInitIdbEngine(...args),
   execWithCache: vi.fn().mockResolvedValue(undefined),
 }));
-vi.mock('../sqliteEngineContext/migrationBackup.js', () => ({
-  runMigrationBackup: vi.fn().mockResolvedValue(undefined),
-  runMigrationRestore: vi.fn().mockResolvedValue(undefined),
-  extractDomain: (url: string) => url,
-}));
 vi.mock('../sqliteEngineContext/fallbackMigration.js', () => ({
   tryMigrateFallbackToSqlite: vi.fn().mockResolvedValue(undefined),
 }));

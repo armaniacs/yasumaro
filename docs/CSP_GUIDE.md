@@ -170,7 +170,7 @@ localhost や 127.0.0.1 からの接続は、以下のポートに限定され�
 
 wxt.config.ts が生成する manifest の `extension_pages` CSP には `script-src 'self' 'wasm-unsafe-eval'` が含まれます。これは以下の2つの WebAssembly 利用のために必要です。
 
-- wa-sqlite（sqlite-wasm）による offscreen document 側のストレージ処理
+- @subframe7536/sqlite-wasm による offscreen document 側のストレージ処理
 - Service Worker 側の PII サニタイザーコア（WASM-first のハイブリッドマスキング）
 
 WASM の利用をすべて削除した場合、このトークンは取り除くことができます。
@@ -369,7 +369,7 @@ Click the "Reset" button in the dashboard's "CSP" tab to disable all additional 
 
 The `extension_pages` CSP in the wxt.config.ts-generated manifest includes `script-src 'self' 'wasm-unsafe-eval'`. This is required by two WebAssembly consumers:
 
-- wa-sqlite (sqlite-wasm) for storage operations in the offscreen document
+- @subframe7536/sqlite-wasm for storage operations in the offscreen document
 - The PII sanitizer core (WASM-first hybrid masking) in the service worker
 
 If all WASM usage is ever removed, this token can be dropped.

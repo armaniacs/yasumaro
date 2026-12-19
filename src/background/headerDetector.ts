@@ -149,7 +149,7 @@ export class HeaderDetector {
       }, 'Privacy detection result');
 
       // キャッシュに保存（失敗はWARNで残す。in-memoryが正本で非致命的だが、
-      // DEBUGでは運用ログで不可視になるため。sessionStore 緊急flush・migrationBackup と統一）
+      // DEBUGでは運用ログで不可視になるため。sessionStore 緊急flush と統一）
       this.cachePrivacyInfo(details.url, privacyInfo, details.tabId).catch((error: unknown) => {
         void logWarn('HeaderDetector: cache save failed', {
           error: errorMessage(error),
