@@ -4,6 +4,14 @@
 backlog: [dev-docs/dig-findings-2026-09-05-sqlite-backend-consolidation.md](../dev-docs/dig-findings-2026-09-05-sqlite-backend-consolidation.md)（PBI-A 切り出し案）
 依存: **ADR-014 サンセットゲート（2026-12-17）到達＋ゲート条件成立**（診断パネルで未完了報告ゼロ）を確認してから着手すること。ゲート前の着手は禁止（未移行ユーザーのデータ参照経路を消すため）。
 
+
+## ゲート確認 (2026-12-19)
+
+- 日付ゲート: ADR-014 の 2026-12-17 到来済み（本日 2026-12-19）。
+- 報告確認: GitHub issue #154 のコメントは `linear-code` の linkback 1 件のみで、利用者からの genuine な「未完了」報告は 0 件。
+- 実施条件: issue #153 の 2026-09-19 コメントは「#154 の未完了報告がゼロのまま 2026-12-17 を迎えた場合は本 issue のチェックリストに沿って削除を実施する」と明記。open issue は #160 / #154 / #153 のみ。
+- 判定: ゲート条件を満たした。PBI 2026-09-05-32 の実装に着手する。分析全文は `dev-docs/whywhy-2026-12-19-remaining-tasks.md`。
+
 ## ユーザーストーリー
 拡張機能の配布物を保守する開発者として、サンセットゲート後に旧 wa-sqlite 移行経路と依存を削除してほしい、なぜなら ~2.7MB の依存削減と移行系ファイルの消滅により保守面が単純化する一方、ゲート前に削除すると未移行ユーザーのデータ参照が永久に失われるから。
 
@@ -105,6 +113,17 @@ grep -rn "wa-sqlite" src/ package.json    # 残存確認（コメントのみに
 
 ---
 
+## whywhy 分析による設計判断 (2026-12-19)
+
+- 診断パネルの旧データベース移行セクションは **撤去** する。移行機能消滅後に Done flags は更新されず、残すと「未完了」が恒久表示されて誤解を生むため。対象は `entrypoints/options/index.html` の `#diagMigrationStats` ブロック、`diagnosticsPanel.ts` の `deriveMigrationStatus` / `renderMigrationSection` / `getCurrentEngineLabel`、`DiagnosticsCollector.ts` の移行 snapshot fields、`sqliteMessages.ts` / `sqliteValidators.ts` / `sqliteStatus.ts` の migration extras と legacy probe、日英 `diagMigration*` キー、関連テスト。
+- StorageKeys (`OPFS_MIGRATION_V2_*` / `IDB_MIGRATION_V2_DONE`) と defaults / settingsClassification の登録は **inert 残置** する。旧プロファイルに残るキーを型・分類から消すと互換面が広がるため、writer / reader / UI だけを削除し、raw-owned-keys audit pin の扱いは実装時に同期する。
+- `fallbackMigration.ts` の fallback→SQLite 移行と `migrations.ts` の現行 schema 移行は現役なので残す。`migrationBackup.ts` の `extractDomain` re-export だけ先に `utils/domainUtils.js` へ付け替える。
+- `wasmAssets.ts` の `wa-sqlite-async.wasm` は現行 `@subframe7536/sqlite-wasm` のビルド資産名であり旧 npm パッケージとは別物。削除しない。
+- `sentence-dedup` は STAGED のまま、`cli/Cargo.lock` は別クレートなので本 PBI の対象外。
+- docs は削除せず廃止注記・現行案内を追加（`MIGRATION_GUIDE.md`、`docs/blog-6_9/legacy-db-compat-sunset-notice.md`、必要なら guides/FAQ）。ADR-014 に実施記録を追記し、CHANGELOG に利用者向け変更を書く。
+- package.json から `wa-sqlite` を削除し、`npm install` で lockfile を再生成。`generate:dependings` / `generate-notices` / SBOM 補正 / license / release check を同期する。
+- 実装順: (1) extractDomain import 付け替え、(2) 旧 2 経路 5 ファイル削除、(3) diagnostics/status/UI/i18n/テスト撤去、(4) docs/ADR/CHANGELOG、(5) dependency/lock/notices、(6) validate/build/CI。
+
 ## BDD受け入れシナリオ
 ```gherkin
 Scenario: ゲート条件の確認が済んでいる
@@ -124,7 +143,7 @@ Scenario: 旧経路の削除後も通常起動が成立する
 ```
 
 ## 受け入れ基準
-- [ ] ゲート条件（2026-12-17 到達＋診断パネルで未完了報告ゼロ）を確認し記録した
+- [x] ゲート条件（2026-12-17 到達＋診断パネルで未完了報告ゼロ）を確認し記録した
 - [ ] `fallbackMigration.ts:14` の `extractDomain` import 元を `utils/domainUtils.js` に付け替えた
 - [ ] 対象5ファイル（`migrationBackup.ts` / `opfsMigrationV2.ts` / `opfsMigrationV2Reader.ts` / `opfsWorker/migrationV2.ts` / **`wa-sqlite.d.ts`**）が削除されている
 - [ ] `opfsWorker.ts` / `sqliteEngineHost.ts` から移行ルーチン呼び出しが削除され、初期化フローが壊れていない
