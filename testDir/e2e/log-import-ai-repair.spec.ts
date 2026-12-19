@@ -21,6 +21,8 @@
  */
 import { testInteraction as test, expect } from './fixtures/dashboard.fixture.js';
 import type { Page } from '@playwright/test';
+// Opt-out (PBI 2026-12-18-07): log import AI repair mutates encrypted settings and AI state.
+test.use({ sharedContext: false });
 
 test.use({ locale: 'en-US' });
 

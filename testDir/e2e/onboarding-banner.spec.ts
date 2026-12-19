@@ -9,6 +9,8 @@
  */
 import { test, expect } from './fixtures/extension.fixture.js';
 import { openOptionsPage } from './fixtures/dashboardSqliteHelpers.js';
+// Opt-out (PBI 2026-12-18-07): onboarding flow is order-dependent and mutates first-run state.
+test.use({ sharedContext: false });
 
 test.use({ locale: 'en-US' });
 

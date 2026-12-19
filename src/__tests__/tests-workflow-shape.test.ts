@@ -114,10 +114,14 @@ describe('extension E2E job', () => {
   it('forwards the project headless option to the manual extension launch', () => {
     // The interaction project sets headless: false, but the fixture calls
     // launchPersistentContext directly, so the option only works if every
-    // launching fixture passes its built-in `headless` fixture through.
+    // launching fixture passes its built-in `headless` fixture through — both
+    // on the fresh opt-out path and through the shared context manager.
+    const shared = readFileSync(join(repoRoot, 'testDir/e2e/fixtures/extension-shared.fixture.ts'), 'utf8');
+    expect(shared).toMatch(/headless:\s*options\.headless/);
+    expect(shared).toMatch(/launchExtensionContext\(launchOptions\)/);
     for (const fixture of ['extension.fixture.ts', 'dashboard-shared.fixture.ts', 'popup-shared.fixture.ts']) {
       const src = readFileSync(join(repoRoot, 'testDir/e2e/fixtures', fixture), 'utf8');
-      expect(src, `${fixture} does not forward headless`).toMatch(/launchExtensionContext\(\{[\s\S]*?\bheadless\b/);
+      expect(src, `${fixture} does not forward headless`).toMatch(/(?:launchFreshContext|acquire)\([\s\S]*?\bheadless\b/);
     }
     const config = readFileSync(join(repoRoot, 'testDir/playwright.config.ts'), 'utf8');
     const interactionProject = config.slice(
@@ -129,6 +133,16 @@ describe('extension E2E job', () => {
 
   it('keeps every shard report rather than overwriting one artifact', () => {
     expect(text('test')).toContain('playwright-report-shard-${{ matrix.shard }}');
+  });
+
+  it('shares extension contexts per file by default and logs metrics (PBI 2026-12-18-07)', () => {
+    const shared = readFileSync(join(repoRoot, 'testDir/e2e/fixtures/extension-shared.fixture.ts'), 'utf8');
+    expect(shared).toMatch(/sharedContext:\s*\[true,\s*\{\s*option:\s*true\s*\}\]/);
+    expect(shared).toMatch(/scope:\s*'worker'/);
+    expect(shared).toContain('testInfo.file');
+    expect(shared).toContain('[e2e-context]');
+    expect(shared).toContain('[e2e-context-summary]');
+    expect(shared).toContain("subtype: 'clear_all'");
   });
 
   it('cannot run the @interaction specs twice', () => {

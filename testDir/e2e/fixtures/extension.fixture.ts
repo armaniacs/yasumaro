@@ -1,16 +1,20 @@
-import { test as base, BrowserContext } from '@playwright/test';
+import { BrowserContext } from '@playwright/test';
 import {
-  launchExtensionContext,
   resolveExtensionId,
   HEADLESS_FIXME_MESSAGE,
 } from './launchExtensionContext.js';
+import {
+  sharedExtensionBase,
+  launchFreshContext,
+  type SharedContextOptions,
+} from './extension-shared.fixture.js';
 
 type ExtensionFixtures = {
   context: BrowserContext;
   extensionId: string;
 };
 
-export interface ExtensionFixtureOptions {
+export interface ExtensionFixtureOptions extends SharedContextOptions {
   /**
    * Fixed browser UI locale (--lang + Playwright locale option). Omitted by
    * default, so specs without a locale pin launch exactly as before; a spec
@@ -19,18 +23,41 @@ export interface ExtensionFixtureOptions {
   locale?: string | undefined;
 }
 
-export const test = base.extend<ExtensionFixtureOptions & ExtensionFixtures>({
-  context: async ({ locale, headless }, use) => {
-    // Forward the built-in `headless` test option (a project sets it via
-    // `use: { headless: false }`); launchExtensionContext does not read the
-    // Playwright config on its own.
-    const context = await launchExtensionContext({ locale, headless });
-    if (!context) {
+export const test = sharedExtensionBase.extend<ExtensionFixtureOptions & ExtensionFixtures>({
+  context: async ({ locale, headless, sharedContext, sharedExtensionManager }, use, testInfo) => {
+    const started = Date.now();
+    if (!sharedContext) {
+      // Opt-out: one fresh context per test, including the legacy init-script
+      // seed path, for specs whose state cannot be reset between tests.
+      const launched = await launchFreshContext({ locale, headless });
+      if (!launched) {
+        test.fixme(true, HEADLESS_FIXME_MESSAGE);
+        return;
+      }
+      const readyAt = Date.now();
+      await use(launched.context);
+      try {
+        await launched.context.close();
+      } finally {
+        sharedExtensionManager.recordFreshTest(testInfo, {
+          started,
+          readyAt,
+          launchMs: launched.launchMs,
+        });
+      }
+      return;
+    }
+
+    const handle = await sharedExtensionManager.acquire(testInfo, { locale, headless });
+    if (!handle) {
       test.fixme(true, HEADLESS_FIXME_MESSAGE);
       return;
     }
-    await use(context);
-    await context.close();
+    try {
+      await use(handle.context);
+    } finally {
+      await sharedExtensionManager.finishSharedTest(testInfo, handle, started);
+    }
   },
 
   extensionId: async ({ context }, use) => {

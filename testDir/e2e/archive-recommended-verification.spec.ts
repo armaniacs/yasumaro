@@ -29,6 +29,8 @@ import {
   enableE2EProbe,
   readE2EProbeState,
 } from './fixtures/e2eProbe.js';
+// Opt-out (PBI 2026-12-18-07): archive verification depends on archive staging and file state.
+test.use({ sharedContext: false });
 
 // Archive Y5' reconnects the open session after reload — requires stable
 // service worker and display server. Skip in headless local runs where make

@@ -6,6 +6,8 @@ import {
 } from './fixtures/e2eProbe.js';
 import { createServer, type Server } from 'node:http';
 import { pickLoopbackPort, listenHttp } from './fixtures/localServers.js';
+// Opt-out (PBI 2026-12-18-07): extension-heavy real-time capture spec; SW/tab state must not leak across tests.
+test.use({ sharedContext: false });
 
 /**
  * PBI-21: Recording pipeline traceId correlation E2E test

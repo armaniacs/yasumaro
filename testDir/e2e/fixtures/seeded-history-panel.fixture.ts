@@ -97,7 +97,11 @@ export const test = extensionTest.extend<Fixtures>({
         : page.locator(ENTRY_ROW, { hasText: panelSeedParams.rowText });
     await seedRow.waitFor({ state: 'visible', timeout: ENTRY_VISIBLE_TIMEOUT_MS });
 
-    await use({ page, client, seedRow });
+    try {
+      await use({ page, client, seedRow });
+    } finally {
+      await page.close().catch(() => undefined);
+    }
   },
 });
 

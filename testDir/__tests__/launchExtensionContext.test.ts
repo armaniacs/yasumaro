@@ -15,6 +15,8 @@ import {
   launchExtensionContext,
   resolveExtensionId,
   seedInitScript,
+  buildSeedPayload,
+  buildSharedSeedPayload,
   type ExtensionSeedPolicy,
 } from '../e2e/fixtures/launchExtensionContext.js';
 
@@ -164,6 +166,90 @@ describe('seedInitScript (explicit seed policy)', () => {
     const { set } = captureSeeds();
     seedInitScript({ consent: false });
     expect(set).not.toHaveBeenCalled();
+  });
+});
+
+describe('buildSeedPayload / buildSharedSeedPayload', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(FIXED_NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const policies: ExtensionSeedPolicy[] = [
+    {},
+    { consent: false },
+    { consent: true, settingsMigrated: true },
+    { consent: true, settingsMigrated: true, onboardingCompleted: true },
+    {
+      consent: true,
+      breakingChangesShown: true,
+      provider: { name: 'gemini', layout: 'a', priorityList: 'synthesize' },
+    },
+    {
+      consent: true,
+      settingsMigrated: true,
+      breakingChangesShown: true,
+      provider: { name: 'gemini', layout: 'a', priorityList: 'empty', apiKey: 'key-123' },
+    },
+  ];
+
+  it('buildSeedPayload matches the browser-side seedInitScript payload', () => {
+    for (const policy of policies) {
+      const { payloads } = captureSeeds();
+      seedInitScript(policy);
+      const expected = payloads[0] ?? undefined;
+      const actual = buildSeedPayload(policy);
+      expect(actual).toEqual(expected ?? {});
+    }
+  });
+
+  it('buildSharedSeedPayload folds provider keys into an authoritative settings blob', () => {
+    expect(
+      buildSharedSeedPayload({
+        consent: true,
+        breakingChangesShown: true,
+        provider: { name: 'gemini', layout: 'a', priorityList: 'synthesize' },
+      }),
+    ).toEqual({
+      privacyConsent: { accepted: true, timestamp: FIXED_NOW },
+      breaking_changes_v5_shown: true,
+      settings: { ai_provider: 'gemini', ai_provider_layout: 'a' },
+      settings_migrated: { schemaVersion: 2, stage: 'completed' },
+    });
+  });
+
+  it('buildSharedSeedPayload preserves an explicit empty priority list and api key inside settings', () => {
+    expect(
+      buildSharedSeedPayload({
+        consent: true,
+        settingsMigrated: true,
+        breakingChangesShown: true,
+        provider: { name: 'gemini', layout: 'a', priorityList: 'empty', apiKey: 'key-123' },
+      }),
+    ).toEqual({
+      privacyConsent: { accepted: true, timestamp: FIXED_NOW },
+      breaking_changes_v5_shown: true,
+      settings: {
+        ai_provider: 'gemini',
+        ai_provider_layout: 'a',
+        ai_provider_priority_list: [],
+        gemini_api_key: 'key-123',
+      },
+      settings_migrated: { schemaVersion: 2, stage: 'completed' },
+    });
+  });
+
+  it('buildSharedSeedPayload leaves non-provider policies unchanged', () => {
+    expect(buildSharedSeedPayload({ consent: true, settingsMigrated: true, onboardingCompleted: true })).toEqual({
+      privacyConsent: { accepted: true, timestamp: FIXED_NOW },
+      settings_migrated: true,
+      settings: { onboarding_wizard_completed: true },
+    });
   });
 });
 

@@ -52,6 +52,8 @@ export const test = createDashboardFixture({
   },
 });
 export { expect };
+// Opt-out (PBI 2026-12-18-07): session lock fan-out crosses pages and SW; each test needs a clean lock state.
+test.use({ sharedContext: false });
 
 // StorageKeys.MASTER_PASSWORD_ENABLED / IS_LOCKED (utils/storage/types.ts) —
 // e2e specs keep the string literals (no src imports, see the other specs).

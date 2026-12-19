@@ -732,3 +732,58 @@ E2E の選択は `npx playwright test --list` で確認した。新しい選択�
 | extension プロジェクトから `@interaction` を消さずに重複を許容 | 却下。headless 側の 20 tests は同じテストの 2 回目で、検出力を増やさない |
 | E2E の extension context を使い回す | 保留（別 PBI）。253 tests の中央値 1.6s の大半が context 起動だが、テスト間で storage シードが混ざるため `launchExtensionContext` の seed policy 設計から見直す必要がある |
 | a11y ジョブを残す | 却下。テスト 6s に対してセットアップ 45s |
+
+## 追記（2026-12-19）: E2E の extension context をファイル単位で共有する (PBI 2026-12-18-07)
+
+### 何が起きていたか
+
+E2E は fixture がテストスコープで、1 テストごとに Chromium context を起動していた。
+起動固定費は 1 回 0.6〜0.8 秒で、テスト本体の中央値 1.8 秒の大半を占める。`workers: 1` は
+許可 loopback 4 ポートの制約で上げられないため、ファイル内の起動回数を減らす以外に
+固定費を削る手段がない。PBI 2026-12-18-10 の重複除去後 (test ジョブ 137 実行 / 49
+ファイル実行、usability 48 実行 / 13 ファイル実行) の理論上限は、共有できたテストの
+削減回数 x 0.7 秒。
+
+### 決定
+
+- `testDir/e2e/fixtures/extension-shared.fixture.ts` に worker スコープの
+  `SharedExtensionManager` を追加し、`extension.fixture.ts` / `dashboard-shared.fixture.ts` /
+  `popup-shared.fixture.ts` を `sharedExtensionBase` に載せ替えた。key は project +
+  `testInfo.file` + 起動に効く `locale` / `headless`。key が変わると旧 context を閉じて
+  立て直す。
+- context だけを共有し、page は各 fixture がテストごとに `context.newPage()` で作る。
+  テスト終了時は reset sender 用の 1 ページを残して他ページを閉じ、`setOffline(false)`
+  を戻す。
+- テスト間リセットは既定で行う。再利用時は一覧を列挙せず、`chrome.storage.local` と
+  `chrome.storage.session` を全消しし、fixture の seed policy を Node 側で構築した
+  payload で書き戻す。migration 状態 (`settings_migrated` / `legacyStoreReadOnly` /
+  `yasumaro_migration_status`) は保持する。SQLite 行は `clear_all` で消す。seed は
+  `addInitScript` に置かない (reload で変更が戻るため)。sender は context ごとに
+  1 枚だけ持つ `permissions.html` (privacy page を表示するだけ) の extension page で、
+  SW の idle 終了に依存しない。
+- 共有の seed は provider の flat キーを `settings` ブロブへ畳み、`settings_migrated` を
+  completed schema v2 として書く。SW の deferred migration は SW 寿命で 1 回しか走らず、
+  2 テスト目以降に再実行されないため、初回と同じ読み取り結果を先に作る。
+- opt-out は `sharedContext` option (既定 true) にした。安全でない spec は
+  `test.use({ sharedContext: false })` と理由コメントを置き、従来の test ごと新品
+  context + init script seed の経路を通す。opt-out は 23 spec:
+  extension-heavy 実時間 6、暗号・ロック 6、アーカイブ・件数厳密 4、SW 状態・フック・egress 5
+  (`ask-history` の SW `LanguageModel` と `regenerate-summary` の AI 利用量・breaker
+  状態を含む)、順序依存・初回フロー 2 (`onboarding-banner` /
+  `usability/popup-onboarding-flow`)。
+- 計測は `SharedExtensionManager` からテストごとに `[e2e-context]`、worker ごとに
+  `[e2e-context-summary]` を出す。`tests` / `sharedTests` / `optOutTests` /
+  `contextLaunches` / `launchTotalMs` / `resetTotalMs` / `bodyTotalMs` を CI ログから
+  読める。起動回数はテスト数を超えない。
+
+### 検証
+
+- ローカル (`--headed`、macOS): usability 45 passed / 3 skipped、interaction 24 passed /
+  1 skipped、extension は seedInitScript 修正後に全件再確認。unit test は
+  `launchExtensionContext.test.ts` に `buildSeedPayload` / `buildSharedSeedPayload` の
+  parity と completed blob 化の 4 件を追加。
+- CI 実測 (PR #278、2026-12-19):
+  - test ジョブ (3 シャード、142 tests): Playwright が出力したパスしたテストの合計 306.4s → 254.0s (-52.4s、3 シャード合計)。ジョブ wall 2m44s / 2m16s / 3m05s → 2m18s / 2m31s / 2m33s (最大シャード 3m05s → 2m33s、-32s。3 ジョブ合計 -43s)
+  - usability ジョブ (52 tests = usability 48 + a11y 4): テスト合計 105.5s → 100.2s (-5.3s)、ジョブ wall 2m58s → 2m33s (-25s)
+  - `[e2e-context-summary]` の集計: test 3 シャードの fixture 経由 134 tests が shared 69 / opt-out 65、context 起動 92 回 (起動合計 27.9s、平均 0.30s)、reset 合計 7.4s。usability 48 tests が shared 44 / opt-out 4、起動 17 回 (起動合計 8.3s、平均 0.49s)、reset 合計 6.5s
+  - 事前推定の起動費 0.6〜0.8s に対し実測は 0.30〜0.49s。opt-out 23 spec を隔離したため、1 シャードの短縮は最大シャードで -32s (wall) / 平均約 -18s (テスト時間) と目標 20〜30s の下限付近にとどまった。さらに共有するには Group C の隔離を崩す必要があり、flaky 化のリスクと引き換えになるため opt-out を維持して打ち止めとする

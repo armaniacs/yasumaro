@@ -27,6 +27,8 @@ import {
   readE2EProbeState,
   waitForE2EProbeInit,
 } from './fixtures/e2eProbe.js';
+// Opt-out (PBI 2026-12-18-07): extension-heavy real-time spec; pending session timers must not leak across tests.
+test.use({ sharedContext: false });
 
 /** Module-owned key (SSOT: src/utils/sessionReminder/reminderStore.ts). */
 const REMINDER_STORAGE_KEY = 'session_reminder_state_v1';

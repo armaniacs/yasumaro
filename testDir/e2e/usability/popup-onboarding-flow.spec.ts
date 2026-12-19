@@ -7,6 +7,8 @@
  * which naturally leaves onboarding_wizard_completed unset on a fresh profile).
  */
 import { testInteraction as test, expect } from '../fixtures/popup.fixture.js';
+// Opt-out (PBI 2026-12-18-07): first-run onboarding flow is order-dependent and mutates first-run state.
+test.use({ sharedContext: false });
 
 test.describe('First-run onboarding wizard @extension', () => {
   test('user reaches the type-selection step and each option is a single click away', async ({ popupPage: page }) => {
