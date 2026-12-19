@@ -9,7 +9,7 @@
 
 - ランタイム依存（配布物に同梱）: 2 件のみ。いずれも SQLite WASM 関連
 - 開発依存: 29 件。ビルド・テスト・静的解析ツールチェーンで、配布物には含まれない
-- lockfile 上のパッケージ総数: 979（うち `node_modules` に実インストールされてライセンス走査の対象になるのは 766）
+- lockfile 上のパッケージ総数: 982（うち `node_modules` に実インストールされてライセンス走査の対象になるのは 766）
 - 動作環境: Node.js >= 24、npm >= 10（`engines` フィールド）
 
 ### ランタイム依存
@@ -30,15 +30,14 @@
 
 ### overrides（ピン留め）
 
-互換性・セキュリティ上の理由で 5 件を `overrides` に固定している。
+互換性・セキュリティ上の理由で 4 件を `overrides` に固定している。
 
 - `adm-zip`: ^0.6.1
-- `htmlparser2`: ~12.0.0
 - `shell-quote`: >=1.10.0
 - `tmp`: >=0.2.6
 - `uuid`: ^11.1.1
 
-`htmlparser2` には override が不要になったかを検証する `npm run check-htmlparser2` が用意されている。
+`overrides.htmlparser2` は 2026-12-19 に不要と確認して削除した（検証用の `npm run check-htmlparser2` スクリプトは残置）。
 
 ### 自前 Rust / WASM
 
@@ -73,7 +72,8 @@
 - 反映済み（本書 §1 の数値に反映）: 開発依存 18 件を最新化。`typescript` 7.0.2→7.1.2、`vite` 8.3.8→8.4.4、`vitest` / `@vitest/coverage-v8` 5.1.1→5.1.2、`@playwright/test` 1.65.1→1.66.1、`jsdom` 31.0.1→31.3.0、`@stryker-mutator/core` / `vitest-runner` 10.1.1→10.2.0、`eslint` 10.15.0→10.17.0、`oxlint` 1.94.0→1.98.0、`oxc-parser` 0.156.0→0.163.0（exact pin）、`knip` 6.47.0→6.56.2、`@axe-core/playwright` 4.14.0→4.14.1、`@types/chrome` 0.3.7→0.3.10、`@types/node` 26.6.6→26.6.12、`web-ext` 10.8.0→10.10.0、`@peculiar/webcrypto` 1.7.2→2.0.0（メジャー）、`puppeteer-core` 25.18.1→26.3.0（メジャー）
 - 保留の解除: `@peculiar/webcrypto` 2.0.0 は crypto を含む全テストと型チェックの実測が通ったため適用した（ESM-only 化、peer の webcrypto-core 2 系への追随。ライセンス適合・ESM 環境で問題なし）
 - メジャー・注目点: `puppeteer-core` 26 は `installExtension()` の戻り値が Extension オブジェクトに変わったが、GA smoke の呼び出しは戻り値未使用。実 Firefox での `npm run smoke:ga` を次回リリース前に確認する。`@playwright/test` 1.66 はブラウザが Chromium 161 / Firefox 162 系へ上がるため、ローカルと CI でブラウザの再取得が必要。`oxc-parser` 0.163 と `knip` 6.56 の組み合わせで lockfile に knip 用の入れ子コピー（0.162.0）ができる
-- 意図的に未反映: なし（範囲外のメジャーなし）。`@types/node` は 26 系のまま（CI ランタイムは Node 24、方針は別途検討）
+- `@types/node` の基準: `engines` と CI の最小サポート Node 24 に合わせ、26 系から ^24.19.5 へ変更した。CI で Node 26 固有の API 型が通るのを避け、型検査を実ランタイムの範囲に揃える。
+- 同日追加: `overrides.htmlparser2` を削除（`npm run check-htmlparser2` で不要と確認。htmlparser2 は 12.0.0 → 10.1.0 に戻る）。検証スクリプトの早期 exit で `finally` が走らずバックアップを残す不具合も修正し、`.github/dependabot.yml` に npm の週次監視（minor/patch はグループ化）を追加。lockfile 総数 979→982
 - 検証: `npm run validate`、`npm run build`、`npm run check-licenses`、`npm run release:check:deps`、PR の CI 3 シャード E2E。`npm audit` は prod 0 / dev-only moderate 17（high・critical 0）
 - 履歴として残す: 2026-11-26 時点の記録は以下に据え置く
 

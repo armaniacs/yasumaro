@@ -7,3 +7,14 @@ updates:
     # SHA pinning: Dependabot will update the commit hash automatically
     # when a new version of an action is released.
     open-pull-requests-limit: 10
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    # Keep routine minor/patch updates in one PR; majors stay separate for review.
+    groups:
+      minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+    open-pull-requests-limit: 5

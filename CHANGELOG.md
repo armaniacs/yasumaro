@@ -43,6 +43,7 @@
 ### 依存更新
 
 - 開発依存 18 件を最新化(ランタイム依存 2 件は最新のまま)。`typescript` 7.0.2→7.1.2、`vite` 8.3.8→8.4.4、`vitest` / `@vitest/coverage-v8` 5.1.1→5.1.2、`@playwright/test` 1.65.1→1.66.1、`jsdom` 31.0.1→31.3.0、`@stryker-mutator/core` / `vitest-runner` 10.1.1→10.2.0(TS 7 の tsconfig preprocessing 修正を含む)、`eslint` 10.15.0→10.17.0、`oxlint` 1.94.0→1.98.0、`oxc-parser` 0.156.0→0.163.0(exact pin)、`knip` 6.47.0→6.56.2、`@axe-core/playwright` 4.14.0→4.14.1、`@types/chrome` 0.3.7→0.3.10、`@types/node` 26.6.6→26.6.12、`web-ext` 10.8.0→10.10.0
+- `@types/node` を 26.6.12 から ^24.19.5 に変更し、`engines` / CI の最小サポート Node 24 に揃えた(型検査で Node 26 固有の API 型が通るのを防ぐ)。`overrides.htmlparser2` は `npm run check-htmlparser2` の検証を通して削除し、検証スクリプトが早期 exit で `finally` を飛ばしてバックアップを残す不具合も修正した。`.github/dependabot.yml` に npm の週次更新(monitor、minor/patch はグループ化)を追加
 - メジャー 2 件: `@peculiar/webcrypto` 1.7.2→2.0.0(テスト用 WebCrypto polyfill。ESM-only 化と webcrypto-core 2 系 peer への追随。crypto を含む全テスト・型チェックの実測が通ったため保留を解除)、`puppeteer-core` 25.18.1→26.3.0(GA smoke の `installExtension()` 戻り値は未使用のため互換。実 Firefox での `npm run smoke:ga` は次回リリース前に確認する)
 - `@playwright/test` 1.66 はブラウザが Chromium 161 / Firefox 162 系に上がるためローカルと CI でブラウザの再取得が必要。`oxc-parser` 0.163 と `knip` 6.56 の組み合わせで lockfile に knip 用の入れ子コピー(0.162.0)ができる
 - 検証: `npm run validate`、`npm run build`、`npm run check-licenses`(766 パッケージ)、`npm run release:check:deps` とローカル E2E。`npm audit` は prod 0 件、dev-only moderate 17 件(high・critical 0)。lockfile 総数 938→979、`docs/DEPENDINGS.md` と `THIRD_PARTY_NOTICES.md` を再生成した
