@@ -7,9 +7,8 @@
  * rename is not a failure that announces itself: the backend opens a second,
  * empty database and the history simply reads as gone.
  *
- * `LEGACY_OPFS_DB_FILENAME` (src/messaging/sqliteMessages.ts) stays a separate
- * declaration on purpose — it names the retired AccessHandlePoolVFS file the
- * migration readers and the diagnostics panel look for. It must keep pointing
- * at the historical name, whatever this one becomes.
+ * The historical AccessHandlePoolVFS filename constant was removed with the
+ * legacy migration sunset (2026-12-17); this declaration is now the single
+ * source for the current database name.
  */
 export const DB_FILENAME = 'yasumaro.db';

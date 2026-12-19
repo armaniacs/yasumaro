@@ -18,8 +18,6 @@ function snapshotWithCompileOptions(options: string[]): DiagnosticsSnapshot {
       path: 'OPFS:/test.db',
       fallback: false,
       fts5: true,
-      opfsMigrationV2Done: true,
-      idbMigrationV2Done: true,
       compileOptions: options,
       compileOptionsSource: 'opfs-worker',
     },
@@ -65,7 +63,6 @@ describe('diagnosticsPanel — renderCompileOptions escaping', () => {
       <button id="diagBuiltInAiDownloadBtn"></button>
       <div id="diagCompileOptionsStats"></div>
       <div id="diagDivergenceWarning"></div>
-      <div id="diagMigrationStats"></div>
       <div id="diagCompileOptionsSection"></div>
       <input id="diagDebugModeToggle" type="checkbox" />
       <button id="diagTestObsidianBtn"></button>

@@ -7,9 +7,9 @@
 
 ## 1. 依存の全体像
 
-- ランタイム依存（配布物に同梱）: 2 件のみ。いずれも SQLite WASM 関連
+- ランタイム依存（配布物に同梱）: 1 件のみ。いずれも SQLite WASM 関連
 - 開発依存: 29 件。ビルド・テスト・静的解析ツールチェーンで、配布物には含まれない
-- lockfile 上のパッケージ総数: 982（うち `node_modules` に実インストールされてライセンス走査の対象になるのは 766）
+- lockfile 上のパッケージ総数: 981（うち `node_modules` に実インストールされてライセンス走査の対象になるのは 765）
 - 動作環境: Node.js >= 24、npm >= 10（`engines` フィールド）
 
 ### ランタイム依存
@@ -17,7 +17,6 @@
 | パッケージ | 要求バージョン | インストール済み | ライセンス | 用途 |
 |---|---|---|---|---|
 | `@subframe7536/sqlite-wasm` | ~1.4.1 | 1.4.1 | MIT | SQLite 本体。OPFS / IndexedDB VFS + FTS5 全文検索 |
-| `wa-sqlite` | ~1.0.0 | 1.0.0 | MIT | 旧データベースの移行読み取り、Firefox 向け `wasm/wa-sqlite-async.wasm` アセット |
 
 ### 開発依存の主要グループ
 
@@ -53,9 +52,8 @@
 
 ### 照合結果（2026-12-19 実測）
 
-- `npm run check-licenses` → 766 パッケージ、違反 0 件で PASS（2026-12-19 に再実行）
-- ランタイム依存 2 件はともに MIT であり、配布物への同梱にライセンス上の問題はない
-- `wa-sqlite` は上流の `package.json` に `license` フィールドが存在しない。同梱の `LICENSE` ファイルが MIT 文面であることを人間が検証済みであり、SBOM 生成時に `scripts/generate-sbom.mjs` の補正テーブル（`LICENSE_CORRECTIONS`、人間検証済みパッケージのみ登録を許可）で MIT を表明している
+- `npm run check-licenses` → 765 パッケージ、違反 0 件で PASS（2026-12-19 に再実行）
+- ランタイム依存 1 件は MIT であり、配布物への同梱にライセンス上の問題はない
 
 ## 3. アップデート確認の仕組みと最終確認日
 
@@ -74,6 +72,7 @@
 - メジャー・注目点: `puppeteer-core` 26 は `installExtension()` の戻り値が Extension オブジェクトに変わったが、GA smoke の呼び出しは戻り値未使用。実 Firefox での `npm run smoke:ga` を次回リリース前に確認する。`@playwright/test` 1.66 はブラウザが Chromium 161 / Firefox 162 系へ上がるため、ローカルと CI でブラウザの再取得が必要。`oxc-parser` 0.163 と `knip` 6.56 の組み合わせで lockfile に knip 用の入れ子コピー（0.162.0）ができる
 - `@types/node` の基準: `engines` と CI の最小サポート Node 24 に合わせ、26 系から ^24.19.5 へ変更した。CI で Node 26 固有の API 型が通るのを避け、型検査を実ランタイムの範囲に揃える。
 - 同日追加: `overrides.htmlparser2` を削除（`npm run check-htmlparser2` で不要と確認。htmlparser2 は 12.0.0 → 10.1.0 に戻る）。検証スクリプトの早期 exit で `finally` が走らずバックアップを残す不具合も修正し、`.github/dependabot.yml` に npm の週次監視（minor/patch はグループ化）を追加。lockfile 総数 979→982
+- 同日追加 (旧 DB サンセット): PBI 2026-09-05-32 で `wa-sqlite` 依存と旧 OPFS/IDB 移行コードを削除し、旧「データベース移行」診断セクションと i18n・status extras も撤去。runtime 依存 2→1 件、lockfile 981、notices 765 パッケージ、`LICENSE_CORRECTIONS` は空になった
 - 検証: `npm run validate`、`npm run build`、`npm run check-licenses`、`npm run release:check:deps`、PR の CI 3 シャード E2E。`npm audit` は prod 0 / dev-only moderate 17（high・critical 0）
 - 履歴として残す: 2026-11-26 時点の記録は以下に据え置く
 
@@ -101,11 +100,11 @@
 ### 既知の限界
 
 - release gate の outdated チェックは current と wanted（要求範囲内の最新）を比較するため、範囲外メジャーは警告対象にならない。範囲外メジャーの把握は `npm outdated` の手動確認に依存する
-- メジャードリフト警告の監視対象（`CRITICAL_PACKAGES`）: `wxt`, `@subframe7536/sqlite-wasm`, `vitest`, `@playwright/test`, `typescript`, `vite`, `eslint`, `wa-sqlite`
+- メジャードリフト警告の監視対象（`CRITICAL_PACKAGES`）: `wxt`, `@subframe7536/sqlite-wasm`, `vitest`, `@playwright/test`, `typescript`, `vite`, `eslint`
 
 ### 依存の実質的な更新
 
-- ランタイム依存は 2026-06-09（`wa-sqlite`）、2026-06-17（`@subframe7536/sqlite-wasm`）に導入。2026-11-26 時点の要求範囲は `@subframe7536/sqlite-wasm` ~1.4.1、`wa-sqlite` ~1.0.0
+- ランタイム依存は 2026-06-09（`wa-sqlite`）、2026-06-17（`@subframe7536/sqlite-wasm`）に導入。2026-12-19 の旧 wa-sqlite サンセット (PBI 2026-09-05-32) で `wa-sqlite` を削除し、現行は `@subframe7536/sqlite-wasm` ~1.4.1 のみ
 - 開発依存の構成変更は 2026-07-24（未使用依存と Svelte ツールチェーンの削除）以降、oxlint 移行と TypeScript 7 移行（`@typescript-eslint/*` 撤去、`oxc-parser` 追加等）を反映済み
 - 2026-09-26: 範囲内の minor / patch 更新 9 件を lockfile に反映（vitest ペアは要求範囲を ^5.0.2 に更新）。反映後、`npm run validate` と `npm run release:check:deps` が PASS
 - 2026-12-19: 開発依存 18 件（minor / patch 16 と exact pin の oxc-parser、メジャー 2 件の @peculiar/webcrypto 2.0.0 / puppeteer-core 26.3.0）を lockfile に反映。lockfile 総数は 938→979、ライセンス走査対象は 756→766（knip の oxc-parser 入れ子と webcrypto の peer 群が主因）。全テスト・型・lint・ライセンス・ビルド・E2E の実測後に適用
@@ -113,15 +112,15 @@
 
 ## 4. 現在の扱い
 
-- ランタイム依存は配布物に同梱される。Firefox ビルドでは `wasm/wa-sqlite-async.wasm` を同一オリジンからロードする
-- `THIRD_PARTY_NOTICES.md`: `npm run generate-notices` で手動生成する。CI での自動検証は生成結果が macOS / Linux で差異を出すため 2026-07-19 に削除済み。最終生成は 2026-12-19（766 パッケージ分）で、現在の 766 パッケージと一致
+- ランタイム依存は配布物に同梱される。Firefox ビルドでは現行 `@subframe7536/sqlite-wasm` の資産 `wasm/wa-sqlite-async.wasm` を同一オリジンからロードする
+- `THIRD_PARTY_NOTICES.md`: `npm run generate-notices` で手動生成する。CI での自動検証は生成結果が macOS / Linux で差異を出すため 2026-07-19 に削除済み。最終生成は 2026-12-19（765 パッケージ分）で、現在の 765 パッケージと一致
 - `sbom.json`: CycloneDX 形式。`.gitignore` 対象でコミットしない。CI が生成し、90 日間アーティファクトとして保管する
 - 更新運用: lockfile を事実源とし、バージョン範囲内の更新は lockfile の更新で取り込む。脆弱性は CI（prod スコープ）+ 日常 gate（`validate` 内 audit warn）+ 週次監査（フル）+ リリースゲート（二層判定）+ 文書鮮度検査（`check:dependings`）の 5 層で検出する。各層のスコープ定義は §3 の表を正とし、CI と release で「監査」の意味がずれないようにする。文書数値の更新は `npm run generate:dependings` で行い、§5 の判定文と §6 の受容記録は手書きのままとする
 
 ## 5. 判定と注意点
 
-- 判定: ライセンスポリシー上の問題なし。全 766 パッケージが許容ライセンスに適合（2026-12-19 実測）。prod スコープの脆弱性 critical / high は 0 件。フル監査の dev-only HIGH は 0 件、moderate は 17 件（推移依存。node-forge 系は 1.4.4 で解消し §6.1 の受容は終了済み）
-- `THIRD_PARTY_NOTICES.md` は 2026-12-19 に 766 パッケージ分で再生成済みで、lockfile 由来の件数と一致している
+- 判定: ライセンスポリシー上の問題なし。全 765 パッケージが許容ライセンスに適合（2026-12-19 実測）。prod スコープの脆弱性 critical / high は 0 件。フル監査の dev-only HIGH は 0 件、moderate は 17 件（推移依存。node-forge 系は 1.4.4 で解消し §6.1 の受容は終了済み）
+- `THIRD_PARTY_NOTICES.md` は 2026-12-19 に 765 パッケージ分で再生成済みで、lockfile 由来の件数と一致している
 - 未反映の更新は 0 件。`@peculiar/webcrypto` 2.0.0 は 2026-12-19 に crypto テスト群の再実測を経て適用し保留を解除した。`typescript` 7 は移行完了済み（`typescript` ^7.1.2、oxlint 化で `@typescript-eslint/*` 撤去）
 
 ## 6. リスク受容記録

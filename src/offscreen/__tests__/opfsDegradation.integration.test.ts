@@ -52,12 +52,6 @@ vi.mock('../sqliteEngineContext/opfsWorkerProxy.js', async (importOriginal) => {
   };
 });
 
-vi.mock('../sqliteEngineContext/migrationBackup.js', () => ({
-  runMigrationBackup: vi.fn().mockResolvedValue(undefined),
-  runMigrationRestore: vi.fn().mockResolvedValue(undefined),
-  extractDomain: (url: string) => url,
-}));
-
 vi.mock('../sqliteEngineContext/fallbackMigration.js', () => ({
   tryMigrateFallbackToSqlite: vi.fn().mockResolvedValue(undefined),
 }));

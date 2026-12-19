@@ -116,8 +116,7 @@
     "wxt": "^0.21.5"
   },
   "dependencies": {
-    "@subframe7536/sqlite-wasm": "~1.4.1",
-    "wa-sqlite": "~1.0.0"
+    "@subframe7536/sqlite-wasm": "~1.4.1"
   },
   "overrides": {
     "adm-zip": "^0.6.1",

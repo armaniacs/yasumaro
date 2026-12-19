@@ -8,7 +8,7 @@
 
 | 項目 | ゲート | 内容 |
 |------|--------|------|
-| [2026-09-05-32-refactor-wasqlite-sunset.md](2026-09-05-32-refactor-wasqlite-sunset.md) | **2026-12-17 以降**＋診断パネルで未完了報告ゼロ（ADR-014） | wa-sqlite 依存・移行系（migrationBackup / opfsMigrationV2 / Reader / Worker migrationV2）の削除。S。スパイク PBI-A |
+| ✅ [2026-09-05-32-refactor-wasqlite-sunset.md](../dev-docs/archived/pbi/2026-09-05-32-refactor-wasqlite-sunset.md) | **完了 (2026-12-19)**: 2026-12-17 到達＋issue #154 の genuine 未完了報告 0 件を確認 | wa-sqlite 依存・旧移行系を削除。PBI はアーカイブ済み |
 
 ## トリガー発生時に着手
 

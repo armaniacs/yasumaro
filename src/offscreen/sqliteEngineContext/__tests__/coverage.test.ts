@@ -12,8 +12,6 @@ import { waitForMock, useTimerClock } from '../../../../testDir/waitPolicy.js';
 // ── Hoisted mocks for SqliteEngineContext dependencies ──────────────────
 const mockInitIdbEngine = vi.fn();
 const mockExecWithCache = vi.fn();
-const mockRunMigrationBackup = vi.fn();
-const mockRunMigrationRestore = vi.fn();
 const mockTryMigrateFallback = vi.fn();
 
 vi.mock('../idbEngineLifecycle.js', () => ({
@@ -22,17 +20,6 @@ vi.mock('../idbEngineLifecycle.js', () => ({
   execWithCache: (...args: unknown[]) => mockExecWithCache(...args),
 }));
 
-vi.mock('../migrationBackup.js', () => ({
-  runMigrationBackup: (...args: unknown[]) => mockRunMigrationBackup(...args),
-  runMigrationRestore: (...args: unknown[]) => mockRunMigrationRestore(...args),
-  extractDomain: (url: string) => {
-    try {
-      return new URL(url).hostname.replace(/^www\./, '');
-    } catch {
-      return url;
-    }
-  },
-}));
 
 vi.mock('../fallbackMigration.js', () => ({
   tryMigrateFallbackToSqlite: (...args: unknown[]) => mockTryMigrateFallback(...args),
@@ -177,8 +164,6 @@ describe('sqliteEngineContext coverage — _doInit 3分岐', () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     mockInitIdbEngine.mockReset();
-    mockRunMigrationBackup.mockReset();
-    mockRunMigrationRestore.mockReset();
     mockTryMigrateFallback.mockReset();
     mockExecWithCache.mockReset();
     // chrome.storage は vitest.setup のモックが生きている — spy をリセット
@@ -188,8 +173,6 @@ describe('sqliteEngineContext coverage — _doInit 3分岐', () => {
     // デフォルトは OPFS 利用可にしておく（個別テストで上書き）
     setOpfsAvailable(true);
     // デフォルト migration は no-op
-    mockRunMigrationBackup.mockResolvedValue(undefined);
-    mockRunMigrationRestore.mockResolvedValue(undefined);
     mockTryMigrateFallback.mockResolvedValue(undefined);
     ctx = new SqliteEngineContext();
     // PBI-05: bind hostState to this host's private state. The ladder runs to
@@ -200,10 +183,6 @@ describe('sqliteEngineContext coverage — _doInit 3分岐', () => {
     mockInitIdbEngine.mockResolvedValue(false);
     await ctx.init();
     ctx.resetForTesting();
-    // The throwaway run ticked the migration mocks and set FALLBACK_MODE —
-    // clear them so the per-test assertions see only their own calls.
-    mockRunMigrationBackup.mockClear();
-    mockRunMigrationRestore.mockClear();
     mockTryMigrateFallback.mockClear();
     (chrome.storage.local.set as unknown as ReturnType<typeof vi.fn>).mockClear();
     (chrome.storage.local.get as unknown as ReturnType<typeof vi.fn>).mockClear();
@@ -263,9 +242,7 @@ describe('sqliteEngineContext coverage — _doInit 3分岐', () => {
     expect(ok).toBe(true);
     expect(hostState!.fts5Available).toBe(true);
     expect(hostState!.idbEngine).not.toBeNull();
-    expect(mockRunMigrationBackup).toHaveBeenCalledOnce();
     expect(mockInitIdbEngine).toHaveBeenCalledOnce();
-    expect(mockRunMigrationRestore).toHaveBeenCalledOnce();
     expect(mockTryMigrateFallback).toHaveBeenCalledOnce();
     expect(hostState!.usingFallbackStorage).toBe(false);
   });

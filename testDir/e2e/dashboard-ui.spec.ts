@@ -372,12 +372,6 @@ test.describe('Dashboard - Diagnostics Panel @ui', () => {
     for (const id of DIAG_COMPILE_IDS) {
       await expect(page.locator(id)).toBeAttached();
     }
-    // Carried over from dashboard-diagnostics.spec.ts: migration stats and
-    // its guide link live in the diagnostics panel.
-    await expect(page.locator('#diagMigrationStats')).toBeAttached();
-    await expect(
-      page.locator('#diagMigrationStats').locator('..').locator('a[href*="MIGRATION_GUIDE"]'),
-    ).toBeAttached();
   });
 
   test('removed OPFS spike elements stay gone', async ({ page }) => {

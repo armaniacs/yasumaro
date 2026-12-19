@@ -2,7 +2,7 @@
  * sqliteEngineHost.ts — SqliteEngineHost (thin Host, PBI-14)
  * Owns all mutable engine state via private #state; low-level plumbing lives
  * in sqliteEngineContext/{opfsWorkerProxy,idbEngineLifecycle,
- * migrationBackup,fallbackMigration}.ts — each module operates on a plain
+ * fallbackMigration}.ts — each module operates on a plain
  * state object, and Host passes its private #state to them.
  *
  * The 4 State casts (`get opfsProxyState(): OpfsProxyState { return this }`)
@@ -11,8 +11,7 @@
  * Why #state + Mutex:
  * - Why leak: facade shared same `this` as 4 State types, init order only in facade.
  * - Why split hurt: pure functions but cognition 1 facade -> 4 files; 718->268 already done.
- * - Why Host: encapsulate in #state, serialize concurrent init() via Mutex, keep
- *   migrationBackup sunset gate outside Host (git rm on 2026-12-17).
+ * - Why Host: encapsulate in #state, serialize concurrent init() via Mutex.
  */
 
 import { errorMessage } from '../utils/errorUtils.js';
@@ -43,11 +42,6 @@ import {
   execWithCache as execWithCacheOnEngine,
   type IdbeEngineState,
 } from './sqliteEngineContext/idbEngineLifecycle.js';
-import {
-  runMigrationBackup,
-  runMigrationRestore,
-  type MigrationBackupState,
-} from './sqliteEngineContext/migrationBackup.js';
 import {
   tryMigrateFallbackToSqlite,
   type FallbackMigrationState,
@@ -83,7 +77,6 @@ type DegradeStage = 'opfs' | 'idb' | 'fallback';
 export class SqliteEngineHost {
   #state: OpfsProxyState &
     IdbeEngineState &
-    MigrationBackupState &
     FallbackMigrationState & {
       initPromise: Promise<boolean> | null;
       usingFallbackStorage: boolean;
@@ -94,7 +87,7 @@ export class SqliteEngineHost {
     opfsWorker: null,
     opfsRequestId: 0,
     opfsPending: new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>(),
-    // IdbeEngineState (+ MigrationBackupState + FallbackMigrationState share idbEngine)
+    // IdbeEngineState (+ FallbackMigrationState share idbEngine)
     idbEngine: null,
     fts5Available: false,
     cachedCompileOptions: null,
@@ -195,10 +188,6 @@ export class SqliteEngineHost {
     return this.#state;
   }
 
-  private get migrationBackupState(): MigrationBackupState {
-    return this.#state;
-  }
-
   private get fallbackMigrationState(): FallbackMigrationState {
     return this.#state;
   }
@@ -216,20 +205,10 @@ export class SqliteEngineHost {
       }
 
       // 2. IndexedDB VFS as fallback (@subframe7536/sqlite-wasm).
-      // If a pre-existing wa-sqlite IDBBatchAtomicVFS database is detected
-      // (old IDB database name 'idb-batch-atomic'), back it up to
-      // chrome.storage.local before opening it under the new engine, since
-      // the migration renames the IndexedDB database.
-      await runMigrationBackup(this.migrationBackupState);
-
       const idbOk = await initIdbEngine(this.idbLifecycleState);
       if (!idbOk) {
         throw new Error(this.#state.lastInitError ?? 'SQLite: IDB engine init failed');
       }
-
-      // Restore from the pre-migration backup if verification found a mismatch
-      // (runMigrationBackup leaves the backup in place only on failure).
-      await runMigrationRestore(this.migrationBackupState);
 
       // Attempt migration from fallback storage if it has data
       await tryMigrateFallbackToSqlite(this.fallbackMigrationState);
