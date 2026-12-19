@@ -11,6 +11,8 @@ import { openOptionsPage } from './fixtures/dashboardSqliteHelpers.js';
 import { createServer, type Server } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { join, normalize, sep } from 'node:path';
+// Opt-out (PBI 2026-12-18-07): extension-heavy real-time capture spec; SW/tab state must not leak across tests.
+test.use({ sharedContext: false });
 
 /**
  * PBI 2026-10-22-06 E2E through-run: the SPA late-content re-scan (scenario A)

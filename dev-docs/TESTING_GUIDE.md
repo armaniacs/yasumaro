@@ -90,6 +90,19 @@ spec. Keep specs passing both on Linux CI and on macOS local runs.
   `chrome.downloads.download` from the service worker never surfaces as a page
   `download` event; the research-report specs capture the SW call's arguments
   via `serviceWorkers()[0].evaluate` and decode the `data:` URL instead.
+- **Extension context sharing (PBI 2026-12-18-07)**: extension-backed fixtures
+  extend `testDir/e2e/fixtures/extension-shared.fixture.ts` and share one
+  Chromium context per spec file + launch options (`locale`, `headless`) by
+  default. Each test still gets a fresh page. Between tests the manager clears
+  `chrome.storage.local` / `chrome.storage.session` and SQLite rows, preserves
+  migration markers (`settings_migrated`, `legacyStoreReadOnly`,
+  `yasumaro_migration_status`), and re-applies the fixture's seed policy from
+  Node (never an init script, so reload/persistence tests are unaffected). A
+  spec that mutates SW memory, encryption/lock state, alarms, or other
+  browser-level state per test opts out with `test.use({ sharedContext: false })`
+  and a one-line reason comment. Each test logs `[e2e-context]` (reused,
+  launchMs, resetMs, bodyMs) and each worker logs `[e2e-context-summary]`
+  (tests, sharedTests, optOutTests, contextLaunches, timings).
 
 ## Rust CLI schema fixtures
 

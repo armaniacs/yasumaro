@@ -4,6 +4,8 @@ import {
   readE2EProbeState,
   waitForE2EProbeInit,
 } from './fixtures/e2eProbe.js';
+// Opt-out (PBI 2026-12-18-07): extension-heavy real-time capture spec; SW/tab state must not leak across tests.
+test.use({ sharedContext: false });
 
 /** Content Script のテスト状態を拡張側セッション経由で読み取るヘルパー */
 function readTestState(context: import('@playwright/test').BrowserContext) {

@@ -29,6 +29,8 @@ import {
 } from './fixtures/dashboardSqliteHelpers.js';
 import { collectArchiveChunks, openArchiveDb } from './fixtures/archiveDbReader.js';
 import { ARCHIVE_FORMAT_VERSION } from '../../src/utils/archiveGuards.js';
+// Opt-out (PBI 2026-12-18-07): archive verification depends on archive staging and timezone launch options.
+test.use({ sharedContext: false });
 
 test.describe('Archive required verifications (R1-R3) @extension', () => {
   // Pin the locale so chrome.i18n assertions are deterministic (headed

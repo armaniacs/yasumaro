@@ -36,6 +36,8 @@ import {
   readE2EProbeState,
   waitForE2EProbeInit,
 } from './fixtures/e2eProbe.js';
+// Opt-out (PBI 2026-12-18-07): extension-heavy real-time capture spec; SW/tab state must not leak across tests.
+test.use({ sharedContext: false });
 
 let FIXTURE_PORT: number;
 let FIXTURE_URL: string;
