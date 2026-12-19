@@ -36,12 +36,27 @@ Scenario: 人が必要な確認は未確認のまま明示される
 ```
 
 ## 受け入れ基準
-- [ ] 最新 main で `npm run build`（`OW_E2E_PROBE=0`）し、`npm run smoke:ga -- --browsers=firefox --no-assisted --write-log` を実行して report を確認する
-- [ ] `dev-docs/manual-tests/release-ga-smoke.md` に版・日付・OS・Firefox 版・結果が追記されている（秘密情報なし）
-- [ ] `scripts/__tests__/publish-stores.test.ts`、`npx web-ext lint --source-dir dist/firefox-mv3`、`node scripts/publish/amo-prepare-sources.mjs`（適切な `VERSION` と `OW_E2E_PROBE=0`）を実行し結果を記録する
-- [ ] Chrome 不在、AMO 実 sign の secret 不在、PBI 2026-12-09-07 の人手 2 項目、通知・診断の目視を blocker / 人手項目として列挙する
-- [ ] PBI 2026-12-09-07 の未確認チェックボックスは人による確認が済むまで埋めない
-- [ ] `npm run release:check:fast` と `node scripts/check-docs-chars.mjs` を通す
+- [x] 最新 main で `npm run build`（`OW_E2E_PROBE=0`）し、`npm run smoke:ga -- --browsers=firefox --no-assisted --write-log` を実行して report を確認する
+- [x] `dev-docs/manual-tests/release-ga-smoke.md` に版・日付・OS・Firefox 版・結果が追記されている（秘密情報なし）
+- [x] `scripts/__tests__/publish-stores.test.ts`、`npx web-ext lint --source-dir dist/firefox-mv3`、`node scripts/publish/amo-prepare-sources.mjs`（適切な `VERSION` と `OW_E2E_PROBE=0`）を実行し結果を記録する
+- [x] Chrome 不在、AMO 実 sign の secret 不在、PBI 2026-12-09-07 の人手 2 項目、通知・診断の目視を blocker / 人手項目として列挙する
+- [x] PBI 2026-12-09-07 の未確認チェックボックスは人による確認が済むまで埋めない
+- [x] `npm run release:check:fast` と `node scripts/check-docs-chars.mjs` を通す
+
+## 実施結果 (2026-12-19、PR #287)
+
+- ベース: main `a014c52e6` (PR #285 Rust/WASM patch 更新と PR #286 sunset PBI チェック追記のマージ後)。package 版 6.9.87。
+- Firefox smoke: `npm run smoke:ga -- --browsers=firefox --no-assisted --write-log` を実行し終了コード 0。Stage 1 で `OW_E2E_PROBE=0` の firefox zip を再ビルドし 73 ファイル・probe-free OK を確認。Firefox 163.0 (Developer Edition 163.0b1) で 10 フローを実行し、合格 9・一部自動 1 (#3 はポップアップ経路のみ自動で omnibox/ショートカット/右クリックは補助・手動)・不合格 0。#5 内蔵 AI は unavailable だが要約なし記録とローカル AI 要約は合格。ja / en-US とも合格 (rawMsg=false)。report は gitignore 対象の `reports/ga-smoke/6.9.87-2026-12-19/report.md` / `report.json` に生成。
+- smoke 結果は `dev-docs/manual-tests/release-ga-smoke.md` の自動実行記録 (2026-12-19) に追記された。版 6.9.87 (git `a014c52e6`)、macOS 27.2.1 (26B131)、Firefox 合格 9・一部自動 1・不合格 0。同記録の Chrome は not-installed / 未実施、Edge 158.0.4370.61 は未実施。
+- AMO 認証不要検証: `scripts/__tests__/publish-stores.test.ts` 1 ファイル 52 tests 合格。`npx web-ext lint --source-dir dist/firefox-mv3` は errors 0 / notices 0 / warnings 0。`VERSION=6.9.87 OW_E2E_PROBE=0 node scripts/publish/amo-prepare-sources.mjs` は `AMO sources archive ready: dist/yasumaro-6.9.87-sources.zip` で終了コード 0。
+- リリースゲート: `npm run test:coverage` で coverage-summary.json を生成 (Statements 93.75% / Branches 89.27% / Functions 93.12% / Lines 94.82%)。`npm run release:check:fast` は build / deps / dependings / docs / tests / metadata / manifest / i18n / privacy の 9 項目すべて合格、0 失敗。`node scripts/check-docs-chars.mjs` は 2118 ファイル 0 violations。
+
+### blocker と人手項目 (未完了のまま分離)
+
+- Google Chrome はこの環境に不在 (`not-installed`) のため Chrome smoke は未実施。Edge 158.0.4370.61 はインストール済みだが今回の必須範囲外のため未実施。Firefox のみの結果を 3 ブラウザ合格として扱わない。
+- AMO 実 sign は `AMO_AUTO_SUBMIT` / `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET` が環境に無いため未実施 (blocker)。同版の再提出は Conflict になるため反復せず、リリース workflow の secret で実行する。
+- PBI 2026-12-09-07 の未確認 2 チェックボックス (実機手順の通し確認、`docs/images/` 8 枚の目視突合せ) は未チェックのまま維持する。
+- Firefox smoke の #3 のブラウザ UI 3 経路 (omnibox `y` / `Alt+Shift+Y` / 右クリック)、OS ネイティブ通知クリック、通知・診断パネルの目視 (wasqlite sunset 後の旧移行セクション残存・レイアウト回帰を含む) は人手確認項目。
 
 ## テスト戦略
 - 自動実行: `smoke:ga` の Firefox 結果、report.json の flow status / locale、secret leak guard
@@ -68,5 +83,5 @@ Scenario: 人が必要な確認は未確認のまま明示される
 - package 版は作業版 6.9.87 のまま。リリース版番号を偽らない
 
 ## Definition of Done
-- [ ] Firefox smoke の結果と AMO 代替検証の結果が PBI / manual-tests に記録されている
-- [ ] 残 blocker と人手項目が明記され、PBI 2026-12-09-07 の未確認項目を誤って完了にしていない
+- [x] Firefox smoke の結果と AMO 代替検証の結果が PBI / manual-tests に記録されている
+- [x] 残 blocker と人手項目が明記され、PBI 2026-12-09-07 の未確認項目を誤って完了にしていない
