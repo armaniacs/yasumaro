@@ -42,6 +42,8 @@
 
 `public/wasm/` の `pii_sanitizer` / `tag_cooccur` / `textrank` は npm 依存ではなく、`wasm/` 配下の自前クレートを `npm run build:wasm`（wasm-pack）でビルドした成果物。ライセンスは本プロジェクトの MIT に従う。
 
+- 2026-12-19 (PBI 2026-12-19-02): 5 クレートの `Cargo.lock` を patch 更新し (`wasm-bindgen` 0.2.130、`serde` 1.0.230、`rustc-hash` 2.1.5、`syn` 3.0.10、`bumpalo` 3.20.4、`once_cell` 除去)、Rust 1.98.1 / wasm-pack 0.15.0 で成果物を再ビルドした。出荷 WASM サイズは pii-sanitizer 58,423B / textrank 37,469B / tag-cooccur 80,098B / sentence-dedup (STAGED) 27,682B で全て `maxBytes` 内。`cli/Cargo.lock` は別クレートのため別途。
+
 ## 2. ライセンスポリシーとの照合
 
 - 本プロジェクトのライセンス: MIT（`LICENSE.md`）
