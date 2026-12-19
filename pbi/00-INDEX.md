@@ -977,11 +977,6 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 - ✅ [2026-09-15-01-backlog-firefox-amo-publish.md](../dev-docs/archived/pbi/2026-09-15-01-backlog-firefox-amo-publish.md)（**公開済み**: <https://addons.mozilla.org/ja/firefox/addon/yasumaro-ai-browsing-logger/>、公開版 6.9.17 / 2.89 MB、2026-09-23 更新。審査指摘なしで通過。提出前修正は sources zip 597MB→23.6MB、data_collection_permissions 追加、strict_min_version 140 で addons-linter 0 errors / 0 warnings / 0 notices。2026-09-26 に署名版での実機 smoke（同意→記録→検索）完了をユーザー報告で受領。FAQ (ja/en) のインストール手順も公開実情に合わせて更新済み）
 
 
-### 2026-09-05-32-refactor-wasqlite-sunset（ゲート充足・着手可）
-
-- [2026-09-05-32-refactor-wasqlite-sunset.md](2026-09-05-32-refactor-wasqlite-sunset.md)（⬜ **ゲート充足 (2026-12-19)**: ADR-014 ゲート 2026-12-17 到達＋issue #154 の genuine 未完了報告 0 件を確認して着手可。wa-sqlite 依存・移行系削除。S。2026-09-14 再調査で実装ガイドを追加 ― 対象リストに `wa-sqlite.d.ts` 漏れ・STATUS 公開部は `sqliteStatus.ts` が正・`migrationBackup.ts` の `extractDomain` re-export に現役依存あり。whywhy 分析で診断パネル撤去・storage key inert 残置を決定）
-
-
 ### 将来候補の統合台帳（live）
 
 - [2026-09-05-00-backlog-future.md](2026-09-05-00-backlog-future.md) ― 旧ラウンド backlog（0831a / 0902 / 0903 / 0904 arch2・perf / 0905 arch3・arch4・arch5・review-fixes）に散在していた見送り・トリガー付き・製品判断待ち候補の統合台帳（2026-09-05 整理・2026-09-23 に 0915〜0921 ラウンド台帳の未採番候補7件を統合）。着手はトリガー別に管理。次ラウンドの architecture review はこれを入力にする
@@ -1009,6 +1004,10 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
+
+### 2026-12-19 旧 wa-sqlite 移行コードのサンセット (1件) 完了 ― 2026-09-05-32
+
+- [旧 wa-sqlite 移行コードのサンセット実行](../dev-docs/archived/pbi/2026-09-05-32-refactor-wasqlite-sunset.md)(✅ 完了 2026-12-19、PR #284。ADR-014 ゲート 2026-12-17 到達と issue #154 の genuine 未完了報告 0 件を確認して実施。旧 OPFS/IDB 移行コード 5 ファイル、`wa-sqlite` 依存、診断パネルの旧 DB 移行セクション・status extras・i18n 31 キー×2 を削除。`validate` 20004 tests・build 緑、zip chrome 2.6→2.0MB / firefox 3.1→2.6MB)
 
 ### 2026-12-18 E2E 残件 (1件) 完了 ― 07 (context 共有)
 
@@ -3414,11 +3413,13 @@ backlog: [2026-09-05-00-backlog-arch5.md](../dev-docs/archived/pbi/2026-09-05-00
 
 | 状態 | 件数 |
 |---|---|
-| ⬜ 未着手・仕上げ待ち | 4（`2026-12-19-02` / `2026-12-19-03` / `2026-09-05-32` 未着手、`2026-12-09-07` 実機確認待ちの部分実装） |
+| ⬜ 未着手・仕上げ待ち | 3（`2026-12-19-02` / `2026-12-19-03` 未着手、`2026-12-09-07` 実機確認待ちの部分実装） |
 | ⛔ 見送り・将来候補・条件待ち | 11（見送り 1: `2026-11-24-09` / 将来候補 4: `2026-11-24-10〜13` / トリガー・ゲート待ち・継続運用 6: `09-22-11`, `09-25-26`, `09-25-29`, `09-25-30`, `11-07-backlog`, `11-08-18`） |
-| **`pbi/` 残存ファイル合計** | **58 ファイル（INDEX 1 / 個別 PBI 15 / backlog・監査台帳 42。2026-12-19 時点: 56 + 新規 2）** |
-| アーカイブ済みPBI | 1779（`dev-docs/archived/pbi/*.md`、2026-12-19 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
+| **`pbi/` 残存ファイル合計** | **57 ファイル（INDEX 1 / 個別 PBI 14 / backlog・監査台帳 42。2026-12-19 実測）** |
+| アーカイブ済みPBI | 1780（`dev-docs/archived/pbi/*.md`、2026-12-19 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
 | アーカイブ済み実装計画 | 189（`dev-docs/archived/plans/*.md`、2026-12-19 実測） |
+
+※ 2026-12-19 追記 (旧 wa-sqlite サンセット完了): PBI 2026-09-05-32 の完了・アーカイブに伴い、`pbi/` 残存 58→57 (個別 PBI 15→14)、アーカイブ済み PBI 1779→1780 に更新。
 
 ※ 2026-12-19 追記 (残タスク分析): whywhy 30x3 分析で新規 PBI 2 件 (`2026-12-19-02`, `2026-12-19-03`) を追加し、`2026-09-05-32` の ADR-014 ゲート充足 (2026-12-17 到達 + issue #154 の genuine 報告 0 件) を確認した。`pbi/` 残存 56→58 (個別 PBI 13→15)。
 
