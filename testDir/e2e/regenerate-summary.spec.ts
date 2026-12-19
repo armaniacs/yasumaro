@@ -6,6 +6,8 @@ import { createServer as createHttpsServer, type Server as HttpsServer } from 'n
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pickLoopbackPort, listenHttp } from './fixtures/localServers.js';
+// Opt-out (PBI 2026-12-18-07): cross-provider retry depends on SW AI usage/breaker state that must not leak across tests.
+test.use({ sharedContext: false });
 
 /**
  * AI summary regenerate full flow @extension
