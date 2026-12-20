@@ -59,7 +59,9 @@ export function assertNoSecretLeak(text, secrets = []) {
  * Render the Markdown report (10-flow result matrix + run log section).
  */
 export function renderMarkdownReport({ metadata, suitesByBrowser, localeResults }) {
-  const browsers = ['chrome', 'edge', 'firefox'];
+  const includeBrave = Object.prototype.hasOwnProperty.call(suitesByBrowser, 'brave');
+  const browserLabels = { chrome: 'Chrome', edge: 'Edge', firefox: 'Firefox', brave: 'Brave' };
+  const browsers = includeBrave ? ['chrome', 'edge', 'firefox', 'brave'] : ['chrome', 'edge', 'firefox'];
   const flowIds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
   const rows = flowIds.map((id) => {
@@ -100,8 +102,8 @@ export function renderMarkdownReport({ metadata, suitesByBrowser, localeResults 
     '',
     '## 結果記録表',
     '',
-    '| # | Chrome | Edge | Firefox | 備考 |',
-    '|---|---|---|---|---|',
+    `| # | ${browsers.map((b) => browserLabels[b]).join(' | ')} | 備考 |`,
+    `|${'---|'.repeat(browsers.length + 2)}`,
     ...rows,
     '',
     '## 実施ログ',
@@ -109,9 +111,7 @@ export function renderMarkdownReport({ metadata, suitesByBrowser, localeResults 
     `- 実施日: ${metadata.date}`,
     `- 拡張の版: ${metadata.extensionVersion} (manifest: ${metadata.manifestVersion}, git: ${metadata.gitSha})`,
     `- OS: ${metadata.os}`,
-    `- Chrome の版 / 結果: ${browserSummary('chrome')}`,
-    `- Edge の版 / 結果: ${browserSummary('edge')}`,
-    `- Firefox の版 / 結果: ${browserSummary('firefox')}`,
+    ...browsers.map((b) => `- ${browserLabels[b]} の版 / 結果: ${browserSummary(b)}`),
     `- 日本語 UI / 英語 UI の確認: ${localeNote}`,
     '- 不合格と修正 PBI へのリンク: なし',
     '',

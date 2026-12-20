@@ -15,7 +15,28 @@ import os from 'node:os';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
 
-export const SUPPORTED_BROWSERS = ['chrome', 'edge', 'firefox'];
+export const STANDARD_BROWSERS = ['chrome', 'edge', 'firefox'];
+export const SUPPORTED_BROWSERS = [...STANDARD_BROWSERS, 'brave'];
+
+/**
+ * Distribution ZIP target for each smoke browser. Brave has no dedicated
+ * release zip and loads the same Chromium build as Chrome.
+ */
+export const BROWSER_ARTIFACT_TARGETS = {
+  chrome: 'chrome',
+  edge: 'edge',
+  firefox: 'firefox',
+  brave: 'chrome',
+};
+
+/** Resolve the WXT zip target backing a requested smoke browser. */
+export function resolveArtifactTarget(browser) {
+  const target = BROWSER_ARTIFACT_TARGETS[browser];
+  if (!target) {
+    throw new Error(`Unsupported browser "${browser}" (supported: ${SUPPORTED_BROWSERS.join(', ')})`);
+  }
+  return target;
+}
 
 /** Forbidden strings that must NEVER exist inside an OW_E2E_PROBE=0 bundle. */
 export const FORBIDDEN_PROBE_MARKERS = [
@@ -34,6 +55,7 @@ export const DEFAULT_BROWSER_PATHS = {
   darwin: {
     chrome: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     edge: '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+    brave: '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
     firefox: [
       '/Applications/Firefox Developer Edition.app/Contents/MacOS/firefox',
       '/Applications/Firefox Nightly.app/Contents/MacOS/firefox',
@@ -43,6 +65,7 @@ export const DEFAULT_BROWSER_PATHS = {
   linux: {
     chrome: ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable'],
     edge: ['/usr/bin/microsoft-edge', '/usr/bin/microsoft-edge-stable'],
+    brave: ['/usr/bin/brave-browser', '/usr/bin/brave-browser-stable', '/usr/bin/brave', '/snap/bin/brave'],
     firefox: ['/usr/bin/firefox-developer-edition', '/usr/bin/firefox-nightly', '/usr/bin/firefox'],
   },
 };
@@ -200,9 +223,10 @@ export function verifyUnpackedArtifact(unpackedDir, expectedManifestVersion) {
 export function buildAndExtractArtifacts({
   rootDir,
   workDir,
-  browsers = SUPPORTED_BROWSERS,
+  browsers = STANDARD_BROWSERS,
   skipBuild = false,
   log = console.log,
+  spawn = spawnSync,
 }) {
   const pkg = JSON.parse(readFileSync(path.join(rootDir, 'package.json'), 'utf-8'));
   const pkgVersion = pkg.version;
@@ -212,26 +236,30 @@ export function buildAndExtractArtifacts({
   delete buildEnv.OW_BENCH;
 
   const artifacts = {};
+  const builtTargets = new Set();
 
   for (const browser of browsers) {
-    if (!SUPPORTED_BROWSERS.includes(browser)) {
-      throw new Error(`Unsupported browser "${browser}" (supported: ${SUPPORTED_BROWSERS.join(', ')})`);
-    }
-
-    const zipPath = path.join(rootDir, 'dist', `yasumaro-${pkgVersion}-${browser}.zip`);
+    const buildTarget = resolveArtifactTarget(browser);
+    const zipPath = path.join(rootDir, 'dist', `yasumaro-${pkgVersion}-${buildTarget}.zip`);
+    const aliasNote = buildTarget !== browser ? ` (${buildTarget} build)` : '';
 
     if (!skipBuild || !existsSync(zipPath)) {
-      log(`[Stage 1] Building distribution ZIP for ${browser} (OW_E2E_PROBE=0)...`);
-      const res = spawnSync('npx', ['wxt', 'zip', '-b', browser], {
-        cwd: rootDir,
-        env: buildEnv,
-        stdio: 'inherit',
-      });
-      if (res.status !== 0) {
-        throw new Error(`wxt zip -b ${browser} failed with exit code ${res.status}`);
+      if (builtTargets.has(buildTarget)) {
+        log(`[Stage 1] Reusing freshly built ${buildTarget} ZIP for ${browser}: ${path.basename(zipPath)}`);
+      } else {
+        log(`[Stage 1] Building distribution ZIP for ${browser}${aliasNote} (OW_E2E_PROBE=0)...`);
+        const res = spawn('npx', ['wxt', 'zip', '-b', buildTarget], {
+          cwd: rootDir,
+          env: buildEnv,
+          stdio: 'inherit',
+        });
+        if (res.status !== 0) {
+          throw new Error(`wxt zip -b ${buildTarget} failed with exit code ${res.status}`);
+        }
+        builtTargets.add(buildTarget);
       }
     } else {
-      log(`[Stage 1] Reusing existing distribution ZIP for ${browser}: ${path.basename(zipPath)}`);
+      log(`[Stage 1] Reusing existing distribution ZIP for ${browser}${aliasNote}: ${path.basename(zipPath)}`);
     }
 
     if (!existsSync(zipPath)) {
@@ -256,6 +284,7 @@ export function buildAndExtractArtifacts({
 
     artifacts[browser] = {
       browser,
+      buildTarget,
       zipPath,
       unpackedDir,
       verification,

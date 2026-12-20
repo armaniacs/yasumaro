@@ -4,7 +4,7 @@
  * index.mjs — GA Release Smoke Runner (`npm run smoke:ga`).
  *
  * Orchestrates:
- *   Stage 1: Build & verify OW_E2E_PROBE=0 distribution ZIPs (chrome, edge, firefox)
+ *   Stage 1: Build & verify OW_E2E_PROBE=0 distribution ZIPs (chrome, edge, firefox; optional brave shares chrome)
  *   Stage 2: Launch deterministic local fixture servers on permitted loopback ports
  *   Stage 3: Drive real Chrome 158 / Edge 158 / Firefox Dev Edition 159 fresh profiles
  *   Stage 4: Optional interactive `--assisted` SQLite-monitored Chrome UI check
@@ -14,7 +14,7 @@
  *   node scripts/ga-smoke/index.mjs [options]
  *
  * Options:
- *   --browsers=chrome,edge,firefox   Subset of browsers to test (default: all 3)
+ *   --browsers=chrome,edge,firefox   Subset of the standard 3 browsers (default); add brave optionally
  *   --skip-build                     Reuse existing dist/yasumaro-<ver>-*.zip
  *   --live                           Also probe live Obsidian / Ollama when available
  *   --assisted                       Run guided SQLite-monitored Chrome UI step (default on TTY)
@@ -30,6 +30,7 @@ import { fileURLToPath } from 'node:url';
 import {
   buildAndExtractArtifacts,
   collectEnvironmentMetadata,
+  STANDARD_BROWSERS,
   SUPPORTED_BROWSERS,
 } from './buildAndVerifyArtifacts.mjs';
 import { launchChromiumSmokeSession } from './drivers/chromiumDriver.mjs';
@@ -48,7 +49,7 @@ const ROOT_DIR = path.resolve(__dirname, '../..');
 
 export function parseCliArgs(argv = process.argv.slice(2), isTTY = Boolean(process.stdin.isTTY)) {
   const opts = {
-    browsers: [...SUPPORTED_BROWSERS],
+    browsers: [...STANDARD_BROWSERS],
     flows: null,
     skipBuild: false,
     live: false,
@@ -109,7 +110,7 @@ Usage:
   npm run smoke:ga -- [options]
 
 Options:
-  --browsers=chrome,edge,firefox   Browsers to run (default: chrome,edge,firefox)
+  --browsers=chrome,edge,firefox,brave   Browsers to run (default: chrome,edge,firefox; brave is optional)
   --skip-build                     Reuse existing dist/yasumaro-<ver>-*.zip
   --live                           Also probe live Obsidian / Ollama when available
   --assisted                       Interactive guided check for omnibox/shortcut/context menu
@@ -191,7 +192,7 @@ async function main() {
     }
 
     // Locale verification (ja + en-US) on the first Chromium-family browser (or first requested browser)
-    const localeBrowser = opts.browsers.find((b) => b === 'chrome' || b === 'edge') ?? opts.browsers[0];
+    const localeBrowser = opts.browsers.find((b) => b === 'chrome' || b === 'edge' || b === 'brave') ?? opts.browsers[0];
     console.log(`\n[Locale Check] Verifying ja & en-US UI on ${localeBrowser}...`);
     const localeUnpacked = artifacts[localeBrowser].unpackedDir;
     const localeLauncher = (sessionOpts = {}) =>

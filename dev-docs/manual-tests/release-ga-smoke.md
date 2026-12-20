@@ -16,10 +16,14 @@ npm run smoke:ga:live
 # 非対話実行(ブラウザ Chrome UI のガイド監視を省略) / 特定ブラウザのみ / 実施ログ自動追記
 npm run smoke:ga -- --no-assisted --browsers=chrome,edge
 npm run smoke:ga -- --skip-build --write-log
+
+# 任意: Chromium 系の追加確認として Brave を実行する(chrome zip を共有)
+npm run smoke:ga -- --browsers=brave --no-assisted --write-log
 ```
 
 - 結果レポートは `reports/ga-smoke/<版>-<日付>/report.md` と `report.json` に出力される(API キーや token 混入時は書き出し前に自動停止する)。
 - ブラウザ外枠 UI(項目 3 のアドレスバー `y`・`Alt+Shift+Y`・右クリック)と OS ネイティブ通知クリック(項目 7)のみ、`--assisted` ガイドまたは手動確認で補完する。
+- Brave は任意の追加ターゲットで、既定の 3 ブラウザには含まれない。`chrome` zip(Chromium ビルド)を共有し、実行ファイルは OS の既定パスまたは `GA_SMOKE_BRAVE_BIN` から解決する。Brave を実行したときだけレポートに Brave 列と `Brave の版 / 結果` 行が加わる。正式な 3 ブラウザ(Chrome / Edge / Firefox)の確認要件は置き換えず、Chrome 不在時に Brave の結果を Chrome 合格として扱わない。
 
 ## 準備
 
@@ -164,3 +168,15 @@ npm run smoke:ga -- --skip-build --write-log
 - AMO 実 sign: `AMO_AUTO_SUBMIT` / `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET` が環境に無いため未実施 (blocker。リリース workflow の secret で実行)
 - Chrome smoke: Google Chrome が環境に無いため未実施 (blocker)。Edge は導入済みだが任意のため未実施
 - 人手確認: #3 のブラウザ UI 3 経路、OS 通知クリック、通知・診断パネルの目視、PBI 2026-12-09-07 の実機手順通しと画像 8 枚の目視突合せは未完了のまま
+
+### 自動実行記録 (2026-12-20)
+
+- 実施日: 2026-12-20
+- 拡張の版: 6.9.87 (manifest: 6.9.87, git: 848ab87a4)
+- OS: macOS 27.2.1 (26B131)
+- Chrome の版 / 結果: not-installed / 未実施
+- Edge の版 / 結果: Microsoft Edge 158.0.4370.61 / 未実施
+- Firefox の版 / 結果: Mozilla Firefox 163.0b1 / 未実施
+- Brave の版 / 結果: 159.0.8154.107 / 合格 9・一部自動 1・不合格 0
+- 日本語 UI / 英語 UI の確認: ja: 合格 (rawMsg=false), en-US: 合格 (rawMsg=false)
+- 不合格と修正 PBI へのリンク: なし

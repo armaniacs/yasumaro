@@ -996,6 +996,10 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
 
+### 2026-12-20 GA スモークの Brave 任意ブラウザ対応 (1件) 完了 ― 2026-12-20-01
+
+- [GA スモークランナーで Brave を任意の追加ブラウザとして実行する](../dev-docs/archived/pbi/2026-12-20-01-chore-ga-smoke-brave-support.md)(✅ 完了 2026-12-20、PR #289。`--browsers=brave` を追加し、chrome zip を共有して 1 回だけビルド、Playwright `executablePath` + CDP `Extensions.loadUnpacked`、`GA_SMOKE_BRAVE_BIN` 対応。Brave 159.0.8154.107 のフル smoke 合格 9・一部自動 1・不合格 0、ja/en-US 合格。既定 3 ブラウザとレポート互換は不変更。Chrome 不在・AMO secret 不在・Edge 未実施・人手目視は残 blocker)
+
 ### 2026-12-19 リリース前実機・人手確認 (1件) 完了 ― 2026-12-19-03
 
 - [リリース前の実機・人手確認を完了可能な範囲で実行する](../dev-docs/archived/pbi/2026-12-19-03-chore-pre-release-manual-verification.md)(✅ 完了 2026-12-19、PR #287。main `a014c52e6` の 6.9.87 で Firefox 163.0 smoke を実行し合格 9・一部自動 1・不合格 0、ja/en-US 合格、`--write-log` で manual-tests に追記。publish-stores 52 tests、web-ext lint 0 errors、AMO sources archive 準備、test:coverage 生成後 `release:check:fast` 9 項目合格。Chrome 不在・AMO secret 不在・Edge 未実施・ブラウザ UI/OS 通知/通知・診断パネル/09-07 の人手 2 項目は未完了のまま blocker/人手項目として分離)
@@ -3414,9 +3418,13 @@ backlog: [2026-09-05-00-backlog-arch5.md](../dev-docs/archived/pbi/2026-09-05-00
 |---|---|
 | ⬜ 未着手・仕上げ待ち | 1（`2026-12-09-07` 実機確認待ちの部分実装） |
 | ⛔ 見送り・将来候補・条件待ち | 11（見送り 1: `2026-11-24-09` / 将来候補 4: `2026-11-24-10〜13` / トリガー・ゲート待ち・継続運用 6: `09-22-11`, `09-25-26`, `09-25-29`, `09-25-30`, `11-07-backlog`, `11-08-18`） |
-| **`pbi/` 残存ファイル合計** | **55 ファイル（INDEX 1 / 個別 PBI 12 / backlog・監査台帳 42。2026-12-19 実測）** |
-| アーカイブ済みPBI | 1782（`dev-docs/archived/pbi/*.md`、2026-12-19 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
+| **`pbi/` 残存ファイル合計** | **55 ファイル（INDEX 1 / 個別 PBI 12 / backlog・監査台帳 42。2026-12-20 実測）** |
+| アーカイブ済みPBI | 1783（`dev-docs/archived/pbi/*.md`、2026-12-20 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
 | アーカイブ済み実装計画 | 189（`dev-docs/archived/plans/*.md`、2026-12-19 実測） |
+
+※ 2026-12-20 追記 (GA スモーク Brave 対応完了): PBI 2026-12-20-01 の完了・アーカイブに伴い、`pbi/` 残存 56→55 (個別 PBI 13→12)、アーカイブ済み PBI 1782→1783 に更新。既定 3 ブラウザは不変更で、Brave 任意実行のフル smoke 合格を記録。
+
+※ 2026-12-20 追記 (GA スモーク Brave 対応の起票): PBI 2026-12-20-01 を追加し、`pbi/` 残存 55→56 (個別 PBI 12→13) に更新。既定の 3 ブラウザは変更しない。
 
 ※ 2026-12-19 追記 (リリース前実機確認完了): PBI 2026-12-19-03 の完了・アーカイブに伴い、`pbi/` 残存 56→55 (個別 PBI 13→12)、アーカイブ済み PBI 1781→1782 に更新。Chrome 不在・AMO secret 不在・Edge 未実施・人手目視は blocker/人手項目として記録し未完了のまま。
 
