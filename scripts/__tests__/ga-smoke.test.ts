@@ -1,9 +1,13 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import AdmZip from 'adm-zip';
+import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  buildAndExtractArtifacts,
   normalizeManifestVersion,
+  resolveArtifactTarget,
+  resolveBrowserExecutable,
   verifyUnpackedArtifact,
 } from '../ga-smoke/buildAndVerifyArtifacts.mjs';
 import {
@@ -62,6 +66,59 @@ describe('GA Smoke Runner — buildAndVerifyArtifacts', () => {
     expect(res.ok).toBe(false);
     expect(res.errors.some((e) => e.includes('version mismatch'))).toBe(true);
     expect(res.errors.some((e) => e.includes('owE2eProbeEnabled'))).toBe(true);
+  });
+
+  it('maps Brave to the shared chrome ZIP and builds it only once', () => {
+    const rootDir = makeTempDir('ga-smoke-root-');
+    const workDir = makeTempDir('ga-smoke-work-');
+    writeFileSync(path.join(rootDir, 'package.json'), JSON.stringify({ version: '6.9.77' }));
+    mkdirSync(path.join(rootDir, 'dist'), { recursive: true });
+    const zipPath = path.join(rootDir, 'dist', 'yasumaro-6.9.77-chrome.zip');
+    const calls: string[][] = [];
+    const logs: string[] = [];
+    const fakeSpawn = (cmd: string, args: string[]) => {
+      calls.push([cmd, ...args]);
+      const zip = new AdmZip();
+      zip.addFile('manifest.json', Buffer.from(JSON.stringify({ version: '6.9.77' })));
+      zip.addFile('background.js', Buffer.from('console.log("clean production build");'));
+      zip.writeZip(zipPath);
+      return { status: 0 };
+    };
+
+    const artifacts = buildAndExtractArtifacts({
+      rootDir,
+      workDir,
+      browsers: ['chrome', 'brave'],
+      log: (message: string) => logs.push(message),
+      spawn: fakeSpawn,
+    });
+
+    expect(calls).toEqual([['npx', 'wxt', 'zip', '-b', 'chrome']]);
+    expect(artifacts.brave.buildTarget).toBe('chrome');
+    expect(artifacts.brave.zipPath).toBe(zipPath);
+    expect(artifacts.brave.unpackedDir).toContain(path.join('unpacked', 'brave'));
+    expect(existsSync(path.join(artifacts.brave.unpackedDir, 'manifest.json'))).toBe(true);
+    expect(logs.some((l) => l.includes('Reusing freshly built chrome ZIP for brave'))).toBe(true);
+    expect(logs.some((l) => l.includes('Verified brave'))).toBe(true);
+  });
+});
+
+describe('GA Smoke Runner — browser targets', () => {
+  it('keeps the standard default browsers and maps Brave to the chrome artifact', () => {
+    const defaults = parseCliArgs([], false);
+    expect(defaults.browsers).toEqual(['chrome', 'edge', 'firefox']);
+    expect(parseCliArgs(['--browsers=brave'], false).browsers).toEqual(['brave']);
+    expect(parseCliArgs(['--browsers=chrome,brave'], false).browsers).toEqual(['chrome', 'brave']);
+
+    expect(resolveArtifactTarget('brave')).toBe('chrome');
+    expect(resolveArtifactTarget('chrome')).toBe('chrome');
+    expect(() => resolveArtifactTarget('safari')).toThrow(/Unsupported browser/);
+  });
+
+  it('resolves Brave from GA_SMOKE_BRAVE_BIN', () => {
+    expect(resolveBrowserExecutable('brave', { GA_SMOKE_BRAVE_BIN: process.execPath })).toBe(
+      process.execPath,
+    );
   });
 });
 
@@ -187,6 +244,8 @@ describe('GA Smoke Runner — CLI & reporter', () => {
       localeResults: { ja: { ok: true, hasRawMsg: false }, 'en-US': { ok: true, hasRawMsg: false } },
     });
     expect(md).not.toContain('\u2014');
+    expect(md).not.toContain('Brave');
+    expect(md).toContain('| # | Chrome | Edge | Firefox | 備考 |');
     expect(md).toContain('| 1 | 合格(自動) | 未 | 未 |');
 
     const written = writeSmokeReports({
@@ -204,5 +263,36 @@ describe('GA Smoke Runner — CLI & reporter', () => {
       secrets: ['SUPER_SECRET_TOKEN_999'],
     });
     expect(written.mdPath).toContain('report.md');
+  });
+
+  it('adds a Brave column and run-log line only when Brave ran', () => {
+    const metadata = {
+      date: '2026-12-20',
+      extensionVersion: '6.9.87',
+      manifestVersion: '6.9.87',
+      gitSha: 'abc1234',
+      os: 'macOS 27.2.1',
+      browsers: {
+        chrome: { version: 'not-installed' },
+        edge: { version: 'Microsoft Edge 158.0.4370.61' },
+        firefox: { version: 'firefox/163.0' },
+        brave: { version: 'Brave Browser 159.1.101.66' },
+      },
+    };
+    const braveSuite = {
+      browserVersion: '159.0.8154.107',
+      results: [{ id: 1, name: '初回起動', status: 'pass', note: 'OK' }],
+    };
+    const md = renderMarkdownReport({
+      metadata,
+      suitesByBrowser: { brave: braveSuite },
+      localeResults: { ja: { ok: true, hasRawMsg: false }, 'en-US': { ok: true, hasRawMsg: false } },
+    });
+
+    expect(md).toContain('| # | Chrome | Edge | Firefox | Brave | 備考 |');
+    expect(md).toContain('| 1 | 未 | 未 | 未 | 合格(自動) | brave: OK |');
+    expect(md).toContain('- Brave の版 / 結果: 159.0.8154.107 / 合格 1・一部自動 0・不合格 0');
+    expect(md).toContain('- Chrome の版 / 結果: not-installed / 未実施');
+    expect(md).not.toMatch(/\u2014/);
   });
 });

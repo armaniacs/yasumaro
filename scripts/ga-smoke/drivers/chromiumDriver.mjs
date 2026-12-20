@@ -1,11 +1,13 @@
 /**
- * chromiumDriver.mjs — Real Google Chrome & Microsoft Edge driver for GA Smoke.
+ * chromiumDriver.mjs — Real Google Chrome, Microsoft Edge, and Brave driver for GA Smoke.
  *
- * - Branded Chrome 137+ removed `--load-extension`, so Chrome uses
+ * - Branded Chrome 137+ removed `--load-extension`, so Chrome and Brave use
  *   `ignoreDefaultArgs: ['--disable-extensions']`, `--enable-unsafe-extension-debugging`,
- *   and browser-level CDP `Extensions.loadUnpacked` (verified on Chrome 158).
+ *   and browser-level CDP `Extensions.loadUnpacked` (verified on Chrome 158 and Brave 159).
  * - Branded Edge supports `--load-extension` directly on `channel: 'msedge'`
  *   (verified on Edge 158), with automatic fallback to CDP `Extensions.loadUnpacked`.
+ * - Brave is not a Playwright channel: resolve its installed executable (or
+ *   `GA_SMOKE_BRAVE_BIN`) and pass it as `executablePath`.
  * - Every session launches a brand-new empty `userDataDir` (never seeded) and
  *   routes downloads into an isolated temp directory via `Browser.setDownloadBehavior`.
  */
@@ -15,6 +17,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { wrapPlaywrightPage } from './pageAdapter.mjs';
+import { resolveBrowserExecutable } from '../buildAndVerifyArtifacts.mjs';
 
 const SW_WAIT_TIMEOUT_MS = 15_000;
 
@@ -38,7 +41,16 @@ export async function launchChromiumSmokeSession({
   ignoreTlsErrors = false,
   profileDir: existingProfileDir,
 }) {
-  const channel = browserName === 'edge' ? 'msedge' : 'chrome';
+  if (!['chrome', 'edge', 'brave'].includes(browserName)) {
+    throw new Error(`Unsupported Chromium smoke browser: ${browserName}`);
+  }
+  const braveExecutable = browserName === 'brave' ? resolveBrowserExecutable('brave') : null;
+  if (browserName === 'brave' && !braveExecutable) {
+    throw new Error(
+      'Brave Browser executable not found. Install Brave or set GA_SMOKE_BRAVE_BIN.',
+    );
+  }
+  const channel = browserName === 'edge' ? 'msedge' : browserName === 'chrome' ? 'chrome' : undefined;
   const ownsProfile = !existingProfileDir;
   const profileDir =
     existingProfileDir ??
@@ -61,7 +73,7 @@ export async function launchChromiumSmokeSession({
     }),
   );
 
-  const useCdpLoad = browserName === 'chrome';
+  const useCdpLoad = browserName === 'chrome' || browserName === 'brave';
   const args = [
     '--no-first-run',
     '--no-default-browser-check',
@@ -73,7 +85,7 @@ export async function launchChromiumSmokeSession({
   ];
 
   const context = await chromium.launchPersistentContext(profileDir, {
-    channel,
+    ...(braveExecutable ? { executablePath: braveExecutable } : { channel }),
     headless: false,
     ...(useCdpLoad ? { ignoreDefaultArgs: ['--disable-extensions'] } : {}),
     ...(locale ? { locale } : {}),

@@ -16,10 +16,14 @@ npm run smoke:ga:live
 # 非対話実行(ブラウザ Chrome UI のガイド監視を省略) / 特定ブラウザのみ / 実施ログ自動追記
 npm run smoke:ga -- --no-assisted --browsers=chrome,edge
 npm run smoke:ga -- --skip-build --write-log
+
+# 任意: Chromium 系の追加確認として Brave を実行する(chrome zip を共有)
+npm run smoke:ga -- --browsers=brave --no-assisted --write-log
 ```
 
 - 結果レポートは `reports/ga-smoke/<版>-<日付>/report.md` と `report.json` に出力される(API キーや token 混入時は書き出し前に自動停止する)。
 - ブラウザ外枠 UI(項目 3 のアドレスバー `y`・`Alt+Shift+Y`・右クリック)と OS ネイティブ通知クリック(項目 7)のみ、`--assisted` ガイドまたは手動確認で補完する。
+- Brave は任意の追加ターゲットで、既定の 3 ブラウザには含まれない。`chrome` zip(Chromium ビルド)を共有し、実行ファイルは OS の既定パスまたは `GA_SMOKE_BRAVE_BIN` から解決する。Brave を実行したときだけレポートに Brave 列と `Brave の版 / 結果` 行が加わる。正式な 3 ブラウザ(Chrome / Edge / Firefox)の確認要件は置き換えず、Chrome 不在時に Brave の結果を Chrome 合格として扱わない。
 
 ## 準備
 
