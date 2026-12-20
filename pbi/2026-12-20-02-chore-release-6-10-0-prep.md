@@ -6,7 +6,7 @@
 ## ビジネス価値
 - 2026-12-20 から v6.10.0 のリリースまで新機能の追加を止め、バグ修正・安定化・リリース準備に集中する
 - v6.9.87 タグ以降に積み上がった変更と既知 blocker を棚卸しし、最終リリースチェックを機械的に追えるようにする
-- バージョン採番とタグ作成は最終ゲート通過後にリリース責任者の判断で行い、作業中の版とリリース版を混同しない
+- バージョン採番はリリース責任者の判断で先行実施し、タグ作成とストア提出は最終ゲート通過後にのみ行う
 
 ## コードフリーズ宣言 (2026-12-20)
 - 期間: 2026-12-20 から v6.10.0 のリリースまで
@@ -22,12 +22,19 @@
 - 主な変更: wa-sqlite 旧移行コードと依存の削除、匿名 KEK 競合修正、E2E context 共有と CI シャード化、Rust/WASM patch 更新、Brave 任意ブラウザ対応、開発依存更新
 - 直近の検証証跡: 6.9.87 の途中ツリーで Firefox smoke (合格 9・一部自動 1・不合格 0)、Brave full smoke (合格 9・一部自動 1・不合格 0)、AMO 認証不要検証、`release:check:fast` は確認済み。最終ツリーでの再実行と Chrome / Edge の扱いは未完了
 - 未クローズ PR / issue: open PR は Dependabot 4 件 (機能変更なし)、open issue は #160 (Firefox の Obsidian HTTPS 接続)。機能実装中の PBI はなし (残る部分実装は PBI 2026-12-09-07 の人手確認 2 項目のみ)
-- ストア掲載文: `CHROMEWEBSTORE.md` の Target version は `6.9.78` のままで、リリース版と一致していない
+- ストア掲載文: `CHROMEWEBSTORE.md` の Target version は `6.9.78` のままで、リリース版と一致していなかった (2026-12-20 の 6.9.88 版上げで解消)
 - 既知 blocker (未完了のまま。完了扱いにしない):
   - Google Chrome はこの環境に不在 (`not-installed`)。Brave や Firefox の結果を Chrome 合格として扱わない
   - Edge 158.0.4370.61 は導入済みだが直近の smoke は未実施
   - AMO 実 sign は `AMO_AUTO_SUBMIT` / `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET` 不在のため未実施
   - PBI 2026-12-09-07 の未確認 2 項目 (実機手順の通し確認、`docs/images/` 8 枚の目視突合せ)、Firefox/Brave smoke #3 のブラウザ UI 3 経路、OS 通知クリック、通知・診断パネルの目視
+
+## 版上げ結果 (2026-12-20、owner 指示で先行実施)
+- `package.json` を `6.9.87` から `6.9.88` に上げ、`node scripts/sync-version.mjs` で `docs/version.json` / `package-lock.json` / `cli/Cargo.toml` / `cli/Cargo.lock` を同期した。`docs/index.html` の `version-badge` も `v6.9.88` に更新した
+- `CHANGELOG.md` の `[Unreleased]` の内容を `## [6.9.88] - 2026-12-20` として確定し、空の `[Unreleased]` セクションを残した
+- `CHROMEWEBSTORE.md` の Target version を `6.9.88` に更新し、Version history に `6.9.88` を追記した (旧 `6.9.78` のドリフトを解消)
+- `docs/RELEASE_POLICY.md` のコードフリーズ節の現状版を `6.9.88` に更新した
+- タグ `v6.9.88` の作成・push、GitHub Release、ストア提出は未実施。最終ツリーのリリースゲートと実機 smoke はこの版上げ後に実施する
 
 ## BDD受け入れシナリオ
 
@@ -45,10 +52,10 @@ Scenario: v6.10.0 の最終リリースゲートを通す
   And  実機 smoke の結果と Chrome / AMO / 人手確認の残 blocker が未完了なら明示されている
 
 Scenario: 版を上げてリリースする
-  Given 最終リリースゲートが緑で、リリース責任者が採番を承認している
+  Given リリース責任者が採番を承認している
   When  CHANGELOG の [Unreleased] をリリース版の見出しへ確定し、版管理ファイルを同期する
   Then  package.json / package-lock.json / docs/version.json / cli/Cargo.toml / cli/Cargo.lock と docs/index.html のバッジが一致し、タグ作成前の版同期チェックが通る
-  And  タグ作成とストア提出はリリース責任者が実行する
+  And  タグ作成とストア提出は最終リリースゲート通過後にリリース責任者が実行する
 
 Scenario: v6.10.0 のリリース後に凍結を解除する
   Given v6.10.0 のリリースが完了した
@@ -65,8 +72,8 @@ Scenario: v6.10.0 のリリース後に凍結を解除する
 - [ ] 最終ツリーで `npm run validate`、`npm run test:coverage` と `npm run release:check:fast`、`npm run build` と bundle size、`node scripts/check-version-consistency.js`、`npm run check:dependings`、`node scripts/check-docs-chars.mjs`、store 向け検証 (`publish-stores.test.ts` / `web-ext lint` / AMO sources archive) が緑である
 - [ ] 最終ツリーで実機 smoke を実行し、Firefox / Brave の結果を記録する。Chrome / Edge を実行できない場合は blocker として明示する (Brave を Chrome の代わりに数えない)
 - [ ] PBI 2026-12-09-07 の未確認 2 項目と人手確認項目 (#3 ブラウザ UI 3 経路、OS 通知クリック、通知・診断パネル目視) を人による確認が済むまで未チェックのまま残す。AMO 実 sign の secret 不在も blocker として扱う
-- [ ] リリース責任者が採番を承認した後に限り、`CHANGELOG.md` の `[Unreleased]` をリリース版の見出しへ確定し、`node scripts/sync-version.mjs` と `docs/index.html` のバッジ更新で版管理ファイルを同期する (タグ作成・ストア提出は含めない)
-- [ ] `CHROMEWEBSTORE.md` の Target version と変更履歴をリリース版に合わせる (2026-12-20 時点は `6.9.78` のまま)
+- [x] リリース責任者が採番を承認した後に限り、`CHANGELOG.md` の `[Unreleased]` をリリース版の見出しへ確定し、`node scripts/sync-version.mjs` と `docs/index.html` のバッジ更新で版管理ファイルを同期する (タグ作成・ストア提出は含めない) ― 2026-12-20 に owner 指示で `6.9.88` 版上げとして実施
+- [x] `CHROMEWEBSTORE.md` の Target version と変更履歴をリリース版に合わせる ― `6.9.88` に更新済み
 - [ ] v6.10.0 のリリース後にコードフリーズ節を解除し、解除日を記録してこの PBI を完了・アーカイブする
 
 ## テスト戦略
@@ -81,12 +88,12 @@ Scenario: v6.10.0 のリリース後に凍結を解除する
 ### 進め方
 1. 凍結期間中は `feat` の新規追加を止め、残るバグ修正と既知の検証・テスト整備だけを消化する
 2. 最終ツリー確定後、上記の自動ゲートと実機 smoke を 1 回ずつ実行し、結果と残 blocker をこの PBI に追記する
-3. リリース責任者が採番を承認したら、`CHANGELOG.md` の `[Unreleased]` をリリース版の見出しへ移してから `node scripts/sync-version.mjs` を実行し、`docs/index.html` の `version-badge` を手動で合わせる
+3. 版上げは 2026-12-20 に owner 指示で先行実施済み (`6.9.88`)。追加の修正が入った場合はリリース前に版・CHANGELOG・CHROMEWEBSTORE の同期を再確認する
 4. タグ `v6.10.0` の push はリリースワークフロー (3 ストア、SHA256SUMS、provenance、AMO sources archive) を起動するため、最終ゲートと承認が揃うまで行わない。AMO は同版再提出を Conflict で拒否するため、失敗時も再実行を繰り返さない
 5. リリース完了後に `docs/RELEASE_POLICY.md` の凍結節を解除し、この PBI をアーカイブする
 
 ### 落とし穴
-- 次のバージョン番号 `6.9.88` と、コードフリーズの終了条件である `v6.10.0` を混同しない。採番・タグ作成は owner の承認前に行わない
+- 次のバージョン番号 `6.9.88` は 2026-12-20 に版上げ済みで、コードフリーズの終了条件は `v6.10.0`。タグ作成とストア提出は最終ゲートと owner の実行前に行わない
 - `CHANGELOG.md` にはローカル専用ファイルの変更を記録しない。文書は Shift-JIS 範囲の文字のみにする
 - 既存の smoke 証跡は途中ツリーのものであり、最終タグ前に再実行する。Chrome 不在を Firefox / Brave の結果で埋めない
 - 依存更新は凍結中の許可対象だが、`@types/node` の意図的な Node 24 整合のように既存の設計判断と衝突する Dependabot PR はそのまま取り込まない
