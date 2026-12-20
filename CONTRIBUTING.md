@@ -475,6 +475,8 @@ feat(domainFilter): uBlock形式のフィルターインポート機能
 
 本プロジェクトではシンプルなブランチ運用を採用しています。`CHANGELOG.md` のバージョニングポリシーに従い、v6.偶数.x はバグ修正のみ、v6.奇数.x は新機能実装となります。
 
+> **コードフリーズ中 (2026-12-20 〜 v6.10.0 リリース)**: 新機能の追加(`feature/` ブランチおよび `feat` コミット)は受け入れません。バグ修正、セキュリティ修正、テスト・CI、ドキュメント、依存更新、リリース準備、挙動を変えないリファクタリングのみ受け付けます。例外と詳細は [docs/RELEASE_POLICY.md](docs/RELEASE_POLICY.md) を参照してください。
+
 - `main` ― 現在の偶数安定系列。バグ修正のみ受け入れます。
 - `feature/<名前>` ― 新機能開発用ブランチ。例: `feature/ai-provider-improvements`
 - `fix/<名前>` ― 通常のバグ修正用ブランチ。例: `fix/notification-crash`
@@ -989,6 +991,8 @@ feat(domainFilter): uBlock format filter import feature
 #### Branch Naming Convention
 
 This project uses a simple branch workflow aligned with the versioning policy in `CHANGELOG.md` (v6.even.x = bug fixes only, v6.odd.x = new features).
+
+> **Code freeze in effect (2026-12-20 until the v6.10.0 release)**: No new features (`feature/` branches or `feat` commits) will be accepted. Only bug fixes, security fixes, tests/CI, docs, dependency updates, release preparation, and behavior-preserving refactoring are accepted. See [docs/RELEASE_POLICY.md](docs/RELEASE_POLICY.md) for details and exceptions.
 
 - `main` ― The current even stable release line. Accepts bug fixes only.
 - `feature/<name>` ― New feature branches. Example: `feature/ai-provider-improvements`
