@@ -34,7 +34,13 @@
 - `CHANGELOG.md` の `[Unreleased]` の内容を `## [6.9.88] - 2026-12-20` として確定し、空の `[Unreleased]` セクションを残した
 - `CHROMEWEBSTORE.md` の Target version を `6.9.88` に更新し、Version history に `6.9.88` を追記した (旧 `6.9.78` のドリフトを解消)
 - `docs/RELEASE_POLICY.md` のコードフリーズ節の現状版を `6.9.88` に更新した
-- タグ `v6.9.88` の作成・push、GitHub Release、ストア提出は未実施。最終ツリーのリリースゲートと実機 smoke はこの版上げ後に実施する
+- 版上げ時点ではタグ作成・GitHub Release・ストア提出は未実施だった (同日に実施、下記「v6.9.88 リリース結果」参照)
+
+## v6.9.88 リリース結果 (2026-12-20)
+- タグ `v6.9.88` を main `a6ef052f9` に作成・push し、Release workflow [run 50576990493](https://github.com/armaniacs/yasumaro/actions/runs/50576990493) が release / record-metrics とも成功した
+- GitHub Release [v6.9.88](https://github.com/armaniacs/yasumaro/releases/tag/v6.9.88) を作成し、`yasumaro-6.9.88-chrome.zip` / `-chrome.crx` / `-firefox.zip` / `-edge.zip` / `SHA256SUMS` を添付した。リリースノートにはブランド案内と `CHANGELOG.md` の `[6.9.88] - 2026-12-20` を反映した
+- ストア提出: Chrome Web Store は Upload SUCCEEDED / Publish submitted、Edge Add-ons は Upload Succeeded / Publish Succeeded / Publish submitted、Firefox Add-ons (AMO) は sources archive 準備後に submission submitted (審査待ち、version 6891789)
+- コードフリーズは v6.10.0 のリリースまで継続する。この PBI は v6.10.0 に向けた最終ゲート・人手確認・凍結解除まで継続する
 
 ## BDD受け入れシナリオ
 
