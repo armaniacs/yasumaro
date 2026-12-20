@@ -14,9 +14,9 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
-### 2026-12-20 v6.10.0 リリース準備 (1件) ― 🔶 部分実装 (コードフリーズ宣言・v6.9.88 版上げ完了、最終ゲート待ち) 🔧非機能追加
+### 2026-12-20 v6.10.0 リリース準備 (1件) ― 🔶 部分実装 (コードフリーズ宣言・v6.9.88 リリース完了、v6.10.0 最終ゲート待ち) 🔧非機能追加
 
-変更量が増えたため、2026-12-20 から v6.10.0 のリリースまで新機能の追加を凍結し、安定化とリリース準備を進める。2026-12-20 に `6.9.88` へ版上げ済み (タグ・ストア提出は未実施)。凍結の正本は [docs/RELEASE_POLICY.md](../docs/RELEASE_POLICY.md)。
+変更量が増えたため、2026-12-20 から v6.10.0 のリリースまで新機能の追加を凍結し、安定化とリリース準備を進める。2026-12-20 に `6.9.88` へ版上げし、タグ・GitHub Release・3 ストア提出まで完了 (コードフリーズは v6.10.0 まで継続)。凍結の正本は [docs/RELEASE_POLICY.md](../docs/RELEASE_POLICY.md)。
 
 | NN | PBI | 種別 | SP | 難易度 | 副作用 |
 |---|---|---|---:|---|---|
@@ -3429,6 +3429,8 @@ backlog: [2026-09-05-00-backlog-arch5.md](../dev-docs/archived/pbi/2026-09-05-00
 | **`pbi/` 残存ファイル合計** | **56 ファイル（INDEX 1 / 個別 PBI 13 / backlog・監査台帳 42。2026-12-20 実測）** |
 | アーカイブ済みPBI | 1783（`dev-docs/archived/pbi/*.md`、2026-12-20 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
 | アーカイブ済み実装計画 | 189（`dev-docs/archived/plans/*.md`、2026-12-19 実測） |
+
+※ 2026-12-20 追記 (v6.9.88 リリース): タグ `v6.9.88` を push して Release workflow が成功し、GitHub Release 作成と Chrome Web Store / Edge Add-ons / AMO への提出を完了した。コードフリーズは v6.10.0 リリースまで継続する。
 
 ※ 2026-12-20 追記 (v6.9.88 版上げ): コードフリーズ中のリリース準備として `package.json` を 6.9.88 に上げ、`sync-version.mjs` で docs/version.json・package-lock.json・cli/Cargo.toml・cli/Cargo.lock を同期、docs/index.html のバッジと `CHANGELOG.md` の `[6.9.88] - 2026-12-20` を確定、`CHROMEWEBSTORE.md` の Target version を更新した。タグ作成・ストア提出は未実施。
 
