@@ -51,3 +51,5 @@ The interval is the worst-case latency of each wait: a long one burns wall clock
 ## Release
 
 Checklist and flow: [CONTRIBUTING.md](CONTRIBUTING.md).
+
+- **コードフリーズ中 (2026-12-20 〜 v6.10.0 リリース)**: 新機能の追加は行わない。バグ修正、セキュリティ修正、テスト・CI、ドキュメント、依存更新、リリース準備、挙動を変えないリファクタリングのみ。例外はリリース責任者の明示承認を PR に記録する。詳細: [docs/RELEASE_POLICY.md](docs/RELEASE_POLICY.md)。
