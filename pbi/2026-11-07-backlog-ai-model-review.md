@@ -93,6 +93,15 @@ Scenario: 初回分の置換が両言語で一致する
 - 上限・プロバイダー数: 変更なし。
 - 変更が発生しなかったためCHANGELOG追記なし(本PBIの運用通り)。
 
+### 2026-12-22 (v6.10.0 リリース前の生存確認、変更なし)
+
+- `gemini-3.1-flash-lite`: https://aistudio.google.com/docs/models に現行 (Stable) として掲載、退役表記なし。
+- `gpt-6-luna`: https://developers.openai.com/api/docs/models に掲載。
+- `openai/gpt-oss-20b`: https://console.groq.com/docs/deprecations の退役履歴に載らず、`llama-3.1-8b-instant` の後継として推奨されている。現行一覧ページでの明示確認は未実施 (退役表からは生存と判断)。
+- `llama3` (ローカル LLM): 利用者環境依存のため対象外。
+- Groq 退役表に今回新規の ID なし (2026-11-08 以降の追加は確認できず)。
+- `docs/`・`public/_locales/`・`src/` を退役 ID (llama-3.1-8b-instant, llama-3.3-70b-versatile, groq/compound*, qwen/qwen3*, llama-4-scout) で grep: 0 件。
+
 ## Definition of Done
 
 - [x] 初回分の docs 置換 (4 箇所) が適用されている
