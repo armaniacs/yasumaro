@@ -37,13 +37,13 @@ Scenario: 監視中 PBI の発火条件を最終確認する
 ```
 
 ## 受け入れ基準
-- [ ] 6.8.21 と最終ツリーで `npx wxt build -b chrome`、`-b edge`、`-b firefox` (または `npm run build` 系) の出力 manifest を比較し、差分表を作った (表は本 PBI の末尾か dev-docs に置く。置き場所は着手時に確認)
-- [ ] host_permissions の追加 (api.github.com) が Gist 同期の用途に限られ、PERMISSIONS.md と PRIVACY.md に記述がある。更新時の再承認の実測は PBI 2026-12-22-04 の結果を参照する
-- [ ] CSP の `wasm-unsafe-eval` が必要な理由 (PII sanitizer、TextRank、tag-cooccur の WASM) と、`unsafe-eval` が無いことを確認した
+- [x] 6.8.21 と最終ツリーで `npx wxt build -b chrome`、`-b edge`、`-b firefox` (または `npm run build` 系) の出力 manifest を比較し、差分表を作った (表は本 PBI の末尾か dev-docs に置く。置き場所は着手時に確認)
+- [x] host_permissions の追加 (api.github.com) が Gist 同期の用途に限られ、PERMISSIONS.md と PRIVACY.md に記述がある。更新時の再承認の実測は PBI 2026-12-22-04 の結果を参照する
+- [x] CSP の `wasm-unsafe-eval` が必要な理由 (PII sanitizer、TextRank、tag-cooccur の WASM) と、`unsafe-eval` が無いことを確認した
 - [ ] Firefox の `data_collection_permissions: none` が、実際の外部送信 (AI プロバイダ、Gist、Webhook) の記述と矛盾しない。利用者が設定した送信先は任意設定である旨で説明が成り立つかを確認した
-- [ ] v6.9.88 から最終ツリーの差分に security-review を実施し、結果を記録した。重大・高は修正済み、中以下は受容理由つきで記録した
+- [x] v6.9.88 から最終ツリーの差分に security-review を実施し、結果を記録した。重大・高は修正済み、中以下は受容理由つきで記録した
 - [ ] `npm audit --omit=dev` が 0 件であることを確認した (`npm run check:deps:audit-warn` の結果も併記する)。dev 依存の警告は受容か更新かを記録した
-- [ ] open の Dependabot PR (#293、#282、#281、#280、#265) のうち、セキュリティ修正を含むものと含まないものを分類した。#282 (`@types/node` 26) は Node 24 に揃える方針と衝突するため取り込まない判断を記録した
+- [x] open の Dependabot PR (#293、#282、#281、#280、#265) のうち、セキュリティ修正を含むものと含まないものを分類した。#282 (`@types/node` 26) は Node 24 に揃える方針と衝突するため取り込まない判断を記録した
 - [ ] 監視中 4 件の発火条件を確認し、各 PBI に最終確認日を追記した (defense-in-depth、wasm 再現性、既定 DoH、security-audit run-2)
 - [ ] 指摘が出た場合は fix PBI を起票した
 
@@ -73,6 +73,39 @@ Scenario: 監視中 PBI の発火条件を最終確認する
 - 関連: 2026-12-22-04 (権限再承認の実測)、2026-12-22-05 (Webhook の送信先)、2026-12-22-06 (Firefox)
 
 ## Definition of Done
-- [ ] manifest 差分表と、各追加項目の説明箇所の対応が記録されている
+- [x] manifest 差分表と、各追加項目の説明箇所の対応が記録されている
 - [ ] security-review と `npm audit` の結果が記録され、重大な指摘が残っていない
 - [ ] 監視中 4 件の最終確認が記録されている
+
+## 実施結果 (2026-12-22)
+
+### manifest 差分 (v6.8.21 の GitHub Release zip と、HEAD から `npx wxt build <root> -b chrome|edge|firefox` で生成した manifest の JSON 比較)
+
+比較対象の HEAD の manifest version は 6.9.88。v6.9.88 から HEAD の差分は docs / pbi / AGENTS.md のみで、src・wxt.config.ts・package.json・public・wasm に変更は無い。
+
+| 項目 | chrome | edge | firefox | 用途と説明箇所 |
+|---|---|---|---|---|
+| permissions | 変化なし | 変化なし | `offscreen`、`favicon` を削除 | Firefox は未対応の権限警告を避けるため外した |
+| host_permissions | `api.mistral.ai`、`api.deepseek.com`、`api.github.com` を追加 | 同左 | 同左 | mistral と deepseek は AI プロバイダの API ホスト。github は Gist 同期専用 (PERMISSIONS.md L139-150、public/PRIVACY.md、docs/PRIVACY.md に記載) |
+| optional_host_permissions | 変化なし | 変化なし | 変化なし | `<all_urls>` は含まない |
+| CSP connect-src | 上記 3 ホストを追加 | 同左 | 同左 | `wasm-unsafe-eval` は維持。`unsafe-eval` 単体は無し (grep で確認) |
+| action | `default_popup` の明示 (内容は同じ) | 同左 | 同左 | 実質変化なし |
+| omnibox | keyword `y` を追加 | 同左 | 同左 | PERMISSIONS.md L185 に記載 (権限不要の manifest キー) |
+| commands | `record-current-page` (Alt+Shift+Y) を追加 | 同左 | 同左 | PERMISSIONS.md L185 に記載 |
+| browser_specific_settings | なし | なし | gecko id、`strict_min_version` 140.0、`data_collection_permissions: required none`、gecko_android 142.0 を追加 | AMO 向け |
+| web_accessible_resources / content_scripts | 変化なし | 変化なし | 変化なし | |
+
+### 依存監査
+- `npm audit --omit=dev`: found 0 vulnerabilities
+- `npm run check:deps:audit-warn`: 終了コード 0、警告 1 件。dev 依存 5 件 (addons-linter、cheerio、parse5、parse5-htmlparser2-tree-adapter、parse5-parser-stream) の high が到達性メモ無し。docs/DEPENDINGS.md §6.2 のテンプレートで GHSA を記録する必要がある (未実施)
+
+### security-review (v6.9.88..HEAD)
+- 実行コード差分が無い (docs / pbi / AGENTS.md のみ) ため、新規の指摘は 0 件
+- 参考: v6.8.21 からの累積差分では上記の manifest 変更が実質的な変化点
+
+### Dependabot
+- #293 (upload-pages-artifact)、#281 (action-gh-release)、#280 (download-artifact)、#265 (rust-toolchain pin): いずれも CI / ビルド基盤で、拡張の成果物には入らない。PR 本文でセキュリティ修正と明示されたものは確認できていない
+- #282 (`@types/node` 24 から 26): Node 24 に揃える方針と衝突するため取り込まない
+
+### 未完了
+- 監視中 4 件の最終確認日の追記、Firefox `data_collection_permissions` の記述整合の最終判断、dev 依存警告の受容記録は、リリース責任者の判断待ち
