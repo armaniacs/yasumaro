@@ -38,5 +38,8 @@ This security policy covers:
 
 | Version | Supported          |
 |---------|--------------------|
-| 6.x     | :white_check_mark: |
-| < 6.0   | :x:                |
+| 6.10.x  | :white_check_mark: |
+| 6.8.x   | :white_check_mark: until the EOL date (30 days after the v6.10.0 release; `<EOL_DATE: fill in YYYY-MM-DD at release>`) |
+| 6.9.x and earlier than 6.8 | :x: |
+
+Applies after v6.10.0 is released. Security fixes for 6.10.x ship from the `support/6.10` branch.

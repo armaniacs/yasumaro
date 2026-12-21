@@ -477,14 +477,15 @@ feat(domainFilter): uBlock形式のフィルターインポート機能
 
 > **コードフリーズ中 (2026-12-20 〜 v6.10.0 リリース)**: 新機能の追加(`feature/` ブランチおよび `feat` コミット)は受け入れません。バグ修正、セキュリティ修正、テスト・CI、ドキュメント、依存更新、リリース準備、挙動を変えないリファクタリングのみ受け付けます。例外と詳細は [docs/RELEASE_POLICY.md](docs/RELEASE_POLICY.md) を参照してください。
 
-- `main` ― 現在の偶数安定系列。バグ修正のみ受け入れます。
+- `main` ― 次期開発ライン(v6.10.0 のタグ後は 6.11 系)。
+- `support/6.10` ― stable ライン(v6.10.0 のタグ後)。バグ修正とセキュリティ修正のみ受け入れます。
 - `feature/<名前>` ― 新機能開発用ブランチ。例: `feature/ai-provider-improvements`
 - `fix/<名前>` ― 通常のバグ修正用ブランチ。例: `fix/notification-crash`
 - `hotfix/<名前>` ― 緊急のバグ修正用ブランチ。例: `hotfix/critical-security-patch`
 - `docs/<名前>` ― ドキュメント更新用ブランチ。例: `docs/api-guide`
 - `refactor/<名前>` ― リファクタリング用ブランチ。例: `refactor/extractor-cleanup`
 
-新機能は `feature/` ブランチで開発し、準備ができたら `main` へマージしてリリースします。v6.偶数.x はバグ修正のみを予定しています。プルリクエストやコミットメッセージは各ブランチ種別に応じた Conventional Commits タイプを使用してください。
+新機能は `feature/` ブランチで開発し、準備ができたら `main` へマージしてリリースします。v6.偶数.x はバグ修正のみで、`support/6.10` へは `main` からの cherry-pick で入れます。プルリクエストやコミットメッセージは各ブランチ種別に応じた Conventional Commits タイプを使用してください。
 
 ### コードレビュー
 
@@ -994,14 +995,15 @@ This project uses a simple branch workflow aligned with the versioning policy in
 
 > **Code freeze in effect (2026-12-20 until the v6.10.0 release)**: No new features (`feature/` branches or `feat` commits) will be accepted. Only bug fixes, security fixes, tests/CI, docs, dependency updates, release preparation, and behavior-preserving refactoring are accepted. See [docs/RELEASE_POLICY.md](docs/RELEASE_POLICY.md) for details and exceptions.
 
-- `main` ― The current even stable release line. Accepts bug fixes only.
+- `main` ― The next development line (6.11 series after the v6.10.0 tag).
+- `support/6.10` ― The stable line (after the v6.10.0 tag). Accepts bug fixes and security fixes only.
 - `feature/<name>` ― New feature branches. Example: `feature/ai-provider-improvements`
 - `fix/<name>` ― Regular bug fix branches. Example: `fix/notification-crash`
 - `hotfix/<name>` ― Urgent bug fix branches. Example: `hotfix/critical-security-patch`
 - `docs/<name>` ― Documentation update branches. Example: `docs/api-guide`
 - `refactor/<name>` ― Refactoring branches. Example: `refactor/extractor-cleanup`
 
-Develop new features in `feature/` branches and merge them into `main` when ready for release. The v6.even.x line is intended for bug fixes only. Use the appropriate Conventional Commits type for each branch type.
+Develop new features in `feature/` branches and merge them into `main` when ready for release. The v6.even.x line is bug fixes only, and fixes reach `support/6.10` by cherry-pick from `main`. Use the appropriate Conventional Commits type for each branch type.
 
 ### Code Review Checklist
 
