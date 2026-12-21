@@ -30,6 +30,62 @@ CHANGELOG.md の運用に関する指針（バージョニング・ブランド�
 - 現状の版: 2026-12-20 に 6.9.87 から 6.9.88 へ版上げ済み。凍結は `v6.10.0` のリリースまで継続する。
 - 解除: `v6.10.0` のタグ作成・リリース後にこの節を削除し、解除した日付をリリース記録へ残す。進行中のリリース準備 PBI は `pbi/` で管理し、完了時にアーカイブする。
 
+## v6.10.0 Go/No-Go 判定基準
+
+タグ `v6.10.0` を push してよいかを、次の 3 区分で判定する。ストアは公開した版を戻せないため、判定はタグ push 前に行う。
+
+| 区分 | 意味 | 未達のときの扱い |
+|------|------|------------------|
+| 必須 (M) | 満たさなければ No-Go。承認で免除できない | 解消するまでタグを打たない |
+| 承認付き許容 (A) | 未達でも、リリース責任者が理由・影響・期限・フォローアップを記録して承認すれば Go | 承認記録がなければ No-Go |
+| 情報 (I) | 結果を記録するだけで、判定に影響しない | 記録のみ |
+
+承認記録の書式と blocker 台帳は親 PBI `pbi/2026-12-20-02-chore-release-6-10-0-prep.md` の「最終ゲート判定」節に置く。凍結中の例外承認(`feat` 相当の変更)とは別の記録で、混ぜない。
+
+### 自動ゲートのコマンド
+
+| 項目 | コマンド |
+|------|----------|
+| 検証一式 | `npm run validate` |
+| カバレッジ | `npm run test:coverage` |
+| リリース前検査 | `npm run release:check:fast` |
+| ビルドと bundle size | `npm run build` |
+| 版一致 | `node scripts/check-version-consistency.js` |
+| 依存関係 | `npm run check:dependings` |
+| 文書文字 | `node scripts/check-docs-chars.mjs` |
+| 実機 smoke | `npm run smoke:ga` |
+
+### 必須 (M)
+
+| ID | 条件 | 関連 PBI |
+|----|------|----------|
+| M1 | 最終ツリーで上表の自動ゲート(`smoke:ga` を除く)が全て緑 | 親 PBI 最終ゲート |
+| M2 | `package.json` / `package-lock.json` / `docs/version.json` / `cli/Cargo.toml` / `cli/Cargo.lock` / `docs/index.html` のバッジが 6.10.0 で一致し、`CHANGELOG.md` に `[6.10.0]` がある | 親 PBI |
+| M3 | `npm run smoke:ga` を Firefox と、Chromium 系の実ブラウザ 1 つ以上で通し、結果ログが残っている | 07 |
+| M4 | 6.8.21 からの直接アップグレードで、データ消失・復号不能・拡張の起動失敗が出ていない(出たら修正完了まで No-Go) | 04 |
+| M5 | `npm audit` の prod が 0 件で、セキュリティ確認に未対応の high 以上がない | 08 |
+| M6 | hotfix とロールバック手順書が揃っている | 17 |
+
+### 承認付き許容 (A)
+
+| ID | 項目 | 関連 PBI |
+|----|------|----------|
+| A1 | Google Chrome での実機 smoke。M3 の Chromium 系の枠には Chrome を数えられるが、Brave と Firefox の結果を Chrome の合格として数えない | 07 |
+| A2 | Edge での実機 smoke | 07 |
+| A3 | AMO 実 sign の事前確認(`AMO_AUTO_SUBMIT` / `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET` の不在) | 親 PBI |
+| A4 | PBI 2026-12-09-07 の人手確認 2 項目(実機手順の通し確認、`docs/images/` 8 枚の目視突合せ) | 16 |
+| A5 | ブラウザ UI 3 経路、OS 通知クリック、通知・診断パネルの目視 | 11 |
+| A6 | 部分実装機能の「既知の制限」判断、issue #160 の「既知の制限」判断 | 05, 06 |
+
+A3 の事前確認は、AMO が同版の再提出を Conflict で拒否するため実 sign では行えない。承認の条件は `web-ext lint` と AMO sources archive 検証が緑であることで、提出失敗時の再実行は繰り返さない。
+
+### 判定ルール
+
+- M が 1 つでも未達なら No-Go。承認による免除はできない
+- A が未達で承認記録がなければ No-Go。承認記録があれば、その項目は承認済みとして扱う
+- 承認は項目ごとに、理由・影響・期限とフォロー・承認者と日付を記録する。未確認の項目名は省略せず列挙する
+- 自動化で人手確認の項目を代替しない
+
 ## ブランド案内
 
 本拡張機能は旧称「Obsidian Weave」から「Yasumaro」へ改名しました。今後のリリースは `armaniacs/yasumaro` リポジトリで公開されます。

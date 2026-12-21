@@ -91,6 +91,65 @@ Scenario: v6.10.0 のリリース後に凍結を解除する
 - 公開物: [13](2026-12-22-13-docs-v6-10-0-release-notes.md) / [14](2026-12-22-14-docs-migration-guide-from-6-8.md) / [15](2026-12-22-15-docs-store-listings-6-10.md) / [16](2026-12-22-16-docs-site-and-blog-6-10.md)
 - 実行とリリース後: [17 hotfix 手順](2026-12-22-17-docs-hotfix-rollback-runbook.md) / [18 リリース後](2026-12-22-18-chore-post-release-6-10-0.md)
 
+## 最終ゲート判定
+
+判定基準(M / A / I の区分、項目、判定ルール)の正本は [docs/RELEASE_POLICY.md](../docs/RELEASE_POLICY.md) の「v6.10.0 Go/No-Go 判定基準」節。基準の確定経緯は [02 Go/No-Go](2026-12-22-02-chore-go-no-go-criteria.md)。承認欄はリリース責任者だけが記入する。
+
+### blocker 台帳 (2026-12-22 時点の初期案、責任者が確定する)
+
+| blocker | 区分 | 解消手順または承認記録に書く条件 | 責任者の確定 |
+|---------|------|----------------------------------|--------------|
+| この環境に Google Chrome がない | A1 | PBI 07 で Chrome 導入か担当者の実機で `smoke:ga` を実行。できなければ承認記録に「Chrome 未検証」と書き、ストア審査後の初期確認を条件にする | |
+| Edge 158 導入済みで smoke 未実施 | A2 | PBI 07 で実行すれば解消。未実施なら承認記録を要する | |
+| AMO 実 sign の secret 不在 | A3 | 承認記録に「AMO 提出は審査待ち。失敗時の再実行はしない」と書き、`web-ext lint` と sources archive 検証が緑であることを条件にする | |
+| PBI 2026-12-09-07 の人手確認 2 項目 | A4 | PBI 16 の画像撮り直しと同時に実施。未実施なら承認記録に未確認の項目名を列挙する | |
+| 通知・UI の目視 | A5 | 担当者が実機で確認。未実施は承認記録に列挙 | |
+
+### 現時点の机上判定 (2026-12-22)
+
+No-Go。M3(実機 smoke を Firefox と実 Chromium 系で通す)と M4(6.8.21 からの直接アップグレード検証)が未実施のため。承認では免除できない。
+
+### 承認記録の書式
+
+親 PBI のこの節と PR 本文に同じ書式で残す。
+
+```text
+Go/No-Go 判定: 2026-MM-DD (判定者: <リリース責任者>)
+結果: Go / No-Go
+必須 M1-M6: 全て満たす / 未達の項目 ...
+承認付き許容の項目:
+  - 項目: A? <名称>
+    現状: <未実施 / 一部実施 / 結果>
+    理由: <なぜ解消できないか>
+    影響: <利用者に起こりうること>
+    期限とフォロー: <いつまでに誰が何をするか>
+    承認: <リリース責任者> 2026-MM-DD
+```
+
+書式の記入例(架空の値で、承認ではない):
+
+```text
+Go/No-Go 判定: 2026-MM-DD (判定者: <リリース責任者>)
+結果: Go
+必須 M1-M6: 全て満たす
+承認付き許容の項目:
+  - 項目: A1 Google Chrome での実機 smoke
+    現状: 未実施
+    理由: <実行環境に Chrome がない>
+    影響: <Chrome 固有の不具合を公開前に検出できない>
+    期限とフォロー: <公開後 N 日以内に、担当者が Chrome 実機で smoke:ga を実行>
+    承認: <リリース責任者> 2026-MM-DD
+```
+
+### 判定記録欄 (リリース責任者が記入)
+
+```text
+Go/No-Go 判定:
+結果:
+必須 M1-M6:
+承認付き許容の項目:
+```
+
 ## テスト戦略
 - 文書ゲート: `node scripts/check-docs-chars.mjs`、`scripts/release-checks/index.mjs --category=docs`、`AGENTS.md` の参照先実在テスト (`src/__tests__/agent-doc-references.test.ts`)
 - リリース前ゲート: 最終ツリーで `npm run validate`、`npm run test:coverage`、`npm run release:check:fast`、`npm run build`、`node scripts/check-version-consistency.js`、`npm run check:dependings`
