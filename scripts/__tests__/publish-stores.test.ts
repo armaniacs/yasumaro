@@ -476,6 +476,18 @@ describe('cws', () => {
       expect(harness.logs[harness.logs.length - 1]).toBe('Upload failed with state: UNKNOWN');
     });
 
+    it('publishedVersionOnRecord extracts a two-digit minor version without the sentence period', () => {
+      const body = (v: string) => JSON.stringify({
+        error: { details: [{ fieldViolations: [{
+          reason: 'PKG_INVALID_VERSION_NUMBER',
+          description: `Version must be greater than the published package: ${v}.`,
+        }] }] },
+      });
+      expect(publishedVersionOnRecord(body('6.10.0'))).toBe('6.10.0');
+      expect(publishedVersionOnRecord(body('6.9.88'))).toBe('6.9.88');
+      expect(publishedVersionOnRecord(body('6.10.0'))).not.toBe('6.9.88');
+    });
+
     it('publishedVersionOnRecord returns null for missing or unparseable shapes', () => {
       expect(publishedVersionOnRecord('not json')).toBeNull();
       expect(publishedVersionOnRecord('{"error":null}')).toBeNull();
