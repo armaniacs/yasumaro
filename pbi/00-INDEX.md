@@ -14,6 +14,31 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
+### 2026-12-22 v6.10.0 リリース前提 PBI (18件) ― ⬜ 未着手 🔧非機能追加
+
+v6.10.0 は stable の v6.8.21 から 2305 コミット後の大きなリリース。v6.10 を新 stable とし support/6.10 を切る方針 (support/6.8 は EOL、main は 6.11 系)。親 PBI [2026-12-20-02](2026-12-20-02-chore-release-6-10-0-prep.md) の最終ゲートの前提条件を A 方針 / B 互換性と品質 / C 公開物 / D 実行とリリース後に分けて起票した。着手順: 01 → 02 → 04〜12 は並行 → 13〜16 (14 は 04 の結果待ち) → 17 → 親 PBI → 18 / 03。
+
+| NN | PBI | SP | 難易度 | 副作用 |
+|---|---|---:|---|---|
+| 01 | [stable ラインのバージョニングポリシー更新](2026-12-22-01-docs-stable-versioning-policy.md) | 2 | 🟢 | 🟢 |
+| 02 | [Go/No-Go 判定基準と blocker 台帳](2026-12-22-02-chore-go-no-go-criteria.md) | 2 | 🟢 | 🟢 |
+| 03 | [support/6.8 の EOL 告知](2026-12-22-03-chore-support-6-8-eol-notice.md) | 1 | 🟢 | 🟢 |
+| 04 | [6.8.21 から 6.10.0 への直接アップグレード検証](2026-12-22-04-test-direct-upgrade-6-8-21-to-6-10-0.md) | 3 | 🟡 | 🟢 |
+| 05 | [部分実装機能の出荷判断](2026-12-22-05-chore-partial-feature-ship-decision.md) | 2 | 🟢 | 🟡 |
+| 06 | [issue #160 Firefox の Obsidian HTTPS 接続](2026-12-22-06-fix-issue-160-firefox-obsidian-https.md) | 2 | 🟡 | 🟢 |
+| 07 | [Chrome / Edge 実機 smoke の環境整備](2026-12-22-07-test-chrome-edge-smoke-environment.md) | 3 | 🟡 | 🟢 |
+| 08 | [manifest 差分とセキュリティ確認](2026-12-22-08-security-manifest-diff-and-security-review.md) | 3 | 🟡 | 🟢 |
+| 09 | [AI モデル ID の生存確認](2026-12-22-09-chore-model-id-liveness-check.md) | 1 | 🟢 | 🟢 |
+| 10 | [v6.9.88 との性能・サイズ比較](2026-12-22-10-perf-v6-10-vs-v6-9-88-perf-size.md) | 3 | 🟡 | 🟢 |
+| 11 | [アクセシビリティと i18n の最終確認](2026-12-22-11-test-a11y-i18n-final-check.md) | 3 | 🟡 | 🟡 |
+| 12 | [Dependabot 5 件と 2 桁マイナー版のリリース経路](2026-12-22-12-chore-dependabot-and-two-digit-minor-release-path.md) | 3 | 🟡 | 🟡 |
+| 13 | [v6.10.0 リリースノート](2026-12-22-13-docs-v6-10-0-release-notes.md) | 2 | 🟢 | 🟢 |
+| 14 | [6.8 系からの移行ガイド](2026-12-22-14-docs-migration-guide-from-6-8.md) | 3 | 🟢 | 🟢 |
+| 15 | [ストア掲載情報の更新](2026-12-22-15-docs-store-listings-6-10.md) | 3 | 🟡 | 🟢 |
+| 16 | [公開サイトと告知ブログ](2026-12-22-16-docs-site-and-blog-6-10.md) | 3 | 🟢 | 🟢 |
+| 17 | [hotfix とロールバックの手順書](2026-12-22-17-docs-hotfix-rollback-runbook.md) | 3 | 🟡 | 🟢 |
+| 18 | [v6.10.0 リリース後の作業](2026-12-22-18-chore-post-release-6-10-0.md) | 3 | 🟡 | 🟡 |
+
 ### 2026-12-20 v6.10.0 リリース準備 (1件) ― 🔶 部分実装 (コードフリーズ宣言・v6.9.88 リリース完了、v6.10.0 最終ゲート待ち) 🔧非機能追加
 
 変更量が増えたため、2026-12-20 から v6.10.0 のリリースまで新機能の追加を凍結し、安定化とリリース準備を進める。2026-12-20 に `6.9.88` へ版上げし、タグ・GitHub Release・3 ストア提出まで完了 (コードフリーズは v6.10.0 まで継続)。凍結の正本は [docs/RELEASE_POLICY.md](../docs/RELEASE_POLICY.md)。

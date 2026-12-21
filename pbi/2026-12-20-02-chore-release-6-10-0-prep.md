@@ -82,6 +82,15 @@ Scenario: v6.10.0 のリリース後に凍結を解除する
 - [x] `CHROMEWEBSTORE.md` の Target version と変更履歴をリリース版に合わせる ― `6.9.88` に更新済み
 - [ ] v6.10.0 のリリース後にコードフリーズ節を解除し、解除日を記録してこの PBI を完了・アーカイブする
 
+## 前提 PBI (2026-12-22 起票)
+
+最終ゲートの前に次の 18 件を消化する。Go/No-Go の基準は 02 で決め、凍結解除とアーカイブは 18 で行う。一覧と着手順は [00-INDEX.md](00-INDEX.md) の「2026-12-22 v6.10.0 リリース前提 PBI」を参照。
+
+- 方針: [01 バージョニング](2026-12-22-01-docs-stable-versioning-policy.md) / [02 Go/No-Go](2026-12-22-02-chore-go-no-go-criteria.md) / [03 6.8 EOL](2026-12-22-03-chore-support-6-8-eol-notice.md)
+- 互換性と品質: [04](2026-12-22-04-test-direct-upgrade-6-8-21-to-6-10-0.md) / [05](2026-12-22-05-chore-partial-feature-ship-decision.md) / [06](2026-12-22-06-fix-issue-160-firefox-obsidian-https.md) / [07](2026-12-22-07-test-chrome-edge-smoke-environment.md) / [08](2026-12-22-08-security-manifest-diff-and-security-review.md) / [09](2026-12-22-09-chore-model-id-liveness-check.md) / [10](2026-12-22-10-perf-v6-10-vs-v6-9-88-perf-size.md) / [11](2026-12-22-11-test-a11y-i18n-final-check.md) / [12](2026-12-22-12-chore-dependabot-and-two-digit-minor-release-path.md)
+- 公開物: [13](2026-12-22-13-docs-v6-10-0-release-notes.md) / [14](2026-12-22-14-docs-migration-guide-from-6-8.md) / [15](2026-12-22-15-docs-store-listings-6-10.md) / [16](2026-12-22-16-docs-site-and-blog-6-10.md)
+- 実行とリリース後: [17 hotfix 手順](2026-12-22-17-docs-hotfix-rollback-runbook.md) / [18 リリース後](2026-12-22-18-chore-post-release-6-10-0.md)
+
 ## テスト戦略
 - 文書ゲート: `node scripts/check-docs-chars.mjs`、`scripts/release-checks/index.mjs --category=docs`、`AGENTS.md` の参照先実在テスト (`src/__tests__/agent-doc-references.test.ts`)
 - リリース前ゲート: 最終ツリーで `npm run validate`、`npm run test:coverage`、`npm run release:check:fast`、`npm run build`、`node scripts/check-version-consistency.js`、`npm run check:dependings`
