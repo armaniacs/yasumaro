@@ -37,9 +37,9 @@ Scenario: 違反が見つかった場合
 
 ## 受け入れ基準
 
-- [ ] `npm run check-i18n` が exit 0。`npm run validate` 内の実行 (`--skip-unused`) に加え、未使用キーの検査も一度実行して結果を記録した (スクリプトは `scripts/release-checks/check-i18n.mjs`。オプション名は着手時に確認)
-- [ ] axe による検査 (`testDir/e2e/a11y.spec.ts`、`testDir/e2e/usability/a11y-usability.spec.ts`) を実行し、結果を記録した。現状 a11y.spec.ts の対象はポップアップのみのため、ダッシュボードと設定画面、6.9 系で追加された画面 (データ分析パネル含む) が未検査なら、手動の axe 実行またはテスト追加で補う (テスト追加はテスト・CI の範囲として許可)
-- [ ] `testDir/e2e/usability/i18n-layout.spec.ts` と `popup-a11y-keyboard.spec.ts` を実行し、結果を記録した
+- [x] `npm run check-i18n` が exit 0。`npm run validate` 内の実行 (`--skip-unused`) に加え、未使用キーの検査も一度実行して結果を記録した (スクリプトは `scripts/release-checks/check-i18n.mjs`。オプション名は着手時に確認)
+- [x] axe による検査 (`testDir/e2e/a11y.spec.ts`、`testDir/e2e/usability/a11y-usability.spec.ts`) を実行し、結果を記録した。現状 a11y.spec.ts の対象はポップアップのみのため、ダッシュボードと設定画面、6.9 系で追加された画面 (データ分析パネル含む) が未検査なら、手動の axe 実行またはテスト追加で補う (テスト追加はテスト・CI の範囲として許可)
+- [ ] (i18n-layout は合格、popup-a11y-keyboard は DISPLAY 無しでスキップのため未完) `testDir/e2e/usability/i18n-layout.spec.ts` と `popup-a11y-keyboard.spec.ts` を実行し、結果を記録した
 - [ ] 6.8.21 から main の差分で触れた HTML と TS を一覧化し、画面ごとに日本語と英語の両方で目視した。確認画面の一覧と結果 (OK / 要修正) を本 PBI に表で残した
 - [ ] キーボードだけで主要操作 (記録、設定変更、エクスポート、パスワード入力のダイアログ) が完結し、フォーカスが見えることを確認した
 - [ ] 見つけた違反と文言漏れは fix として直したか、別 PBI に起票した。起票の場合は Go/No-Go の判断材料として親 PBI に連絡した
@@ -57,6 +57,44 @@ Scenario: 違反が見つかった場合
 - ハードコード文言は `data-i18n` を使っていない可視テキストを grep で拾うと目視の補助になる (検出は不完全。補助にとどめる)
 - locale ディレクトリは `public/_locales`
 - 文言を直すときは `docs/i18n-guide.md` に従う。ドキュメントを触る場合は `node scripts/check-docs-chars.mjs` も通す
+
+## 実施結果 (2026-12-22)
+
+実行環境: この環境の Chromium 系 (Playwright)。Chrome 実機の合格には数えない。
+
+| 項目 | コマンド | 結果 |
+|------|----------|------|
+| check-i18n (validate 相当) | `npm run check-i18n` | 合格。en/ja とも 1889 キー、欠落 0、コード内 737 キーすべて存在 |
+| check-i18n (未使用キー検査込み) | `node scripts/release-checks/check-i18n.mjs` | 合格 (exit 0)。警告 1 件: 未使用の可能性があるキー 435 件 (削除は手動確認が必要。本 PBI では削除しない) |
+| axe 既存 (popup) | `playwright test a11y.spec.ts` | 合格 |
+| axe 既存 (dashboard 3 パネル) | `--project=usability a11y-usability` | 合格 (6 件) |
+| axe 追加 (サイドバーの全パネル, wcag2a/aa/21aa) | `--project=usability a11y-all-panels` (新規テスト `usability/a11y-all-panels.spec.ts`) | 下記の serious 3 件を検出。既知一覧に登録して合格 |
+| i18n-layout | `--project=usability i18n-layout` | 合格 (12 件、en-US と ja の 2 ロケール) |
+| popup-a11y-keyboard | `--project=usability popup-a11y-keyboard` | スキップ (DISPLAY が無い環境では spec 内で skip する仕様)。未確認 |
+
+### axe の serious 違反 (全て color-contrast、CSS の色指定のみ)
+
+| パネル | 要素 | コントラスト比 | 色 |
+|--------|------|----------------|-----|
+| panel-prompt | `.btn-activate` (`#activate-prompt-__preset__tagged` ほか 5 ノード) | 2.53 (要 4.5) | 前景 #ffffff / 背景 #10b981 (`--color-success`) |
+| panel-ai-summary-cleansing | `#cleansingStatsSummary` (`.cleansing-stats-summary.no-data`) | 4.33 | #64748b / #f5f3ff |
+| panel-tag-frequency-timeline | `#tagTimelineWeekStartNote` | 4.44 | #7a7060 / #f1f5f9 |
+
+critical は 0 件、moderate 以下も 0 件。serious の修正は CSS の色変更で見た目が変わるため、コードフリーズ中の扱いはリリース責任者の判断 (要例外承認または fix PBI)。
+
+### ハードコード文言の調査 (自動 grep。目視ではない)
+
+6.8.21 から main の差分のうち options/popup の HTML 追加行には `data-i18n` なしの可視テキストは見つからなかった。TS はロケールキーを介さない文言を以下のとおり拾った (修正は新キー追加と受け渡しの変更が要るため未対応)。
+
+| 場所 | 内容 | 判定 |
+|------|------|------|
+| `src/dashboard/tagsPanel.ts` | エラー表示の `(N 件適用済み)` | 要修正 (日本語固定) |
+| `src/dashboard/panels/asyncData/savedCollectionQuery.ts` | ピン留め表示 `ID: N件` | 要修正 (日本語固定) |
+| `src/dashboard/domainIntelAggregate.ts` | `すべての期間` と算出式 `上位ドメイン割合(%) = ...` | 要修正 (日本語固定) |
+| `src/utils/sessionReminder/reminderNotify.ts` | 通知の title / message が英語固定 | 要修正 (en 固定) |
+| `src/dashboard/settings/customPromptManager.ts` ほか | ボタン文言の日本語は `data-i18n` 付きのフォールバック | OK |
+
+目視 (ja と en の全画面)、キーボードのみの操作とフォーカス可視の確認は実機が必要なため、人手確認待ち。
 
 ## 見積もり
 
