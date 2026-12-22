@@ -93,7 +93,7 @@
     "@stryker-mutator/vitest-runner": "^10.2.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/chrome": "^0.3.10",
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
     "adm-zip": "^0.6.1",
     "better-sqlite3": "^13.2.0",
@@ -125,7 +125,7 @@
     "uuid": "^11.1.1"
   },
   "engines": {
-    "node": ">=24.0.0",
+    "node": ">=26.0.0",
     "npm": ">=10.0.0"
   },
   "allowScripts": {

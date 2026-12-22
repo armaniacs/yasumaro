@@ -62,7 +62,7 @@ npm run build
 | **tests.yml** | PR（全ブランチ） | Playwright E2E テスト（`test` 3 シャード、usability、firefox-storage）+ PR コメント投稿 |
 
 - テスト実行前に `npm ci` で依存関係をインストールします
-- すべて Node.js 24 上で実行されます
+- すべて Node.js 26 上で実行されます
 - PR 作成時・更新時は `tests.yml` の `e2e-summary` が E2E の結果を PR コメントとして自動投稿します（既存コメントは上書き更新されます）
 - ユニットテストと E2E は別ワークフローで並列に走ります。ユニットテストは 2 シャード、E2E は 3 シャードに分かれ、どちらも別ランナーで実行されます
 - `tests.yml` の E2E テスト（Playwright）は `xvfb-run` でヘッドレス実行されます
@@ -580,7 +580,7 @@ This project defines two CI workflows:
 | **tests.yml** | PR (all branches) | Playwright E2E tests (`test`, 3 shards, plus usability and firefox-storage) + PR comment posting |
 
 - Dependencies are installed via `npm ci` before running tests
-- All workflows run on Node.js 24
+- All workflows run on Node.js 26
 - On PR creation/update the `e2e-summary` job in `tests.yml` posts the E2E outcome as a PR comment (existing comments are updated in-place)
 - Unit tests and E2E run in separate workflows, in parallel. The unit suite is split into 2 shards and E2E into 3, each on its own runner
 - E2E tests (Playwright) in `tests.yml` run headlessly via `xvfb-run`

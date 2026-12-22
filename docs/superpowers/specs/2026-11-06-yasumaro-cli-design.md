@@ -78,7 +78,7 @@
 
 - 置き場所は `tools/yasumaro-cli/` とする。入口は `tools/yasumaro-cli/cli.mjs` とし、先頭に shebang を付けて実行可能にする。
 - `package.json` の `bin` に `"yasumaro": "tools/yasumaro-cli/cli.mjs"` を足す。利用は `npm link` または `npx` 経路を想定し、初版は npm 公開をしない。
-- Node の版要求は既存の `engines` (`>=24.0.0`) に従う。新規の TUI 依存は足さない。readline と `child_process` だけで REPL・履歴・複写をまかなう。TOML 解析のためだけに小さい MIT 許諾の依存を1件だけ許す。候補は `smol-toml` とし、確定時に `scripts/check-licenses.mjs` で確認する。
+- Node の版要求は既存の `engines` (`>=26.0.0`) に従う。新規の TUI 依存は足さない。readline と `child_process` だけで REPL・履歴・複写をまかなう。TOML 解析のためだけに小さい MIT 許諾の依存を1件だけ許す。候補は `smol-toml` とし、確定時に `scripts/check-licenses.mjs` で確認する。
 - 依存追加がある場合は `scripts/check-licenses.mjs` の規約に従い、GPL 系を持ち込まない。`validate:json` の対象になるため `package.json` の整形規約も守る。
 
 ## 第8節 失敗時と私的情報の扱い

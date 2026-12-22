@@ -26,6 +26,7 @@ Agent guidance for the Yasumaro Chrome extension (Manifest V3). Setup, test comm
 - `entrypoints/` is outside the `tsc` include: add the `.js` extension to ESM imports there by hand.
 - Performance work: compare `npm run bench:micro` before and after and attach the diff to the PR ([Performance Guide](dev-docs/PERFORMANCE_GUIDE.md), [Performance Testing](docs/PERFORMANCE_TEST.md)).
 - `.agents/` (local skills) and `AGENTS.local.md` (local rules; read it if present) are gitignored and absent from a clone.
+- **Long-running job progress reports**: Report progress every 10 minutes for background or long-running jobs (training, evaluation, builds, large test suites, data generation, etc.). Every report must include the job start time, report time, and estimated completion time.
 
 ## Documentation Characters
 
