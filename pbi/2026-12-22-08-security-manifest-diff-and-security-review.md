@@ -109,3 +109,9 @@ Scenario: 監視中 PBI の発火条件を最終確認する
 
 ### 未完了
 - 監視中 4 件の最終確認日の追記、Firefox `data_collection_permissions` の記述整合の最終判断、dev 依存警告の受容記録は、リリース責任者の判断待ち
+
+### 追記: dev 依存警告の受容と PERMISSIONS.md の補完 (2026-12-22)
+- GHSA-WP8C-JM64-5G84 (parse5 7.0.0 以上 8.1.1 未満、低サロゲート由来の未捕捉 RangeError) に連鎖する dev 依存 HIGH 6 件 (web-ext、addons-linter、cheerio、parse5、parse5-htmlparser2-tree-adapter、parse5-parser-stream) を、到達性確認の上で docs/DEPENDINGS.md §6.3 に受容記録として登録した。`npm audit --omit=dev` は 0 件。web-ext は AMO 署名提出でのみ使い、自前ビルドの zip だけを検査する
+- `npm run check:deps:audit-warn`: 「メモ無し」から「accepted risk」の警告表示に変わった (警告 1 件は仕様)
+- PERMISSIONS.md に CSP の wasm-unsafe-eval の用途 (§14)、host_permissions の api.mistral.ai / api.deepseek.com の記述を追加した
+- 残り: Firefox data_collection_permissions の最終判断はオーナー判断で none 維持と決定済み。監視中 4 件の最終確認日の追記は未実施

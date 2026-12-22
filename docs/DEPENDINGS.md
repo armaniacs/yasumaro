@@ -121,7 +121,7 @@
 
 ## 5. 判定と注意点
 
-- 判定: ライセンスポリシー上の問題なし。全 765 パッケージが許容ライセンスに適合（2026-12-19 実測）。prod スコープの脆弱性 critical / high は 0 件。フル監査の dev-only HIGH は 0 件、moderate は 17 件（推移依存。node-forge 系は 1.4.4 で解消し §6.1 の受容は終了済み）
+- 判定: ライセンスポリシー上の問題なし。全 765 パッケージが許容ライセンスに適合（2026-12-19 実測）。prod スコープの脆弱性 critical / high は 0 件。フル監査の dev-only HIGH は 6 件（GHSA-WP8C-JM64-5G84 の連鎖で §6.3 に受容済み）、moderate は 10 件（推移依存。node-forge 系は 1.4.4 で解消し §6.1 の受容は終了済み）
 - `THIRD_PARTY_NOTICES.md` は 2026-12-19 に 765 パッケージ分で再生成済みで、lockfile 由来の件数と一致している
 - 未反映の更新は 0 件。`@peculiar/webcrypto` 2.0.0 は 2026-12-19 に crypto テスト群の再実測を経て適用し保留を解除した。`typescript` 7 は移行完了済み（`typescript` ^7.1.2、oxlint 化で `@typescript-eslint/*` 撤去）
 
@@ -153,3 +153,17 @@
 - 期限・再評価トリガー:
 - 記録日:
 - 承認（リリース責任者）:
+
+### 6.3 parse5 低サロゲート処理による DoS（2026-12-22 受容）
+
+- 対象（CVE / GHSA・CVSS）: GHSA-WP8C-JM64-5G84（CVSS v4 8.7、CWE-248）。`parse5` の `Preprocessor#_processSurrogate` が、連続する低サロゲート 2 つ（例 U+DC00 U+DC00）を範囲外コードポイントとして解釈し、`RangeError` を未捕捉で投げる。影響範囲は parse5 7.0.0 以上 8.1.1 未満で、修正は 8.1.1。同一原因で `parse5-htmlparser2-tree-adapter`、`parse5-parser-stream`、`cheerio`、`addons-linter`、`web-ext` が HIGH として連鎖検出される（フル監査の HIGH 6 件）
+- 経路（バージョン付きチェーン・dev / prod の別）: parse5@7.3.0 ← cheerio@1.2.0（および parse5-htmlparser2-tree-adapter@7.1.0、parse5-parser-stream@7.1.2）← addons-linter@10.17.0 ← web-ext@10.10.0（全て devDependencies）。`npm audit --omit=dev` は 0 件
+- 到達不能の根拠（出荷物混入の有無・未使用機能の裏付け・発火条件）:
+  - 出荷物（dist / ストア zip）に devDependencies は同梱されない
+  - web-ext は `scripts/publish/amo-submit.mjs` の AMO 署名提出でのみ使われ、addons-linter が検査するのは自前でビルドした拡張の zip だけ。信頼できない HTML を渡す経路はない
+  - 発火には不正なサロゲート列を含む HTML の解析が必要で、解析対象が自リポジトリ由来の固定成果物であるため攻撃者が入力を差し込めない。起きうる最悪の結果は lint プロセスの異常終了で、出荷物への影響はない
+  - 実行環境は開発者のローカルと GitHub Actions のリリース job に限られ、拡張の実行時には存在しない
+- 受容内容（何を・どこまで許容するか）: フル監査の dev-only HIGH（上記 GHSA-WP8C-JM64-5G84 の連鎖 6 件: parse5、parse5-htmlparser2-tree-adapter、parse5-parser-stream、cheerio、addons-linter、web-ext）を既知・受容として出荷を継続する。lint に信頼しない HTML を渡す運用は行わない
+- 期限・再評価トリガー: web-ext が parse5 8.1.1 以上を含む addons-linter へ更新された時、または lint 対象に外部由来の HTML を加える時。月次トリアージで確認する
+- 記録日: 2026-12-22
+- 承認（リリース責任者）: 2026-12-22 のオーナー判断（到達性確認の上で受容記録を登録）
