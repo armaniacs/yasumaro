@@ -8,13 +8,9 @@ import AxeBuilder from '@axe-core/playwright';
 
 const BLOCKING_IMPACTS = ['critical', 'serious'];
 
-// Known color-contrast violations awaiting a CSS fix. Remove an entry once
-// its colors are corrected; the test fails if a listed entry stops reproducing.
-const KNOWN_VIOLATIONS = new Set([
-  'panel-prompt: color-contrast #activate-prompt-__preset__tagged',
-  'panel-ai-summary-cleansing: color-contrast #cleansingStatsSummary',
-  'panel-tag-frequency-timeline: color-contrast #tagTimelineWeekStartNote',
-]);
+// Known violations awaiting a fix. Remove an entry once corrected; the test
+// fails if a listed entry stops reproducing.
+const KNOWN_VIOLATIONS = new Set<string>([]);
 
 test.describe('Dashboard all-panel accessibility @extension', () => {
   test('every sidebar panel has no critical or serious WCAG 2.1 AA violations', async ({ dashboardPage: page }) => {

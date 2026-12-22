@@ -1219,7 +1219,7 @@ button#changeMasterPassword:hover {
 
 .prompt-provider {
   font-size: 12px;
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
 }
 
 .prompt-item-actions {
@@ -1239,8 +1239,15 @@ button#changeMasterPassword:hover {
 }
 
 .btn-activate {
-  background: var(--color-success);
+  background: var(--color-success-text);
   color: white;
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn-activate {
+    background: var(--color-success);
+    color: var(--color-bg-white);
+  }
 }
 
 .btn-activate:hover {
@@ -4146,7 +4153,7 @@ details[open] .advanced-details-summary {
 .cleansing-stats-summary.no-data {
   display: block;
   text-align: center;
-  color: var(--color-text-muted);
+  color: var(--color-text-secondary);
   font-size: 13px;
   padding: 16px;
 }
@@ -5692,7 +5699,7 @@ details[open] > .priority-details-summary {
 #tagTimelineWeekStartNote {
   margin-top: var(--ym-space-2, 8px);
   font-size: var(--ym-text-sm, 13px);
-  color: var(--ym-color-sumi-muted, #7a7060);
+  color: var(--color-text-secondary);
 }
 
 #tagTimelineEmptyState {

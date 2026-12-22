@@ -82,6 +82,19 @@ Scenario: 違反が見つかった場合
 
 critical は 0 件、moderate 以下も 0 件。serious の修正は CSS の色変更で見た目が変わるため、コードフリーズ中の扱いはリリース責任者の判断 (要例外承認または fix PBI)。
 
+### color-contrast 修正 (2026-12-22、リリース責任者の例外承認済み)
+
+`entrypoints/options/dashboard.css` の色指定のみ変更 (既存トークン使用)。
+
+| 要素 | 変更 |
+|------|------|
+| `.btn-activate` | 背景を `--color-success-text` (#065f46、白文字 7 以上) に変更。ダークは背景 `--color-success`、文字 `--color-bg-white` (暗色) |
+| `.cleansing-stats-summary.no-data` | 文字色を `--color-text-secondary` に変更 |
+| `#tagTimelineWeekStartNote` | 文字色を `--color-text-secondary` に変更 |
+| `.prompt-provider` | 文字色を `--color-text-secondary` に変更 (`.btn-activate` 修正後に表面化した 4.09 の同種違反) |
+
+`a11y-all-panels.spec.ts` の既知違反一覧を空にして厳格化。`npm run build` 後に `playwright test --project=usability a11y-all-panels` が合格 (38.6s)。lint (既存の警告 1 件のみ)、`type-check`、関連 vitest 4 ファイル 31 件も合格。
+
 ### ハードコード文言の調査 (自動 grep。目視ではない)
 
 6.8.21 から main の差分のうち options/popup の HTML 追加行には `data-i18n` なしの可視テキストは見つからなかった。TS はロケールキーを介さない文言を以下のとおり拾った (修正は新キー追加と受け渡しの変更が要るため未対応)。
