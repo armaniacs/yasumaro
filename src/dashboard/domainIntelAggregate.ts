@@ -13,6 +13,7 @@
  * action with an undo, never an automatic write.
  */
 
+import { getMessageOr, getMessageWithSubstitutions } from '../utils/i18n.js';
 import { UNKNOWN_DOMAIN_LABEL, type DomainAnalysisAggregation } from './domainAnalysisAggregate.js';
 
 /** Records below this count do not support a share judgment (少件数の縮退). */
@@ -56,7 +57,7 @@ export function periodBasisLabel(
 ): string {
   const from = since !== null ? format(since) : '';
   const to = until !== null ? format(until) : '';
-  if (from === '' && to === '') return 'すべての期間';
+  if (from === '' && to === '') return getMessageOr('domainIntel_periodAll', 'すべての期間');
   if (from === '') return `- ${to}`;
   if (to === '') return `${from} -`;
   return `${from} - ${to}`;
@@ -75,7 +76,11 @@ export function sharePercentOf(part: number, total: number): number {
 /** Share formula text, resolved with the concrete numbers (算出式の表示). */
 export function shareFormulaText(topCount: number, total: number): string {
   const percent = sharePercentOf(topCount, total);
-  return `上位ドメイン割合(%) = 上位件数 ÷ 総件数 × 100 = ${topCount} ÷ ${total} × 100 = ${percent}%`;
+  return getMessageWithSubstitutions(
+    'domainIntel_shareFormula',
+    { top: topCount, total, percent },
+    '上位ドメイン割合(%) = 上位件数 ÷ 総件数 × 100 = {top} ÷ {total} × 100 = {percent}%',
+  );
 }
 
 /**

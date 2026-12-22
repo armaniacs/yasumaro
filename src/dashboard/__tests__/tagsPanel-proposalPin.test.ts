@@ -20,7 +20,10 @@ vi.mock('../dashboardSqliteService.js', () => ({
 
 vi.mock('../../utils/i18n.js', async () => {
   const { mockGetMessage: i18nMock } = await import('../../../testDir/i18nMock.js');
-  const getMessage = (key: string) => `i18n_${key}`;
+  const getMessage = (key: string, subs?: Record<string, string | number>) =>
+    key === 'normProposalApplyError' && subs
+      ? `${subs['error']} (${subs['count']} applied)`
+      : `i18n_${key}`;
   return i18nMock(getMessage);
 });
 
@@ -124,7 +127,7 @@ describe('tagsPanel — single proposal pin', () => {
     const status = row.querySelector('.norm-proposal-status') as HTMLElement;
 
     applyButton.click();
-    await waitForMock(() => expect(status.textContent).toBe('write failed (1 件適用済み)'));
+    await waitForMock(() => expect(status.textContent).toBe('write failed (1 applied)'));
     expect(applyButton.disabled).toBe(false);
     expect(undoButton.hidden).toBe(true);
   });

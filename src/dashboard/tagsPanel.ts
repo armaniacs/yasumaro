@@ -4,7 +4,7 @@
  */
 
 import { saveSettingsAndRefreshDomainFilterCache } from '../utils/storage/domainFilterCache.js';
-import { getMessageOr } from '../utils/i18n.js';
+import { getMessageOr, getMessageWithSubstitutions } from '../utils/i18n.js';
 import { clearElement } from '../utils/domClear.js';
 import { showStatus } from '../utils/ui/settingsUiHelper.js';
 import { showAlertDialog } from '../utils/ui/confirmDialog.js';
@@ -258,7 +258,11 @@ export async function initTagsPanel(repo: SettingsReader = settingsRepository): 
       {
         formatApplyError: (error) => {
           const updated = error instanceof TagRenameError ? error.updated : 0;
-          return `${errorMessage(error)} (${updated} 件適用済み)`;
+          return getMessageWithSubstitutions(
+            'normProposalApplyError',
+            { error: errorMessage(error), count: updated },
+            '{error} ({count} 件適用済み)',
+          );
         },
       },
     );

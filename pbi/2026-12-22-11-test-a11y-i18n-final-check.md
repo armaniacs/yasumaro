@@ -109,6 +109,26 @@ critical は 0 件、moderate 以下も 0 件。serious の修正は CSS の色�
 
 目視 (ja と en の全画面)、キーボードのみの操作とフォーカス可視の確認は実機が必要なため、人手確認待ち。
 
+### ハードコード文言 4 件の i18n 化 (2026-12-22、コードフリーズ例外を承認済み)
+
+| 場所 | 追加キー | ja | en |
+|------|----------|----|----|
+| `tagsPanel.ts` | `normProposalApplyError` | `{error} ({count} 件適用済み)` (従来と同一) | `{error} ({count} applied)` |
+| `savedCollectionQuery.ts` | `collectionQueryIdPins` | `ID: {count}件` (従来と同一) | `IDs: {count}` |
+| `domainIntelAggregate.ts` | `domainIntel_periodAll`, `domainIntel_shareFormula` | 従来と同一 | `All time`, `Top domain share (%) = top count ÷ total × 100 = ...` |
+| `reminderNotify.ts` | `sessionReminderTitle`, `sessionReminderMessage`, `sessionReminderMessageWithHost` | 未読ページのリマインダー ほか (従来は英語固定。ja は新規) | 従来の英語と同一 |
+
+実装は `getMessageOr` / `getMessageWithSubstitutions` (`src/utils/i18n.ts`) を使う。`chrome.i18n` のみに依存するため service worker でも動く。
+
+| コマンド | 結果 |
+|----------|------|
+| vitest (hardcodedStringsI18n, domainIntel, tagsPanel, savedCollection, reminderNotify, sessionReminder, domainAnalysis) | 22 files / 259 tests 合格 (最初に新規テストの失敗を確認) |
+| `npm run check-i18n` | 合格 |
+| `npm run type-check` | 合格 |
+| `npm run lint` | エラーなし (既存の警告 1 件: readPathErrorPropagation.test.ts) |
+
+ja と en の出力は `src/dashboard/__tests__/hardcodedStringsI18n.test.ts` で固定した。目視確認は人手確認待ちのまま。
+
 ## 見積もり
 
 3 SP / 副作用: 🟡 (修正が出ると UI と locale に触れる。文言とマークアップに限るため範囲は小さい)。難易度 🟡

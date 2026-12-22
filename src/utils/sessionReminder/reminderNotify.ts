@@ -16,6 +16,7 @@
  * tomorrow, so nothing is silently dropped.
  */
 
+import { getMessageOr, getMessageWithSubstitutions } from '../i18n.js';
 import { isRecordEligible, type SessionReminderState } from './reminderStore.js';
 
 /** At most one reminder notification fires per local day (BDD: 1件通知). */
@@ -99,12 +100,23 @@ export function reminderNotificationOptions(input: ReminderNotificationInput): {
   } catch {
     host = '';
   }
-  const where = host !== '' ? ` (${host})` : '';
+  const message =
+    host !== ''
+      ? getMessageWithSubstitutions(
+          'sessionReminderMessageWithHost',
+          { title: input.title, host },
+          'Continue reading "{title}" ({host})?',
+        )
+      : getMessageWithSubstitutions(
+          'sessionReminderMessage',
+          { title: input.title },
+          'Continue reading "{title}"?',
+        );
   return {
     type: 'basic',
     iconUrl: input.iconUrl,
-    title: 'Unread page reminder',
-    message: `Continue reading "${input.title}"${where}?`,
+    title: getMessageOr('sessionReminderTitle', 'Unread page reminder'),
+    message,
     // The reminder must outlive the user's glance (requireInteraction, the
     // privacy-confirm convention) and carries the two non-click actions;
     // a click on the body itself opens the record (sessionReminderClick.ts).

@@ -2246,6 +2246,10 @@
   "savedCollectionCondDate": {
     "message": "期間"
   },
+  "collectionQueryIdPins": {
+    "message": "ID: {count}件",
+    "description": "保存コレクション条件の要約に付く、ID 指定の件数"
+  },
   "savedCollectionNoCondition": {
     "message": "保存する条件がありません。語・タグ・期間を指定してください。"
   },
@@ -2827,6 +2831,14 @@
   },
   "domainIntel_biasLine": {
     "message": "{domain} が全 {total} 件のうち約 {percent}% を占めています。偏っている可能性があります。対象期間: {period}"
+  },
+  "domainIntel_periodAll": {
+    "message": "すべての期間",
+    "description": "偏り判定の根拠に表示する、期間指定なしの表記"
+  },
+  "domainIntel_shareFormula": {
+    "message": "上位ドメイン割合(%) = 上位件数 ÷ 総件数 × 100 = {top} ÷ {total} × 100 = {percent}%",
+    "description": "偏り判定の算出式。数値を代入して表示する"
   },
   "domainIntel_notEnough": {
     "message": "記録が {count} 件と少ないため、偏りを判定できません。"
@@ -4940,6 +4952,10 @@
   "normProposalUndone": {
     "message": "取り消しました。"
   },
+  "normProposalApplyError": {
+    "message": "{error} ({count} 件適用済み)",
+    "description": "タグ正規化の適用が途中で失敗したときの表示。適用済みの件数を添える"
+  },
   "normEntriesTitle": {
     "message": "正規化ルール"
   },
@@ -6291,6 +6307,18 @@
   "sessionReminderDiscard": {
     "message": "今後表示しない",
     "description": "通知ボタン。この記録を今後の通知対象から外す"
+  },
+  "sessionReminderTitle": {
+    "message": "未読ページのリマインダー",
+    "description": "未読ページ通知のタイトル"
+  },
+  "sessionReminderMessage": {
+    "message": "「{title}」の続きを読みますか?",
+    "description": "未読ページ通知の本文（ホスト名なし）"
+  },
+  "sessionReminderMessageWithHost": {
+    "message": "「{title}」({host}) の続きを読みますか?",
+    "description": "未読ページ通知の本文（ホスト名つき）"
   },
   "skipReasonPanelTitle": {
     "message": "直近に記録されなかった理由",

@@ -88,6 +88,7 @@ export function newCollectionId(now: number = Date.now()): string {
   return `col-${now.toString(36)}-${rand}`;
 }
 
+import { getMessageWithSubstitutions } from '../../../utils/i18n.js';
 import { parseCollectionQueryV2 } from '../../../utils/collectionQueryV2.js';
 import type { CollectionClause, CollectionQueryV2 } from '../../../utils/collectionQueryV2.js';
 // Re-exported for existing storage-shape consumers. New execution code
@@ -115,7 +116,11 @@ export function describeCollectionQueryV2(raw: unknown, labels: CollectionQueryL
   const parts = parsed.clauses.map((c) => describeCollectionQuery(c, labels));
   const body = parts.filter((p) => p !== '').join(parsed.op === 'or' ? ' OR ' : ' AND ');
   if (parsed.ids.length > 0) {
-    const pins = `ID: ${parsed.ids.length}件`;
+    const pins = getMessageWithSubstitutions(
+      'collectionQueryIdPins',
+      { count: parsed.ids.length },
+      'ID: {count}件',
+    );
     return body === '' ? pins : `${body} + ${pins}`;
   }
   return body;
