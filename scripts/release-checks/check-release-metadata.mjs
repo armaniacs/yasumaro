@@ -21,6 +21,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const ROOT_DIR = join(__dirname, '..', '..');
 
+const { stripPrerelease, changelogHasVersionHeading } = await import('./release-version.mjs');
 const { header, pass, fail, warn, info, sectionBreak, summary } = await import('./utils/reporter.mjs');
 
 function readPkgVersion() {
@@ -34,9 +35,6 @@ function readPkgVersion() {
  * strips the prerelease suffix when writing the manifest, so the manifest
  * comparison uses the same sanitized value.
  */
-function stripPrerelease(version) {
-  return version.replace(/-[0-9A-Za-z.-]+$/, '');
-}
 
 function extractVersionFromManifest() {
   const manifestPath = join(ROOT_DIR, 'dist', 'chromium-mv3', 'manifest.json');
@@ -166,20 +164,14 @@ function checkChangelog() {
   }
 
   const changelog = readFileSync(changelogPath, 'utf-8');
-  const versionPattern = new RegExp(`##\\s+\\[?${version.replace(/\./g, '\\.')}\\]?`, 'i');
 
-  if (versionPattern.test(changelog)) {
+  if (changelogHasVersionHeading(changelog, version)) {
     pass(`CHANGELOG.md has entry for version ${version}`);
     return true;
   }
 
-  if (changelog.includes(version)) {
-    pass(`CHANGELOG.md mentions version ${version}`);
-    return true;
-  }
-
-  warn(`CHANGELOG.md does not have a clear entry for version ${version}`);
-  return true;
+  fail(`CHANGELOG.md has no "## [${version}]" heading`);
+  return false;
 }
 
 function main() {

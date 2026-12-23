@@ -35,12 +35,12 @@ Scenario: ストア提出が 2 桁マイナーを版として扱う
 - [ ] #282 を、`@types/node` を Node 24 系 (release.yml の node-version '24') に揃える既存方針との衝突を理由に書いてクローズした。Dependabot の再提案を抑える設定 (ignore の versions など) が必要かは `.github/dependabot.yml` を見て判断し、結果を記録した
 - [ ] #293 (upload-pages-artifact 3.0.1 から 5.0.1)、#280 (download-artifact 7.0.0 から 8.0.2)、#281 (action-gh-release 3.0.5 から 3.0.6)、#265 (rust-toolchain SHA 更新) を 1 件ずつ、変更履歴の破壊的変更、release.yml 内の `with:` 入力の互換、CI の結果で検証し、取り込むか見送るかを PR に記録した。upload/download-artifact は release.yml の成果物受け渡しに直結するため、major を上げる場合は同時に上げる必要があるか (対の関係) を確認した
 - [ ] release.yml に触れる PR を取り込む場合は、実際のタグ push の前に、dry-run または workflow_dispatch の経路 (あれば) で成果物の upload と download が成功することを確認した。経路がなければ着手時に確認し、無い場合は取り込みを見送り 6.10.0 後に回す
-- [ ] 版比較の調査結果 (下の「調査メモ」) を実装者が再確認した。文字列比較、`sort()`、桁固定の正規表現が 1 件も無いことを `grep` で確かめ、結果を記録した
-- [ ] `package.json` 等を 6.10.0 に上げた状態 (版上げは親 PBI の作業。ここでは作業ブランチで仮に上げて確認し、コミットしない) で `node scripts/sync-version.mjs`、`node scripts/check-version-consistency.js`、`node scripts/release-checks/check-release-metadata.mjs` が成功する
-- [ ] `check-release-metadata.mjs` の changelog 検査 (`changelog.includes(version)` による緩い一致) が、`[6.10.0]` 見出しの有無を見ていることを確認した。見出しが無いまま `6.10.0` が本文に出ただけで通る場合は、見出し必須に締めるテストつきの fix を行うか、親 PBI のチェックリストに「見出しを目視」と追記した
-- [ ] `scripts/publish/cws.mjs` の `publishedVersionOnRecord` (PKG_INVALID_VERSION_NUMBER の description から版を取る正規表現) が `6.10.0` のような 2 桁セグメントを取り出せる単体テストを `scripts/__tests__/publish-stores.test.ts` に追加した (テスト追加は凍結中も許可)
-- [ ] manifest の version が `6.10.0` で Chrome / Edge / AMO の版形式の制約 (各セグメント整数、先頭ゼロなし) を満たすことを確認した
-- [ ] 6.11 の開発ライン用の版 `6.11.0-dev` (NN 18 で上げる予定) が `stripPrerelease` を通って manifest の版と一致するかを机上確認し、問題があれば 18 に申し送った
+- [x] 版比較の調査結果 (下の「調査メモ」) を実装者が再確認した。文字列比較、`sort()`、桁固定の正規表現が 1 件も無いことを `grep` で確かめ、結果を記録した
+- [x] `package.json` 等を 6.10.0 に上げた状態 (版上げは親 PBI の作業。ここでは作業ブランチで仮に上げて確認し、コミットしない) で `node scripts/sync-version.mjs`、`node scripts/check-version-consistency.js`、`node scripts/release-checks/check-release-metadata.mjs` が成功する (changelog 見出しだけは親 PBI が `[6.10.0]` を足すまで意図どおり失敗する。下の実施結果を参照)
+- [x] `check-release-metadata.mjs` の changelog 検査 (`changelog.includes(version)` による緩い一致) が、`[6.10.0]` 見出しの有無を見ていることを確認した。見出しが無いまま `6.10.0` が本文に出ただけで通る場合は、見出し必須に締めるテストつきの fix を行うか、親 PBI のチェックリストに「見出しを目視」と追記した
+- [x] `scripts/publish/cws.mjs` の `publishedVersionOnRecord` (PKG_INVALID_VERSION_NUMBER の description から版を取る正規表現) が `6.10.0` のような 2 桁セグメントを取り出せる単体テストを `scripts/__tests__/publish-stores.test.ts` に追加した (テスト追加は凍結中も許可)
+- [x] manifest の version が `6.10.0` で Chrome / Edge / AMO の版形式の制約 (各セグメント整数、先頭ゼロなし) を満たすことを確認した
+- [x] 6.11 の開発ライン用の版 `6.11.0-dev` (NN 18 で上げる予定) が `stripPrerelease` を通って manifest の版と一致するかを机上確認し、問題があれば 18 に申し送った
 
 ## 調査メモ (起票時に grep で確認した事実)
 
@@ -80,3 +80,41 @@ Scenario: ストア提出が 2 桁マイナーを版として扱う
 - [ ] 2 桁マイナーに関するテストが追加され、`npm run validate` が通っている
 - [ ] 調査メモの未確認項目が確認済みに更新されている
 - [ ] 親 PBI の最終ゲートに結果を連絡した
+
+## 実施結果 (2026-12-22)
+
+### 版管理の検証
+
+| 項目 | コマンド | 結果 |
+|------|----------|------|
+| 版比較の grep | `grep -rnE "split\('\.'\)\|\.sort\(\)\|localeCompare\|parseFloat" scripts/publish scripts/check-version-consistency.js scripts/sync-version.mjs scripts/release-checks/check-release-metadata.mjs` | 0 件。大小比較・桁固定なし |
+| 仮に 6.10.0 へ上げて sync | `node scripts/sync-version.mjs` | 合格 (docs/version.json, package-lock.json, cli/Cargo.toml, cli/Cargo.lock を同期) |
+| 一致検査 | `node scripts/check-version-consistency.js` | 合格 (5 ファイルとも 6.10.0) |
+| メタデータ検査 | `node scripts/release-checks/check-release-metadata.mjs` | 版一致は合格。CHANGELOG に `## [6.10.0]` が無いため意図どおり失敗 (締めた後の挙動)。親 PBI が見出しを足せば通る |
+| 作業コピーの後始末 | 版 5 ファイルを `git checkout --` で戻した | コミットなし |
+| 単体テスト | `vitest run scripts/__tests__/release-version.test.ts scripts/__tests__/publish-stores.test.ts` | 61 件合格 |
+| lint / type-check / check:docs-chars | `npm run lint` / `type-check` / `check:docs-chars` | 合格 (lint の警告 1 件は既存) |
+| `npm run validate` 全体 | | worktree に gitignore 対象の `sbom.json` が無く validate:json の段階で失敗。本変更と無関係。全体の通過は未確認のため DoD は未チェック |
+
+### 変更
+
+- `scripts/release-checks/release-version.mjs` (新規): `stripPrerelease` と `changelogHasVersionHeading` を純関数として切り出した
+- `scripts/release-checks/check-release-metadata.mjs`: changelog 検査から `includes(version)` の緩い一致を外し、`## [x.y.z]` 見出し必須で失敗にした (16.10.0 や 6.10.01 の部分一致も弾く)
+- `scripts/__tests__/release-version.test.ts` (新規): 6.10.0 / 6.9.88 / 6.11.0-dev の stripPrerelease、manifest 版形式、見出し判定
+- `scripts/__tests__/publish-stores.test.ts`: `publishedVersionOnRecord` が `6.10.0` と `6.9.88` を文末のピリオドなしで取り出すテスト
+- `.github/workflows/release.yml`: タグ名と `v` + package.json の版の一致を検査する step を追加 (不一致なら npm ci 直後に失敗し、ビルドと提出に進まない)。release.yml の変更のため、承認を PR に記録する
+
+### 机上確認
+
+- manifest の版: `6.10.0` は 3 セグメントとも整数で先頭ゼロなし。Chrome / Edge / AMO の制約を満たす
+- `6.11.0-dev` は `stripPrerelease` で `6.11.0` になり、manifest の版と一致する。NN 18 への申し送りは不要
+- `cws.mjs` の再実行判定は `=== version` の完全一致で、大小比較に依存しない。edge / amo は版をファイル名に使うだけ
+
+### Dependabot PR の調査 (未実施の操作: マージ・クローズは行っていない。リリース責任者が判断する)
+
+- #282 (@types/node 24.19.5 から 26.6.12): `package.json` は `^24.19.5`、CI と release.yml は node-version '24'。型だけが Node 26 になり、実行環境との不整合が生じる。推奨はクローズ。`.github/dependabot.yml` の npm には ignore 設定が無く、再提案される。クローズ時に `@dependabot ignore this major version` を使うか、dependabot.yml に `ignore: - dependency-name: "@types/node"` / `update-types: ["version-update:semver-major"]` を足すことを推奨する
+- #293 (upload-pages-artifact 3.0.1 から 5.0.1): 使用箇所は `pages.yml` のみ (release.yml では未使用)。v4 で dotfile が artifact に入らなくなり、v5 で `include-hidden-files` 入力が追加された。`docs/.nojekyll` が dotfile のため、取り込むなら `with: include-hidden-files: true` を足す変更が必要。deploy-pages は既に v5.0.1。CI は全て SUCCESS。推奨は 6.10.0 後に見送るか、`include-hidden-files: true` を足したうえで取り込む
+- #280 (download-artifact 7.0.0 から 8.0.2): 使用箇所は `ci.yml` の 1 箇所のみで、upload-artifact は v7.0.2 のまま。v8 の破壊的変更は digest 不一致をエラーにする既定値と非 zip 直接ダウンロード対応で、v7 の upload と組み合わせても CI は SUCCESS (download を含む job も合格)。release.yml には関係しない。推奨は取り込み可
+- #281 (action-gh-release 3.0.5 から 3.0.6): release.yml の Release 作成 step に直結する (patch 更新)。CI は SUCCESS だが、release.yml の実タグ経路は PR の CI では通らない。release.yml には dry-run / workflow_dispatch の経路が無い (`on: push: tags: v*` のみ)。受け入れ基準のとおり、経路が無いため 6.10.0 後に回すことを推奨する
+- #265 (dtolnay/rust-toolchain の SHA 更新): 変更は `ci.yml` の 2 行 (SHA のみ。コメントは master のまま)。release.yml には関係しない。CI は SUCCESS。推奨は取り込み可
+- 上の 5 件の PR には、操作 (コメント・マージ・クローズ) を一切していない。受け入れ基準の 2 項目と DoD の Dependabot 項目は、リリース責任者の判断待ちとして未チェックのまま残す

@@ -44,6 +44,15 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           echo "version=$VERSION" >> $GITHUB_OUTPUT
+      - name: Check tag matches package.json version
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ "$REF_NAME" != "v$VERSION" ]; then
+            echo "Tag $REF_NAME does not match package.json version v$VERSION" >&2
+            exit 1
+          fi
       - name: Check version consistency
         run: node scripts/check-version-consistency.js
       - name: Build for Chrome
