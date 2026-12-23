@@ -87,7 +87,7 @@ Obsidian Vault 内でデイリーノートが保存されているフォルダ�
 
 **Q11. 「証明書エラー」が表示されて接続テストが失敗します。**
 
-Local REST API プラグインが自己署名証明書を使用しているため、Chrome が初回に警告を表示することがあります。Chrome のアドレスバーに `https://127.0.0.1:27124` を直接入力してアクセスし、「詳細設定」→「127.0.0.1 にアクセスする（安全でない）」をクリックして Chrome に証明書を記憶させてください。その後、Yasumaro ダッシュボードで再度「接続テスト」を行ってください。詳細は [Obsidian 連携ガイド](OBSIDIAN_SETUP_GUIDE.md) のトラブルシューティングをご覧ください。
+Local REST API プラグインが自己署名証明書を使用しているため、Chrome が初回に警告を表示することがあります。Chrome のアドレスバーに `https://127.0.0.1:27124` を直接入力してアクセスし、「詳細設定」→「127.0.0.1 にアクセスする（安全でない）」をクリックして Chrome に証明書を記憶させてください。その後、Yasumaro ダッシュボードで再度「接続テスト」を行ってください。Firefox は OS ではなく Firefox 自身の証明書ストアを使うため、OS に登録した証明書は信頼されません。ポートが `27124`（https 用）であることを確認したうえで、Firefox で `https://127.0.0.1:27124` を開いて例外を追加するか、`about:config` の `security.enterprise_roots.enabled` を `true` にするか、証明書を Firefox の「認証局証明書」にインポートしてください。解決しない場合は、プロトコルを `http`、ポートを `27123` にする方法もあります。詳細は [Obsidian 連携ガイド](OBSIDIAN_SETUP_GUIDE.md) のトラブルシューティングをご覧ください。
 
 **Q12. どのデイリーノートに書き込まれますか？**
 
@@ -441,7 +441,7 @@ In most cases, the default `https://127.0.0.1:27124` works as-is. Only change it
 
 **Q11. The connection test fails with a certificate error.**
 
-The Local REST API plugin uses a self-signed certificate, which Chrome may warn about on the first connection. Open `https://127.0.0.1:27124` directly in Chrome's address bar, click "Advanced", then "Proceed to 127.0.0.1 (unsafe)" to let Chrome remember the certificate. Then run the connection test in Yasumaro again. See the troubleshooting section of the [Obsidian Integration Guide](OBSIDIAN_SETUP_GUIDE.md) for details.
+The Local REST API plugin uses a self-signed certificate, which Chrome may warn about on the first connection. Open `https://127.0.0.1:27124` directly in Chrome's address bar, click "Advanced", then "Proceed to 127.0.0.1 (unsafe)" to let Chrome remember the certificate. Then run the connection test in Yasumaro again. Firefox uses its own certificate store instead of the OS one, so a certificate registered in the OS is not trusted there. Confirm the port is `27124` (https), then open `https://127.0.0.1:27124` in Firefox and add an exception, or set `security.enterprise_roots.enabled` to `true` in `about:config`, or import the certificate under Authorities in Firefox. If that does not help, use protocol `http` with port `27123`. See the troubleshooting section of the [Obsidian Integration Guide](OBSIDIAN_SETUP_GUIDE.md) for details.
 
 **Q12. Which daily note will content be written to?**
 

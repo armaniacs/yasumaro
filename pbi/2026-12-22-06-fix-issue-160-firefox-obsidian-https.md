@@ -60,6 +60,48 @@ Scenario: 既知の制限なら利用者に案内される
 - Brave や Chrome での成功を Firefox の結果にしない
 - 利用者のホストの証明書や API キーを issue やログに貼らない
 
+## 調査結果 (コード読解による切り分け。実機未確認)
+
+### 判定
+
+| 順位 | 判定 | 確度 | 根拠 |
+|------|------|------|------|
+| 1 | 環境 (Firefox の証明書ストア) | 中 | 拡張機能は証明書検証を上書きできない。報告者は OS ストアに登録したと読める。HTTP では成功している |
+| 2 | 文書の不足 | 高 | `docs/OBSIDIAN_SETUP_GUIDE.md` と FAQ Q11 は Chrome 前提で、Firefox 固有の手順が無かった (今回追記) |
+| 3 | エラー UX | 低 | 診断パネルのエラーは TLS 失敗と接続拒否を区別しない (下記)。ただし v6.9.30 以降は https の network 失敗時に証明書リンクと Firefox 向け案内が出る |
+| 4 | コード不具合 | 低 | URL 組み立て・権限・CSP に Firefox 固有の欠陥は見つからなかった。コード修正は不要と判断 |
+
+### 根拠 (file:line は着手時点のもの)
+
+- URL 組み立て: `src/utils/obsidianConfigBuilder.ts:73` が `validateObsidianProtocol` (`src/utils/obsidianConfigValidator.ts:43`) で protocol を決め、host と port から baseUrl を作る。既定値は protocol `https`、port `27124` (`src/utils/storage/defaults.ts:31-32`)。Local REST API の既定 (HTTPS 27124、HTTP 27123) と一致する
+- 通信は background からの `fetch` のみ。Chrome と Firefox で分岐は無い (`src/background/obsidianClient.ts`)
+- host_permissions: `wxt.config.ts:292-293` の `buildLocalHostPermissions()` (`src/utils/cspDomains.ts:67`) が http / https × 127.0.0.1 / localhost 等 × 27123 / 27124 等を生成する。CSP の connect-src も同じ集合 (`wxt.config.ts:320`)。manifest は Chrome と Firefox で共通で、Firefox だけ権限が欠ける経路は無い
+- 設定画面: Protocol (`entrypoints/options/index.html:408`) と Port (同 415) は独立した入力欄で、片方を変えてももう一方は自動で変わらない。https のまま 27123 にすると失敗する。ただし文書 (ガイド手順 4・6、FAQ Q10) には対応表がある
+- 失敗時の表示: `src/background/obsidianClient.ts:152-164` は `AbortError` を timeout、`TypeError` / `Failed to fetch` を network に分類する。ブラウザの fetch は TLS 失敗と接続拒否を区別して返さないため、拡張機能側では区別できない。メッセージは `Cannot connect. Check if Obsidian is running and Local REST API is enabled.`
+- 証明書案内: `src/dashboard/generalSettings/connectionTests.ts:342-369` は protocol が https で kind が network のとき、証明書の承認リンクを出し、Firefox では `certGuideFirefox` (例外追加 / 認証局インポート) を表示する。この案内は報告日 (2026-09-26) の翌日の `08d9b8cff` (v6.9.30 に含まれる) で追加された。報告者の 6.9.17 にはまだ無かった
+- 欠けていたもの: 文書の Firefox 手順。案内文は `security.enterprise_roots.enabled` と HTTP 27123 への切り替えに触れていない (code freeze 中のため文言変更は行わない。必要なら新機能ではなく文言修正として別途判断)
+
+### 実施済み
+
+- `docs/OBSIDIAN_SETUP_GUIDE.md` (日英) と `docs/FAQ.md` Q11 (日英) に Firefox 向け手順を追記した
+
+### 未実施 (実機確認が必要)
+
+実機 (Firefox Developer Edition 159 以降、Obsidian と Local REST API の版を記録) で次を行い、結果とエラー文言を記録する。
+
+1. 現行ビルドを `about:debugging` から読み込み、Obsidian Local REST API を起動する (HTTPS 27124、HTTP サーバー有効化)
+2. 条件 A: 証明書未登録。Protocol `https`、Port `27124` で「Test Obsidian」を実行し、メッセージと証明書リンク・Firefox 案内が出るかを記録する
+3. 条件 B: `https://127.0.0.1:27124` を開いて例外を追加、または証明書を Firefox にインポートしたうえで再実行し、成功するか記録する
+4. 条件 C: OS ストアのみに登録し、`security.enterprise_roots.enabled` が false / true のそれぞれで結果を記録する
+5. 条件 D: Protocol `http`、Port `27123` で成功するか記録する
+6. Browser Console とネットワーク画面で、権限・CSP のエラー (`NS_ERROR_*` 以外の拒否) が出ていないか確認する
+
+条件 A で証明書案内が出ず、B で成功するなら、拡張機能側の不具合ではなく環境と判定する。B でも失敗するなら URL・権限側を再調査する。
+
+### コード修正の要否
+
+不要 (現時点)。案内文に `security.enterprise_roots.enabled` と HTTP への切り替えを加える案は、`public/_locales/*/messages.json` の `certGuideFirefox` の文言変更のみで済む。実機確認後に、フリーズ例外として扱うかを判断する。
+
 ## 見積もり
 2 SP / 副作用: 🟢 (調査と文書が中心。修正が必要な場合は規模を見直す)
 
