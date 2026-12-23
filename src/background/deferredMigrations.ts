@@ -8,7 +8,11 @@
 import { ErrorCode } from '../utils/logger/types.js';
 import { logInfo, logError } from '../utils/logger/api.js';
 import { errorMessage } from '../utils/errorUtils.js';
-import { migrateToSingleSettingsObject, migrateLoopbackProviderOriginConfirmations } from '../utils/storage/settingsMigration.js';
+import {
+  migrateToSingleSettingsObject,
+  migrateLoopbackProviderOriginConfirmations,
+  migrateCustomProviderOriginConfirmations,
+} from '../utils/storage/settingsMigration.js';
 import { migrateLegacyPendingPagesKey } from '../utils/pendingStorage.js';
 import { SessionStore } from './scheduling/sessionStore.js';
 import { MigrationService } from './migrationService.js';
@@ -39,6 +43,20 @@ async function runMigration(): Promise<void> {
   } catch (e) {
     logError(
       'Failed to migrate loopback provider origins',
+      { error: errorMessage(e) },
+      ErrorCode.STORAGE_MIGRATION_FAILURE,
+      'service-worker'
+    );
+  }
+
+  try {
+    const seeded = await migrateCustomProviderOriginConfirmations();
+    if (seeded) {
+      logInfo('Custom provider origins grandfathered', { seeded: true }, 'service-worker');
+    }
+  } catch (e) {
+    logError(
+      'Failed to migrate custom provider origins',
       { error: errorMessage(e) },
       ErrorCode.STORAGE_MIGRATION_FAILURE,
       'service-worker'
