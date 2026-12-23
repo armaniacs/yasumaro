@@ -136,6 +136,7 @@
 
 **Why we need it / なぜ必要か**
 
+- AI プロバイダー API ホストとして `https://api.mistral.ai/*`（Mistral）と `https://api.deepseek.com/*`（DeepSeek）を宣言。ユーザーがそのプロバイダーを選んだときの要約生成リクエスト専用で、他の用途には使わない（`src/utils/storage/providerAllowlist.ts` の `permissionTier: 'required'` 行から `cspDomains.ts` の `AI_PROVIDER_HOST_PERMISSIONS` に導出される）
 - ユーザーが選択した AI プロバイダーへの要約生成リクエスト、ユーザーが設定した Obsidian Local REST API へのデイリーノート保存、および Gist 同期機能の `https://api.github.com/*`（接続テストの GET /user、Gist 作成の POST /gists、Gist 更新の PATCH /gists/{id}）のために宣言
 - Gist egress は閲覧リストの allowlist でも AI プロバイダでもない独立の同期ターゲット由来の egress であり、`cspDomains.ts` の `GIST_EGRESS_HOST_PERMISSIONS` から導出される（`ALL_LIST_SOURCES` / `PROVIDER_ALLOWLIST_ROWS` には置かない）
 
@@ -155,6 +156,26 @@
 - `src/utils/cspDomains.ts`（`GIST_EGRESS_HOSTS` / `GIST_EGRESS_HOST_PERMISSIONS`）
 - `src/background/syncTargets/gistSyncTarget.ts`
 - `src/utils/cspValidator.ts`（runtime gate 側の egress static set）
+
+---
+
+## 14. `content_security_policy`: `'wasm-unsafe-eval'`
+
+**Why we need it / なぜ必要か**
+
+- 拡張ページ CSP の `script-src 'self' 'wasm-unsafe-eval'` は、同梱の WebAssembly を実行するために必要。`eval` や外部スクリプトの許可ではなく、`script-src` は `'self'` のまま
+- 使用箇所: offscreen の wa-sqlite（履歴 SQLite の OPFS / IndexedDB 保存）、service worker の PII サニタイザ、service worker の TextRank 文抽出、ダッシュボードのタグ共起計算
+
+**What it enables / 有効化される機能**
+
+- 閲覧履歴のローカル保存、PII マスキング、要約対象文の抽出、タグクラスタ表示。いずれも端末内で完結し、WASM は拡張に同梱されたものだけをロードする
+
+**Code references / コード参照**
+
+- `wxt.config.ts`（`content_security_policy.extension_pages` と用途コメント）
+- `src/background/pipeline/piiSanitizeHybrid.ts`
+- `src/utils/sentenceExtractorHybrid.ts`
+- `src/utils/tagCooccurrenceHybrid.ts`
 
 ---
 
