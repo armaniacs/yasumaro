@@ -2309,6 +2309,10 @@
   "savedCollectionCondDate": {
     "message": "Period"
   },
+  "collectionQueryIdPins": {
+    "message": "IDs: {count}",
+    "description": "Count of pinned record IDs appended to a saved-collection condition summary"
+  },
   "savedCollectionNoCondition": {
     "message": "No condition to save. Specify a term, tag, or period first."
   },
@@ -2909,6 +2913,14 @@
   },
   "domainIntel_biasLine": {
     "message": "{domain} accounts for about {percent}% of all {total} records — the sources may be lopsided. Period: {period}"
+  },
+  "domainIntel_periodAll": {
+    "message": "All time",
+    "description": "Period shown as the basis of a bias judgment when no range is set"
+  },
+  "domainIntel_shareFormula": {
+    "message": "Top domain share (%) = top count ÷ total × 100 = {top} ÷ {total} × 100 = {percent}%",
+    "description": "Formula of the bias judgment, shown with the concrete numbers"
   },
   "domainIntel_notEnough": {
     "message": "Only {count} records — too few to judge a bias."
@@ -5062,6 +5074,10 @@
   "normProposalUndone": {
     "message": "Undone."
   },
+  "normProposalApplyError": {
+    "message": "{error} ({count} applied)",
+    "description": "Shown when applying a tag normalization fails midway; includes how many records were already rewritten"
+  },
   "normEntriesTitle": {
     "message": "Normalization Rules"
   },
@@ -6309,6 +6325,18 @@
   "sessionReminderDiscard": {
     "message": "Don't remind me",
     "description": "Notification button that excludes the record from future reminders"
+  },
+  "sessionReminderTitle": {
+    "message": "Unread page reminder",
+    "description": "Title of the unread-page reminder notification"
+  },
+  "sessionReminderMessage": {
+    "message": "Continue reading \"{title}\"?",
+    "description": "Body of the unread-page reminder notification when the host is unknown"
+  },
+  "sessionReminderMessageWithHost": {
+    "message": "Continue reading \"{title}\" ({host})?",
+    "description": "Body of the unread-page reminder notification with the host name"
   },
   "skipReasonPanelTitle": {
     "message": "Why the last page was not recorded",

@@ -35,7 +35,7 @@ describe('computeSourceBias — 偏り判定 (件数・期間・算出式の根�
     expect(bias.topDomain).toBe('a.example');
     expect(bias.topShare).toBeCloseTo(0.6);
     // 算出式が根拠として載る (断定口調にしない).
-    expect(bias.formula).toContain('上位ドメイン割合(%)');
+    expect(bias.formula).toContain('Top domain share (%)');
     expect(bias.formula).toContain('60');
   });
 
@@ -65,7 +65,7 @@ describe('shareFormulaText + periodBasisLabel (根拠の表示)', () => {
   it('labels unbounded period endpoints honestly', () => {
     const fmt = (ts: number) => new Date(ts).toISOString().slice(0, 10);
     expect(periodBasisLabel(0, 1000, fmt)).toContain(' - ');
-    expect(periodBasisLabel(null, null, fmt)).toBe('すべての期間');
+    expect(periodBasisLabel(null, null, fmt)).toBe('All time');
     expect(periodBasisLabel(0, null, fmt)).toBe('1970-01-01 -');
   });
 });
