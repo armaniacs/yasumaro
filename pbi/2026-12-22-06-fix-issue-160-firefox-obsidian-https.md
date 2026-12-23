@@ -85,9 +85,21 @@ Scenario: 既知の制限なら利用者に案内される
 
 - `docs/OBSIDIAN_SETUP_GUIDE.md` (日英) と `docs/FAQ.md` Q11 (日英) に Firefox 向け手順を追記した
 
+### 実機確認の結果 (2026-12-24、リリース責任者の報告)
+
+Firefox 実機に現行ビルドを `about:debugging` から一時的に読み込み、HTTPS で Obsidian に接続した。
+
+| 条件 | 結果 |
+|------|------|
+| A: 証明書の例外を追加する前 (HTTPS 27124) | 失敗した |
+| B: 証明書の例外を追加した後 | 成功した |
+
+- 判定: 条件 A で失敗し、B で成功したため、拡張機能側の URL・権限・CSP の不具合ではなく、Firefox の証明書ストアが原因 (環境) と確定する。コード修正は不要
+- 記録できていない項目: Firefox・Obsidian・Local REST API プラグインの版、条件 A で出たメッセージと証明書案内の表示有無、条件 C (OS ストアのみに登録)、条件 D (HTTP 27123)、Browser Console の確認
+
 ### 未実施 (実機確認が必要)
 
-実機 (Firefox Developer Edition 159 以降、Obsidian と Local REST API の版を記録) で次を行い、結果とエラー文言を記録する。
+実機 (Firefox Developer Edition 159 以降、Obsidian と Local REST API の版を記録) で次を行い、結果とエラー文言を記録する。条件 A と B は上記のとおり実施済みで、残りは版の記録、案内の表示有無、C、D、6 である。
 
 1. 現行ビルドを `about:debugging` から読み込み、Obsidian Local REST API を起動する (HTTPS 27124、HTTP サーバー有効化)
 2. 条件 A: 証明書未登録。Protocol `https`、Port `27124` で「Test Obsidian」を実行し、メッセージと証明書リンク・Firefox 案内が出るかを記録する
