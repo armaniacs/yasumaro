@@ -72,3 +72,92 @@ Scenario: 6.9.88 からの更新でも壊れない
 - [ ] 更新経路ごとの結果表が記録され、不一致は fix PBI として起票済みである
 - [ ] 権限再承認の有無が Chrome / Edge で実測され、PBI 2026-12-22-08 に共有されている
 - [ ] 親 PBI の最終ゲートの前提条件として参照されている
+
+## 実施結果 (静的解析)
+
+実機ブラウザが使えない環境で、`support/6.8` (package.json の version は 6.8.21、タグは未作成) と本ブランチの HEAD (package.json の version は 6.9.88、v6.10.0 の版上げ前) のソースを比較した結果。実機で確認できない項目は「Needs-real-browser」とし、受け入れ基準のチェックは付けない (実測が条件の項目のため)。
+
+### 受け入れ基準への対応
+
+- 手順書: 下の「実機手順」に記載した。投入と実測は未実施のためチェックなし
+- 設定の一致・復号・履歴件数の表: 静的な見立てを下の表に記載。実測値は未取得のためチェックなし
+- 権限の再承認: 静的には判定できない (Needs-real-browser)。チェックなし
+- 診断パネルとログのエラー確認: 実行が必要。チェックなし
+- 旧 wa-sqlite DB のみの挙動: ソース上は「読まれず、案内文書とは一致」と確認。実機確認が残るためチェックなし
+- v6.9.88 から v6.10.0: ソース差分で no-op を確認 (項目 5)。実機確認が残るためチェックなし
+
+### 調査結果
+
+| No | 項目 | v6.8.21 の挙動 | v6.10.0 の挙動 | 判定 | 根拠 (file:line) |
+|----|------|----------------|----------------|------|------------------|
+| 1 | 設定の格納 (settings_migrated) | `settings` ブロブに集約済みで `settings_migrated: true` | boolean の `true` は完了扱い。再実行されない | OK | `src/utils/storage/settingsMigrationState.ts:91` (`raw === true` は完了)、`src/utils/storage/settingsMigrationRunner.ts:218-219` (完了なら即 return)。6.8.21 側: `support/6.8:src/utils/storage/settingsMigration.ts` の `settings_migrated: true` 書き込み |
+| 2 | 削除されたストレージキー | `safety_mode`、`tranco_tier`、`tranco_notification_shown` が StorageKeys に存在 | 3 キーとも StorageKeys から削除。読む箇所なし。残っていても無害で、新たな値の移行もしない | OK | `src/utils/storage/types.ts` の差分 (削除行)、`src/utils/storage/restorableSettings.ts:120-125` (信頼設定の正本は trust_db)。信頼設定の旧キー移行は 6.9.24 の CHANGELOG (信頼設定を Trust DB に一本化) に記載 |
+| 3 | 追加キーと既定値 | 該当なし | 新キーはすべて既定値付きで追加 (`media_thresholds`、`saved_collections`、`ai_domain_policy` など)。型の変更を伴うキーはなし。`ENCRYPTION_SECRET` のみ「string または envelope」に拡張 | OK | `src/utils/storage/types.ts` の StorageKeys 追加分、`src/utils/storage/defaults.ts` |
+| 4 | API キーの復号 (暗号文 v1) | `{ciphertext, iv}`、version なし、AAD なし | version 欠落は 1 とみなし AAD なしで復号する (互換読み込み)。書き込みは v2 (AAD 束縛) | OK | `src/utils/crypto/primitives.ts:404-406` (v1)、`:408-413` (v2)、`src/utils/crypto/types.ts` (`version?`) |
+| 5 | マスターパスワード検証 (100k と 600k) | 600k 既定、100k は旧形式 | 保存された反復回数を優先し、無ければ 600k と 100k の両方を定数時間で検証。100k で通れば再ハッシュ対象 | OK | `src/utils/crypto/primitives.ts:505-535`、`src/utils/crypto/kdfNegotiator.ts:69` (候補 = 保存値、600k、100k)。ENVELOPE_VERSION は 6.8.21 と同じ 2 (`src/utils/crypto/cryptoParams.ts:13` は差分なし) |
+| 6 | 匿名モードの暗号化シークレット | Base64 平文で保存 | 読み取り時に専用 KEK でラップした envelope に移行。旧形式 (string) も読める | Needs-real-browser | 読み取り側: `src/utils/crypto/kdfNegotiator.ts:132-150` (string と envelope の両方を解決)、`src/utils/storage/types.ts` の ENCRYPTION_SECRET 型。ラップ処理本体 (`anonymousSecretEnvelope.ts`、`secretWrappingKey.ts`) は閲覧権限の制約で未読。KEK は IndexedDB に保存されるため、プロファイル複製時に IndexedDB を含めて確認が必要 |
+| 7 | 暗号化エクスポートの復号 | エクスポート版 `'2'` (HMAC は ciphertext:iv:salt) | 版 `'3'` を新規書き込み。版 `'2'` も受け入れ継続 | OK | `src/utils/crypto/encryptedExportCodec.ts:35` (LEGACY = '2')、`:70` (v2 判定)、`:209` (HMAC 版分岐)。6.8.21 側: `support/6.8:src/utils/settingsExportImport.ts:29` (`'2'`) |
+| 8 | エクスポート暗号化の既定 (`mp_encrypt_on_export`) | 既定 false。判定は `=== true` | 既定 true。判定は「明示的な false 以外は暗号化」。ただし暗号化されるのはマスターパスワード有効時のみ | OK (挙動変更あり) | `src/utils/storage/defaults.ts:98` (6.8.21 は `support/6.8:src/utils/storage/defaults.ts:84`)、`src/utils/storage/encryptOnExportPolicy.ts:33-34`、`src/utils/settingsExportImportUiCore.ts:108-110`。6.8.21 の判定: `support/6.8:src/utils/settingsExportImportUiCore.ts:75`。ブロブに明示的な false が保存済みの利用者は平文のまま。未保存の利用者は暗号化に変わる |
+| 9 | 旧 wa-sqlite DB のみを持つ履歴 | 起動時に OPFS (AccessHandlePool) と IDB の旧 DB を新エンジンへ移行 | 移行コード・wa-sqlite 依存・診断パネルの該当セクションを削除。旧 DB ファイルはディスクに残るが読まれない。利用者向けの実行時通知はなし | Risk (低) | `CHANGELOG.md:15` (6.9.88)、`docs/blog-6_9/legacy-db-compat-sunset-notice.md` (追記)、`docs/MIGRATION_GUIDE.md:9`。6.8.21 の移行: `support/6.8:src/offscreen/opfsMigrationV2.ts`、`support/6.8:src/offscreen/sqliteEngineContext/migrationBackup.ts`。HEAD に `opfsMigrationV2*` と `migrationBackup.ts` はなし。残る移行は chrome.storage から SQLite への変換のみ (`src/background/migration/legacyMigration.ts:109-120`) |
+| 10 | 旧 DB の該当者の範囲 | v6.8.21 は 2026-09-14 公開。旧エンジン移行は 6.5.34 (2026-07-17) から自動実行 | 6.8.21 を一度でも起動した利用者は移行済みのはず。影響を受けるのは「6.8.21 で移行が完了しなかった (失敗、IDB 経路の失敗など)」場合に限られる | OK (案内文書と一致) | `CHANGELOG.md:1794` (6.8.21 の日付)、`CHANGELOG.md:4630` (6.5.34 の日付)。CHANGELOG と案内文書の記述は挙動と一致 |
+| 11 | 権限: host_permissions | AI プロバイダ 12 件 (必須) とローカル | 必須ホストが増える: `api.github.com` (Gist)、`api.mistral.ai`、`api.deepseek.com` など。AI 側は SSOT 導出に変更 | Needs-real-browser | `wxt.config.ts:292-296`、`src/utils/cspDomains.ts` の差分 (`GIST_EGRESS_HOST_PERMISSIONS`、`deriveRequiredDomains`)。差分表: `pbi/2026-12-22-08-security-manifest-diff-and-security-review.md:89` |
+| 12 | 権限: omnibox、commands、action | なし | `omnibox` keyword `y`、`commands.record-current-page` (Alt+Shift+Y)、`action.default_popup` を追加 | OK | `wxt.config.ts:270`、`:277-283`。これらは permissions ではなく manifest キーで、Chrome の権限警告文を増やさない (Chrome の既知の仕様。実機確認は項目 11 と同時に行う) |
+| 13 | 権限: 更新時の再承認 | - | 必須 host_permissions の追加は、Chrome の権限警告が増える場合に拡張機能を無効化し、再承認まで有効化されない (Chrome の文書化された仕様。Edge も同様)。承認しない場合は無効のまま。警告が増えるかどうかは、既存ホストとの集約表示で変わるため静的には確定できない | Needs-real-browser | 項目 11 と同じ。公開ストア経由の更新でのみ再現できる (unpacked は拡張機能 ID が変わるため不可) |
+| 14 | プロトコルと永続スキーマの版 | `__PROTOCOL_VERSION__` は 1 固定 | `CURRENT_PROTOCOL_VERSION` = 1 (値は同じ)。設定移行のスキーマ版は 2、旧 boolean は 1 とみなす | OK | `src/messaging/protocol.ts:26`、`wxt.config.ts:122`、`support/6.8:wxt.config.ts:36`、`src/utils/storage/settingsMigrationState.ts:32` |
+| 15 | プライバシー同意の版 | `PRIVACY_POLICY_VERSION` = `2026-07-31` | `2026-09-08`。保存済みの同意版と一致しないと `hasConsented` が false になり、記録の受付が `privacy_consent_required` で拒否される。ツールバーのバッジが「未同意」表示になり、再同意するまで記録されない | Risk (中) | `src/utils/storage/privacyConsent.ts:24` (6.8.21 は `support/6.8:src/utils/storage/privacyConsent.ts:14`)、`:133-139` (版不一致の判定)、`src/background/recording/recordingAdmission.ts:82-84`、`:94-96`、`src/background/consentBadge.ts:19-24`、`src/background/handlers/lifecycleHandlers.ts:87`。6.9.24 の CHANGELOG に「既存ユーザーには再同意フローが表示される」とある。6.9.x を経由した利用者は再同意済みだが、6.8.21 から直接上がる利用者には初めての再同意になる |
+| 16 | 独自 provider の Base URL | `openai` / `openai-compatible` スロットは SSRF 検査のみで、カタログ外の公開 https オリジンも使える | カタログ外のオリジンは利用者の確認 (`confirmed_provider_origins`) が必要。移行で自動承認されるのはループバックのみ。未承認だと「Base URL not authorized」で AI 呼び出しが失敗する | Risk (中) | `src/utils/storage/providerAllowlist.ts:503-535`、`src/background/ai/providers/OpenAIProvider.ts:146-153`、`src/utils/storage/providerLoopbackMigration.ts:45-91` (ループバックのみ)。6.8.21 側: `support/6.8:src/background/ai/providers/OpenAIProvider.ts:67` (`isAllowedProviderBaseUrl` のみ)。6.8.21 に承認機構 (`CONFIRMED_PROVIDER_ORIGINS`) はなし。該当設定を持つ利用者の割合は不明 |
+| 17 | 動作が変わる既定値 (6.8.21 利用者) | - | 下の一覧を参照 | OK (周知が必要) | 下の一覧 |
+| 18 | 更新直後の処理 | - | `handleInstalled` の update 経路と deferredMigrations は版 6.9.88 から変更なし | OK | `src/background/handlers/lifecycleHandlers.ts:59-90`。6.9.88 から HEAD の差分に migration 系ファイルなし (`git diff bbfed8a31 HEAD -- src/utils/storage src/background/migration src/messaging` は package.json のみ) |
+| 19 | 6.9.88 から 6.10.0 | - | ソース差分は dashboard の a11y/i18n 修正と reminderNotify のみ。manifest (`wxt.config.ts`)、移行コード、メッセージ、storage の差分なし。manifest の version が 6.9.88 から 6.10.0 に上がるだけで、権限の増減はなし | OK (no-op) | `git diff --stat bbfed8a31 HEAD -- src entrypoints wxt.config.ts public` (11 ファイル、いずれも UI・i18n・テスト)。`package.json` の version のみ差分 |
+
+### 6.8.21 利用者の挙動が変わる既定値と動作
+
+- 記録の受付: プライバシー同意の版が上がったため、更新後は再同意が済むまで記録されない (項目 15)
+- アドレスバー、Alt+Shift+Y、右クリックからの記録が、ドメインフィルター・プライバシーヘッダー・信頼ドメインの判定に従う (除外に当たるページは記録も AI 送信もしない。`CHANGELOG.md:67`)
+- 月次サマリの対象が「実行日の当月」から「完了した前月」に変わる (`CHANGELOG.md:77`)
+- エクスポート暗号化の既定が ON (マスターパスワード有効時のみ有効。項目 8)
+- 新規の既定値: `extraction_guard_candidate_enabled` と `extraction_guard_content_cleanse_enabled` が true、`ai_provider_breaker_enabled` が true、`openai_official_model` = `gpt-6-luna` (`src/utils/storage/defaults.ts`)。`content_strip_keywords` の初期値は `INITIAL_KEYWORDS` に変わる。保存済みの値は上書きされない
+- 追加のプロバイダ ID `openai-official` (`src/utils/storage/types.ts`)
+
+### Risk 一覧と起票案 (新規 PBI ファイルは作成しない)
+
+- Risk (中) 項目 15: 更新直後に記録が止まる (再同意まで)
+  - 案: 「v6.8.21 から更新した利用者へ再同意が必要なことを周知し、更新直後に気づける導線を確認する」
+  - AC: (1) リリースノートと CHANGELOG に「更新後に再同意が必要。再同意までは記録されない」と明記する (2) 実機で、更新直後にバッジとポップアップが再同意を促すことを確認する (3) 再同意後に記録が再開することを確認する (4) 同意版を据え置く判断をする場合は、その理由と PRIVACY.md の更新を記録する
+- Risk (中) 項目 16: 独自の公開 Base URL が更新後に拒否される可能性
+  - 案: 「更新時に、カタログ外の非ループバック Base URL を持つ利用者を自動承認または明示的に案内する」
+  - AC: (1) 6.8.21 で `openai` / `openai-compatible` スロットにカタログ外の https URL を設定したプロファイルで、更新後の AI 呼び出し結果を実測する (2) 失敗する場合、移行で `confirmed_provider_origins` に既存のオリジンを承認として移す (ループバック以外は deny 層を通るものに限る)、または診断パネルと設定画面に「確認が必要」と表示する (3) 回帰テストを追加する
+- Risk (低) 項目 9: 旧 DB が未移行の利用者への実行時通知なし
+  - 案: 「旧 DB が残っていて新 DB が空の場合に、一度だけ案内を出すか、案内しない判断を記録する」
+  - AC: (1) 実機で旧 DB のみのプロファイルの表示を確認する (2) 通知を出さない場合、ブログと CHANGELOG の説明で十分とする根拠を記録する (3) 出す場合、診断パネルまたはダッシュボードに案内文と i18n を追加する (実装はコードフリーズの例外承認が必要)
+
+### 静的解析で確認できなかった点
+
+- 項目 6 の実機確認と、`anonymousSecretEnvelope.ts` / `secretWrappingKey.ts` の内容 (このセッションでは閲覧権限がなく未読)
+- 項目 11・13: 権限警告が実際に増えるか。生成物 (`dist` の manifest.json) の突合も未実施 (ビルド環境がないため。`npm run build` 後に両 zip の manifest を比較する)
+- `migrateLegacyPendingPagesKey`、`SessionStore.migrateFromLocalStorage`、`migrateOpfsRecovery` の 6.8.21 データに対する実動作 (コード上は冪等だが実測していない)
+
+## 実機手順 (PBI 07 へ引き継ぎ)
+
+前提: Chrome と Edge それぞれで、ストア更新相当の確認ができる環境 (unpacked は拡張機能 ID が変わるため更新検証にならない)。ストア経由が難しい場合は、同一 ID を保つ手段 (固定 key を manifest に入れた zip 同士の差し替えなど) を使い、その制約を結果に記録する。
+
+1. 取得と検証: GitHub Release から v6.8.21 と v6.9.88 の zip (chrome / edge) と SHA256SUMS を取得し、ハッシュを検証する。v6.10.0 の最終ビルドも同様
+2. 6.8.21 のプロファイル作成: 新規プロファイルに 6.8.21 を入れ、次を投入して件数を記録する
+   - 設定: 各 AI プロバイダの API キー (Gemini、`openai`、`openai-compatible` スロット)、Obsidian 接続、ドメインフィルター、除外ドメイン
+   - 独自 Base URL: `openai-compatible` スロットにカタログ外の https URL (項目 16 の検証用)
+   - マスターパスワードを設定し、API キーを暗号化。匿名モード (マスターパスワードなし) のプロファイルも別に 1 つ作る (項目 6)
+   - プライバシー同意を済ませる (項目 15 の前提)
+   - 履歴 200 件以上、保存済みコレクション、タグ
+   - 暗号化エクスポート (バックアップ) を更新前に作成して保管する
+   - 旧 DB のサンプル: 6.5.34 より前の版で作った旧 wa-sqlite DB を持つプロファイルを別に用意し、診断情報で旧 DB の有無 (opfsLegacyDbPath / idbLegacyDbName) を投入前に記録する。旧 DB が無い fresh 状態を見ていないことを確認する
+3. 更新: プロファイルを保ったまま v6.10.0 に更新する (拡張機能の ID とプロファイルは同じ)。更新時の権限プロンプトの有無を目視し、スクリーンショットを残す。無効化された場合は拡張機能のページの表示と、再承認操作後の状態を記録する。出た権限名 (api.github.com ほか) を記録する
+4. 更新直後の観察
+   - ダッシュボードの診断パネルとログに `STORAGE_MIGRATION_FAILURE` など移行系のエラーコードが出ていない
+   - ツールバーバッジが「未同意」になるか。ポップアップに再同意の導線が出るか。再同意前は記録されず、再同意後に記録されるか (項目 15)
+   - 設定画面の値が更新前と一致する。API キーが復号でき、AI 呼び出し (テスト接続) が成功する (マスターパスワード有り・匿名モードの両方)
+   - `openai-compatible` スロットの独自 Base URL で AI 呼び出しが成功するか、「Base URL not authorized」になるか (項目 16)
+   - 更新前に作ったバックアップを復元し、同じパスワードで復号できる
+   - 履歴件数が更新前と一致し、検索できる。保存済みコレクションとタグが残る
+   - 旧 DB のみのプロファイル: 履歴が表示されないこと、診断パネルに旧 DB の項目がないこと、ブログと CHANGELOG の説明と一致することを確認する (項目 9)
+5. v6.9.88 からの更新: v6.9.88 で作ったプロファイルを v6.10.0 に更新し、手順 3 と 4 を繰り返す。権限プロンプトが出ないこと (manifest 差分なし) を確認する
+6. 記録: 結果を本 PBI の表に追記する。不一致は fix PBI を起票し、項目 13 の結果を PBI 2026-12-22-08 の差分表へ反映する
