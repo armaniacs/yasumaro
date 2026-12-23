@@ -54,4 +54,4 @@ export {
     applyMigrationsAndDecryptWithReEncrypt,
 } from './apiKeyMigration.js';
 
-export { migrateLoopbackProviderOriginConfirmations } from './providerLoopbackMigration.js';
+export { migrateLoopbackProviderOriginConfirmations, migrateCustomProviderOriginConfirmations } from './providerLoopbackMigration.js';

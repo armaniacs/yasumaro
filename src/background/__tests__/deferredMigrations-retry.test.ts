@@ -3,6 +3,7 @@ import { createDeferredMigrationRunner } from '../deferredMigrations.js';
 
 const mockMigrateToSingleSettingsObject = vi.hoisted(() => vi.fn().mockResolvedValue(false));
 const mockMigrateLoopbackProviderOriginConfirmations = vi.hoisted(() => vi.fn().mockResolvedValue(false));
+const mockMigrateCustomProviderOriginConfirmations = vi.hoisted(() => vi.fn().mockResolvedValue(false));
 const mockMigrateLegacyPendingPagesKey = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockMigrateFromLocalStorage = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const mockRun = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
@@ -14,6 +15,7 @@ const mockLogError = vi.hoisted(() => vi.fn());
 vi.mock('../../utils/storage/settingsMigration.js', () => ({
   migrateToSingleSettingsObject: mockMigrateToSingleSettingsObject,
   migrateLoopbackProviderOriginConfirmations: mockMigrateLoopbackProviderOriginConfirmations,
+  migrateCustomProviderOriginConfirmations: mockMigrateCustomProviderOriginConfirmations,
 }));
 
 vi.mock('../../utils/pendingStorage.js', () => ({
@@ -83,6 +85,12 @@ describe('createDeferredMigrationRunner retry', () => {
       mockRun.mockResolvedValueOnce(undefined);
       await runner();
       expect(mockRun).toHaveBeenCalledTimes(2);
+    });
+
+    it('runs the custom provider origin grandfathering on startup', async () => {
+      const runner = createDeferredMigrationRunner({} as never);
+      await runner();
+      expect(mockMigrateCustomProviderOriginConfirmations).toHaveBeenCalledTimes(1);
     });
 
     it('stays idempotent after a successful run', async () => {
