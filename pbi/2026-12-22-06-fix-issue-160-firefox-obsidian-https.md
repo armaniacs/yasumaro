@@ -91,15 +91,16 @@ Firefox 実機に現行ビルドを `about:debugging` から一時的に読み�
 
 | 条件 | 結果 |
 |------|------|
-| A: 証明書の例外を追加する前 (HTTPS 27124) | 失敗した |
-| B: 証明書の例外を追加した後 | 成功した |
+| A: 証明書を Firefox に登録する前 (HTTPS 27124) | 失敗した。証明書の承認リンクと Firefox 向け案内 (`certGuideFirefox`) が表示された |
+| B: 証明書を Firefox の証明書ストアに登録した後 | 成功した |
 
 - 判定: 条件 A で失敗し、B で成功したため、拡張機能側の URL・権限・CSP の不具合ではなく、Firefox の証明書ストアが原因 (環境) と確定する。コード修正は不要
-- 記録できていない項目: Firefox・Obsidian・Local REST API プラグインの版、条件 A で出たメッセージと証明書案内の表示有無、条件 C (OS ストアのみに登録)、条件 D (HTTP 27123)、Browser Console の確認
+- 案内の有効性: 現行ビルドの Firefox 向け案内は表示され、その手順で解決できた。案内文を変更する必要性は、この確認の範囲では見つかっていない (`security.enterprise_roots.enabled` と HTTP への切り替えを足す案は、必須ではなく任意)
+- 記録できていない項目: Firefox・Obsidian・Local REST API プラグインの版、条件 A で出たメッセージの全文、条件 C (OS ストアのみに登録)、条件 D (HTTP 27123)、Browser Console の確認
 
 ### 未実施 (実機確認が必要)
 
-実機 (Firefox Developer Edition 159 以降、Obsidian と Local REST API の版を記録) で次を行い、結果とエラー文言を記録する。条件 A と B は上記のとおり実施済みで、残りは版の記録、案内の表示有無、C、D、6 である。
+実機 (Firefox Developer Edition 159 以降、Obsidian と Local REST API の版を記録) で次を行い、結果とエラー文言を記録する。条件 A と B は上記のとおり実施済みで、案内の表示も確認した。残りは版の記録、C、D、6 である。
 
 1. 現行ビルドを `about:debugging` から読み込み、Obsidian Local REST API を起動する (HTTPS 27124、HTTP サーバー有効化)
 2. 条件 A: 証明書未登録。Protocol `https`、Port `27124` で「Test Obsidian」を実行し、メッセージと証明書リンク・Firefox 案内が出るかを記録する
