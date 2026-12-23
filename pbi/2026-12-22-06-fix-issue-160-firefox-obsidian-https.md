@@ -1,0 +1,73 @@
+# PBI: issue #160 (Firefox から Obsidian へ HTTPS 接続できない) の扱いを決める
+
+## ユーザーストーリー
+Firefox で Yasumaro を使う利用者として、Obsidian Local REST API へ HTTPS で接続できない理由と回避策を知りたい。なぜなら、HTTP では接続できても HTTPS で失敗する状況で、証明書を登録済みなのに原因が分からないから。
+
+## ビジネス価値
+- v6.10.0 は Firefox 対応を含む最初の stable になる。open issue のまま出荷すると、Firefox 利用者が最初に当たる問題を放置することになる
+- 直すか、既知の制限として書くかを決め、AMO の説明とガイドに一貫して反映できる
+
+## 現状の事実
+- issue #160 `[Bug] Firefox cannot connect HTTPS to Obsidian REST API.` (2026-09-26 起票、open、bug ラベル)。コメントは Linear 連携のみ (DEV-92)
+- 報告内容: 拡張機能 6.9.17、Firefox 156、Obsidian 接続は protocol=http・port=27123 の状態で診断を取得。「CERT ファイルは登録済み、HTTP では接続できた」。記載はこれだけで、HTTPS 時のエラーメッセージ・ポート (27124 想定)・登録した証明書ストアは不明
+- 現行の manifest は Firefox で `strict_min_version 140`。報告は 6.9.17 時点で、6.9.88 までに Obsidian 接続周りの変更が入っているため、現行版で再現するかは未確認
+- Firefox の証明書は OS のストアではなく Firefox 自身のストアを使う (既定)。`docs/OBSIDIAN_SETUP_GUIDE.md` の「証明書をブラウザにインストール」は Windows / macOS の OS ストア登録手順で、Firefox 固有の手順は無い (着手時に確認)
+- 接続処理は `src/background/obsidianClient.ts` の `testConnection` と URL 組み立て。ここで protocol を切り替えている
+
+## BDD受け入れシナリオ
+
+```gherkin
+Scenario: 現行版で原因が切り分けられる
+  Given Obsidian Local REST API を HTTPS (自己署名証明書) で起動している
+  When  Firefox (Developer Edition 159 以降) の v6.10.0 ビルドで接続テストを実行する
+  Then  証明書未登録のとき、登録済みのとき、HTTP のときの 3 条件の結果とエラー文言が記録される
+  And   失敗原因が拡張機能側 (権限・CSP・URL 組み立て) か、Firefox の証明書ストアの問題かが判定される
+
+Scenario: 拡張機能側の不具合なら直る
+  Given 原因が拡張機能側と判定された
+  When  修正を入れる
+  Then  Firefox での HTTPS 接続テストが成功する回帰テストがある
+
+Scenario: 既知の制限なら利用者に案内される
+  Given 原因が Firefox の証明書ストアの扱いと判定された
+  When  ガイドと AMO の説明を確認する
+  Then  Firefox 固有の証明書登録手順または HTTP 接続の回避策が書かれている
+  And   issue #160 に判断と回避策を返信して close する
+```
+
+## 受け入れ基準
+- [ ] Firefox で 3 条件 (HTTPS 証明書未登録、HTTPS 証明書を Firefox に登録済み、HTTP) の接続テスト結果を記録した。Obsidian と Local REST API プラグインの版も記録する
+- [ ] 失敗時のエラー文言が診断パネルとログに出る内容を記録し、原因別 (証明書、権限、ネットワーク) に判定した
+- [ ] 判定が拡張機能側なら、修正と回帰テストを入れた (修正はバグ修正としてフリーズ許可対象)
+- [ ] 判定が Firefox の証明書ストアなら、`docs/OBSIDIAN_SETUP_GUIDE.md` (日英) に Firefox 向け手順を追記した。AMO の説明と README に既知の制限を 1 行で書いた
+- [ ] issue #160 に、現行版での結果と回避策を返信した。報告者から再現情報が得られない場合は、その旨を書いて needs-info にする
+- [ ] 決定 (直す / 既知の制限) が親 PBI に反映されている
+
+## テスト戦略
+- 実機: `npm run smoke:ga -- --browsers=firefox --no-assisted` の枠組みは fixture サーバーを使う。HTTPS の自己署名証明書を使う確認は smoke の対象外のため、手動で行う
+- 自動: 修正が入る場合は `src/background/__tests__/obsidianClient*.test.ts` に URL 組み立て・protocol 切替の回帰テストを足す
+- 文書: `node scripts/check-docs-chars.mjs`
+
+## 実装者向け注記
+
+### 進め方
+1. 現行ビルドを Firefox Developer Edition に読み込み、上記 3 条件を手動で試す。報告者の環境 (Firefox 156) との差は記録に残す
+2. 証明書エラーはブラウザのコンソールとネットワーク画面で、権限エラー (host_permissions / CSP の connect-src) と見分ける
+3. 判定後、直す場合のみコード変更。コードフリーズ中のため、機能追加や挙動拡張に当たる修正は例外承認が要る
+
+### 落とし穴
+- 報告者は拡張機能 6.9.17 で、現行版では挙動が違う可能性がある。古い情報のまま「既知の制限」と決めない
+- Brave や Chrome での成功を Firefox の結果にしない
+- 利用者のホストの証明書や API キーを issue やログに貼らない
+
+## 見積もり
+2 SP / 副作用: 🟢 (調査と文書が中心。修正が必要な場合は規模を見直す)
+
+## 依存
+- 親 PBI: [v6.10.0 リリース準備](2026-12-20-02-chore-release-6-10-0-prep.md)
+- 関連: 2026-12-22-07 (実機環境)、2026-12-22-08 (manifest と権限)
+
+## Definition of Done
+- [ ] 現行版での再現結果と原因の判定が記録されている
+- [ ] 修正または既知の制限の案内が入り、issue #160 に返信している
+- [ ] 親 PBI の最終ゲートで #160 が未対応の blocker として残っていない
