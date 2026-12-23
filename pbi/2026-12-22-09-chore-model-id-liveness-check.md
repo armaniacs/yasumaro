@@ -32,10 +32,10 @@ Scenario: 死んだ ID が見つかった場合
 
 ## 受け入れ基準
 
-- [ ] 2026-11-07 の四半期チェックリスト 1 と 2 を実施した (3 から 5 は対象外。世代更新は 6.11 に回す)
+- [x] 2026-11-07 の四半期チェックリスト 1 と 2 を実施した (3 から 5 は対象外。世代更新は 6.11 に回す)
 - [ ] `OPENAI_MODEL` / `GEMINI_MODEL` / `OPENAI_2_MODEL` / `OPENAI_OFFICIAL_MODEL` の 4 つが、各社の現行一覧または退役表で生存していることを確認した (取得日付つき)
-- [ ] `docs/FAQ.md`、`docs/SETUP_GUIDE.md`、`public/_locales/` の日英で、退役済み ID (`llama-3.1-8b-instant`、`llama-3.3-70b-versatile`、`groq/compound`、`groq/compound-mini`、`qwen/qwen3.6-27b`、`qwen/qwen3-32b`、`meta-llama/llama-4-scout-17b-16e-instruct` と、今回の退役表に新規に載った ID) が 0 件である
-- [ ] 結果 (変更なし、または置換内容) を `pbi/2026-11-07-backlog-ai-model-review.md` の「四半期レビュー記録」に日付つきで追記した
+- [x] `docs/FAQ.md`、`docs/SETUP_GUIDE.md`、`public/_locales/` の日英で、退役済み ID (`llama-3.1-8b-instant`、`llama-3.3-70b-versatile`、`groq/compound`、`groq/compound-mini`、`qwen/qwen3.6-27b`、`qwen/qwen3-32b`、`meta-llama/llama-4-scout-17b-16e-instruct` と、今回の退役表に新規に載った ID) が 0 件である
+- [x] 結果 (変更なし、または置換内容) を `pbi/2026-11-07-backlog-ai-model-review.md` の「四半期レビュー記録」に日付つきで追記した
 - [ ] 死んだ ID があった場合は fix として直し、`npm run check-i18n` と `node scripts/check-docs-chars.mjs <変更ファイル>` が exit 0
 - [ ] 外部ページを取得できず確認できなかった項目は「未確認」と明記し、親 PBI の Go/No-Go で扱う
 
@@ -63,9 +63,21 @@ Scenario: 死んだ ID が見つかった場合
 - 継続運用元: [2026-11-07-backlog-ai-model-review.md](2026-11-07-backlog-ai-model-review.md) (次回の通常レビューは 2027-01)
 - 関連 NN: 08 (セキュリティ確認)、15 (ストア掲載情報のモデル名記載の突合)
 
+## 実施結果 (2026-12-22)
+
+| 対象 | 結果 | 参照元 |
+|------|------|--------|
+| OPENAI_MODEL `openai/gpt-oss-20b` | 生存と判断 (退役履歴になく後継として推奨。現行一覧での明示確認は未実施) | console.groq.com/docs/deprecations |
+| GEMINI_MODEL `gemini-3.1-flash-lite` | 生存 (Stable) | aistudio.google.com/docs/models |
+| OPENAI_OFFICIAL_MODEL `gpt-6-luna` | 生存 | developers.openai.com/api/docs/models |
+| OPENAI_2_MODEL `llama3` | 対象外 (利用者環境依存) | ― |
+| docs / public/_locales / src の退役 ID grep | 0 件 | grep -rlE (退役 ID 群) |
+
+修正なし。死んだ ID はなかった。
+
 ## Definition of Done
 
 - [ ] 受け入れ基準をすべて満たした
-- [ ] 四半期レビュー記録に結果が追記されている
+- [x] 四半期レビュー記録に結果が追記されている
 - [ ] 死んだ ID がある場合は修正 PR がマージされ、`npm run validate` が通っている
 - [ ] 親 PBI の最終ゲートに結果 (変更なし、または修正済み) を連絡した
