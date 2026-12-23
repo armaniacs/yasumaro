@@ -79,10 +79,10 @@ Go/No-Go 判定: 2026-MM-DD (判定者: <リリース責任者>)
 ```
 
 ## 受け入れ基準
-- [ ] 上記の M / A / I 区分と項目を、親 PBI `2026-12-20-02-chore-release-6-10-0-prep.md` の受け入れ基準から参照できる場所(親 PBI の新節、または `docs/RELEASE_POLICY.md` の節。着手時にどちらかへ決める)に書く
-- [ ] 既知 blocker 5 件それぞれに区分(M / A / I)と、解消手順または承認記録に書く条件を割り当てた
-- [ ] 承認記録の書式を決め、親 PBI に記入欄を用意した
-- [ ] 自動ゲートの実行コマンドを、実在する npm script 名で列挙した(`validate`、`test:coverage`、`release:check:fast`、`build`、`check:dependings`、`smoke:ga`)
+- [x] 上記の M / A / I 区分と項目を、親 PBI `2026-12-20-02-chore-release-6-10-0-prep.md` の受け入れ基準から参照できる場所(親 PBI の新節、または `docs/RELEASE_POLICY.md` の節。着手時にどちらかへ決める)に書く ― `docs/RELEASE_POLICY.md` の「v6.10.0 Go/No-Go 判定基準」節に決定(既存のコードフリーズ節と同じ方針文書にあり、版を超えて参照される基準の正本にできるため。台帳と承認欄は親 PBI)
+- [x] 既知 blocker 5 件それぞれに区分(M / A / I)と、解消手順または承認記録に書く条件を割り当てた ― 親 PBI の「blocker 台帳」(責任者確定欄は空)
+- [x] 承認記録の書式を決め、親 PBI に記入欄を用意した ― 書式、架空値の記入例、空の判定記録欄を追加。承認は誰も記入していない
+- [x] 自動ゲートの実行コマンドを、実在する npm script 名で列挙した(`validate`、`test:coverage`、`release:check:fast`、`build`、`check:dependings`、`smoke:ga`) ― package.json で 6 本の存在を確認
 - [ ] 基準の確定後、親 PBI の依存に本 PBI を追記する(更新は取りまとめ担当)
 - [ ] 本 PBI の判定を実際に行った日付と結果(Go / No-Go)を、最終ゲート時に親 PBI へ記録する
 
@@ -113,5 +113,16 @@ Go/No-Go 判定: 2026-MM-DD (判定者: <リリース責任者>)
 
 ## Definition of Done
 - [ ] M / A / I の区分表と、既知 blocker の分類が確定し、責任者の合意が PR に記録されている
-- [ ] 承認記録の書式が親 PBI から参照できる
-- [ ] check-docs-chars が違反 0 である
+- [x] 承認記録の書式が親 PBI から参照できる
+- [x] check-docs-chars が違反 0 である ― 2026-12-22 `node scripts/check-docs-chars.mjs`: 2132 files scanned, 0 with violations
+
+## 実施結果 (2026-12-22)
+
+| 項目 | 結果 |
+|------|------|
+| 基準の正本 | `docs/RELEASE_POLICY.md` |
+| 台帳・承認書式・記入欄 | 親 PBI の「最終ゲート判定」節 |
+| 机上判定 | No-Go (M3・M4 未実施) |
+| check-docs-chars | 違反 0 |
+
+未完了: 責任者の区分合意(DoD 1 項目目)、親 PBI の依存への本 PBI 追記(取りまとめ担当)、最終ゲート時の判定日と結果の記録。台帳の「責任者の確定」欄と承認欄は責任者の記入待ちで、空のまま。

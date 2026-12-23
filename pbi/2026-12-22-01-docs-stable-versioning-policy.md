@@ -42,13 +42,13 @@ Scenario: 文書の機械検査が通る
 ```
 
 ## 受け入れ基準
-- [ ] `docs/RELEASE_POLICY.md` の「v6 系バージョニングポリシー」節(9〜11 行目)を、stable=6.10(`support/6.10`)、main=6.11 系開発、support/6.8=EOL に書き換える。ただしリリース前の現状と区別するため、「v6.10.0 のタグ後に有効」と明記するか、PBI 18 の実行時に反映する範囲を分けて書く(着手時に確認し、どちらかに決めて記録する)
-- [ ] `docs/RELEASE_POLICY.md` に support ブランチの運用を追記する: 切る時点(v6.10.0 のタグ commit)、入れてよい変更(バグ修正・セキュリティ修正のみ)、main からの cherry-pick の向き、`v6.10.x` タグの打ち方
-- [ ] `CONTRIBUTING.md` の日本語(476〜487 行目付近)と英語(993〜1004 行目付近)で、`main` の説明を「次期開発ライン(6.11 系)」に直し、`support/6.10` の行を追加する。日英の記述を一致させる
+- [x] `docs/RELEASE_POLICY.md` の「v6 系バージョニングポリシー」節(9〜11 行目)を、stable=6.10(`support/6.10`)、main=6.11 系開発、support/6.8=EOL に書き換える。ただしリリース前の現状と区別するため、「v6.10.0 のタグ後に有効」と明記するか、PBI 18 の実行時に反映する範囲を分けて書く(着手時に確認し、どちらかに決めて記録する)
+- [x] `docs/RELEASE_POLICY.md` に support ブランチの運用を追記する: 切る時点(v6.10.0 のタグ commit)、入れてよい変更(バグ修正・セキュリティ修正のみ)、main からの cherry-pick の向き、`v6.10.x` タグの打ち方
+- [x] `CONTRIBUTING.md` の日本語(476〜487 行目付近)と英語(993〜1004 行目付近)で、`main` の説明を「次期開発ライン(6.11 系)」に直し、`support/6.10` の行を追加する。日英の記述を一致させる
 - [ ] `SECURITY.md` の Supported Versions を、6.10.x 対応、6.8.x は EOL 日まで、それ以前は対象外の表にする。EOL 日を絶対日付で書く
-- [ ] `AGENTS.md` の Release 節は、コードフリーズ項目の文言が方針と矛盾しないことを確認する(凍結解除そのものは PBI 18)
+- [x] `AGENTS.md` の Release 節は、コードフリーズ項目の文言が方針と矛盾しないことを確認する(凍結解除そのものは PBI 18)
 - [ ] CI が `support/6.10` 宛て PR で動くよう、`ci.yml` の `branches` に `support/**` を足すかを判断して記録する(足すなら本 PBI ではなく CI 変更として親の承認を PR に残す。足さないなら理由を残す)
-- [ ] 本 PBI の編集後に `node scripts/check-docs-chars.mjs` が違反 0、`npx vitest run src/__tests__/agent-doc-references.test.ts` が成功する
+- [x] 本 PBI の編集後に `node scripts/check-docs-chars.mjs` が違反 0、`npx vitest run src/__tests__/agent-doc-references.test.ts` が成功する
 
 ## テスト戦略
 - 文字種: `node scripts/check-docs-chars.mjs`(`--list` で該当箇所を確認できる)。`―` は U+2015 を使い、U+2014 は使わない
@@ -77,8 +77,25 @@ Scenario: 文書の機械検査が通る
 - 親 PBI: [2026-12-20-02-chore-release-6-10-0-prep.md](2026-12-20-02-chore-release-6-10-0-prep.md)(本 PBI は最終ゲートの前提条件)
 - 関連: 02(Go/No-Go 基準)、03(support/6.8 EOL 告知。EOL 日を本 PBI で確定してから告知する)、17(hotfix 手順書)、18(リリース後作業)
 
+## 実施結果 (2026-12-22)
+
+| 項目 | 結果 |
+|------|------|
+| RELEASE_POLICY 書き換え + support 運用節 | 完了。冒頭に「v6.10.0 のタグ後に有効」と明記する方式を採用(現状は 6.8 stable と併記) |
+| CONTRIBUTING 日英 | 完了。main=次期開発ライン、support/6.10 行を追加。日英一致 |
+| SECURITY.md | 完了。6.10.x 対応、6.8.x は EOL 日まで、他は対象外。EOL 日はプレースホルダー |
+| AGENTS.md | 変更不要。コードフリーズ項目は方針と矛盾しない |
+| check-docs-chars | 違反 0 (2132 files) |
+| agent-doc-references.test.ts | 25 passed |
+| grep 偶数安定 / even stable (CONTRIBUTING) | 0 件 |
+| npm run validate | 未実行(取りまとめ側で実施) |
+
+EOL 日の決定(リリース責任者が 2026-12-22 に承認): support/6.8 の EOL は v6.10.0 の公開日から 30 日後。公開日が未確定のため、RELEASE_POLICY.md と SECURITY.md に規則と `<EOL_DATE: ...>` プレースホルダーを置いた。PBI 18 / 03 で絶対日付に置換する。
+
+CI の判断(未決): `ci.yml` は `branches: [main]` のみ。ワークフローは変更していない。`support/**` を足すかはオーナー承認待ち。
+
 ## Definition of Done
-- [ ] RELEASE_POLICY、CONTRIBUTING 日英、SECURITY の 3 文書で stable=6.10、main=6.11 系、support/6.8=EOL が一致している
-- [ ] EOL 日が絶対日付で記録され、PBI 03 から参照できる
+- [x] RELEASE_POLICY、CONTRIBUTING 日英、SECURITY の 3 文書で stable=6.10、main=6.11 系、support/6.8=EOL が一致している
+- [ ] EOL 日が絶対日付で記録され、PBI 03 から参照できる(プレースホルダーのまま。公開日確定後に置換)
 - [ ] check-docs-chars と agent-doc-references の検査が通り、`npm run validate` が緑である
 - [ ] `pbi/00-INDEX.md` が更新されている(索引の更新は取りまとめ担当が行う)
