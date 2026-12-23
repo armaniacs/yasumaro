@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'support/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'support/**']
 
 # Least privilege for the whole workflow. Every job here only reads the
 # repository (the artifact upload/download steps use the run-scoped artifact

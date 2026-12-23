@@ -219,11 +219,15 @@ describe('workflow trigger', () => {
     expect(trigger).not.toMatch(/^\s*paths(-ignore)?:/m);
   });
 
-  it('still runs on pull_request and push to main', () => {
+  it('still runs on pull_request and push to main and support branches', () => {
     const trigger = lines.slice(0, lines.indexOf('jobs:')).join('\n');
     expect(trigger).toContain('pull_request:');
     expect(trigger).toContain('push:');
-    expect(trigger).toContain('branches: [main]');
+    const branchLines = trigger.split('\n').filter((l) => l.trim().startsWith('branches:'));
+    expect(branchLines).toEqual([
+      "    branches: [main, 'support/**']",
+      "    branches: [main, 'support/**']",
+    ]);
   });
 });
 
