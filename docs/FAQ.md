@@ -16,6 +16,8 @@
 - [トラブルシューティング](#トラブルシューティング)
 - [その他の機能](#その他の機能)
 
+6.8 系から更新する場合は [6.8 系からの移行ガイド](MIGRATION_GUIDE_FROM_6_8.md) を参照してください。
+
 ---
 
 ### 基本・インストール
@@ -370,6 +372,8 @@ Obsidian 側でファイルが更新されていた場合は If-Match による�
 - [Recording Behavior](#recording-behavior)
 - [Troubleshooting](#troubleshooting)
 - [Other Features](#other-features)
+
+If you are updating from the 6.8 line, see the [Migration Guide from 6.8](MIGRATION_GUIDE_FROM_6_8.md).
 
 ---
 

@@ -138,7 +138,7 @@ Firefox に一時読み込みする（開発中のビルドを試す場合）: `
 
 すべてのガイドは [ドキュメントガイド総覧](https://armaniacs.github.io/yasumaro/guides.html) で読めます。
 
-- [セットアップガイド](docs/SETUP_GUIDE.md) / [よくある質問](docs/FAQ.md)
+- [セットアップガイド](docs/SETUP_GUIDE.md) / [よくある質問](docs/FAQ.md) / [6.8 系からの移行ガイド](docs/MIGRATION_GUIDE_FROM_6_8.md)
 - [Obsidian連携ガイド](docs/OBSIDIAN_SETUP_GUIDE.md) / [Built-in AI 設定ガイド](docs/BUILT_IN_AI_SETUP_GUIDE.md)
 - [AIプロンプトカスタマイズ](docs/USER-GUIDE-AI-PROMPT.md) / [uBlockフィルターインポート](docs/USER-GUIDE-UBLOCK-IMPORT.md)
 - [ローカル Markdown 書き出し](docs/MARKDOWN_DOWNLOAD.md) / [GitHub Gist 連携](docs/GITHUB_GIST_SYNC_GUIDE.md)
@@ -263,7 +263,7 @@ Consent is requested on first launch. Nothing is recorded until you agree.
 
 All guides are in the [Guides Catalog](https://armaniacs.github.io/yasumaro/guides.html).
 
-- [Setup Guide](docs/SETUP_GUIDE.md) / [FAQ](docs/FAQ.md)
+- [Setup Guide](docs/SETUP_GUIDE.md) / [FAQ](docs/FAQ.md) / [Migration from 6.8](docs/MIGRATION_GUIDE_FROM_6_8.md)
 - [Obsidian Integration](docs/OBSIDIAN_SETUP_GUIDE.md) / [Built-in AI Setup](docs/BUILT_IN_AI_SETUP_GUIDE.md)
 - [AI Prompt Customization](docs/USER-GUIDE-AI-PROMPT.md) / [uBlock Filter Import](docs/USER-GUIDE-UBLOCK-IMPORT.md)
 - [Local Markdown Export](docs/MARKDOWN_DOWNLOAD.md) / [GitHub Gist Sync](docs/GITHUB_GIST_SYNC_GUIDE.md)

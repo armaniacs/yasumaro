@@ -2,6 +2,8 @@
 
 [日本語](#日本語) | [English](#english)
 
+6.8 系から 6.10 へ更新する場合は [6.8 系からの移行ガイド](MIGRATION_GUIDE_FROM_6_8.md) を参照してください。 / If you are updating from 6.8 to 6.10, see the [Migration Guide from 6.8](MIGRATION_GUIDE_FROM_6_8.md).
+
 ---
 
 ## 日本語
