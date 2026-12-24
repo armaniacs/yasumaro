@@ -32,6 +32,7 @@ Scenario: スクリーンショットが 6.10 の画面である
 ## 受け入れ基準
 - [ ] `CHROMEWEBSTORE.md` の Target version を、タグ作成直前に `6.10.0` へ更新し、Version history に追記する (手を付ける時点の版は `package.json` で確認する)
 - [ ] 説明文 (Description、Full description、Features) を 13 の要約に合わせて見直す。6.9 系で増えた機能 (分析パネル、Firefox 対応、記録入口の追加) が説明にあるかを確認する
+- [ ] Firefox 版の説明に、Obsidian へ HTTPS で接続する場合は証明書を Firefox 自身の証明書ストアに登録する旨を 1 行で入れる (PBI 06 から引き継ぎ。AMO の説明文の原本はリポジトリに無く、Edge と同じ文面を使う方針のため、掲載文の更新時にまとめて入れる)
 - [ ] 権限の理由表の各行を `wxt.config.ts` の実エントリと 1 件ずつ突合せる (omnibox `y`、commands `record-current-page`、`api.github.com`、offscreen / favicon が Firefox で外れる点を含む)
 - [ ] CWS の Screenshots TODO (1280x800 の 4 枚: popup、dashboard 履歴、プライバシー、AI プロバイダー設定) を撮り直して埋め、`dev-docs/store-assets/screenshots/` に置く。プロモ画像 `dev-docs/store-assets/1400-560.png` と `440-280.png` が最新の見た目かを確認し、古ければ差し替える
 - [ ] Edge Add-ons と AMO は同じ文面を使う方針 (2026-11-24 の owner 決定、ストア別ファイルは無い) を維持する。AMO 固有の入力 (ソースコード提出の説明、レビュアー向けメモ) は `scripts/publish/amo-prepare-sources.mjs` の出力と矛盾しないことを確認する
