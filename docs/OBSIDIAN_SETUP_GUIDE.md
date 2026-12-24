@@ -118,6 +118,18 @@ Yasumaro はデイリーノートを読み込み、追記した全体の内容�
 
 それでも証明書エラーが解消しない場合は、Yasumaro ダッシュボードのプロトコルを `http`、ポートを `27123` に変更してください。http では証明書検証が行われないため、接続できるようになります。ただし通信は暗号化されません。通信先が `127.0.0.1`（自分のPC内部）に限られるため、実用上のリスクは限定的です。
 
+#### Firefox で https 接続だけ失敗する場合
+
+Firefox は OS の証明書ストアではなく Firefox 自身の証明書ストアを使います。手順2で macOS のキーチェーンや Windows の証明書ストアに登録しても、Firefox はその証明書を信頼しません。拡張機能から証明書の検証を回避することはできないため、次のいずれかを実施してください。
+
+1. プロトコルが `https`、ポートが `27124` であることを確認します。`27123` は http 用で、https のまま `27123` を指定すると接続できません。
+2. Firefox の新しいタブで `https://127.0.0.1:27124` を開き、警告画面で「詳細設定」→「危険性を承知で続行」を選んで例外を追加します。その後、ダッシュボードで「Test Obsidian」を再実行します。
+3. `about:config` で `security.enterprise_roots.enabled` を `true` にします。OS の証明書ストアに登録済みの証明書を Firefox が信頼するようになります。
+4. 設定 →「プライバシーとセキュリティ」→「証明書」→「証明書を表示」→「認証局証明書」→「インポート」で、手順2でダウンロードした証明書ファイルを取り込み、「ウェブサイトの識別」を信頼する設定にします。
+5. 上記で解決しない場合は、プロトコルを `http`、ポートを `27123` にします。Obsidian の Local REST API プラグインで非暗号化 (HTTP) サーバーを有効にしておく必要があります。
+
+https で接続テストが失敗すると、ダッシュボードに証明書を承認するリンクが表示されます。Firefox ではあわせて上記と同じ趣旨の案内が表示されます。
+
 #### 接続テストがタイムアウトする場合
 
 Obsidian が起動しているか、Local REST API プラグインが有効になっているかを確認してください。URL とポート番号の入力ミスも多い原因のひとつです。macOS や Windows のファイアウォール設定でポート `27124` がブロックされている場合も同様の症状が出ます。
@@ -276,6 +288,18 @@ This tells Chrome to trust this local certificate for future connections from Ya
 **If the certificate error persists**:
 - Switch the protocol to `http` and port to `27123` in the Yasumaro dashboard (http does not perform certificate validation)
 - Note that http traffic is unencrypted, so be mindful of local network security
+
+#### HTTPS Fails Only in Firefox
+
+Firefox uses its own certificate store, not the operating system's. A certificate registered in the macOS keychain or the Windows certificate store is not trusted by Firefox. An extension cannot bypass certificate validation, so do one of the following.
+
+1. Confirm the protocol is `https` and the port is `27124`. Port `27123` is for http; using it with `https` fails.
+2. Open `https://127.0.0.1:27124` in a new Firefox tab, choose **Advanced**, then **Accept the Risk and Continue** to add an exception. Then run "Test Obsidian" in the dashboard again.
+3. Set `security.enterprise_roots.enabled` to `true` in `about:config`. Firefox then trusts certificates registered in the OS store.
+4. Open Settings, Privacy & Security, Certificates, View Certificates, Authorities, Import, and import the certificate file downloaded in step 2. Enable trust for identifying websites.
+5. If none of these works, set the protocol to `http` and the port to `27123`. The non-encrypted (HTTP) server must be enabled in the Local REST API plugin.
+
+When the HTTPS connection test fails, the dashboard shows a link to accept the certificate. In Firefox it also shows guidance along the same lines.
 
 #### Connection Timeout
 
