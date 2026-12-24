@@ -47,6 +47,23 @@ Scenario: 代用しない
 - [ ] 親 PBI の smoke 項目 (「Firefox / Brave の結果を記録する。Chrome / Edge を実行できない場合は blocker として明示する」) を、この結果で更新した
 - [ ] Firefox と Brave も最終ツリーで再実行した (途中ツリーの証跡は使わない)
 
+## 実施結果 (2026-12-24、エージェントがこの Mac で実行)
+
+コマンド: `npm run smoke:ga -- --browsers=edge,firefox,brave --no-assisted` (origin/main、拡張機能 6.9.88 の版上げ前のツリー)。
+
+| ブラウザ | 結果 |
+|---|---|
+| Edge | フロー 1、2、4、5、6、7、8、9、10 が合格。3 (手動記録) は一部自動 |
+| Firefox (Developer Edition) | 同上 |
+| Brave | 同上 |
+| ja / en の表示確認 | 両方 ok。生のメッセージキーの露出なし |
+
+- 不合格は 0 件。フロー 3 の omnibox `y`、Alt+Shift+Y、右クリックの 3 経路は `--assisted` が必要で、未確認
+- フロー 10 (Webhook) は、`https://127.0.0.1:27123` への到達、許可リスト外と HTTP の拒否、トークン非露出が 3 ブラウザとも合格した
+- Chrome 本体はこの Mac に無く未実施。Brave の結果は Chrome の代わりに数えない
+- 版上げ前の 6.9.88 での結果。6.10.0 の最終ツリーでの再実行は版上げ後に必要で、実行時のコミット SHA と zip の SHA256 は記録していない
+- レポート: ワークツリー内 `reports/ga-smoke/6.9.88-2026-12-24/report.md` (コミットしていない)
+
 ## 実施待ち (owner)
 
 2026-12-24 時点で、エージェント環境には Chrome が無く、ディスプレイも無いため、以下はすべてリリース責任者の実機で行う。受け入れ基準と DoD はチェックしない (結果が出るまで未完了)。結果の記録先は、特記なければ `dev-docs/manual-tests/release-ga-smoke.md` 末尾の「実施ログ」。
