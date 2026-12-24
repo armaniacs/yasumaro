@@ -47,6 +47,73 @@ Scenario: 代用しない
 - [ ] 親 PBI の smoke 項目 (「Firefox / Brave の結果を記録する。Chrome / Edge を実行できない場合は blocker として明示する」) を、この結果で更新した
 - [ ] Firefox と Brave も最終ツリーで再実行した (途中ツリーの証跡は使わない)
 
+## 実施待ち (owner)
+
+2026-12-24 時点で、エージェント環境には Chrome が無く、ディスプレイも無いため、以下はすべてリリース責任者の実機で行う。受け入れ基準と DoD はチェックしない (結果が出るまで未完了)。結果の記録先は、特記なければ `dev-docs/manual-tests/release-ga-smoke.md` 末尾の「実施ログ」。
+
+### 事前準備
+
+- [ ] 最終ツリー (v6.10.0 のタグ予定コミット) を確認し、`git rev-parse HEAD` の値を記録する
+- [ ] Chrome (通常版が望ましい) と Edge を導入し、版を記録する。Chrome for Testing を使う場合は `GA_SMOKE_CHROME_BIN` に実行ファイルを指定し、通常版と挙動が違う可能性を結果に書く。Edge は `GA_SMOKE_EDGE_BIN` で指定できる
+- [ ] `npm ci` を済ませ、`npm run smoke:ga -- --help` でフラグを確認する (`--browsers`、`--skip-build`、`--live`、`--assisted`、`--no-assisted`、`--flows`、`--write-log`)
+- [ ] `OW_E2E_PROBE` が `0` か未設定であることを確認する (`1` が残ると probe 入りの zip になる)。`--skip-build` は付けない
+
+### A. 自動 smoke (Chrome / Edge / Firefox / 任意で Brave)
+
+実行 (別々に、最終ツリーで):
+
+```bash
+npm run smoke:ga -- --browsers=chrome --no-assisted --write-log
+npm run smoke:ga -- --browsers=edge --no-assisted --write-log
+npm run smoke:ga -- --browsers=firefox --no-assisted --write-log
+npm run smoke:ga -- --browsers=brave --no-assisted --write-log
+```
+
+- 期待結果: chrome 列は 合格 9・一部自動 1・不合格 0 相当 (6.9.87 の Firefox / Brave の結果が基準)。edge 列も記録される。Brave の結果は Chrome の代わりに数えない
+- レポート: `reports/ga-smoke/<版>-<日付>/report.md` と `report.json`
+- 不合格の切り分け: `npm run smoke:ga -- --browsers=<対象> --no-assisted --flows=<N>` で該当フローだけ再実行する。再実行で合格しても、元の不合格の記録は消さない。環境起因 (ポート衝突、権限) と製品起因を区別し、製品起因は fix PBI を起票する
+- 記録する項目: コミット SHA、ビルドした zip の SHA256 (`shasum -a 256 dist/yasumaro-*-chrome.zip` ほか)、ブラウザの版、実行日時、OS
+- 実 Obsidian / 実 Ollama が動いている場合だけ `npm run smoke:ga:live` を追加で実行する
+- `--assisted` (ブラウザ外枠 UI: アドレスバー `y`、`Alt+Shift+Y`、右クリック、OS 通知クリック) は TTY の実機で 1 回実施する。実施できなければ、未実施として親 PBI に残す
+
+### B. 更新検証 (PBI 04 から引き継ぎ。実機手順の正本は `pbi/2026-12-22-04-test-direct-upgrade-6-8-21-to-6-10-0.md` の「実機手順」)
+
+更新検証はストア経由の更新相当でのみ意味がある (unpacked は拡張機能 ID が変わる)。固定 key の zip 差し替えなどで ID を保つ場合は、その制約を結果に書く。結果は PBI 04 の調査結果表と、PBI 2026-12-22-08 の差分表 (項目 13) に反映する。
+
+- [ ] v6.8.21 と v6.9.88 の zip と SHA256SUMS を GitHub Release から取得し、`shasum -a 256 -c SHA256SUMS` でハッシュを検証する (v6.10.0 の最終ビルドも同様)
+- [ ] 6.8.21 のプロファイルを作り、設定、API キー (Gemini、`openai`、`openai-compatible`)、`openai-compatible` スロットのカタログ外 https Base URL、マスターパスワード、プライバシー同意、履歴 200 件以上、コレクション、タグを投入する。暗号化エクスポートを更新前に作って保管する
+- [ ] 匿名モード (マスターパスワードなし) のプロファイルを別に 1 つ作る
+- [ ] 6.10.0 に更新する
+  - 権限警告・再承認: 更新時に権限プロンプトが出るか、拡張機能が無効化されるか。出た権限名 (`api.github.com`、`api.mistral.ai`、`api.deepseek.com` ほか) を記録し、スクリーンショットを残す。無効化された場合は再承認操作の前後の状態を記録する
+  - 匿名モードのシークレット再ラップ: 更新後に匿名モードのプロファイルで保存済み API キーが復号でき、テスト接続が成功する。マスターパスワード有りのプロファイルでも同様に確認する。API キーの値はスクリーンショットに写さない
+  - 移行の冪等性: 診断パネルとログに `STORAGE_MIGRATION_FAILURE` などの移行系エラーコードが出ない。拡張機能を再読み込み (または再起動) して 2 回目の起動でもエラーが出ず、設定値と履歴件数が変わらない
+  - 同意: ツールバーバッジが「未同意」になるか、ポップアップに再同意の導線が出るか、再同意前は記録されず再同意後に記録されるか
+  - 独自 Base URL: 6.8.21 で保存したカタログ外の URL で AI 呼び出しが成功するか (更新時に承認済みとして引き継がれる設計)。失敗する場合は「Base URL not authorized」の表示を記録する
+  - 更新前のバックアップが同じパスワードで復元できる。履歴件数、検索、コレクション、タグが更新前と一致する
+  - 旧 wa-sqlite DB のみのプロファイル: 履歴が表示されず、診断パネルに旧 DB の項目がないことを確認する
+- [ ] v6.9.88 から v6.10.0 への更新で、権限プロンプトが出ないことを確認する
+
+### C. 日英の目視確認
+
+- [ ] 拡張のポップアップ、設定画面、ダッシュボードを、言語を日本語と英語に切り替えて目視し、文字切れ、はみ出し、未翻訳 (キー名の露出) がないことを確認する。どちらの言語で何を見たかを実施ログの「日本語 UI / 英語 UI の確認」行に書く
+- [ ] 変更履歴の対象画面 (リリースノートに載せる画面) は特に確認する
+
+### D. ダークテーマ
+
+- [ ] OS またはブラウザをダークテーマにして、設定画面のプロンプト一覧の `.btn-activate` を表示する。文字が読める (白文字が緑地で読める) こと、`.prompt-provider` の文字色が読めることを確認する。数値の根拠は `pbi/2026-12-22-11-test-a11y-i18n-final-check.md` の修正表。ライトテーマも同様に確認する
+
+### E. ポップアップのキーボード操作
+
+- [ ] マウスを使わず Tab / Shift+Tab でポップアップの全操作要素に到達でき、フォーカスの輪郭が見えることを確認する
+- [ ] Enter / Space で記録ボタンなどが押せ、Esc で閉じられるものは閉じることを確認する
+- [ ] スクリーンリーダー (VoiceOver など) で、記録ボタンとバッジの状態が読み上げられることを確認する (任意)
+
+### 記録の更新
+
+- [ ] `dev-docs/manual-tests/release-ga-smoke.md` の「結果記録表」と「実施ログ」を更新する (実施日、拡張の版、OS、各ブラウザの版と結果、日英の確認、不合格と fix PBI)
+- [ ] 親 PBI `2026-12-20-02-chore-release-6-10-0-prep.md` の smoke 項目を結果で更新する (Chrome を実行できない場合は blocker として明示し、Brave で代用しない)
+- [ ] 追記した実施ログに `node scripts/check-docs-chars.mjs` をかける
+
 ## テスト戦略
 - 実機: 上記コマンド。`--live` は Obsidian / Ollama が実際に動いている場合だけ追加する
 - レポート: ランナーが生成する report.md / report.json と、`--write-log` による追記先を確認する。レポートは Shift-JIS 範囲で出力される設計

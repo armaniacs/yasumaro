@@ -30,15 +30,22 @@ Scenario: ストア提出が途中で止まる
 ```
 
 ## 受け入れ基準
-- [ ] 手順書を作り、`CONTRIBUTING.md` のリリースフロー (日: 513 行付近、英: 1030 行付近) からリンクする。置き場所は `docs/RELEASE_VERIFICATION.md` との役割分担を見て着手時に決める
-- [ ] 「ロールバック」の定義を書く: ストアは版を戻せないため、修正版 (patch を上げた版) を出して上書きする。タグ・GitHub Release は取り消さず、Release の本文に注意書きを足すかを判断基準つきで書く
+- [x] 手順書を作り、`CONTRIBUTING.md` のリリースフロー (日: 513 行付近、英: 1030 行付近) からリンクする。置き場所は `docs/RELEASE_VERIFICATION.md` との役割分担を見て着手時に決める
+- [x] 「ロールバック」の定義を書く: ストアは版を戻せないため、修正版 (patch を上げた版) を出して上書きする。タグ・GitHub Release は取り消さず、Release の本文に注意書きを足すかを判断基準つきで書く
 - [ ] ストア別の公開停止手順を、CWS (審査取り下げ・公開停止)、Edge Add-ons (Partner Center)、AMO (版の無効化) ごとに、各ストアの現行ドキュメントで確認したうえで書く。確認できない操作は「着手時に確認」と明記する
-- [ ] `scripts/publish/cws.mjs` (同版再アップロードは成功扱い)、`scripts/publish/edge.mjs` (InProgressSubmission は 60 秒間隔で最大 3 回リトライ、失敗後は再実行せず手動 publish)、`scripts/publish/amo-submit.mjs` (同版再提出は Conflict) の挙動を、CONTRIBUTING の記述と矛盾なく手順に反映する
-- [ ] hotfix の流れを書く: support/6.10 に修正を入れる、`node scripts/sync-version.mjs` で版を 6.10.1 に同期、`docs/index.html` のバッジを手動更新、CHANGELOG、タグ push、必要なら main へ取り込み (cherry-pick か merge は着手時に方針を決める)
-- [ ] `.github/workflows/release.yml` の secrets (CWS、Edge、AMO の各 secret と `AMO_AUTO_SUBMIT` 変数) が必要な時点を一覧にし、タグ前に揃っているかの確認項目にする。AMO の secret が無い間は AMO を手動提出にする代替も書く
+- [x] `scripts/publish/cws.mjs` (同版再アップロードは成功扱い)、`scripts/publish/edge.mjs` (InProgressSubmission は 60 秒間隔で最大 3 回リトライ、失敗後は再実行せず手動 publish)、`scripts/publish/amo-submit.mjs` (同版再提出は Conflict) の挙動を、CONTRIBUTING の記述と矛盾なく手順に反映する
+- [x] hotfix の流れを書く: support/6.10 に修正を入れる、`node scripts/sync-version.mjs` で版を 6.10.1 に同期、`docs/index.html` のバッジを手動更新、CHANGELOG、タグ push、必要なら main へ取り込み (cherry-pick か merge は着手時に方針を決める)
+- [x] `.github/workflows/release.yml` の secrets (CWS、Edge、AMO の各 secret と `AMO_AUTO_SUBMIT` 変数) が必要な時点を一覧にし、タグ前に揃っているかの確認項目にする。AMO の secret が無い間は AMO を手動提出にする代替も書く
 - [ ] 判断基準 (どの重大度で公開を止めるか、誰が決めるか) を書く。セキュリティ起因の場合の連絡先は `SECURITY.md` と整合させる
 - [ ] 手順を一度、ドライランで通す (タグは打たない): ブランチ作成、版同期、`npm run build:store` の成功までを確認し、結果を PR に記録する
 - [ ] `node scripts/check-docs-chars.mjs` が違反 0
+
+## 実施状況 (2026-12-24)
+- 手順書: `docs/HOTFIX_ROLLBACK_RUNBOOK.md` を作成 (`docs/RELEASE_VERIFICATION.md` は成果物検証、本書は障害対応と役割を分けた)。`CONTRIBUTING.md` のリリースフロー (日英) からリンク済み
+- スクリプトの挙動 (cws の同版成功扱い、edge の 60 秒 x 最大 3 回、amo の Conflict) と `release.yml` の secrets / 変数は、スクリプトの冒頭コメントとワークフローを読んで突合せた
+- ストア別の停止手順は、各ストアの管理画面の正確な名称を確認できていない (操作の種類だけを書き、各所に「着手時に確認」と明記)。ストア管理画面の確認はリリース責任者の作業として残る
+- ドライラン (一時ブランチで版を上げて `npm run build:store`) は未実施。レビューも未実施。そのため受け入れ基準のうち、ストア別手順の確認、ドライラン、DoD は未チェックのまま
+- 判断基準 (重大度と決定者) は手順書 2 節に書いた。決定者はリリース責任者としたが、承認は未取得
 
 ## テスト戦略
 - 文書ゲート: `node scripts/check-docs-chars.mjs`、`npx vitest run src/__tests__/agent-doc-references.test.ts`
