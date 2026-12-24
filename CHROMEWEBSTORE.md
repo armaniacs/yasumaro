@@ -61,7 +61,7 @@ Your data stays yours: there is no developer server, ever. Optional extras (Obsi
 - Per-domain AI policy (send as-is, record without summary, or always mask)
 - AI audit log (when, where, and how much was sent, kept on-device only)
 - Optional Gist sync backup
-- Optional minimal webhook export (experimental, https loopback destinations only; delivery can be blocked in this release)
+- Optional minimal webhook export (experimental, https loopback destinations only; resend from history is not available)
 - Built-in browser AI option (on-device summarization; Chrome and Edge only)
 
 ## Permissions justification
@@ -115,7 +115,7 @@ Every entry below is one specific reason. Nothing here is requested "to make the
 - The built-in browser AI option summarizes with no sending at all.
 - Obsidian sync, Gist sync, and webhook export are optional and off by default.
 - Gist sync sends only your token and the records you select to `api.github.com`.
-- Webhook export sends only the masked title, masked summary, tags, and URL to the address you enter. Only https loopback destinations in the dedicated allowlist are saved and sent; anything else is rejected at save time and blocked before any network access. Page text is never included. The feature is experimental and delivery can be blocked in this release; nothing is sent when it is blocked.
+- Webhook export sends only the masked title, masked summary, tags, and URL to the address you enter. Only https loopback destinations in the dedicated allowlist are saved and sent; anything else is rejected at save time and blocked before any network access. Page text is never included. The feature is experimental, and resending from history is not available in this release.
 - The Report a Bug button only opens a GitHub issue tab with a preview you can review. Closing the preview sends nothing.
 - Full text: https://armaniacs.github.io/yasumaro/PRIVACY.md
 

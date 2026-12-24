@@ -78,7 +78,7 @@ Scenario: スクリーンショットが 6.10 の画面である
 - `CHROMEWEBSTORE.md` の説明文・Features に分析パネル、Chrome / Edge / Firefox 対応、内蔵 AI が Chrome / Edge のみである点を追記した
 - Firefox の HTTPS 証明書の 1 行 (Firefox 自身の証明書ストアへ登録) を Full description に入れた (PBI 06 からの引き継ぎ。AMO / Edge も同じ文面)
 - 権限表を `npx wxt build <root> -b firefox` の出力 manifest と突合せた。permissions 10 件 (Firefox)、host_permissions 31 件 (ループバック 16 + 必須 AI 14 + api.github.com 1)、optional_host_permissions 32 件、omnibox `y`、commands `record-current-page`、content_scripts `<all_urls>`、Firefox の `data_collection_permissions: none` がすべて掲載と一致する。`offscreen` / `favicon` は Chrome / Edge のみと明記した。Chrome / Edge のビルド出力は Chrome 未導入のため直接は見ていない (`wxt.config.ts` の条件分岐で確認)
-- プライバシー開示を `docs/PRIVACY.md` と突合せ、Webhook は実験的で配信が遮断され得る旨を追記した
+- プライバシー開示を `docs/PRIVACY.md` と突合せ、Webhook は実験的で https ループバック専用、再送は未提供である旨を追記した
 - AMO 固有入力は `scripts/publish/amo-prepare-sources.mjs` (ソース zip の生成のみ) と矛盾しない。掲載文は同スクリプトの対象外
 
 ### owner の作業 (未実施)
@@ -86,4 +86,3 @@ Scenario: スクリーンショットが 6.10 の画面である
 - 版上げ PR で `CHROMEWEBSTORE.md` の Target version を 6.10.0 にし、Version history に 6.10.0 を追記する (この PR では版を上げていない)
 - 14 (移行ガイド) へのリンクを掲載に入れるかの決定 (リリース責任者)
 - 3 ストア管理画面への入力と提出
-- Webhook の記述について: manifest には https ループバック 16 件が host_permissions として宣言されている。PBI 05 の「送信先 origin が未宣言で全遮断」という記述との関係を、リリース責任者が再確認する (掲載文は「遮断され得る」と控えめに書いた)
