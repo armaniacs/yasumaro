@@ -161,3 +161,90 @@ Scenario: 6.9.88 からの更新でも壊れない
    - 旧 DB のみのプロファイル: 履歴が表示されないこと、診断パネルに旧 DB の項目がないこと、ブログと CHANGELOG の説明と一致することを確認する (項目 9)
 5. v6.9.88 からの更新: v6.9.88 で作ったプロファイルを v6.10.0 に更新し、手順 3 と 4 を繰り返す。権限プロンプトが出ないこと (manifest 差分なし) を確認する
 6. 記録: 結果を本 PBI の表に追記する。不一致は fix PBI を起票し、項目 13 の結果を PBI 2026-12-22-08 の差分表へ反映する
+
+## 実機自動検証結果 (2026-12-25)
+
+`npm run test:upgrade-6-8` (`scripts/upgrade-test/`) で、利用者の操作なしに Edge と Brave の実ブラウザで実施した。スクリプトが support/6.8 を別 worktree (`tmp/upgrade-test/support-6.8`) でビルドし、現行ブランチもビルドしてから実行する。結果は `reports/upgrade-6-8/<時刻>.md` と `.json` に出る (gitignore 対象)。受け入れ基準は、v6.10.0 の最終ビルドでも GitHub Release の zip でもないため、チェックを付けない。
+
+### 実行条件
+
+| 項目 | 値 |
+|------|-----|
+| 更新前 | 6.8.21 (`origin/support/6.8` 427ade354a10dfa2e7799be0c2f3c4b5666a6596 をソースからビルド。v6.8.21 の Release とタグは存在しない) |
+| 更新後 | 6.9.88 (本ブランチ 25b04b1bb7dd5248db65caddd92ed6285346a76f のビルド。v6.10.0 への版上げ前で、manifest の差は version のみ) |
+| Edge | Microsoft Edge 159.0.4402.72 |
+| Brave | Brave Browser 159.1.101.68 (Chromium 159.0.8154.113) |
+| Firefox | 対象外 (`getPermissionWarningsByManifest` と Chromium の更新時無効化の仕組みが無い) |
+| 実行 | 2026-12-24T20:26:32Z から 20:28:00Z (UTC)、macOS arm64、Node v26.15.1。この最終版のスクリプトで全項目 OK。確認項目を足す前の版を含め、20:18Z 以降の 5 回はすべて全項目 OK |
+| 方式 | 固定ディレクトリの unpacked 拡張機能 (ID はパスから決まる) に 6.8.21 を入れて投入し、ブラウザ起動中にディレクトリを現行ビルドへ差し替えて再読み込み (Edge は `chrome.runtime.reload()`、Brave は同じパスへの CDP `Extensions.loadUnpacked`)。その後ブラウザを 3 回再起動 |
+
+投入内容 (6.8.21 自身の UI と API で書き込む): ポップアップの同意モーダルで同意、ダッシュボードで Obsidian (http://127.0.0.1:27123 のローカル記録サーバー、トークン付き)、`openai` スロットにカタログ外の公開 https Base URL (`https://llm.upgrade-test.example.com/v1`) と API キー、記録条件 (滞在 7 秒、スクロール 40%) を保存、履歴 220 件を DASHBOARD_SQLITE import で投入。マスターパスワードは設定しない (匿名モード)。
+
+ダッシュボードは保存済み API キーを入力欄に表示しない (6.8.21、現行とも) ため、復号は次の 2 つで判定した。(1) 投入直後に、保存された暗号文を保存シークレットから 6.8.21 の方式 (base64 シークレットの UTF-8、PBKDF2 600,000 回、AES-GCM) で独立に復号できることを確認する。(2) 更新後に TEST_OBSIDIAN を送り、service worker が保存トークンを復号して送った bearer がローカル記録サーバーで一致することを確認する。
+
+### 結果 (Edge・Brave とも同じ)
+
+| 確認 | Edge | Brave |
+|------|------|-------|
+| 投入した暗号文が 6.8.21 の方式で復号できる (前提) | OK | OK |
+| 6.8.21 の TEST_OBSIDIAN で保存トークンが bearer として届く (判定方法の前提) | OK | OK |
+| 同じ拡張機能 ID・同じプロファイルで更新され、ログに「Service Worker updated from 6.8.21」(onInstalled の update 経路) が出る | OK | OK |
+| 更新後に動く background が現行コード (protocolVersion 無しのメッセージに `deprecated: true` が付く、6.8.21 は付けない) | OK | OK |
+| 設定画面の値 (Obsidian の有効化・protocol・port・host・保存先、AI プロバイダ、Base URL、モデル、記録条件の 10 項目) が投入値と一致 | OK | OK |
+| Obsidian トークンを復号して使える (TEST_OBSIDIAN の bearer が一致) | OK | OK |
+| 復号失敗のログ (CRPT_DEC 系) が無い | OK | OK |
+| API キーは暗号化されたまま (`{ciphertext, iv}` のまま。平文にならない) | OK | OK |
+| 独自 Base URL のオリジンが `confirmed_provider_origins.openai_base_url` に入る | OK | OK |
+| 独自 Base URL が `allowed_urls` に入る | OK | OK |
+| 移行フラグ (`settings_migrated`、`provider_loopback_origin_grandfather_done`、`provider_custom_origin_grandfather_done`) が立つ | OK | OK |
+| TEST_AI で openai スロットが「Base URL not authorized」にならない (応答は名前解決できないホストへの接続失敗) | OK | OK |
+| 履歴 220 件が残り、検索できる | OK | OK |
+| 匿名モードの ENCRYPTION_SECRET が envelope に包み直される | OK | OK |
+| 更新直後に再同意を求められる | OK | OK |
+| ログに STORAGE_MIGRATION_FAILURE が無い | OK | OK |
+| 再起動 2 回で移行対象のキー (settings、encryption_secret、encryption_salt、privacy_consent、移行フラグ 3 種) が変わらない (冪等) | OK | OK |
+| 再起動後も background が現行コードで、トークンを復号でき、履歴件数が同じ | OK | OK |
+| 再同意するとモーダルとバッジが消え、ブラウザ再起動後も有効 | OK | OK |
+| 更新以降の service worker に console error が出ない | OK | OK |
+
+### 権限警告 (項目 11・13)
+
+ブラウザ自身の文言を `chrome.management.getPermissionWarningsByManifest` で取得した (UI 言語 ja)。
+
+| ブラウザ | 6.8.21 manifest | 現行 manifest | 新 manifest にだけある警告 |
+|----------|-----------------|---------------|-----------------------------|
+| Edge 159 | すべての Web サイトですべてのデータに起こったすべての変更を読む / 通知を表示する / ダウンロードを管理する | 同じ 3 件 | なし |
+| Brave 159 | すべてのウェブサイト上にある自分の全データの読み取りと変更 / 通知を表示 / ダウンロードの管理 | 同じ 3 件 | なし |
+
+判定: Edge と Brave では、ストア更新時に無効化されず、再承認も求められない。Chromium が更新時に拡張機能を無効化するのは、新しい manifest に旧 manifest に無い警告がある場合で、今回は警告が同じだった。追加された必須ホスト (`api.github.com`、`api.mistral.ai`、`api.deepseek.com`) は、両版の content_scripts の `<all_urls>` による全サイトの警告に含まれるため、警告が増えない。Chrome は環境に無いため未実測 (同じ Chromium の判定だが、実測ではない)。PBI 2026-12-22-08 の差分表への反映は、この PBI の担当外のため未実施。
+
+### プライバシー同意 (項目 15)
+
+- 更新直後の保存値は 6.8.21 のまま (`consentVersion: 2026-07-31`、`hasConsented: true`)。ツールバーのバッジは「!」、ポップアップを開くと同意モーダル (見出し「プライバシーポリシーへの同意」) が出る
+- 同意が無効になる理由は 2 つあった。版の不一致 (2026-07-31 と 2026-09-08) に加えて、同意記録の署名鍵 (`privacy-consent-signature-key`) を現行版が開けず、作り直している。ログに WARN「Failed to unwrap HMAC key (privacy-consent-signature-key), generating new one」、ERROR「HMAC key regenerated after unwrap failure; signatures made with the old key will no longer verify」、WARN「Privacy consent signature verification failed ― treating as unconsented」が出る。6.8.21 は署名鍵を包む鍵 (KEK) を chrome.storage.session にだけ保存し (`support/6.8:src/utils/crypto/hmacKeyStore.ts` の `getOrCreateHmacWrappingKeyLocked`)、session ストレージは拡張機能の更新で消えるため。同意の版を据え置いても、6.8.21 からの利用者は再同意が必要になる
+- 再同意すると保存値は `consentVersion: 2026-09-08` になり、モーダルとバッジが消える。ブラウザを再起動しても同意は有効なまま
+- 再同意するまで記録が止まることはソース上の挙動 (項目 15) で、この自動検証では記録を試していない
+
+### 匿名モードのシークレット (項目 6)
+
+ENCRYPTION_SECRET は、6.8.21 の base64 文字列から、更新直後に `{iv, v, wrapped}` の envelope へ包み直される。IndexedDB は更新前は空で、更新後に `yasumaro-crypto` と `yasumaro-secret-crypto` ができる。包み直した後も、ブラウザを 3 回再起動したあとまで TEST_OBSIDIAN の bearer が一致し、KEK が再起動をまたいで残ることを確認した。`anonymousSecretEnvelope.ts` と `secretWrappingKey.ts` は、このセッションでも閲覧権限の制約で読めていない (挙動の確認のみ)。
+
+### ログに出たもの (更新から最終起動まで)
+
+- ERROR は上記の「HMAC key regenerated after unwrap failure」の 1 件のみ (更新直後に 1 回)。STORAGE_MIGRATION_FAILURE や CRPT_DEC 系は無い
+- 更新直後に 1 回だけ WARN「OpenAI Compatible Base URL not authorized, skipped: https://llm.upgrade-test.example.com/v1」が出る。onInstalled の時点では grandfather がまだ走っていない (deferred migrations は最初のメッセージで走る) ため。grandfather による settings の更新で `allowed_urls` が再同期され、独自 Base URL が入ることを確認した
+- 再起動のたびに onInstalled が reason `install` で走る (ログ「Service Worker installed」)。unpacked を毎回読み込み直す検証方式によるもので、ストア版では起きない。install 経路は Ollama のルール同期とバッジ更新のみで、設定と同意は変わらなかった
+- WARN「Protocol version deprecated」と TEST_AI の「Request failed」は、検証スクリプト自身の判定用メッセージと、名前解決できないホストへの接続によるもの
+
+### 検証方式で分かったこと
+
+- ブラウザを閉じている間に unpacked ディレクトリを差し替えて起動し直すと、Edge はキャッシュ済みの 6.8.21 の service worker を動かし、ページだけが新しいコードになる。この状態では「Failed to decrypt ... (both current and legacy)」が出て grandfather も走らず、ストア更新では起きない誤った結果になる。スクリプトは起動中の再読み込みに変えてこれを避けている
+- Brave で 1 回、6.8.21 をインストールした直後に API キーを保存したところ、6.8.21 自身の TEST_OBSIDIAN が「API key is missing」になり、同意記録の保存も遅れた。原因は 6.8.21 の初回起動時の競合 (service worker の起動前に送ったメッセージ、またはページと service worker が別々に匿名シークレットを作ること) と推定しているが、確定していない。更新前の状態の問題で、更新経路の結果ではない。スクリプトは service worker の起動と、同意記録・匿名シークレットの保存を待ってから投入する
+
+### 未検証 (この自動検証の範囲外)
+
+- v6.10.0 の最終ビルド、GitHub Release の zip、ストア経由の更新 (unpacked の再読み込みで代用。Chromium は unpacked に権限増加時の無効化を適用しない)
+- Google Chrome (環境に無い)
+- マスターパスワード有りのプロファイル、更新前に作った暗号化バックアップの復元、保存済みコレクションとタグ、旧 wa-sqlite DB を持つプロファイル (項目 9)
+- 再同意前に記録が拒否されることの実測、ダッシュボードの診断パネルの表示 (ログは storage から確認した)
+- v6.9.88 から v6.10.0 への更新 (シナリオ 3)
