@@ -1796,6 +1796,39 @@
   "diagCaptureScope": {
     "message": "Scope"
   },
+  "diagScopeStatus_done": {
+    "message": "done"
+  },
+  "diagScopeStatus_planned": {
+    "message": "planned"
+  },
+  "diagScopeStatus_excluded": {
+    "message": "excluded"
+  },
+  "diagScopeTarget_article": {
+    "message": "article pages (valid-visit auto recording)"
+  },
+  "diagScopeTarget_pdf": {
+    "message": "PDF viewer"
+  },
+  "diagScopeTarget_videoCaptions": {
+    "message": "video captions"
+  },
+  "diagScopeTarget_spaLate": {
+    "message": "SPA late-loaded content"
+  },
+  "diagScopeTarget_file": {
+    "message": "file:// pages"
+  },
+  "diagScopeTarget_auth": {
+    "message": "auth-walled pages"
+  },
+  "diagScopeTarget_paywall": {
+    "message": "paywalled pages"
+  },
+  "diagScopeTarget_canvas": {
+    "message": "canvas-rendered pages"
+  },
   "diagCaptureUnlisted": {
     "message": "unlisted reason"
   },
