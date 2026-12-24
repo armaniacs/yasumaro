@@ -252,6 +252,11 @@ async function runBrowser(browserName, baseline, current, recorder) {
     check('API キーは暗号化されたまま (平文で保存されていない)', isEnvelope(set2.openai_api_key) && isEnvelope(set2.obsidian_api_key), `openai_api_key: ${describeValue(set1.openai_api_key)} -> ${describeValue(set2.openai_api_key)}`);
     const confirmed = set2.confirmed_provider_origins ?? {};
     check(`独自 Base URL のオリジン (${CUSTOM_ORIGIN}) が confirmed_provider_origins.openai_base_url に入る`, Array.isArray(confirmed.openai_base_url) && confirmed.openai_base_url.includes(CUSTOM_ORIGIN), JSON.stringify(confirmed));
+    // handleInstalled builds the allowlist before the deferred grandfathering
+    // runs (a one-off "Base URL not authorized, skipped" warning); the
+    // settings-change listener must then add the origin.
+    const allowed = Array.isArray(after.snapshot.local.allowed_urls) ? after.snapshot.local.allowed_urls : [];
+    check('独自 Base URL が allowed_urls に入る (grandfather 後の再同期)', allowed.some((u) => String(u).startsWith(CUSTOM_ORIGIN)), allowed.filter((u) => String(u).includes('upgrade-test')).join(', ') || `含まれない (${allowed.length} 件)`);
     const flags = Object.fromEntries(MIGRATION_FLAGS.map((f) => [f, after.snapshot.local[f]]));
     check('移行フラグ 3 種が立つ', after.flagsSet && MIGRATION_FLAGS.every((f) => after.snapshot.local[f] !== undefined && after.snapshot.local[f] !== false), JSON.stringify(flags));
     result.aiTest = after.ai;
