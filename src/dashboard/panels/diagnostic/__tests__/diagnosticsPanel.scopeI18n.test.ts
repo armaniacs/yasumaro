@@ -41,7 +41,7 @@ describe('CAPTURE_SCOPE i18n keys', () => {
 
   it('en messages match the English fallback target', () => {
     for (const row of CAPTURE_SCOPE) {
-      expect(en[row.i18nKey].message).toBe(row.target);
+      expect(en[row.i18nKey]?.message).toBe(row.target);
     }
   });
 });
