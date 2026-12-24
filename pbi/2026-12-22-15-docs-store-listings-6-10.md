@@ -34,7 +34,7 @@ Scenario: スクリーンショットが 6.10 の画面である
 - [ ] 説明文 (Description、Full description、Features) を 13 の要約に合わせて見直す。6.9 系で増えた機能 (分析パネル、Firefox 対応、記録入口の追加) が説明にあるかを確認する
 - [ ] Firefox 版の説明に、Obsidian へ HTTPS で接続する場合は証明書を Firefox 自身の証明書ストアに登録する旨を 1 行で入れる (PBI 06 から引き継ぎ。AMO の説明文の原本はリポジトリに無く、Edge と同じ文面を使う方針のため、掲載文の更新時にまとめて入れる)
 - [ ] 権限の理由表の各行を `wxt.config.ts` の実エントリと 1 件ずつ突合せる (omnibox `y`、commands `record-current-page`、`api.github.com`、offscreen / favicon が Firefox で外れる点を含む)
-- [ ] CWS の Screenshots TODO (1280x800 の 4 枚: popup、dashboard 履歴、プライバシー、AI プロバイダー設定) を撮り直して埋め、`dev-docs/store-assets/screenshots/` に置く。プロモ画像 `dev-docs/store-assets/1400-560.png` と `440-280.png` が最新の見た目かを確認し、古ければ差し替える
+- [x] CWS の Screenshots TODO (1280x800 の 4 枚: popup、dashboard 履歴、プライバシー、AI プロバイダー設定) を撮り直して埋め、`dev-docs/store-assets/screenshots/` に置く。プロモ画像 `dev-docs/store-assets/1400-560.png` と `440-280.png` が最新の見た目かを確認し、古ければ差し替える
 - [ ] Edge Add-ons と AMO は同じ文面を使う方針 (2026-11-24 の owner 決定、ストア別ファイルは無い) を維持する。AMO 固有の入力 (ソースコード提出の説明、レビュアー向けメモ) は `scripts/publish/amo-prepare-sources.mjs` の出力と矛盾しないことを確認する
 - [ ] 14 (移行ガイド) へのリンクを説明または更新情報に入れるかどうかをリリース責任者が決め、決定を PR に記録する
 - [ ] 画像の撮り直しは 16 および PBI 2026-12-09-07 の `docs/images` 8 枚の目視突合せと同じ作業で行う
@@ -86,3 +86,21 @@ Scenario: スクリーンショットが 6.10 の画面である
 - 版上げ PR で `CHROMEWEBSTORE.md` の Target version を 6.10.0 にし、Version history に 6.10.0 を追記する (この PR では版を上げていない)
 - 14 (移行ガイド) へのリンクを掲載に入れるかの決定 (リリース責任者)
 - 3 ストア管理画面への入力と提出
+
+## 画像の撮り直し結果 (2026-12-25)
+
+`npm run build` 後に `node scripts/capture-release-screenshots.mjs --mode=store --version=6.10.0` で生成した (Brave、Chromium 159、headless。Chrome は未インストール)。`chrome.*` はモックで、履歴はダミー (example.com 等)、API キーは空欄。ポップアップの版表示は 6.10.0 に固定している (`package.json` は撮影時 6.9.88)。
+
+| ファイル (`dev-docs/store-assets/screenshots/`) | 内容 |
+|------|------|
+| `popup.png`、`ja/popup.png` | ポップアップ (1280x800 の額縁付き) |
+| `dashboard-history.png`、`ja/dashboard-history.png` | 履歴パネル |
+| `privacy.png`、`ja/privacy.png` | プライバシーパネル |
+| `dashboard-settings.png`、`ja/dashboard-settings.png` | AI プロバイダー設定 |
+
+全 8 枚を目視した。秘密情報、個人情報、古い版表示、キー表示の欠けは無い。気づいた点は、ja の履歴の見出し・件名がダミーの英語であること、プライバシーパネル上部に空の枠が出ること (実 UI の余白)。
+
+プロモ画像 `1400-560.png`、`440-280.png` はロゴとキャッチ ("Local SQLite / AI Summaries / Optional Obsidian" (区切りは中黒)) のみで UI も版表示も含まない。生成スクリプトは無い (ラスター画像のみ)。記述は 6.10 でも正しいため据え置く。Firefox 対応や分析の訴求を足したい場合はデザイン作業になる。
+
+### 未了 (owner)
+- `CHROMEWEBSTORE.md` の Screenshots TODO の差し替え、Target version、3 ストアへのアップロード
