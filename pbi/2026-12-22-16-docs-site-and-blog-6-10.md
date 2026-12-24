@@ -72,3 +72,22 @@ Scenario: 画像を一度に撮り直す
 - [ ] `docs/index.html` のバッジと `docs/version.json` が 6.10.0 で一致している
 - [ ] 画像の撮り直しが済み、PBI 2026-12-09-07 の該当項目に結果を記録している
 - [ ] `pbi/00-INDEX.md` の状態が更新されている
+
+## 実装記録 (2026-12-24)
+
+### 済み
+- `docs/blog-6_10/whats-new-in-6-10.md` を新規作成した。6.9 の 3 本を統合し、再同意、カスタム Base URL、権限追加、旧 DB 終了、Firefox、分析パネル、既知の制限、6.8 サポート終了を、確認済みの事実だけで書いた。6.9 の記事は残し、リンクで案内する
+- `docs/guides.html` のブログ一覧に新記事を追加した
+- `.github/workflows/pages.yml` は `docs/` 全体を公開し、`docs/superpowers` だけを除外する。`docs/blog-6_10/` は公開範囲に含まれ、設定変更は不要。追加した文書に内部情報はない
+- `node scripts/check-version-consistency.js` は 6.9.88 で一致。`src/__tests__/agent-doc-references.test.ts` は通過
+
+### 版上げ PR で必要な変更 (この PR では版を上げていない)
+- `node scripts/sync-version.mjs` で `docs/version.json` を 6.10.0 にする
+- `docs/index.html` の `id="version-badge"` (静的フォールバック、現在 `v6.9.88`) を手で `v6.10.0` にする
+- `docs/blog-6_10/whats-new-in-6-10.md` の 6.8 サポート終了の日付を、v6.10.0 公開後に追記する (公開日 + 30 日)
+- 13 (リリースノート) と 14 (移行ガイド) が未マージだったため、記事は CHANGELOG・PBI 04/05/08・PRIVACY.md・マニフェストから書いた。13 確定後に数値と期日を照合する
+
+### owner の作業 (未実施)
+- `docs/images` 8 枚の撮り直しと目視突合せ (PBI 2026-12-09-07)。実ブラウザが要るため未実施。記事には画像を入れていない
+- ブログ媒体への掲載 (タグ後)
+- 記事の `ar-blogging` 品質チェックは未実施
