@@ -180,7 +180,7 @@ ja と en の出力は `src/dashboard/__tests__/hardcodedStringsI18n.test.ts` �
 
 | 場所 | 内容 | 判定 |
 |------|------|------|
-| 診断パネル (ja) の「対応範囲」行 | 値が英語のまま (`done (2): article pages ...`)。出所は `src/dashboard/captureFailureReasons.ts` の固定文字列。ラベル「対応範囲」「案内」は列幅が狭く縦に折り返す | 要修正 (ja 固定の漏れ。コードフリーズ中のため未修正) |
+| 診断パネル (ja) の「対応範囲」行 | 値が英語のまま (`done (2): article pages ...`)。出所は `src/dashboard/captureFailureReasons.ts` の固定文字列。ラベル「対応範囲」「案内」は列幅が狭く縦に折り返す | 値の英語固定は修正済み (fix/diagnostics-scope-i18n の PR)。ラベルの縦折り返しは未対応 |
 | 履歴に聞く (ja) | 見出しと説明がカード内でも同文で重複 | 軽微 |
 | 全パネル | モックのためサイドバーの現在位置が常に「初期設定」 | モック由来 (製品の不具合ではない) |
 

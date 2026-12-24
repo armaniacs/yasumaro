@@ -106,20 +106,23 @@ export function classifyCaptureFailure(reason: unknown): ClassifiedCaptureFailur
 export type CaptureScopeStatus = 'done' | 'planned' | 'excluded';
 
 export interface CaptureScopeEntry {
+  /** English fallback; docs and tests key on it. */
   target: string;
+  /** Message key for the localized target label. */
+  i18nKey: string;
   status: CaptureScopeStatus;
 }
 
 export const CAPTURE_SCOPE: readonly CaptureScopeEntry[] = [
-  { target: 'article pages (valid-visit auto recording)', status: 'done' },
-  { target: 'PDF viewer', status: 'planned' },
-  { target: 'video captions', status: 'planned' },
+  { target: 'article pages (valid-visit auto recording)', i18nKey: 'diagScopeTarget_article', status: 'done' },
+  { target: 'PDF viewer', i18nKey: 'diagScopeTarget_pdf', status: 'planned' },
+  { target: 'video captions', i18nKey: 'diagScopeTarget_videoCaptions', status: 'planned' },
   // PBI 2026-10-22-06 slice 2: bounded gate re-arm (lateContentRescan.ts)
   // re-extracts grown SPA content through the same pipeline. Auto-append
   // without any scroll event still ends at the first excerpt (recorded limit).
-  { target: 'SPA late-loaded content', status: 'done' },
-  { target: 'file:// pages', status: 'excluded' },
-  { target: 'auth-walled pages', status: 'excluded' },
-  { target: 'paywalled pages', status: 'excluded' },
-  { target: 'canvas-rendered pages', status: 'excluded' },
+  { target: 'SPA late-loaded content', i18nKey: 'diagScopeTarget_spaLate', status: 'done' },
+  { target: 'file:// pages', i18nKey: 'diagScopeTarget_file', status: 'excluded' },
+  { target: 'auth-walled pages', i18nKey: 'diagScopeTarget_auth', status: 'excluded' },
+  { target: 'paywalled pages', i18nKey: 'diagScopeTarget_paywall', status: 'excluded' },
+  { target: 'canvas-rendered pages', i18nKey: 'diagScopeTarget_canvas', status: 'excluded' },
 ];

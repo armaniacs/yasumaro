@@ -29,6 +29,7 @@ import {
   CAPTURE_SCOPE,
   classifyCaptureFailure,
   type CaptureFailureCategory,
+  type CaptureScopeStatus,
 } from '../../captureFailureReasons.js';
 import { RECORDED_OUTCOME_CODE } from '../../../utils/captureOutcome.js';
 
@@ -237,18 +238,26 @@ function categoryLabel(category: CaptureFailureCategory): string {
   }
 }
 
+function scopeStatusLabel(status: CaptureScopeStatus): string {
+  switch (status) {
+    case 'done': return getMessageOr('diagScopeStatus_done', 'done');
+    case 'planned': return getMessageOr('diagScopeStatus_planned', 'planned');
+    case 'excluded': return getMessageOr('diagScopeStatus_excluded', 'excluded');
+  }
+}
+
 /** Scope summary rendered from the table so doc and panel cannot drift. */
-function summarizeScope(): string {
+export function summarizeScope(): string {
   const byStatus = new Map<string, string[]>();
   for (const row of CAPTURE_SCOPE) {
     const list = byStatus.get(row.status) ?? [];
-    list.push(row.target);
+    list.push(getMessageOr(row.i18nKey, row.target));
     byStatus.set(row.status, list);
   }
   const parts: string[] = [];
   for (const status of ['done', 'planned', 'excluded'] as const) {
     const list = byStatus.get(status) ?? [];
-    parts.push(`${status} (${list.length}): ${list.join(', ')}`);
+    parts.push(`${scopeStatusLabel(status)} (${list.length}): ${list.join(', ')}`);
   }
   return parts.join(' | ');
 }

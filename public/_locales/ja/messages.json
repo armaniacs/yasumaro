@@ -1742,6 +1742,39 @@
   "diagCaptureScope": {
     "message": "対応範囲"
   },
+  "diagScopeStatus_done": {
+    "message": "対応済み"
+  },
+  "diagScopeStatus_planned": {
+    "message": "対応予定"
+  },
+  "diagScopeStatus_excluded": {
+    "message": "対象外"
+  },
+  "diagScopeTarget_article": {
+    "message": "記事ページ(有効な訪問の自動記録)"
+  },
+  "diagScopeTarget_pdf": {
+    "message": "PDF ビューア"
+  },
+  "diagScopeTarget_videoCaptions": {
+    "message": "動画の字幕"
+  },
+  "diagScopeTarget_spaLate": {
+    "message": "SPA の遅延読み込みコンテンツ"
+  },
+  "diagScopeTarget_file": {
+    "message": "file:// ページ"
+  },
+  "diagScopeTarget_auth": {
+    "message": "認証が必要なページ"
+  },
+  "diagScopeTarget_paywall": {
+    "message": "有料壁のあるページ"
+  },
+  "diagScopeTarget_canvas": {
+    "message": "canvas 描画ページ"
+  },
   "diagCaptureUnlisted": {
     "message": "未登録の理由"
   },
