@@ -71,3 +71,18 @@ Scenario: スクリーンショットが 6.10 の画面である
 - [ ] スクリーンショットとプロモ画像が 6.10 の画面に更新されている
 - [ ] Target version が 6.10.0 で、版同期チェックが通っている
 - [ ] `pbi/00-INDEX.md` の状態が更新されている
+
+## 実装記録 (2026-12-24)
+
+### 済み
+- `CHROMEWEBSTORE.md` の説明文・Features に分析パネル、Chrome / Edge / Firefox 対応、内蔵 AI が Chrome / Edge のみである点を追記した
+- Firefox の HTTPS 証明書の 1 行 (Firefox 自身の証明書ストアへ登録) を Full description に入れた (PBI 06 からの引き継ぎ。AMO / Edge も同じ文面)
+- 権限表を `npx wxt build <root> -b firefox` の出力 manifest と突合せた。permissions 10 件 (Firefox)、host_permissions 31 件 (ループバック 16 + 必須 AI 14 + api.github.com 1)、optional_host_permissions 32 件、omnibox `y`、commands `record-current-page`、content_scripts `<all_urls>`、Firefox の `data_collection_permissions: none` がすべて掲載と一致する。`offscreen` / `favicon` は Chrome / Edge のみと明記した。Chrome / Edge のビルド出力は Chrome 未導入のため直接は見ていない (`wxt.config.ts` の条件分岐で確認)
+- プライバシー開示を `docs/PRIVACY.md` と突合せ、Webhook は実験的で https ループバック専用、再送は未提供である旨を追記した
+- AMO 固有入力は `scripts/publish/amo-prepare-sources.mjs` (ソース zip の生成のみ) と矛盾しない。掲載文は同スクリプトの対象外
+
+### owner の作業 (未実施)
+- スクリーンショット 4 枚 (1280x800) の撮り直しと、`dev-docs/store-assets/1400-560.png` / `440-280.png` の見直し。実ブラウザの画面が要るため、捏造せず `CHROMEWEBSTORE.md` の TODO に残した
+- 版上げ PR で `CHROMEWEBSTORE.md` の Target version を 6.10.0 にし、Version history に 6.10.0 を追記する (この PR では版を上げていない)
+- 14 (移行ガイド) へのリンクを掲載に入れるかの決定 (リリース責任者)
+- 3 ストア管理画面への入力と提出
