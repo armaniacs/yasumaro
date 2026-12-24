@@ -91,3 +91,14 @@ Scenario: 画像を一度に撮り直す
 - `docs/images` 8 枚の撮り直しと目視突合せ (PBI 2026-12-09-07)。実ブラウザが要るため未実施。記事には画像を入れていない
 - ブログ媒体への掲載 (タグ後)
 - 記事の `ar-blogging` 品質チェックは未実施
+
+## docs/images の突合せ結果 (2026-12-25)
+
+`docs/images` の 8 枚のうち 3 枚 (`yasumaro-setup.png`、`encrypted-backup-panel.png`、`obsidian-api-key.png`) を目視した。残り 5 枚 (`encrypted-backup-auth/created/restored.png`、`obsidian-daily-notes.png`、`obsidian-plugin-install.png`) は未突合せ。
+
+| 画像 | 結果 |
+|------|------|
+| `obsidian-api-key.png` | 実 Obsidian の画面。`Bearer` に続く 64 桁の 16 進文字列が読める状態で写っており、実際の API キーの可能性がある。**owner が該当キーを Obsidian 側で再生成し、画像の差し替えまたは塗りつぶしを行うこと**。自動再生成は不可 (Obsidian の GUI が要る) |
+| `yasumaro-setup.png` | 旧ナビゲーション (「記録履歴」「ログをエクスポート」等) で現行と異なる。Chromium 拡張画面は `scripts/capture-release-screenshots.mjs` で撮れるが、赤矢印の注釈入りのため手動編集が要る。未差し替え |
+| `encrypted-backup-panel.png` | 現行ナビゲーションと概ね一致 |
+| `obsidian-*.png` 全般 | 実 Obsidian の GUI のため自動再生成できない |
