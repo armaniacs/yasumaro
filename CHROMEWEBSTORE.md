@@ -2,7 +2,7 @@
 
 Source of truth for the store submissions of the Yasumaro extension.
 For GA, the same text is shared across Chrome / Edge / AMO (owner decision 2026-11-24; no per-store listing files exist in the repo).
-Target version: 6.9.88 (`package.json`). The version bump PR for the v6.10.0 release sets this to 6.10.0 and adds the Version history entry. Tag push and store submission are the owner's actions.
+Target version: 6.10.0 (`package.json`). Version bumped from 6.9.88 on 2026-12-25 for the v6.10.0 stable release; see CHANGELOG.md for changes. Tag push and store submission are the owner's actions.
 
 ## Store identity
 
@@ -133,5 +133,6 @@ Use a clean profile: no test history and no real site contents in the frame.
 
 ## Version history
 
+- 6.10.0 (2026-12-25): New stable line. Bundles all changes from 6.9.0 through 6.9.88 on top of 6.8.21, including the first Firefox stable build and the end of legacy wa-sqlite migration. See CHANGELOG.md and docs/MIGRATION_GUIDE_FROM_6_8.md.
 - 6.9.88 (2026-12-20): Release candidate after v6.9.87. Retires legacy wa-sqlite migration, adds the optional Brave GA smoke target, and includes security, reliability, and test improvements. See CHANGELOG.md.
 - 6.9.75 (2026-11-11): Release packaging fix so the published package versions stay in sync. No behavior change.
