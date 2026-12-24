@@ -213,3 +213,9 @@ SPA再スキャンは壁に触れず実装した。CSP・マニフェスト・WA
 
 ## 実装記録（2026-10-30・第三者レビュー対応）
 ✅ 2026-10-22-06 第三者レビュー対応（敵対的レビュー+反証済み報告を受けて）: force 再送成功時の outcome を 'recorded' に正規化（確認ダイアログ承認+force 成功でも元の拒否が persist される誤診断を解消。`resendResponse` をハーネス第4引数に追加し pin 3 件: 成功→recorded・throw→元の拒否・非成功→元の拒否）・`commitSettled` の再スキャン baseline を成功ゲート化（`response?.success === true` の場合のみ reportedContentChars を更新。拒否ページが最大 2 回の無駄な再送に武装する問題を解消。同日 skip(success+skipped) は baseline を進める判断を pin+コメントで明示）・capture-late-rescan spec の pin を翻訳文前提に更新（`captureFailure_domainBlocked` の ja/en wiring 済みのため生コード表示が翻訳文に変わる。messages.json から翻訳文を実行時読み込みするロケール非依存 RegExp ユニオン+生コード非表示 pin。修正前の実行で pin が実際に落ちることを先に確認）・`captureFailureReasons.ts` ヘッダの虚偽コメント（"wiring rides a later slice"）を「diagnosticsPanel.ts が本日消費」に修正・発見1 pin の step 名とコメントに「発見1の修正（行更新）を実装するとこの assert は壊れる。その場合は修正後契約へ書き換え」を明記。検証: visitReporter.lastOutcome 11 テスト/連続 10 回 green、src/content+src/dashboard 全体 298 ファイル/3960 テスト green、eslint 0、tsc 0、E2E build 後 2 passed/repeat-each=3 6 passed。別 PBI 候補: captureOutcome 契約の構造的保証強化（語彙の偶然でしか守られていない）・未同意 VALID_VISIT 拒否のローカル記録エッジ
+
+## v6.10.0 出荷判断(2026-12-24・リリース責任者)
+- 判断: 既知の制限として出荷する(UI は変更しない)
+- 理由: SPA 遅延分の再スキャンと理由表示は E2E green。PDF は特権ビューアに内容スクリプトが届かず、ホスト権限と pdf.js 同梱が要るため対象外のまま出荷する。DRIVE_BY の理由コード未登録と、自己レビューのみである点も既知の制限として残す
+- 利用者向け文書: docs/RECORDING_CONDITIONS.md と docs/SETUP_GUIDE.md に PDF 非対応を明記
+- 記録: pbi/2026-12-22-05-chore-partial-feature-ship-decision.md
