@@ -161,3 +161,53 @@ npm run smoke:ga -- --browsers=brave --no-assisted --write-log
 - [ ] Chrome と Edge の最終ツリーでの結果が実施ログと親 PBI に記録されている
 - [ ] Chrome を実行できなかった場合は blocker として明示され、Brave で代用されていない
 - [ ] 不合格があれば fix PBI が起票されている
+
+## 実施結果: Chrome for Testing (2026-12-25、エージェントがこの Mac で実行)
+
+**これは Chrome for Testing での結果で、Google Chrome stable チャネルの結果ではない。** Chrome for Testing は Google 公式のテスト用ビルドで、自動更新が無く、branded Chrome とは別の配布物である。Go/No-Go 基準の Chrome 項目をこの結果で満たすとみなすかは、リリース責任者が判断する (この節ではチェックしない)。
+
+### 再現手順
+
+sudo なしでユーザー領域に Chrome for Testing を入れ、`GA_SMOKE_CHROME_BIN` で smoke ランナーに渡す。ランナーはこの変数が設定されると Playwright の `chrome` channel の代わりにそのファイルで起動し、レポートの版に製品名を付ける (`scripts/ga-smoke/drivers/chromiumDriver.mjs` の `resolveChromiumLaunchTarget` と `formatChromiumSessionVersion`)。
+
+```bash
+npx @puppeteer/browsers install chrome@stable --path /tmp/v610-pbi/chrome-for-testing
+GA_SMOKE_CHROME_BIN="/tmp/v610-pbi/chrome-for-testing/chrome/mac_arm-159.0.8154.112/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing" \
+  node scripts/ga-smoke/index.mjs --browsers=chrome --no-assisted
+```
+
+### 記録
+
+| 項目 | 値 |
+|---|---|
+| ブラウザ | Chrome for Testing 159.0.8154.112 (`--version` の出力は `Google Chrome for Testing 159.0.8154.112`、mac-arm64) |
+| 拡張の版 | 6.9.88 (manifest 6.9.88)。6.10.0 への版上げ前のツリー |
+| コミット | `4a256ef65` (ブランチ `pbi/v610-chrome-for-testing-smoke`)。origin/main `75f8052628c9c736c0aaebeb5dd1f7504fd20030` との差分は `scripts/ga-smoke/drivers/chromiumDriver.mjs`、`scripts/__tests__/ga-smoke.test.ts`、`dev-docs/manual-tests/release-ga-smoke.md` だけで、拡張の配布物には入らない |
+| zip | `dist/yasumaro-6.9.88-chrome.zip` (`OW_E2E_PROBE=0`)、SHA256 `69a52a5e7e9e532aaad51e602ac3deaf21e00198d75da3fdc407dca78780a838`。origin/main (`75f805262`) からのビルドでも同じ値だった |
+| OS / Node | macOS 27.2.1 (26B131) / Node v26.15.1 |
+| 実行 | 2026-12-24T19:54:01Z から 19:55:45Z |
+| probe 検査 | 75 ファイルを走査し、E2E probe の痕跡なし |
+
+| フロー | 結果 |
+|---|---|
+| 1 初回起動 | 合格 |
+| 2 自動記録 | 合格 |
+| 3 手動記録 | 一部自動。ポップアップ経路は合格。omnibox `y`、Alt+Shift+Y、右クリックは `--assisted` が必要で未確認 |
+| 4 Obsidian 保存と競合 | 合格 (モック) |
+| 5 AI 要約 | 合格 (モックのローカル AI)。内蔵 AI は unavailable |
+| 6 ローカル Markdown 書き出し | 合格 |
+| 7 プライバシー確認 | 合格 |
+| 8 バックアップと復元 | 合格 |
+| 9 全データ削除 | 合格 |
+| 10 Webhook | 合格 (`https://127.0.0.1:27123` 到達、許可リスト外と HTTP の拒否、token 非露出) |
+| ja / en-US 表示 | 両方合格。生のメッセージキーの露出なし |
+
+- 合計: 合格 9・一部自動 1・不合格 0。製品起因の不合格は無い
+- 環境起因の事象: 1 回目の起動は Stage 2 で `Need 2 free permitted loopback ports` により停止した。ポート 11434 と 27123 を同じ Mac の別エージェントの検証スクリプトが、27124 を起動中の Obsidian が使っていたため。ポートが空くのを待って再実行し、上の結果を得た。フローの不合格ではない
+- レポート: ワークツリー内 `reports/ga-smoke/6.9.88-2026-12-25/report.md` と `report.json` (gitignore 対象でコミットしていない)
+
+### 残り (owner 判断)
+
+- [ ] Chrome for Testing 159.0.8154.112 の結果を Go/No-Go の Chrome 項目として認めるか、Chrome stable での再実行を求めるかを決める
+- [ ] 6.10.0 への版上げ後の最終ツリーで同じ手順を再実行する (この結果は 6.9.88 のツリー)
+- [ ] フロー 3 のブラウザ外枠 UI 3 経路 (`--assisted`) は未確認のまま
