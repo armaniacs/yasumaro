@@ -73,6 +73,7 @@
     "release:check:deps": "node scripts/release-checks/index.mjs --category=deps",
     "smoke:ga": "node scripts/ga-smoke/index.mjs",
     "smoke:ga:live": "node scripts/ga-smoke/index.mjs --live",
+    "test:upgrade-6-8": "node scripts/upgrade-test/index.mjs",
     "check:deps:audit-warn": "node scripts/release-checks/check-deps.mjs --audit-warn",
     "build:firefox": "node scripts/sync-version.mjs && node scripts/check-version-consistency.js && node scripts/wxt-build.mjs -b firefox"
   },
