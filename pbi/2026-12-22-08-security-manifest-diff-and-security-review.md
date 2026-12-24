@@ -115,3 +115,11 @@ Scenario: 監視中 PBI の発火条件を最終確認する
 - `npm run check:deps:audit-warn`: 「メモ無し」から「accepted risk」の警告表示に変わった (警告 1 件は仕様)
 - PERMISSIONS.md に CSP の wasm-unsafe-eval の用途 (§14)、host_permissions の api.mistral.ai / api.deepseek.com の記述を追加した
 - 残り: Firefox data_collection_permissions の最終判断はオーナー判断で none 維持と決定済み。監視中 4 件の最終確認日の追記は未実施
+
+### 追記: 公開画像に Obsidian Local REST API の Bearer トークンが写っていた (2026-12-25)
+- 発見: docs/images/obsidian-api-key.png (docs/OBSIDIAN_SETUP_GUIDE.md で使用) に、Obsidian Local REST API プラグインの Bearer トークン (64 桁 hex) が判読できる状態で写っていた。公開リポジトリと GitHub Pages では 2026-06-28 から公開されている。値はこの記録を含めどこにも書かない
+- 対処: scripts/redact-docs-image.mjs を追加し (Playwright 同梱の Chromium の canvas で不透明な矩形を塗り、PNG を再エンコードする。ぼかしは復元され得るため使わない)、トークン部分だけを塗りつぶした画像に差し替えた。赤枠・矢印・Bearer の語は残している。原寸で判読不能なことを目視で確認した
+- 他の画像の点検: git 管理下の docs/images、dev-docs/store-assets、promo の画像、dev-docs/blogs の主要な画像を目視した。トークン・API キー・メールアドレス・URL 中のトークンは見つからなかった。軽微な個人情報として、dev-docs/store-assets/screenshots/ja/local-markdown-export.png に Finder のサイドバーのユーザー名とブラウザのプロフィールアイコンが写っている (秘密情報ではないため加工していない)。dev-docs/blogs の一部の画像は全件確認していない
+- 既存のぼかし: obsidian-api-key.png の暗号化 URL 欄は元からモザイク処理されている。内容は loopback の URL であり秘密ではない
+- オーナー作業 (必須): Obsidian の Local REST API プラグイン設定で API キーを再生成し、Yasumaro に保存しているキーを更新する。git 履歴、GitHub Pages の CDN、Internet Archive に旧画像が残り得て、ここでは履歴を書き換えられないため、画像の差し替えだけでは漏えいが解消しない
+- 影響範囲の限定: Local REST API サーバーは loopback (127.0.0.1) のみで待ち受けるため、トークンだけでは同一端末外から到達できない。再生成までは同一端末上の他プロセスが使い得る
