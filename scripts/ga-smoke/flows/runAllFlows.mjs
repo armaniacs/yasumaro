@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline/promises';
+import { renderEntryPointNote, runBrowserUiEntryPointChecks } from './browserUiEntryPoints.mjs';
 import {
   acceptConfirmDialogIfVisible,
   findDownloadedFile,
@@ -219,9 +220,14 @@ export async function runBrowserSmokeSuite({
           }
 
           if (!assisted) {
+            // omnibox and context menu stay PARTIAL: only their event handlers
+            // can be reached unattended, never the browser UI that fires them.
+            const entry = await runBrowserUiEntryPointChecks({ session, optionsPage, fixtures, browserName, log });
+            const failed = entry.results.some((r) => r.status === 'fail');
             return {
-              status: 'partial',
-              note: 'ポップアップ経路自動OK / omnibox(y)・Alt+Shift+Y・右クリックは --assisted で確認',
+              status: failed ? 'fail' : 'partial',
+              note: `ポップアップ経路自動OK / ${renderEntryPointNote(entry.summary)} (UI未経由の経路は --assisted で確認)`,
+              details: entry,
             };
           }
 

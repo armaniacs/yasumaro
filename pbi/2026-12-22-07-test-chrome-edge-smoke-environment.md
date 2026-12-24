@@ -64,6 +64,47 @@ Scenario: 代用しない
 - 版上げ前の 6.9.88 での結果。6.10.0 の最終ツリーでの再実行は版上げ後に必要で、実行時のコミット SHA と zip の SHA256 は記録していない
 - レポート: ワークツリー内 `reports/ga-smoke/6.9.88-2026-12-24/report.md` (コミットしていない)
 
+## UI 経路の無人自動化 (2026-12-25、エージェントがこの Mac で実行)
+
+フロー 3 で `--no-assisted` だと一部自動になっていた 3 経路と、ポップアップのキーボード操作を、人手なしで回せるようにした。osascript など OS の UI 自動化は使っていない。
+
+- 実行: `node scripts/ga-smoke/uiAutomation.mjs --browsers=edge,brave,firefox` (`--skip-build` を付けなければ `OW_E2E_PROBE=0` の配布 zip をビルドして使う)。結果は `reports/ga-smoke/ui-automation-<版>-<日付>/report.md` と `report.json` に、コミット SHA、OS、ブラウザの版とともに出る
+- `npm run smoke:ga -- --no-assisted` のフロー 3 も同じ確認を実行し、備考に経路ごとの到達水準を書く。omnibox と右クリックは UI 未経由のため、フロー 3 は一部自動のまま (自動部分が失敗すれば不合格)
+- 実装: `scripts/ga-smoke/flows/browserUiEntryPoints.mjs` (3 経路)、`scripts/ga-smoke/flows/popupKeyboardA11y.mjs` (キーボード操作)、単体テスト `scripts/__tests__/ga-smoke-ui-automation.test.ts`
+
+### 到達水準 (経路ごと)
+
+| 経路 | Edge / Brave | Firefox Developer Edition |
+|---|---|---|
+| Alt+Shift+Y (`record-current-page`) | UI 経路で自動。CDP `Input.dispatchKeyEvent` にネイティブのキーコードを付けて送ると、ページが消費しなかったキーをブラウザがアクセラレータとして解決し、`chrome.commands.onCommand` が発火する。host_permissions 外のページ (activeTab 付与が要る経路) でも記録まで確認した。OS のキーボードから入れた入力ではない点だけが実操作と違う | 自動化不可。WebDriver BiDi の合成キー入力では記録されなかった。WebExtension のイベントに `dispatch` が無く、この driver から背景スクリプトの文脈でも評価できない |
+| omnibox `y` + Enter | イベントハンドラ水準のみ自動。SW 上で `chrome.omnibox.onInputEntered.dispatch` を呼び、拡張が登録したリスナーに届いて記録されることを確認した。アドレスバーはブラウザのネイティブ UI で、CDP の入力はページのレンダラにしか届かないため、実 UI は自動化不可 | 自動化不可 (同上) |
+| 右クリック -> Yasumaro で記録 | イベントハンドラ水準のみ自動。`chrome.contextMenus.onClicked.dispatch` で同様に確認した。メニューは OS ネイティブで、CDP / Playwright から項目を選べない | 自動化不可 (同上) |
+
+- ハンドラ水準の確認は、ブラウザ UI がイベントを発火する部分を通らない。UI 経路の合格としては数えない
+- 対照として、入力を何もしないタブが 8 秒以内に記録されないことを毎回確認している。自動記録は確認中だけ滞在 3600 秒・スクロール 100% に設定し、手動記録のレート上限 (既定 5 回 / 60 秒) も一時的に上げる。確認後に元の値へ戻す
+- ショートカットは 1 回だけ再送を許し、何回目で記録されたかと、記録されなかった回の SW 側から見たタブ URL の可視性を `report.json` に残す。host_permissions 外のページで 1 回目のキー送出が効かないことがある (開発中の試行 3 回中 2 回、再送を入れた後は 5 回中 1 回 (下記の最終実行の Edge)。その回は SW からタブ URL が見えず、コマンド自体が発火していなかった)。2 回目で記録される。キー送出のタイミングの問題と見ているが、原因は特定していない
+
+### 実行結果 (コミット e70d320c2、2026-12-25)
+
+| ブラウザ | 版 | 結果 |
+|---|---|---|
+| Edge | 159.0.4402.72 | 合格。ポップアップのキーボード 18 項目すべて合格。Alt+Shift+Y (UI 経路、host_permissions 内と外。外は 2 回目で記録)、3 経路のハンドラ水準がすべて記録まで合格 |
+| Brave | 159.0.8154.113 | 合格。キーボード 18 項目、Alt+Shift+Y (UI 経路、内と外とも 1 回目で記録)、3 経路のハンドラ水準がすべて合格 |
+| Firefox Developer Edition | 163.0 | 不合格なし。3 経路とも自動化不可 (人手確認が残る)。キーボード確認は未実施 (macOS の Firefox は既定で Tab がボタン類に移らず、Chromium と同じ判定ができない) |
+
+- OS: macOS 27.2.1 (26B131)。拡張機能の版は 6.9.88 (版上げ前)
+- zip の SHA256: chrome / edge `69a52a5e7e9e532aaad51e602ac3deaf21e00198d75da3fdc407dca78780a838`、firefox `700b0fb7f6f2744aa45c5e42f72ed8efa5562945cb68faa576b4b433b608996a`
+- `npm run smoke:ga -- --browsers=edge --flows=1,3 --no-assisted` でフロー 3 の組み込みも確認した (フロー 3 は一部自動、備考に経路ごとの水準が出る)
+- ポップアップのキーボード確認の詳細と所見は `pbi/2026-12-22-11-test-a11y-i18n-final-check.md` に記録した。不具合は見つからなかった
+
+### まだ人手が要るもの
+
+- omnibox `y` + Enter と右クリックメニューの実 UI (全ブラウザ)
+- Firefox の Alt+Shift+Y
+- OS 通知のクリック (`--assisted` の対象)
+- ツールバーから開いた実際のポップアップ (窓の大きさ、ツールバーボタンからのフォーカス移動)。自動確認では popup.html をタブとして開いている
+- Chrome 本体での上記すべて (この Mac に Chrome が無い)
+
 ## 実施待ち (owner)
 
 2026-12-24 時点で、エージェント環境には Chrome が無く、ディスプレイも無いため、以下はすべてリリース責任者の実機で行う。受け入れ基準と DoD はチェックしない (結果が出るまで未完了)。結果の記録先は、特記なければ `dev-docs/manual-tests/release-ga-smoke.md` 末尾の「実施ログ」。
@@ -91,7 +132,7 @@ npm run smoke:ga -- --browsers=brave --no-assisted --write-log
 - 不合格の切り分け: `npm run smoke:ga -- --browsers=<対象> --no-assisted --flows=<N>` で該当フローだけ再実行する。再実行で合格しても、元の不合格の記録は消さない。環境起因 (ポート衝突、権限) と製品起因を区別し、製品起因は fix PBI を起票する
 - 記録する項目: コミット SHA、ビルドした zip の SHA256 (`shasum -a 256 dist/yasumaro-*-chrome.zip` ほか)、ブラウザの版、実行日時、OS
 - 実 Obsidian / 実 Ollama が動いている場合だけ `npm run smoke:ga:live` を追加で実行する
-- `--assisted` (ブラウザ外枠 UI: アドレスバー `y`、`Alt+Shift+Y`、右クリック、OS 通知クリック) は TTY の実機で 1 回実施する。実施できなければ、未実施として親 PBI に残す
+- `--assisted` (ブラウザ外枠 UI: アドレスバー `y`、`Alt+Shift+Y`、右クリック、OS 通知クリック) は TTY の実機で 1 回実施する。実施できなければ、未実施として親 PBI に残す。Edge / Brave の `Alt+Shift+Y` は「UI 経路の無人自動化」で UI 経路まで自動確認済み。人手で残るのはアドレスバー `y`、右クリック、OS 通知クリック、Firefox の `Alt+Shift+Y`
 
 ### B. 更新検証 (PBI 04 から引き継ぎ。実機手順の正本は `pbi/2026-12-22-04-test-direct-upgrade-6-8-21-to-6-10-0.md` の「実機手順」)
 
@@ -121,8 +162,10 @@ npm run smoke:ga -- --browsers=brave --no-assisted --write-log
 
 ### E. ポップアップのキーボード操作
 
-- [ ] マウスを使わず Tab / Shift+Tab でポップアップの全操作要素に到達でき、フォーカスの輪郭が見えることを確認する
-- [ ] Enter / Space で記録ボタンなどが押せ、Esc で閉じられるものは閉じることを確認する
+Edge / Brave の popup.html (タブとして表示) は `scripts/ga-smoke/uiAutomation.mjs` で自動確認済み (Tab / Shift+Tab の到達と順序、焦点表示、Enter / Space、Escape、フォーカストラップ。結果は PBI 11)。人手で残るのは以下。
+
+- [ ] Chrome と Firefox で、マウスを使わず Tab / Shift+Tab でポップアップの全操作要素に到達でき、フォーカスの輪郭が見えることを確認する (Firefox は macOS の「キーボードナビゲーション」設定を有効にして行う)
+- [ ] ツールバーボタンから開いた実際のポップアップで、開いた直後に焦点がポップアップへ移り、Esc でポップアップが閉じることを確認する
 - [ ] スクリーンリーダー (VoiceOver など) で、記録ボタンとバッジの状態が読み上げられることを確認する (任意)
 
 ### 記録の更新
