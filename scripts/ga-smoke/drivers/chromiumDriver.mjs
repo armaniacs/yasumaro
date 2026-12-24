@@ -8,16 +8,20 @@
  *   (verified on Edge 158), with automatic fallback to CDP `Extensions.loadUnpacked`.
  * - Brave is not a Playwright channel: resolve its installed executable (or
  *   `GA_SMOKE_BRAVE_BIN`) and pass it as `executablePath`.
+ * - `GA_SMOKE_CHROME_BIN` / `GA_SMOKE_EDGE_BIN` override the Playwright channel
+ *   with an explicit executable (for example Chrome for Testing installed by
+ *   `npx @puppeteer/browsers install chrome@stable`). Unset, Chrome and Edge
+ *   keep launching through the branded `chrome` / `msedge` channels.
  * - Every session launches a brand-new empty `userDataDir` (never seeded) and
  *   routes downloads into an isolated temp directory via `Browser.setDownloadBehavior`.
  */
 
 import { chromium } from '@playwright/test';
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { wrapPlaywrightPage } from './pageAdapter.mjs';
-import { resolveBrowserExecutable } from '../buildAndVerifyArtifacts.mjs';
+import { probeBrowserVersion, resolveBrowserExecutable } from '../buildAndVerifyArtifacts.mjs';
 
 const SW_WAIT_TIMEOUT_MS = 15_000;
 
@@ -29,6 +33,50 @@ async function waitForServiceWorker(context, timeoutMs = SW_WAIT_TIMEOUT_MS) {
     await new Promise((r) => setTimeout(r, 200));
   }
   return null;
+}
+
+const CHANNEL_BY_BROWSER = { chrome: 'chrome', edge: 'msedge' };
+
+/**
+ * Decide how Playwright should start a Chromium smoke browser: an explicit
+ * `executablePath` (Brave, or Chrome/Edge with `GA_SMOKE_<BROWSER>_BIN` set to
+ * an existing file) or a branded Playwright `channel`.
+ */
+export function resolveChromiumLaunchTarget(browserName, env = process.env) {
+  if (browserName === 'brave') {
+    const executablePath = resolveBrowserExecutable('brave', env);
+    if (!executablePath) {
+      throw new Error(
+        'Brave Browser executable not found. Install Brave or set GA_SMOKE_BRAVE_BIN.',
+      );
+    }
+    return { executablePath };
+  }
+  const channel = CHANNEL_BY_BROWSER[browserName];
+  if (!channel) {
+    throw new Error(`Unsupported Chromium smoke browser: ${browserName}`);
+  }
+  const envKey = `GA_SMOKE_${browserName.toUpperCase()}_BIN`;
+  const override = env[envKey];
+  if (override) {
+    if (!existsSync(override)) {
+      throw new Error(`${envKey} points to a missing executable: ${override}`);
+    }
+    return { executablePath: override };
+  }
+  return { channel };
+}
+
+/**
+ * Version label recorded for a session. `productVersion` is the `--version`
+ * output of an overridden executable; it is used as-is when it contains the
+ * CDP version number, otherwise the CDP version is kept.
+ */
+export function formatChromiumSessionVersion(cdpVersion, productVersion) {
+  if (productVersion && cdpVersion && productVersion.includes(cdpVersion)) {
+    return productVersion;
+  }
+  return cdpVersion;
 }
 
 /**
@@ -44,13 +92,7 @@ export async function launchChromiumSmokeSession({
   if (!['chrome', 'edge', 'brave'].includes(browserName)) {
     throw new Error(`Unsupported Chromium smoke browser: ${browserName}`);
   }
-  const braveExecutable = browserName === 'brave' ? resolveBrowserExecutable('brave') : null;
-  if (browserName === 'brave' && !braveExecutable) {
-    throw new Error(
-      'Brave Browser executable not found. Install Brave or set GA_SMOKE_BRAVE_BIN.',
-    );
-  }
-  const channel = browserName === 'edge' ? 'msedge' : browserName === 'chrome' ? 'chrome' : undefined;
+  const launchTarget = resolveChromiumLaunchTarget(browserName);
   const ownsProfile = !existingProfileDir;
   const profileDir =
     existingProfileDir ??
@@ -85,7 +127,7 @@ export async function launchChromiumSmokeSession({
   ];
 
   const context = await chromium.launchPersistentContext(profileDir, {
-    ...(braveExecutable ? { executablePath: braveExecutable } : { channel }),
+    ...launchTarget,
     headless: false,
     ...(useCdpLoad ? { ignoreDefaultArgs: ['--disable-extensions'] } : {}),
     ...(locale ? { locale } : {}),
@@ -110,7 +152,15 @@ export async function launchChromiumSmokeSession({
   context.on('page', trackPage);
 
   const browser = context.browser();
-  const browserVersion = browser?.version() ?? 'unknown';
+  const rawVersion = browser?.version() ?? 'unknown';
+  // CDP reports only the version number, so a Chrome for Testing run would read
+  // like branded Chrome in the report. Prefix the product name of an overridden
+  // binary (e.g. "Google Chrome for Testing 159.0.8154.112") to keep them apart.
+  const overriddenProduct =
+    browserName !== 'brave' && launchTarget.executablePath
+      ? probeBrowserVersion(launchTarget.executablePath)
+      : null;
+  const browserVersion = formatChromiumSessionVersion(rawVersion, overriddenProduct);
   let extensionId = '';
 
   const cdp = browser ? await browser.newBrowserCDPSession() : null;

@@ -15,6 +15,10 @@ import {
   startMockAiServer,
   startMockObsidianServer,
 } from '../ga-smoke/fixtureServers.mjs';
+import {
+  formatChromiumSessionVersion,
+  resolveChromiumLaunchTarget,
+} from '../ga-smoke/drivers/chromiumDriver.mjs';
 import { parseCliArgs } from '../ga-smoke/index.mjs';
 import {
   assertNoSecretLeak,
@@ -119,6 +123,49 @@ describe('GA Smoke Runner — browser targets', () => {
     expect(resolveBrowserExecutable('brave', { GA_SMOKE_BRAVE_BIN: process.execPath })).toBe(
       process.execPath,
     );
+  });
+
+  it('launches Chrome and Edge through branded channels when no override is set', () => {
+    expect(resolveChromiumLaunchTarget('chrome', {})).toEqual({ channel: 'chrome' });
+    expect(resolveChromiumLaunchTarget('edge', {})).toEqual({ channel: 'msedge' });
+  });
+
+  it('launches Chrome and Edge from GA_SMOKE_<BROWSER>_BIN when it points to a file', () => {
+    expect(resolveChromiumLaunchTarget('chrome', { GA_SMOKE_CHROME_BIN: process.execPath })).toEqual({
+      executablePath: process.execPath,
+    });
+    expect(resolveChromiumLaunchTarget('edge', { GA_SMOKE_EDGE_BIN: process.execPath })).toEqual({
+      executablePath: process.execPath,
+    });
+    // The Chrome override must not leak into another browser.
+    expect(resolveChromiumLaunchTarget('edge', { GA_SMOKE_CHROME_BIN: process.execPath })).toEqual({
+      channel: 'msedge',
+    });
+  });
+
+  it('fails loudly when GA_SMOKE_CHROME_BIN points to a missing file', () => {
+    const missing = path.join(makeTempDir('ga-smoke-bin-'), 'no-such-chrome');
+    expect(() => resolveChromiumLaunchTarget('chrome', { GA_SMOKE_CHROME_BIN: missing })).toThrow(
+      /GA_SMOKE_CHROME_BIN points to a missing executable/,
+    );
+  });
+
+  it('labels an overridden binary with its product name so Chrome for Testing is not read as Chrome', () => {
+    expect(
+      formatChromiumSessionVersion('159.0.8154.112', 'Google Chrome for Testing 159.0.8154.112'),
+    ).toBe('Google Chrome for Testing 159.0.8154.112');
+    expect(formatChromiumSessionVersion('158.0.8127.38', null)).toBe('158.0.8127.38');
+    // A --version string from a different build than the one CDP reports is not trusted.
+    expect(formatChromiumSessionVersion('159.0.8154.112', 'Google Chrome 158.0.8127.38')).toBe(
+      '159.0.8154.112',
+    );
+  });
+
+  it('launches Brave by executable path and rejects non-Chromium browsers', () => {
+    expect(resolveChromiumLaunchTarget('brave', { GA_SMOKE_BRAVE_BIN: process.execPath })).toEqual({
+      executablePath: process.execPath,
+    });
+    expect(() => resolveChromiumLaunchTarget('firefox', {})).toThrow(/Unsupported Chromium smoke browser/);
   });
 });
 
