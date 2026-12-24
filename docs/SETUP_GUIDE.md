@@ -101,7 +101,7 @@
 ポップアップの「一時停止」を押すと自動保存が 30 分止まります。押すたびに 30 分延び、上限は 120 分です。停止中はツールバーに残り分数が出ます。「再開する」で戻せます。停止中も手動記録は使えます。
 
 #### 記録されなかった理由を確認する
-直近の自動記録が見送られた場合は、ポップアップの「直近に記録されなかった理由」に、条件未達・同日重複・プライベートページ・パイプラインエラーの種別と連続回数が表示されます。詳しくは [記録条件](RECORDING_CONDITIONS.md) を参照してください。
+直近の自動記録が見送られた場合は、ポップアップの「直近に記録されなかった理由」に、条件未達・同日重複・プライベートページ・パイプラインエラーの種別と連続回数が表示されます。詳しくは [記録条件](RECORDING_CONDITIONS.md) を参照してください。ブラウザ内蔵ビューアで開いた PDF の本文は記録できません。
 
 #### ダッシュボードへのアクセス
 右上の「⚙」アイコンをクリックすると、新しいタブでダッシュボードが開きます。初回セットアップや設定を見直す場合は、ダッシュボードの「Setup Wizard」ボタンからセットアップウィザードを再表示できます。ダッシュボードは左サイドバーのナビゲーションで構成されています。「パネルを分類で絞り込み」で、表示するパネルを分類ごとに絞れます。
@@ -138,7 +138,7 @@
 - エクスポート / インポート: 設定の移行、ログの取り込み、暗号化バックアップ、GitHub Gist 同期
 
 **「開発中の機能」セクション**（サイドバー最下部）
-- 保存済みコレクション、履歴に聞く、調査レポート一発生成、Webhook エクスポート。仕様は変わる可能性があります
+- 保存済みコレクション、履歴に聞く、調査レポート一発生成、Webhook エクスポート。仕様は変わる可能性があります。Webhook の宛先は https のループバックのみで、履歴からの再送は未対応です
 
 #### 1. Obsidian設定
 *   Obsidian API Key: ステップ1でコピーしたキーを入力。
@@ -471,7 +471,7 @@ Select part of a page, then press "📝 Record Now" in the popup or `Alt+Shift+Y
 "Pause auto-save" in the popup stops automatic recording for 30 minutes. Each press adds 30 minutes, up to 120. The toolbar badge shows the remaining minutes. "Resume now" ends the pause. Manual recording still works while paused.
 
 #### Why a page was not recorded
-When the latest automatic recording was skipped, "Why the last page was not recorded" in the popup shows the reason (condition not met, same-day duplicate, private page, or pipeline error) and how many times in a row. See [Recording Conditions](RECORDING_CONDITIONS.md).
+When the latest automatic recording was skipped, "Why the last page was not recorded" in the popup shows the reason (condition not met, same-day duplicate, private page, or pipeline error) and how many times in a row. See [Recording Conditions](RECORDING_CONDITIONS.md). The text of a PDF opened in the browser's built-in viewer cannot be recorded.
 
 #### Accessing the Dashboard
 Click the "⚙" icon in the top right to open the Dashboard in a new tab. For the initial setup or a settings review, reopen the setup wizard anytime with the "Setup Wizard" button in the dashboard. The Dashboard is organized as a left sidebar. "Filter panels by category" narrows the panels shown.
@@ -508,7 +508,7 @@ Click the "⚙" icon in the top right to open the Dashboard in a new tab. For th
 - **Export / Import**: Settings transfer, log import, encrypted backup, and GitHub Gist sync
 
 **In Development section** (bottom of the sidebar)
-- Saved collections, Ask history, One-shot research report, and Webhook Export. Their behavior may change
+- Saved collections, Ask history, One-shot research report, and Webhook Export. Their behavior may change. Webhook destinations are https loopback only, and resending from the history is not supported
 
 #### 1. Obsidian Settings
 *   **Obsidian API Key**: Paste the key from Step 1.

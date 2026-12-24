@@ -103,3 +103,10 @@ Scenario: 未宣言送信先は遮断される
 
 ## 実装記録（2026-10-30・第三者レビュー対応）
 ✅ 第三者レビュー指摘修正（2026-10-22-05・敵対的レビュー+反証済み報告を受けて）: sender で title を summary と同一 maskText seam でマスク（text 1 行目+title フィールド両方・失敗時 mask-error fail-closed。タイトルはメール/氏名を含みうる最も PII 密度の高いフィールドで docs の「PII マスキング適用」に反していた）・idempotency key の recordId を page URL に変更し実行ごとの traceId を排除（実行跨ぎ同一 key・force 再記録抑止が有効化。⚠履歴行 recordId が page URL になるため将来 resolveRecord 接線 PBI は URL 解決前提の実装が必要）・privacy 判定欠落を fail-closed（`privacy-verdict-absent`・履歴記録・送信しない。判定不明=送ってよいの fail-open を解消。gate の null は端末内記録の重み、export は端末外転送の別重み）・dashboard defaultResend を宣言済み host_permissions マッチャに統一（修正済みゲートの迂回経路を解消。isPrivate: false は履歴 UI の明示的操作=同意の意味論コメント）・`<all_urls>` を URL パース後に match-pattern スキームのみ許可（chrome:///data:/about: 拒否）・resolveRecord 未接線時は Resend ボタン非表示・PERMISSIONS.md/SECURITY.md/payload ヘッダを実挙動に同期（「マスク済みタイトル・マスク済み要約・タグ・URLのみ」「判定が取得できない記録は送信しない」）・savePhase 5-sink・path/origin-permission コメント修正。テスト 9 件追加・フルスイート 1203 ファイル/17595 green・10 連続実行 green・eslint/tsc/check-docs-chars/check-i18n/check-innerhtml-escape 通過。見送り: per-URL mutex 30 秒直列化（宣言 origin 接続時の課題）・E2E matcher コピー（page.evaluate 内 import 不可能、単体が本物を固定）
+
+## v6.10.0 出荷判断(2026-12-24・リリース責任者)
+- 判断: 既知の制限として出荷する(設定 UI は残す)
+- 理由: 送信先許可リストは https/http のループバック 16 件だけで、manifest の host_permissions に宣言されたローカル 16 パターンと一致する。それ以外の送信先は `undeclared-origin` で、ネットワークへ出す前に遮断される(src/background/webhookExport/webhookExportSender.ts)。したがって外部サービスへは配信できない。転送履歴からの再送は resolver が未接線で、パネルは「Resend is not wired in this view.」と表示する(src/dashboard/panels/staticForm/staticPanels.ts)。http のループバックは送信時の https 要件で拒否される
+- 事実確認の注意: 当初の記録は「配信は設計上 100% 遮断」としていたが、2026-12-24 のコード再確認では、https ループバック宛は宣言済みのため遮断対象ではない。https ループバック宛の実配信は実 TLS 受け口が要るため実機未確認(dev-docs/manual-tests/release-ga-smoke.md の項番 10)
+- 利用者向け文書: 宛先は https ループバックのみ(README、PRIVACY、CHROMEWEBSTORE.md、SETUP_GUIDE、FAQ Q68)、履歴からの再送は未対応(SETUP_GUIDE、FAQ Q68)と明記
+- 記録: pbi/2026-12-22-05-chore-partial-feature-ship-decision.md

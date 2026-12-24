@@ -60,7 +60,7 @@ Yasumaro はページを開いただけでは記録しません。**実際に読
 ### 対応範囲と対象外
 
 - 記録できるもの: 記事ページの自動記録、SPA遅延コンテンツの再スキャン（上限2回・1ページ分相当の増加で再記録。スクロールイベントなしの自動追記は対象外）
-- 計画中（未対応）: PDFビューワの本文抽出、動画字幕の取込み
+- 未対応: PDFビューワの本文抽出（PDFは記録対象外です。上の表のPDFしきい値があっても、ブラウザ内蔵ビューアの本文は取得できません）、動画字幕の取込み
 - 記録しないもの: file:// ページ、認証が必要なページ、ペイウォールページ、キャンバス描画ページ
 - 記録できない理由はダッシュボードの診断パネル「取り込み状態」に理由コードと時刻で表示されます（本文・URL・題名は保存しません）
 
@@ -145,7 +145,7 @@ Blank, negative, or non-numeric settings keep the defaults. Periodic checks stop
 ### Coverage and exclusions
 
 - Recorded: article auto-capture, SPA late-content re-scan (up to 2 times, re-records on about a page of growth; auto-append without scroll events is out of scope)
-- Planned (not yet): PDF viewer text extraction, video caption ingestion
+- Not supported: PDF viewer text extraction (PDFs are out of scope; even with the PDF thresholds in the table above, the text of the browser's built-in viewer cannot be obtained), video caption ingestion
 - Never recorded: file:// pages, auth-walled pages, paywalled pages, canvas-rendered pages
 - Unrecordable reasons appear in the dashboard diagnostics panel under capture status as reason code + time (no body, URL, or title is stored)
 

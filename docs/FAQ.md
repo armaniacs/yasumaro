@@ -347,7 +347,7 @@ Obsidian 側でファイルが更新されていた場合は If-Match による�
 
 **Q68. 記録を Webhook で送れますか？（開発中の機能）**
 
-サイドバーの「開発中の機能」→「Webhook エクスポート」で設定します。「Webhook エクスポートを有効にする」をオンにして URL を入力し、必要ならタグ・最小スクロール深度・最小滞在秒数で条件を絞って保存します。宛先は自分の端末で動く https のサーバーに限られます（`localhost` / `127.0.0.1` のポート 27123・27124・11434・1234）。送るのはマスク済みのタイトルと要約、タグ、URL で、結果は「転送履歴」で確認できます。
+サイドバーの「開発中の機能」→「Webhook エクスポート」で設定します。「Webhook エクスポートを有効にする」をオンにして URL を入力し、必要ならタグ・最小スクロール深度・最小滞在秒数で条件を絞って保存します。宛先は自分の端末で動く https のサーバーに限られます（`localhost` / `127.0.0.1` のポート 27123・27124・11434・1234）。送るのはマスク済みのタイトルと要約、タグ、URL で、結果は「転送履歴」で確認できます。現在の制限として、宛先は上記のループバックのみで、外部のサービスには送れません。転送履歴からの再送も未対応です。
 
 **Q69. ターミナルから履歴を検索できますか？（Beta）**
 
@@ -698,7 +698,7 @@ Yes. In "Domain Filter", use "AI Egress Policy (per domain)": enter a domain, ch
 
 **Q68. Can I send records to a webhook? (in development)**
 
-Configure it under "In Development" → "Webhook Export". Turn on "Enable webhook export", enter the URL, optionally narrow by tag, minimum scroll depth and minimum stay seconds, and save. Destinations are limited to https servers on your own machine (`localhost` / `127.0.0.1`, ports 27123, 27124, 11434, 1234). The masked title and summary, tags and URL are sent; results appear in "Transfer History".
+Configure it under "In Development" → "Webhook Export". Turn on "Enable webhook export", enter the URL, optionally narrow by tag, minimum scroll depth and minimum stay seconds, and save. Destinations are limited to https servers on your own machine (`localhost` / `127.0.0.1`, ports 27123, 27124, 11434, 1234). The masked title and summary, tags and URL are sent; results appear in "Transfer History". Current limitations: destinations are the loopback addresses above only, so external services cannot be reached, and resending from the transfer history is not supported.
 
 **Q69. Can I search history from a terminal? (Beta)**
 
