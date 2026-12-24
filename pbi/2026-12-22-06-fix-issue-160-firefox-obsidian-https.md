@@ -38,10 +38,10 @@ Scenario: 既知の制限なら利用者に案内される
 ## 受け入れ基準
 - [ ] Firefox で 3 条件 (HTTPS 証明書未登録、HTTPS 証明書を Firefox に登録済み、HTTP) の接続テスト結果を記録した。Obsidian と Local REST API プラグインの版も記録する
 - [ ] 失敗時のエラー文言が診断パネルとログに出る内容を記録し、原因別 (証明書、権限、ネットワーク) に判定した
-- [ ] 判定が拡張機能側なら、修正と回帰テストを入れた (修正はバグ修正としてフリーズ許可対象)
-- [ ] 判定が Firefox の証明書ストアなら、`docs/OBSIDIAN_SETUP_GUIDE.md` (日英) に Firefox 向け手順を追記した。AMO の説明と README に既知の制限を 1 行で書いた
-- [ ] issue #160 に、現行版での結果と回避策を返信した。報告者から再現情報が得られない場合は、その旨を書いて needs-info にする
-- [ ] 決定 (直す / 既知の制限) が親 PBI に反映されている
+- [x] 判定が拡張機能側なら、修正と回帰テストを入れた (対象外: 実機で環境原因と確定したためコード修正なし)
+- [ ] 判定が Firefox の証明書ストアなら、`docs/OBSIDIAN_SETUP_GUIDE.md` (日英) に Firefox 向け手順を追記した。AMO の説明と README に既知の制限を 1 行で書いた (ガイド・FAQ・README は完了。AMO の説明文はリポジトリに原本が無いため PBI 15 で扱う)
+- [x] issue #160 に、現行版での結果と回避策を返信した (2026-12-24 投稿。クローズは v6.10.0 公開後)
+- [x] 決定 (直す / 既知の制限) が親 PBI に反映されている (親 PBI に「PBI 06 の決定」を追記)
 
 ## テスト戦略
 - 実機: `npm run smoke:ga -- --browsers=firefox --no-assisted` の枠組みは fixture サーバーを使う。HTTPS の自己署名証明書を使う確認は smoke の対象外のため、手動で行う
@@ -96,7 +96,8 @@ Firefox 実機に現行ビルドを `about:debugging` から一時的に読み�
 
 - 判定: 条件 A で失敗し、B で成功したため、拡張機能側の URL・権限・CSP の不具合ではなく、Firefox の証明書ストアが原因 (環境) と確定する。コード修正は不要
 - 案内の有効性: 現行ビルドの Firefox 向け案内は表示され、その手順で解決できた。案内文を変更する必要性は、この確認の範囲では見つかっていない (`security.enterprise_roots.enabled` と HTTP への切り替えを足す案は、必須ではなく任意)
-- 記録できていない項目: Firefox・Obsidian・Local REST API プラグインの版、条件 A で出たメッセージの全文、条件 C (OS ストアのみに登録)、条件 D (HTTP 27123)、Browser Console の確認
+- 記録できていない項目: Firefox・Obsidian・Local REST API プラグインの版、条件 A で出たメッセージの全文、条件 C (OS ストアのみに登録)、条件 D (HTTP 27123)、Browser Console の確認。これらは判定に影響しないため必須としない。ガイドと FAQ の `security.enterprise_roots.enabled` と HTTP 27123 の記述は実機未確認の案内であり、issue #160 への返信には含めていない
+- 反映状況 (2026-12-24): issue #160 に返信済み (クローズは v6.10.0 公開後)。README に 1 行追記済み。AMO の説明文は [PBI 15](2026-12-22-15-docs-store-listings-6-10.md) へ引き継ぎ
 
 ### 未実施 (実機確認が必要)
 

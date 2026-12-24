@@ -41,7 +41,7 @@
 
 - **Chrome**: [Chrome Web Store](https://chromewebstore.google.com/detail/yasumaro-ai-browsing-logg/cpeammcnmfpmlkidciiobmnjnhfkmjlc) で「Chrome に追加」
 - **Edge**: [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/yasumaro-ai-browsing-lo/cajkdicmjjpmmohmiodmilmgkaeeonep) で「入手」
-- **Firefox**: [Firefox Add-ons](https://addons.mozilla.org/ja/firefox/addon/yasumaro-ai-browsing-logger/) で「Firefox へ追加」（ブラウザ内蔵 AI は非対応。外部の AI プロバイダーは利用できます）
+- **Firefox**: [Firefox Add-ons](https://addons.mozilla.org/ja/firefox/addon/yasumaro-ai-browsing-logger/) で「Firefox へ追加」（ブラウザ内蔵 AI は非対応。外部の AI プロバイダーは利用できます。Obsidian へ HTTPS で接続する場合は、証明書を Firefox 自身の証明書ストアに登録してください。手順は [Obsidian 連携ガイド](docs/OBSIDIAN_SETUP_GUIDE.md) を参照）
 
 ストア版は審査を経て公開されるため、GitHub Releases の最新版より反映が遅れる場合があります。
 
@@ -166,7 +166,7 @@ Install from your browser's store.
 
 - **Chrome**: click "Add to Chrome" on the [Chrome Web Store](https://chromewebstore.google.com/detail/yasumaro-ai-browsing-logg/cpeammcnmfpmlkidciiobmnjnhfkmjlc)
 - **Edge**: click "Get" on [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/yasumaro-ai-browsing-lo/cajkdicmjjpmmohmiodmilmgkaeeonep)
-- **Firefox**: click "Add to Firefox" on [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/yasumaro-ai-browsing-logger/) (browser Built-in AI is not supported; external AI providers work)
+- **Firefox**: click "Add to Firefox" on [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/yasumaro-ai-browsing-logger/) (browser Built-in AI is not supported; external AI providers work. To connect to Obsidian over HTTPS, register the certificate in Firefox's own certificate store; see the [Obsidian Integration Guide](docs/OBSIDIAN_SETUP_GUIDE.md))
 
 Store releases go through review, so they may lag behind the latest GitHub Releases build.
 

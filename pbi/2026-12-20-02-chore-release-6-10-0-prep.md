@@ -91,6 +91,10 @@ Scenario: v6.10.0 のリリース後に凍結を解除する
 - 公開物: [13](2026-12-22-13-docs-v6-10-0-release-notes.md) / [14](2026-12-22-14-docs-migration-guide-from-6-8.md) / [15](2026-12-22-15-docs-store-listings-6-10.md) / [16](2026-12-22-16-docs-site-and-blog-6-10.md)
 - 実行とリリース後: [17 hotfix 手順](2026-12-22-17-docs-hotfix-rollback-runbook.md) / [18 リリース後](2026-12-22-18-chore-post-release-6-10-0.md)
 
+### PBI 06 の決定 (2026-12-24)
+
+issue #160 (Firefox から Obsidian へ HTTPS 接続できない) は、実機で環境原因 (Firefox の証明書ストア) と確定した。コード修正はせず、ガイド・FAQ・README に Firefox 向け手順を載せる「既知の制限として案内」とする。issue #160 には返信済みで、クローズは v6.10.0 公開後。未対応の blocker ではない。AMO の説明文への反映は PBI 15 で扱う。
+
 ## 最終ゲート判定
 
 判定基準(M / A / I の区分、項目、判定ルール)の正本は [docs/RELEASE_POLICY.md](../docs/RELEASE_POLICY.md) の「v6.10.0 Go/No-Go 判定基準」節。基準の確定経緯は [02 Go/No-Go](2026-12-22-02-chore-go-no-go-criteria.md)。承認欄はリリース責任者だけが記入する。
