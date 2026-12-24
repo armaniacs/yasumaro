@@ -93,7 +93,7 @@ Scenario: GitHub Release 本文を作る
 | 再同意 | 6.9.24 (同意版の更新) | `src/utils/storage/privacyConsent.ts:24` が `2026-09-08`、6.8.21 は `2026-07-31` (04 の項目 15) |
 | カスタム Base URL | `[Unreleased]` の修正 | 04 の項目 16 と CHANGELOG の `[Unreleased]` |
 | Firefox の初の stable 搭載 | 6.9.0 (実験的サポートとして追加) | 6.8.21 に Firefox の記述なし。README に AMO のリンクあり |
-| Webhook の制限 | 6.9.77 で許可リストをループバック専用 16 件に | 配信が遮断される点は owner 決定 (brief)。CHANGELOG の 6.9.x の記述 (`CHANGELOG.md:295`) と FAQ Q68 の宛先範囲が一致 |
+| Webhook の制限 | 6.9.77 で許可リストをループバック専用 16 件に | 許可リスト 16 件のループバックと `wxt.config.ts` の host_permissions 16 件が一致し、https ループバック宛は配信される。範囲外の宛先は拒否 (`undeclared-origin`)。実機 GA smoke で Edge / Firefox / Brave から `https://127.0.0.1:27123` へ到達済み (controller 確認)。再送は未接続。FAQ Q68 の宛先範囲と一致し修正不要 |
 
 ### CHANGELOG `[6.10.0]` 下書き
 
@@ -131,7 +131,7 @@ Scenario: GitHub Release 本文を作る
 
 既知の制限:
 
-- Webhook エクスポートは、設定画面は表示されるが、送信先が `host_permissions` に宣言されていないため、配信は遮断される。許可される宛先は `localhost` / `127.0.0.1` のポート 27123・27124・11434・1234 に限られる。再送の導線は未接続
+- Webhook エクスポートは実験的な機能で、既定ではオフ。送信できる宛先は、自分の端末上の https サーバー(`localhost` / `127.0.0.1` のポート 27123・27124・11434・1234)に限られ、それ以外の宛先への配信は拒否される。転送履歴からの再送は使えない
 - 意味による再訪の検索(セマンティック recall)は、全文検索を厳密には上回らない
 - 読みかけリマインダーに、あとで通知し直す(スヌーズ)機能はない
 - 記録の取り込み範囲の拡張で、PDF は対象外
