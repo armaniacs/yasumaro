@@ -148,10 +148,49 @@ Go/No-Go 判定: 2026-MM-DD (判定者: <リリース責任者>)
 ### 判定記録欄 (リリース責任者が記入)
 
 ```text
-Go/No-Go 判定:
-結果:
-必須 M1-M6:
+Go/No-Go 判定: 2026-12-31 (判定者: リリース責任者 = リポジトリ owner)
+結果: Go (事後記録)
+  - タグ v6.10.0 (commit 37e25baf1051f58cd6745737b3ecf19df909801a) は、この記録を書く前に push 済みだった。判定はタグ push の後に事後で記録したもの
+  - release.yml run 52852639978 の結果: GitHub Release は作成済み。Chrome Web Store への upload と AMO への submission は成功 (AMO は審査待ち)。Edge Add-ons への upload は HTTP 401 (認証情報) で失敗し、owner が手動で対応する。Edge は承認付き許容として記録していない (未解決の事実として残す)
+必須 M1-M6: 全て満たす
+  - M1: 37e25baf1 で release:check:fast の全カテゴリ PASS (coverage lines 94.8%, branches 89.3%)。validate PASS (PR #321, #328 ほか)
+  - M2: 版 6.10.0 が一致し、CHANGELOG.md に [6.10.0] あり (PR #321)
+  - M3: smoke:ga が Firefox、Edge 159、Brave、Chrome for Testing 159.0.8154.112 で PASS (flow 3 は PARTIAL、不合格 0。PR #313, #315, #326)
+  - M4: 6.8.21 から 6.10.0 への更新検証 26 項目が Edge と Brave で OK (PR #318, #326)
+  - M5: npm audit --omit=dev は 0 件。dev 依存の警告は受容リスクとして記録済み (PR #327)
+  - M6: docs/HOTFIX_ROLLBACK_RUNBOOK.md が揃っている (PR #309)
 承認付き許容の項目:
+  - 項目: A1 Google Chrome での実機 smoke
+    現状: Chrome for Testing 159.0.8154.112 で smoke:ga 合格。Chrome 安定版は未検証
+    理由: 実行環境に Google Chrome 安定版がない
+    影響: Chrome 安定版固有の不具合を公開前に検出できていない可能性がある
+    期限とフォロー: 追加確認なし。Chrome for Testing の結果で承認する
+    承認: リリース責任者 2026-12-31
+  - 項目: A3 AMO 実 sign の事前確認
+    現状: 事前の実 sign は未実施 (AMO は同版再提出を Conflict で拒否するため不可能)。AMO submission 自体は成功し審査待ち
+    理由: 事前に実 sign する手段がない
+    影響: AMO の審査結果次第で、Firefox 版の公開が遅れる、または却下される可能性がある
+    期限とフォロー: AMO 提出は審査待ち。失敗時の再実行はしない
+    承認: リリース責任者 2026-12-31
+  - 項目: A4 PBI 2026-12-09-07 の人手確認 2 項目 (実機手順の通し確認、docs/images/ 8 枚の目視突合せ)
+    現状: 未実施
+    理由: 人による確認が必要で、自動化で代替できない
+    影響: 手順書や画像と実機の表示のずれを公開前に検出できていない可能性がある
+    期限とフォロー: 公開後 7 日以内にリリース責任者が実施する
+    承認: リリース責任者 2026-12-31
+  - 項目: A5 UI 経路と通知の目視 (omnibox、右クリック、Firefox の Alt+Shift+Y、OS 通知クリック、スクリーンリーダー、実機ツールバーポップアップ)
+    現状: 未実施 (自動検証の部分結果のみ。smoke:ga の flow 3 は PARTIAL)
+    理由: 実機での人による操作と目視が必要で、自動化で代替できない
+    影響: 上記の経路や通知で表示や動作の不具合が残っていても公開前に検出できていない
+    期限とフォロー: 公開後 7 日以内にリリース責任者が実機で確認する
+    承認: リリース責任者 2026-12-31
+  - 項目: A6 既知の制限 (PBI 05、PBI 06)
+    現状: PBI 05 は Webhook の既知の制限と、ask-history の回答フローの headed E2E が未確認。PBI 06 は #160 (Firefox の Obsidian HTTPS 接続) で、回避策をガイド・FAQ・README に記載済み
+    理由: PBI 05 は部分実装を既知の制限として出荷する判断。PBI 06 は Firefox の証明書ストアが原因で、コードでは直せない
+    影響: Webhook と ask-history の回答フローに制限がある。Firefox では Obsidian への HTTPS 接続に回避策が要る
+    期限とフォロー: 既知の制限として案内する。#160 のクローズは公開後
+    承認: リリース責任者 2026-12-31
+  - A2 Edge での実機 smoke: Edge 159 で合格したため満たしている。承認は不要
 ```
 
 ### owner 判断の記録 (2026-12-25)

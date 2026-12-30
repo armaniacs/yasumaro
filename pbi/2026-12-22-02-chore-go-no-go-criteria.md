@@ -83,8 +83,8 @@ Go/No-Go 判定: 2026-MM-DD (判定者: <リリース責任者>)
 - [x] 既知 blocker 5 件それぞれに区分(M / A / I)と、解消手順または承認記録に書く条件を割り当てた ― 親 PBI の「blocker 台帳」(責任者確定欄は空)
 - [x] 承認記録の書式を決め、親 PBI に記入欄を用意した ― 書式、架空値の記入例、空の判定記録欄を追加。承認は誰も記入していない
 - [x] 自動ゲートの実行コマンドを、実在する npm script 名で列挙した(`validate`、`test:coverage`、`release:check:fast`、`build`、`check:dependings`、`smoke:ga`) ― package.json で 6 本の存在を確認
-- [ ] 基準の確定後、親 PBI の依存に本 PBI を追記する(更新は取りまとめ担当)
-- [ ] 本 PBI の判定を実際に行った日付と結果(Go / No-Go)を、最終ゲート時に親 PBI へ記録する
+- [x] 基準の確定後、親 PBI の依存に本 PBI を追記する(更新は取りまとめ担当) ― 親 PBI の「前提 PBI」に 02 へのリンクがある
+- [x] 本 PBI の判定を実際に行った日付と結果(Go / No-Go)を、最終ゲート時に親 PBI へ記録する ― 2026-12-31 に Go (事後記録) として親 PBI の判定記録欄に記入
 
 ## テスト戦略
 - 本 PBI は文書の基準づくり。機械検査は `node scripts/check-docs-chars.mjs` のみ
