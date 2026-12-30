@@ -133,6 +133,6 @@ Use a clean profile: no test history and no real site contents in the frame.
 
 ## Version history
 
-- 6.10.0 (2026-12-25): New stable line. Bundles all changes from 6.9.0 through 6.9.88 on top of 6.8.21, including the first Firefox stable build and the end of legacy wa-sqlite migration. See CHANGELOG.md and docs/MIGRATION_GUIDE_FROM_6_8.md.
+- 6.10.0 (2026-12-31): New stable line. Bundles all changes from 6.9.0 through 6.9.88 on top of 6.8.21, including the first Firefox stable build and the end of legacy wa-sqlite migration. See CHANGELOG.md and docs/MIGRATION_GUIDE_FROM_6_8.md.
 - 6.9.88 (2026-12-20): Release candidate after v6.9.87. Retires legacy wa-sqlite migration, adds the optional Brave GA smoke target, and includes security, reliability, and test improvements. See CHANGELOG.md.
 - 6.9.75 (2026-11-11): Release packaging fix so the published package versions stay in sync. No behavior change.
