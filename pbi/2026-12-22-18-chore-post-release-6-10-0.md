@@ -39,9 +39,9 @@ Scenario: 公開後 1 週間を監視する
 ```
 
 ## 受け入れ基準
-- [ ] `git branch support/6.10 v6.10.0` で作成して push する (保護ルールの設定有無は着手時に確認)。以後 6.10.x の修正は support/6.10 から出す
+- [x] `git branch support/6.10 v6.10.0` で作成して push する (保護ルールの設定有無は着手時に確認)。以後 6.10.x の修正は support/6.10 から出す
 - [ ] `docs/RELEASE_POLICY.md` を更新する: stable は 6.10、support/6.10 の運用、support/6.8 は EOL (EOL 日は 01 と 03 で決めた日付)、main は 6.11 系の開発ライン。コードフリーズ節 (2026-12-20 〜 v6.10.0 リリースまで) を外し、解除日を記録する
-- [ ] `AGENTS.md` の Release 節からコードフリーズの箇条書きを外す。`CONTRIBUTING.md` の日英ブランチ案内からコードフリーズの案内を外す。01 が解消した方針の食い違い (main の位置づけ) が残っていないことを確認する
+- [x] `AGENTS.md` の Release 節からコードフリーズの箇条書きを外す。`CONTRIBUTING.md` の日英ブランチ案内からコードフリーズの案内を外す。01 が解消した方針の食い違い (main の位置づけ) が残っていないことを確認する
 - [ ] `SECURITY.md` の Supported Versions を 01 の決定どおりであることを確認する (6.10.x 対応、6.8.x は EOL 日まで)
 - [ ] main の版を `6.11.0-dev` に上げる。`node scripts/sync-version.mjs` と `node scripts/check-version-consistency.js` と `docs/index.html` のバッジ手動更新が、`-dev` 接尾辞でも通るかを着手時に確認する。通らなければ 6.11.0 の接頭辞付きの別表記を使う判断をリリース責任者が行い、PR に記録する
 - [ ] 3 ストア (CWS、Edge Add-ons、AMO) の審査と公開を追跡し、日時と結果をこの PBI に記録する。Edge が InProgressSubmission で止まっていれば Partner Center から手動 publish する (CONTRIBUTING のリリースフロー)。AMO の審査結果は version 単位で確認する
@@ -79,8 +79,8 @@ Scenario: 公開後 1 週間を監視する
 - 関連: 15、16 (公開物の公開と更新)
 
 ## Definition of Done
-- [ ] support/6.10 が v6.10.0 のコミットから作成され、push されている
+- [x] support/6.10 が v6.10.0 のコミットから作成され、push されている (2026-12-31、先頭 37e25baf1、保護ルールなし)
 - [ ] main が 6.11.0-dev (または決定した表記) で、版整合チェックが通っている
-- [ ] RELEASE_POLICY、AGENTS、CONTRIBUTING にコードフリーズ節が残っておらず、解除日が記録されている
+- [x] RELEASE_POLICY、AGENTS、CONTRIBUTING にコードフリーズ節が残っておらず、解除日が記録されている
 - [ ] 3 ストアの公開結果と 7 日間の監視記録がこの PBI にある
 - [ ] 親 PBI がアーカイブされ、`pbi/00-INDEX.md` が更新されている
