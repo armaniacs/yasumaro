@@ -154,6 +154,12 @@ Go/No-Go 判定:
 承認付き許容の項目:
 ```
 
+### owner 判断の記録 (2026-12-25)
+
+- Chrome 項目 (A1): Chrome for Testing 159.0.8154.112 での GA smoke の結果を、Go/No-Go の Chrome 項目の結果として受け入れる (リリース責任者の判断、2026-12-25)。結果の詳細は PBI 07 の記録を参照する
+- 総合の Go/No-Go 判定と上の判定記録欄は、リリース責任者が別途記入する (この記録は判定そのものではない)
+- 同日、版上げ PR で `package.json` ほかを `6.10.0` に上げた。`docs/MIGRATION_GUIDE_FROM_6_8.md` の EOL 絶対日付は公開日の 30 日後で、公開後に確定する (版上げ時点ではプレースホルダーのまま)
+
 ## テスト戦略
 - 文書ゲート: `node scripts/check-docs-chars.mjs`、`scripts/release-checks/index.mjs --category=docs`、`AGENTS.md` の参照先実在テスト (`src/__tests__/agent-doc-references.test.ts`)
 - リリース前ゲート: 最終ツリーで `npm run validate`、`npm run test:coverage`、`npm run release:check:fast`、`npm run build`、`node scripts/check-version-consistency.js`、`npm run check:dependings`
