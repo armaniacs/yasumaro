@@ -248,3 +248,16 @@ ENCRYPTION_SECRET は、6.8.21 の base64 文字列から、更新直後に `{iv
 - マスターパスワード有りのプロファイル、更新前に作った暗号化バックアップの復元、保存済みコレクションとタグ、旧 wa-sqlite DB を持つプロファイル (項目 9)
 - 再同意前に記録が拒否されることの実測、ダッシュボードの診断パネルの表示 (ログは storage から確認した)
 - v6.9.88 から v6.10.0 への更新 (シナリオ 3)
+
+## 実施結果: 6.10.0 最終ツリーでの再実行 (2026-12-31、エージェントがこの Mac で無人実行)
+
+`npm run test:upgrade-6-8` を origin/main の `07855cd893d785fdb146fc7ea9f70132d31590d6` (拡張 6.10.0) で実行した。受け入れ条件のチェックはこの節では付けない。
+
+| ブラウザ | 版 | 結果 |
+|---|---|---|
+| Edge | 159.0.4402.72 | 26 項目すべて OK |
+| Brave | 159.1.101.68 | 26 項目すべて OK |
+
+- 確認できた項目: 同一拡張 ID・プロファイルでの 6.8.21 から 6.10.0 への更新、`onInstalled(update)`、設定値と履歴件数の維持、Obsidian トークンの復号と bearer 送信、API キーが暗号化のままであること、独自 Base URL の `confirmed_provider_origins` と `allowed_urls` への取り込み、移行フラグ 3 種、匿名モードの ENCRYPTION_SECRET の envelope 化、更新後の再同意モーダルと同意の永続、再起動 2 回での冪等性、`STORAGE_MIGRATION_FAILURE` と service worker console error が無いこと
+- 再実行は不要だった (1 回で合格)
+- 実行時に作られる `tmp/upgrade-test/support-6.8` の worktree が残ると、後続の `npm test` が旧版のテストを拾って失敗する。実行後は `git worktree remove --force` で片付ける

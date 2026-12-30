@@ -254,3 +254,28 @@ GA_SMOKE_CHROME_BIN="/tmp/v610-pbi/chrome-for-testing/chrome/mac_arm-159.0.8154.
 - [ ] Chrome for Testing 159.0.8154.112 の結果を Go/No-Go の Chrome 項目として認めるか、Chrome stable での再実行を求めるかを決める
 - [ ] 6.10.0 への版上げ後の最終ツリーで同じ手順を再実行する (この結果は 6.9.88 のツリー)
 - [ ] フロー 3 のブラウザ外枠 UI 3 経路 (`--assisted`) は未確認のまま
+
+## 実施結果: 6.10.0 最終ツリーでの再実行 (2026-12-31、エージェントがこの Mac で無人実行)
+
+操作者の手は借りていない。Chrome は Chrome for Testing での結果で、stable チャネルの結果ではない (判断は上の節と同じくリリース責任者)。受け入れ条件のチェックはこの節では付けない。
+
+| 項目 | 値 |
+|---|---|
+| 拡張の版 | 6.10.0 |
+| コミット | `07855cd893d785fdb146fc7ea9f70132d31590d6` (origin/main、PR #325 まで) |
+| zip SHA256 | chrome / edge `bf47ee06820d93846fbc3b3efc23d86bfe2d7f292fd199fd5926fc902d212fdb`、firefox `8f234ad6de8d2ab212f8f27d7a2fdd009293cbc5b3304d49ed36e0ae1085a5d6` |
+| ブラウザ | Edge 159.0.4402.72、Brave 159.1.101.68、Chrome for Testing 159.0.8154.112、Firefox (ランナーが起動した版) |
+| probe 検査 | edge 75 / firefox 73 / chrome 75 ファイルを走査し、E2E probe の痕跡なし |
+
+| 実行 | 結果 |
+|---|---|
+| `smoke:ga --browsers=edge,firefox,brave --no-assisted` | 合格 (不合格 0)。フロー 3 は一部自動 |
+| `smoke:ga --browsers=chrome --no-assisted` (Chrome for Testing 159) | 合格 (不合格 0)。フロー 3 は一部自動 |
+| `uiAutomation.mjs --browsers=edge,brave,firefox` | 合格。Firefox の Alt+Shift+Y は BiDi の合成キーが届かず自動化不可 (人手確認) |
+
+- フロー 3 の Alt+Shift+Y は Edge / Brave / Chrome でブラウザのアクセラレータ経由の自動確認に合格した。omnibox と右クリックはイベントハンドラ水準 (ブラウザ UI は未経由) で、UI 経路の人手確認は未実施
+- 再実行 1 回: Chrome for Testing の 1 回目は `/tmp/v610-pbi/chrome-for-testing` の展開が不完全で実行ファイルが無く起動できなかった (環境起因)。`npx @puppeteer/browsers install chrome@159.0.8154.112 --path /tmp/v610-pbi/cft2` で入れ直して再実行し合格した。この 1 回目の不合格は拡張の不具合ではない
+- `npm run release:check:fast` は不合格 (build / docs / metadata / manifest / i18n / privacy / tests は合格)。tests は、upgrade-test の worktree 残骸とカバレッジ未生成という環境起因を取り除いて合格した。残る不合格は次の 2 件で、製品側の状態に起因するため修正せず報告に回した。(a) deps: 開発依存の high 脆弱性 5 件 (cheerio-select、css-select、domutils、linkedom、node-forge) に到達可能性メモが無い。(b) dependings: `package-lock.json` の最終コミットが `docs/DEPENDINGS.md` より新しい
+- 固定ポート 11434 / 27123 / 27124 は各ステップを直列に実行して衝突を避けた
+- ja / en-US 表示は edge と chrome で合格。生のメッセージキーの露出なし
+- レポートは `reports/ga-smoke/` 配下 (gitignore 対象)。同じ版・日付のディレクトリに上書きされるため、ブラウザ別の結果は実行ログを正とした
