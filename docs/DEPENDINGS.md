@@ -2,7 +2,7 @@
 
 依存パッケージの棚卸し、ライセンスポリシーとの照合結果、アップデート確認の仕組みと最終確認日、現在の運用方針をまとめた文書。
 
-- 最終確認日: 2026-12-19（開発依存 18 件を最新化し `@peculiar/webcrypto` 2.0.0 の保留を解除。node-forge 1.4.4 で GHSA-86w9 の検出消滅を確認済みで §6.1 の受容は終了。監査スコープは §3 の二層化定義に従う）
+- 最終確認日: 2026-12-31（開発依存 18 件を最新化し `@peculiar/webcrypto` 2.0.0 の保留を解除。node-forge 1.4.4 で GHSA-86w9 の検出消滅を確認済みで §6.1 の受容は終了。監査スコープは §3 の二層化定義に従う）
 - 対象: `package.json` の `dependencies` / `devDependencies` / `overrides`、および lockfile 上の推移依存
 
 ## 1. 依存の全体像
@@ -115,7 +115,7 @@
 ## 4. 現在の扱い
 
 - ランタイム依存は配布物に同梱される。Firefox ビルドでは現行 `@subframe7536/sqlite-wasm` の資産 `wasm/wa-sqlite-async.wasm` を同一オリジンからロードする
-- `THIRD_PARTY_NOTICES.md`: `npm run generate-notices` で手動生成する。CI での自動検証は生成結果が macOS / Linux で差異を出すため 2026-07-19 に削除済み。最終生成は 2026-12-19（765 パッケージ分）で、現在の 765 パッケージと一致
+- `THIRD_PARTY_NOTICES.md`: `npm run generate-notices` で手動生成する。CI での自動検証は生成結果が macOS / Linux で差異を出すため 2026-07-19 に削除済み。最終生成は 2026-12-31（765 パッケージ分）で、現在の 765 パッケージと一致
 - `sbom.json`: CycloneDX 形式。`.gitignore` 対象でコミットしない。CI が生成し、90 日間アーティファクトとして保管する
 - 更新運用: lockfile を事実源とし、バージョン範囲内の更新は lockfile の更新で取り込む。脆弱性は CI（prod スコープ）+ 日常 gate（`validate` 内 audit warn）+ 週次監査（フル）+ リリースゲート（二層判定）+ 文書鮮度検査（`check:dependings`）の 5 層で検出する。各層のスコープ定義は §3 の表を正とし、CI と release で「監査」の意味がずれないようにする。文書数値の更新は `npm run generate:dependings` で行い、§5 の判定文と §6 の受容記録は手書きのままとする
 
@@ -167,3 +167,24 @@
 - 期限・再評価トリガー: web-ext が parse5 8.1.1 以上を含む addons-linter へ更新された時、または lint 対象に外部由来の HTML を加える時。月次トリアージで確認する
 - 記録日: 2026-12-22
 - 承認（リリース責任者）: 2026-12-22 のオーナー判断（到達性確認の上で受容記録を登録）
+
+### 6.4 HTML / DOM 解析系・node-forge の dev 依存 HIGH（2026-12-31 受容）
+
+- 対象（CVE / GHSA・CVSS）: フル監査の HIGH 5 件（cheerio-select、css-select、domutils、linkedom、node-forge）。識別子は次のとおり
+  - domutils（<=4.0.2。cheerio-select / css-select / linkedom への連鎖の原因）: GHSA-42H4-GPJH-8XHF（`removeSubsets()` の CPU 過大消費）、GHSA-67QX-9G9R-35QR（`getFeed()` で入れ子の feed item がメディアを増殖）。ほか moderate の GHSA-QX47-VPJG-465W、GHSA-F3VC-4W2G-4762、GHSA-5PWF-QWQ7-CWXJ、GHSA-PVQX-4GHW-X6GP
+  - cheerio-select、css-select、linkedom: 上記 domutils と css-what の moderate 検出に由来する連鎖検出で、固有の識別子はない
+  - node-forge（<=1.4.6）: GHSA-Q5XR-2C22-5QFR、GHSA-WH4R-FJR5-FJ52、GHSA-7V6X-962F-PQ9P、GHSA-9QHM-WQ3J-J774、GHSA-6JP5-WPXX-G65C、GHSA-54MV-5QQW-JJMG（証明書検証・TLS・DoS 系。修正は 1.5.0）
+- 経路（バージョン付きチェーン・dev / prod の別）: 全て devDependencies
+  - domutils / css-select / linkedom: wxt@0.21.5 ← linkedom@0.18.14 ← css-select@7.0.0 / domutils
+  - cheerio-select / css-select / domutils: web-ext@10.10.0 ← addons-linter@10.17.0 ← cheerio@1.2.0 ← cheerio-select@2.1.0 ← css-select@5.2.2 ← domutils
+  - node-forge@1.4.5: web-ext@10.10.0 ← @devicefarmer/adbkit@4.2.1、および jsdom@31.3.0 ← undici@8.14.1
+  - `npm audit --omit=dev` は 0 件
+- 到達不能の根拠（出荷物混入の有無・未使用機能の裏付け・発火条件）:
+  - いずれも devDependencies で、出荷物（dist / ストア zip）に同梱されない。本番依存の監査は 0 件
+  - wxt の linkedom はビルド時に自前の HTML エントリを解析するだけ、web-ext / addons-linter / cheerio は自前でビルドした拡張の検査と AMO 提出だけ、jsdom は単体テストの DOM 実装だけに使われる。いずれも信頼できない入力を渡す経路がない
+  - 当拡張は Android で動作せず、adbkit の ADB 認証路は未使用。node-forge の TLS・証明書検証機能を呼ぶ処理は当リポジトリにない
+  - 発火には深く入れ子になった DOM や細工した証明書が必要で、入力が自リポジトリ由来の固定成果物であるため攻撃者が差し込めない。起きうる最悪の結果は開発者ローカルまたは CI job の異常終了・遅延で、出荷物への影響はない
+- 受容内容（何を・どこまで許容するか）: 上記 5 件の dev-only HIGH を既知・受容として v6.10.0 の出荷を継続する。lint・ビルド・テストに信頼しない HTML や証明書を渡す運用は行わない
+- 期限・再評価トリガー: v6.10.0 リリース後の最初の月次トリアージ。wxt / web-ext / jsdom の更新で修正版を含む domutils・node-forge 1.5.0 以上が入った時
+- 記録日: 2026-12-31
+- 承認（リリース責任者）: オーナー判断（dev 依存の警告は受容リスクとして記録する方針）
