@@ -22,7 +22,7 @@ Scenario: stable の保守ブランチを切る
 
 Scenario: main を次の開発ラインに進める
   Given support/6.10 が作成済みである
-  When  main の版を 6.11.0-dev に上げる
+  When  main の版を 6.11.0 (開発中・タグなし) に上げる
   Then  版管理ファイルが node scripts/sync-version.mjs で同期され、node scripts/check-version-consistency.js が通る
   And   CHANGELOG.md の先頭に空の [Unreleased] がある
 
@@ -43,7 +43,7 @@ Scenario: 公開後 1 週間を監視する
 - [ ] `docs/RELEASE_POLICY.md` を更新する: stable は 6.10、support/6.10 の運用、support/6.8 は EOL (EOL 日は 01 と 03 で決めた日付)、main は 6.11 系の開発ライン。コードフリーズ節 (2026-12-20 〜 v6.10.0 リリースまで) を外し、解除日を記録する
 - [x] `AGENTS.md` の Release 節からコードフリーズの箇条書きを外す。`CONTRIBUTING.md` の日英ブランチ案内からコードフリーズの案内を外す。01 が解消した方針の食い違い (main の位置づけ) が残っていないことを確認する
 - [ ] `SECURITY.md` の Supported Versions を 01 の決定どおりであることを確認する (6.10.x 対応、6.8.x は EOL 日まで)
-- [ ] main の版を `6.11.0-dev` に上げる。`node scripts/sync-version.mjs` と `node scripts/check-version-consistency.js` と `docs/index.html` のバッジ手動更新が、`-dev` 接尾辞でも通るかを着手時に確認する。通らなければ 6.11.0 の接頭辞付きの別表記を使う判断をリリース責任者が行い、PR に記録する
+- [ ] main の版を `6.11.0` に上げる(リリース責任者が接尾辞なしと決定。開発中でありタグは打たない。`release.yml` はタグと `package.json` の一致を検証するため、リリース準備が整うまで `v6.11.0` を打たない)。`node scripts/sync-version.mjs` と `docs/index.html` のバッジ手動更新を行い、`node scripts/check-version-consistency.js` が通ることを確認する
 - [ ] 3 ストア (CWS、Edge Add-ons、AMO) の審査と公開を追跡し、日時と結果をこの PBI に記録する。Edge が InProgressSubmission で止まっていれば Partner Center から手動 publish する (CONTRIBUTING のリリースフロー)。AMO の審査結果は version 単位で確認する
 - [ ] 公開後 7 日間は、新規 issue、ストアのレビュー、`pbi/` の監視中 PBI (`2026-09-22-11-backlog-defense-in-depth-hardening.md`、`2026-09-25-26-backlog-wasm-binary-reproducibility-watch.md`、`2026-11-08-18-backlog-default-doh.md`、`2026-10-18-00-backlog-security-audit-run2.md`) の発火条件を毎日確認する。issue の確認先と記録の方法は着手時に決め、メトリクス (新規 issue 数、重大度、ストアの評価) を表にして残す
 - [ ] 凍結解除後に、リリース中に保留した feat や Dependabot の整理を再開してよいことを `pbi/00-INDEX.md` に書く。AI モデルの四半期レビュー (`2026-11-07-backlog-ai-model-review.md`、次回 2027-01) の担当を引き継ぐ
@@ -52,7 +52,7 @@ Scenario: 公開後 1 週間を監視する
 
 ## テスト戦略
 - ブランチ確認: `git rev-parse support/6.10` と `git rev-parse v6.10.0^{commit}` が一致する
-- 版の整合: 6.11.0-dev への更新後に `node scripts/check-version-consistency.js`、`node scripts/release-checks/index.mjs --category=metadata`
+- 版の整合: 6.11.0 への更新後に `node scripts/check-version-consistency.js`、`node scripts/release-checks/index.mjs --category=metadata`
 - 文書ゲート: `node scripts/check-docs-chars.mjs`、`npx vitest run src/__tests__/agent-doc-references.test.ts`、`npm run validate`
 - 凍結解除の確認: `grep -n "コードフリーズ" docs/RELEASE_POLICY.md AGENTS.md CONTRIBUTING.md` で、解除済みの節に凍結中を示す記述が残っていないこと (grep が 0 件で exit 1 になる点に注意)
 
@@ -80,7 +80,7 @@ Scenario: 公開後 1 週間を監視する
 
 ## Definition of Done
 - [x] support/6.10 が v6.10.0 のコミットから作成され、push されている (2026-12-31、先頭 37e25baf1、保護ルールなし)
-- [ ] main が 6.11.0-dev (または決定した表記) で、版整合チェックが通っている
+- [ ] main が 6.11.0 (開発中) で、版整合チェックが通っている
 - [x] RELEASE_POLICY、AGENTS、CONTRIBUTING にコードフリーズ節が残っておらず、解除日が記録されている
 - [ ] 3 ストアの公開結果と 7 日間の監視記録がこの PBI にある
 - [ ] 親 PBI がアーカイブされ、`pbi/00-INDEX.md` が更新されている
