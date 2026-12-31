@@ -192,4 +192,18 @@ describe('createNotificationHandlers', () => {
     expect(claimStore.releaseRecoveryOwner).toHaveBeenCalledWith('https://example.com/page', 'manual');
     expect(pendingStorage.removePendingPages).toHaveBeenCalledWith(['https://example.com/page']);
   });
+
+  it('keeps the pending page when the record result is failure', async () => {
+    const pendingStorage = await import('../../../utils/pendingStorage.js');
+    vi.mocked(pendingStorage.getPendingPages).mockResolvedValueOnce([
+      { title: 'Example', url: 'https://example.com/page' },
+    ] as never);
+    mockNotificationDeps.record.mockResolvedValueOnce({ success: false });
+    const { onButtonClicked } = createNotificationHandlers(mockNotificationDeps as never);
+
+    await onButtonClicked('privacy-confirm-encoded', 0);
+
+    expect(mockNotificationDeps.record).toHaveBeenCalledTimes(1);
+    expect(pendingStorage.removePendingPages).not.toHaveBeenCalled();
+  });
 });

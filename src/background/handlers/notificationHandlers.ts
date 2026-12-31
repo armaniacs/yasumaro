@@ -117,10 +117,11 @@ export function createNotificationHandlers(deps: NotificationHandlersDeps) {
                         // A failed claim leaves the pending page in place: the
                         // user can retry once the other owner finishes.
                         if (await claimRecoveryOwner(url, 'manual')) {
+                            let result: RecordingResult | undefined;
                             try {
                                 // PBI 2026-09-12-04: source policy (force, duplicate
                                 // check, record type) lives in the shared builder.
-                                await deps.record(buildRecordRequest('notification-confirm', {
+                                result = await deps.record(buildRecordRequest('notification-confirm', {
                                     title: page.title,
                                     url: page.url,
                                     content: '',
@@ -128,7 +129,12 @@ export function createNotificationHandlers(deps: NotificationHandlersDeps) {
                             } finally {
                                 await releaseRecoveryOwner(url, 'manual');
                             }
-                            await removePendingPages([url]);
+                            // PBI 2027-01-01-08: a failed record keeps the pending
+                            // page so the recovery path registered by the pipeline is
+                            // not deleted immediately after it was created.
+                            if (result?.success) {
+                                await removePendingPages([url]);
+                            }
                             return;
                         }
                         await logWarn(
