@@ -98,7 +98,7 @@ grep -rn "wxt.config" __tests__ src/__tests__ | head -30
 
 ## 実施結果 (2026-12-31)
 
-- 共有定数を `src/utils/amoAddonId.ts` の `GECKO_ADDON_ID` に置き、`wxt.config.ts` と `scripts/publish/amo-submit.mjs` が同じ定義を参照するようにした。リリーススクリプトは Node 26 の型ストリッピングで `.ts` を直接 import し、`wxt.config.ts` は副作用ごと読み込まない
+- 共有定数を `src/utils/amoAddonId.ts` の `GECKO_ADDON_ID` に置き、`wxt.config.ts` と `scripts/publish/amo-submit.mjs` が同じ定義を参照するようにした。リリーススクリプトは Node 26 の型ストリッピングで `.ts` を直接 import し、`wxt.config.ts` は副作用ごと読み込まない。判断は PR #332 に記録済み
 - `__tests__/wxt.config.test.ts` に Firefox manifest の `browser_specific_settings.gecko.id` が共有定数と一致することを確認するテストを追加した
 - `scripts/__tests__/publish-stores.test.ts` の期待値を `GECKO_ADDON_ID` 参照に変更し、文字列リテラルを除去した
 - 負の証明: `wxt.config.ts` の id を `wrong@example.invalid` に一時変更して `wxt.config.test.ts` が 1 件失敗すること、`amo-submit.mjs` の引数を同値に一時変更して `publish-stores.test.ts` が 1 件失敗することを確認し、原状復帰後に 67 tests が成功することを確認した
