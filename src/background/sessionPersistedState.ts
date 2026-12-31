@@ -1,3 +1,5 @@
+import { getSessionStoragePort } from '../utils/storage/sessionStoragePort.js';
+
 /**
  * Shared restore-once state persisted to chrome.storage.session.
  * Used by service-worker-lifetime counters/tokens (envelope policy, digest
@@ -25,7 +27,7 @@ export function createSessionPersistedState<T>(options: {
 
   const persist = (value: T): void => {
     try {
-      void chrome.storage.session.set({ [key]: value }).catch(() => undefined);
+      void getSessionStoragePort().set({ [key]: value }).catch(() => undefined);
     } catch {
       // Best-effort; in-memory state still protects this SW lifetime.
     }
@@ -38,7 +40,7 @@ export function createSessionPersistedState<T>(options: {
     restore() {
       restorePromise ??= (async () => {
         try {
-          const stored = (await chrome.storage.session.get(key)) as Record<string, unknown>;
+          const stored = (await getSessionStoragePort().get(key)) as Record<string, unknown>;
           if (!mutated) {
             const parsed = validate(stored[key], current);
             if (parsed !== null) current = parsed;
@@ -71,7 +73,7 @@ export function createSessionPersistedState<T>(options: {
       restored = false;
       restorePromise = null;
       try {
-        void chrome.storage.session.remove(key).catch(() => undefined);
+        void getSessionStoragePort().remove(key).catch(() => undefined);
       } catch {
         // Test environments without session storage; in-memory reset suffices.
       }

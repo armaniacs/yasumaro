@@ -7,6 +7,7 @@
 import { Mutex } from '../utils/Mutex.js';
 import { logWarn } from '../utils/logger/api.js';
 import { ErrorCode } from '../utils/logger/types.js';
+import { getSessionStoragePort } from '../utils/storage/sessionStoragePort.js';
 import { errorMessage } from '../utils/errorUtils.js';
 import { generateId, hasSecureRandom } from '../utils/generateId.js';
 
@@ -74,7 +75,7 @@ function generateToken(): string {
 
 async function loadMap(): Promise<TokenMap> {
   try {
-    const stored = await chrome.storage.session.get(CONFIRM_TOKENS_SESSION_KEY) as Record<string, TokenMap | undefined>;
+    const stored = await getSessionStoragePort().get(CONFIRM_TOKENS_SESSION_KEY) as Record<string, TokenMap | undefined>;
     return (stored[CONFIRM_TOKENS_SESSION_KEY] as TokenMap) ?? {};
   } catch (e) {
     // PBI 2026-09-18-06: a load failure used to be invisible (empty catch).
@@ -87,7 +88,7 @@ async function loadMap(): Promise<TokenMap> {
 }
 
 async function saveMap(map: TokenMap): Promise<void> {
-  await chrome.storage.session.set({ [CONFIRM_TOKENS_SESSION_KEY]: map });
+  await getSessionStoragePort().set({ [CONFIRM_TOKENS_SESSION_KEY]: map });
 }
 
 /**
@@ -192,7 +193,7 @@ export async function verifyConfirmToken(
 
 /** Test helpers */
 export async function __resetConfirmTokensForTesting(): Promise<void> {
-  try { await chrome.storage.session.remove(CONFIRM_TOKENS_SESSION_KEY); } catch (e) { await logTokenPersistFailure('reset', e); }
+  try { await getSessionStoragePort().remove(CONFIRM_TOKENS_SESSION_KEY); } catch (e) { await logTokenPersistFailure('reset', e); }
 }
 export function __resetConfirmTokenForTesting(): void {
   // Synchronous wrapper for legacy tests that expect sync reset; fire-and-forget

@@ -1,3 +1,5 @@
+import { getSessionStoragePort } from '../utils/storage/sessionStoragePort.js';
+
 /**
  * swStatePersistence.ts
  * Persists short-lived Service Worker module state to chrome.storage.session
@@ -13,7 +15,7 @@ const AUTO_SAVED_BADGE_TABS_KEY = 'serviceWorkerAutoSavedBadgeTabs';
 
 export async function loadCacheInitializedState(): Promise<boolean> {
     try {
-        const stored = await chrome.storage.session.get(CACHE_INITIALIZED_KEY) as Record<string, boolean | undefined>;
+        const stored = await getSessionStoragePort().get(CACHE_INITIALIZED_KEY) as Record<string, boolean | undefined>;
         return stored[CACHE_INITIALIZED_KEY] ?? false;
     } catch {
         return false;
@@ -22,7 +24,7 @@ export async function loadCacheInitializedState(): Promise<boolean> {
 
 export async function saveCacheInitializedState(value: boolean): Promise<void> {
     try {
-        await chrome.storage.session.set({ [CACHE_INITIALIZED_KEY]: value });
+        await getSessionStoragePort().set({ [CACHE_INITIALIZED_KEY]: value });
     } catch {
         // Best-effort; in-memory flag still protects this SW lifetime.
     }
@@ -73,7 +75,7 @@ export function createCacheInitializedFlag(): CacheInitializedFlag {
 
 export async function loadAutoSavedBadgeTabs(): Promise<Set<number>> {
     try {
-        const stored = await chrome.storage.session.get(AUTO_SAVED_BADGE_TABS_KEY) as Record<string, number[] | undefined>;
+        const stored = await getSessionStoragePort().get(AUTO_SAVED_BADGE_TABS_KEY) as Record<string, number[] | undefined>;
         return new Set(stored[AUTO_SAVED_BADGE_TABS_KEY] ?? []);
     } catch {
         return new Set();
@@ -82,7 +84,7 @@ export async function loadAutoSavedBadgeTabs(): Promise<Set<number>> {
 
 export async function saveAutoSavedBadgeTabs(tabs: Set<number>): Promise<void> {
     try {
-        await chrome.storage.session.set({ [AUTO_SAVED_BADGE_TABS_KEY]: Array.from(tabs) });
+        await getSessionStoragePort().set({ [AUTO_SAVED_BADGE_TABS_KEY]: Array.from(tabs) });
     } catch {
         // Best-effort; in-memory set still protects this SW lifetime.
     }

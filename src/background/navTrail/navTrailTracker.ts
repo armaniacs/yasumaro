@@ -27,6 +27,7 @@ import { isDomainAllowed } from '../../utils/domainUtils.js';
 import { errorMessage } from '../../utils/errorUtils.js';
 import { logWarn } from '../../utils/logger/api.js';
 import { ErrorCode } from '../../utils/logger/types.js';
+import { getSessionStoragePort } from '../../utils/storage/sessionStoragePort.js';
 
 import {
   getNavTrailConsent,
@@ -54,7 +55,7 @@ const mutex = new Mutex();
 
 async function readMap(): Promise<TabNavMap> {
   try {
-    const result = await chrome.storage.session.get(NAV_TRAIL_SESSION_KEY);
+    const result = await getSessionStoragePort().get(NAV_TRAIL_SESSION_KEY);
     const stored = result[NAV_TRAIL_SESSION_KEY];
     if (typeof stored !== 'object' || stored === null || Array.isArray(stored)) {
       return {};
@@ -67,7 +68,7 @@ async function readMap(): Promise<TabNavMap> {
 
 async function writeMap(map: TabNavMap): Promise<void> {
   try {
-    await chrome.storage.session.set({ [NAV_TRAIL_SESSION_KEY]: map });
+    await getSessionStoragePort().set({ [NAV_TRAIL_SESSION_KEY]: map });
   } catch (error) {
     // The trail is optional context; a session-storage failure must not block
     // the VALID_VISIT handler that awaits onTabUrlChanged before recording.
@@ -175,7 +176,7 @@ export async function resolveNavTrailFields(
 export async function clearAllNavTrail(): Promise<void> {
   await mutex.acquire();
   try {
-    await chrome.storage.session.remove(NAV_TRAIL_SESSION_KEY);
+    await getSessionStoragePort().remove(NAV_TRAIL_SESSION_KEY);
   } catch (error) {
     void logWarn(
       'Failed to clear nav trail map',

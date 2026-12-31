@@ -5,6 +5,8 @@
  * making them impossible to unit test without a full `chrome` global mock.
  */
 
+import { getSessionStoragePort } from './storage/sessionStoragePort.js';
+
 export interface Clock {
   now(): number;
 }
@@ -43,7 +45,12 @@ export const CHROME_STORAGE_PORT: AreaStoragePort = {
     return chromeStorageAreaAdapter(chrome.storage.local);
   },
   get session() {
-    return chromeStorageAreaAdapter(chrome.storage.session);
+    return {
+      get: <T extends Record<string, unknown>>(keys: string[]) =>
+        getSessionStoragePort().get(keys) as Promise<Partial<T>>,
+      set: (items: Record<string, unknown>) => getSessionStoragePort().set(items),
+      remove: (keys: string[]) => getSessionStoragePort().remove(keys),
+    };
   },
 };
 

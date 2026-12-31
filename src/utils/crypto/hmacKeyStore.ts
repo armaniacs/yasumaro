@@ -21,6 +21,7 @@ import {
 } from './primitives.js';
 import { loadDurableWrappingKey, saveDurableWrappingKey } from './durableKeyStore.js';
 import { hmacSignerForKey, type HmacSigner } from './hmacSigner.js';
+import { getSessionStoragePort } from '../storage/sessionStoragePort.js';
 
 // ============================================================================
 // Wrapping-key candidate stores — internal seam (PBI 2026-09-15-12)
@@ -40,7 +41,7 @@ export interface WrappingKeyCandidateStores {
 function defaultWrappingKeyStores(): WrappingKeyCandidateStores {
     return {
         async getSession(): Promise<string | undefined> {
-            const sessionResult = await chrome.storage.session.get(HMAC_WRAPPING_KEY_SESSION);
+            const sessionResult = await getSessionStoragePort().get(HMAC_WRAPPING_KEY_SESSION);
             return sessionResult[HMAC_WRAPPING_KEY_SESSION] as string | undefined;
         },
         async getLegacyLocal(): Promise<string | undefined> {
@@ -207,7 +208,7 @@ async function getOrCreateHmacWrappingKeyLocked(): Promise<CryptoKey> {
                     ['wrapKey', 'unwrapKey', 'encrypt', 'decrypt']
                 );
                 // Cache in session for this browser session
-                await chrome.storage.session.set({ [HMAC_WRAPPING_KEY_SESSION]: localStored });
+                await getSessionStoragePort().set({ [HMAC_WRAPPING_KEY_SESSION]: localStored });
                 return key;
             }
             throw new Error('no legacy local KEK');
@@ -245,7 +246,7 @@ async function getOrCreateHmacWrappingKeyLocked(): Promise<CryptoKey> {
     // durable store (IndexedDB) and cache it in session.
     const keyBytes = webcrypto.getRandomValues(new Uint8Array(32));
     const keyBase64 = bytesToBase64(keyBytes);
-    await chrome.storage.session.set({ [HMAC_WRAPPING_KEY_SESSION]: keyBase64 });
+    await getSessionStoragePort().set({ [HMAC_WRAPPING_KEY_SESSION]: keyBase64 });
     const key = await webcrypto.subtle.importKey(
         'raw',
         keyBytes as BufferSource,

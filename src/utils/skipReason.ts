@@ -83,16 +83,18 @@ export function normalizeSkipReason(value: unknown): LastSkipReason | null {
 }
 
 /** chrome.storage.session accessor — undefined outside the extension. */
-interface ChromeSessionArea {
-  get: (key: string) => Promise<Record<string, unknown>>;
-  set: (items: Record<string, unknown>) => Promise<void>;
-}
+import {
+  getSessionStoragePort,
+  isSessionStorageAvailable,
+  type SessionStoragePort,
+} from './storage/sessionStoragePort.js';
 
-function sessionArea(): ChromeSessionArea | undefined {
-  const holder = globalThis as { chrome?: { storage?: { session?: ChromeSessionArea } } };
-  const area = holder.chrome?.storage?.session;
-  if (!area || typeof area.get !== 'function' || typeof area.set !== 'function') return undefined;
-  return area;
+function sessionArea(): SessionStoragePort | undefined {
+  try {
+    return isSessionStorageAvailable() ? getSessionStoragePort() : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
