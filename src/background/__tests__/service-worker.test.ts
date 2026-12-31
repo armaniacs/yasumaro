@@ -1734,8 +1734,8 @@ describe('service-worker handlers', () => {
 
         it('creates the daily-purge and offline-network-retry alarms', async () => {
             serviceWorker.init();
-            // PBI 2026-10-05-12: local-md rows gained async install hooks, so
-            // later static rows land after microtask turns — drain first.
+            // Async install hooks (review-summary) run before later static rows
+            // land — drain first.
             await drainMacrotask();
             expect(chrome.alarms.create).toHaveBeenCalledWith(
                 'yasumaro-daily-purge',
@@ -1745,6 +1745,15 @@ describe('service-worker handlers', () => {
                 'yasumaro-offline-network-retry',
                 { periodInMinutes: 5 }
             );
+        });
+
+        it('runs initExportScheduler exactly once per startup (sole install owner)', async () => {
+            const { initExportScheduler } = await import('../localMarkdownIdleFlusher.js');
+            vi.mocked(initExportScheduler).mockClear();
+
+            await serviceWorker.init();
+
+            expect(initExportScheduler).toHaveBeenCalledTimes(1);
         });
 
         it('installs all alarms via the registry (session-timeout + review-summary included)', async () => {
