@@ -14,16 +14,12 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
-### 2027-01-01 大局的コード改善 round6 追補 Wave1/2 (6件) ― ⬜ 未着手 🔧非機能追加
+### 2027-01-01 大局的コード改善 round6 追補 Wave2 (2件) ― ⬜ 未着手 🔧非機能追加
 
-深掘りで全件同列実装と決めた未実施候補を、6 PBI・2 wave で実装する。Wave1 は A1/A2/A3/B1 の 4 並列、Wave2 は B2/C の 2 並列。設計は `docs/superpowers/specs/2027-01-01-remaining-candidates-design.md`、計画は `docs/superpowers/plans/2027-01-01-remaining-candidates-plan.md`。
+深掘りで全件同列実装と決めた未実施候補の Wave2。Wave1 (16〜19) は完了・アーカイブ済み。設計は `docs/superpowers/specs/2027-01-01-remaining-candidates-design.md`、計画は `docs/superpowers/plans/2027-01-01-remaining-candidates-plan.md`。
 
 | NN | PBI | テーマ | SP | wave |
 |---|---|---|---:|---|
-| 16 | [session storage の SessionStoragePort 全面移行](2027-01-01-16-refactor-session-storage-port.md) | A1 永続化基盤 | 5 | Wave1 |
-| 17 | [local Markdown scheduler の単一 install owner](2027-01-01-17-fix-local-md-scheduler-single-owner.md) | A2 実行基盤 | 2 | Wave1 |
-| 18 | [publish polling / Chromium launch helper の共通化](2027-01-01-18-refactor-script-helper-ssot.md) | A3 script SSOT | 3 | Wave1 |
-| 19 | [savedCollectionsPanel の View/Actions 境界整理](2027-01-01-19-refactor-saved-collections-panel-boundary.md) | B1 コレクション UI | 3 | Wave1 |
 | 20 | [collection clause 変換 / V2 fan-out の共通化](2027-01-01-20-refactor-collection-query-ssot.md) | B2 コレクション query | 4 | Wave2 |
 | 21 | [表示 locale と安全な外部リンクの統一](2027-01-01-21-refactor-locale-and-safe-links.md) | C 表示・リンク | 4 | Wave2 |
 
@@ -1050,6 +1046,10 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 |---|---|---|---:|
 | 13 | [リリーススクリプトの成果物保護と version/CHANGELOG 単一化](../dev-docs/archived/pbi/2027-01-01-13-fix-release-script-ssot.md) | release / script SSOT | 完了・アーカイブ済み |
 | 15 | [storage 境界と MV3 session state の整理](../dev-docs/archived/pbi/2027-01-01-15-refactor-storage-boundaries.md) | storage / session state | 完了・アーカイブ済み |
+| 16 | [session storage の SessionStoragePort 全面移行](../dev-docs/archived/pbi/2027-01-01-16-refactor-session-storage-port.md) | A1 永続化基盤 | 完了・アーカイブ済み |
+| 17 | [local Markdown scheduler の単一 install owner](../dev-docs/archived/pbi/2027-01-01-17-fix-local-md-scheduler-single-owner.md) | A2 実行基盤 | 完了・アーカイブ済み |
+| 18 | [publish polling / Chromium launch helper の共通化](../dev-docs/archived/pbi/2027-01-01-18-refactor-script-helper-ssot.md) | A3 script SSOT | 完了・アーカイブ済み |
+| 19 | [savedCollectionsPanel の View/Actions 境界整理](../dev-docs/archived/pbi/2027-01-01-19-refactor-saved-collections-panel-boundary.md) | B1 コレクション UI | 完了・アーカイブ済み |
 
 ### 2027-01-01 大局的コード改善 round6 (12件) 完了 ― 2027-01-01-01〜12
 
@@ -3500,7 +3500,7 @@ backlog: [2026-09-05-00-backlog-arch5.md](../dev-docs/archived/pbi/2026-09-05-00
 | ⬜ 未着手・🔶 仕上げ待ち | 2（`2026-12-20-02` リリース準備継続中、`2026-12-09-07` 実機確認待ちの部分実装） |
 | ⛔ 見送り・将来候補・条件待ち | 11（見送り 1: `2026-11-24-09` / 将来候補 4: `2026-11-24-10〜13` / トリガー・ゲート待ち・継続運用 6: `09-22-11`, `09-25-26`, `09-25-29`, `09-25-30`, `11-07-backlog`, `11-08-18`） |
 | **`pbi/` 残存ファイル合計** | **75 ファイル（INDEX 1 / 個別 PBI 22 / backlog・監査台帳 52。2027-01-01 実測）** |
-| アーカイブ済みPBI | 1801（`dev-docs/archived/pbi/*.md`、2027-01-01 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
+| アーカイブ済みPBI | 1805（`dev-docs/archived/pbi/*.md`、2027-01-01 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
 | アーカイブ済み実装計画 | 189（`dev-docs/archived/plans/*.md`、2026-12-19 実測） |
 
 ※ 2027-01-01 追記 (大局的コード改善 round6): PBI 2027-01-01-01〜12 を起票・実装・完了・アーカイブし、`pbi/` 残存 74→75 (個別 PBI 22 のまま、台帳 51→52)、アーカイブ済み PBI 1787→1799。validate 1433 files / 20,092 tests 全緑、build 緑。

@@ -52,5 +52,5 @@ Scenario: 保存経路は 1 本
 
 ## Definition of Done
 - [x] 実装・テスト完了
-- [ ] `npm run validate` / `npm run build` 緑
-- [ ] PBI をアーカイブし INDEX/CHANGELOG 更新
+- [x] `npm run validate` / `npm run build` 緑
+- [x] PBI をアーカイブし INDEX/CHANGELOG 更新

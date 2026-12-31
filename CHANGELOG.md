@@ -13,6 +13,8 @@
 ### 修正
 
 - ナビゲーション軌跡のセッションストレージ書き込み・削除に失敗しても、ページ記録 (VALID_VISIT) を止めず警告ログだけ残すようにした(PBI 2027-01-01-01)
+- local Markdown スケジューラの重複 install を解消し、同一 timing の連続起動で alarm を再作成しないようにした(PBI 2027-01-01-17)
+- 保存済みコレクション一覧の二重描画を解消し、v2 コレクションの条件要約が欠落しないようにした(PBI 2027-01-01-19)
 - SQLite 障害カウンタの復元前に障害を記録しても、保存済みカウンタを失わないよう MV3 session-state の復元順序を共通化した(PBI 2027-01-01-15)
 - AMO sources 準備が attestation 済みの firefox.zip を再ビルドで上書きしないようにし、sources archive 欠落時は workflow annotation 付きで失敗するようにした(PBI 2027-01-01-13)
 - オフライン再試行の再送で訪問時間・スクロール率・クレンジング/フォールバック情報が欠落しないようにした(PBI 2027-01-01-06)
@@ -29,6 +31,9 @@
 ### リファクタリング
 
 - 未使用の `recordingValidator.isValidFetchUrl` を削除し、URL の SSRF 検証を `utils/ssrfGuard` に一本化した(PBI 2027-01-01-02)
+- `chrome.storage.session` の直接参照を注入可能な `SessionStoragePort` に移行し、port 実装以外を静的検査で禁止した(PBI 2027-01-01-16)
+- publish polling と Chromium 起動待機を共通 helper に集約し、GA smoke と upgrade test で共有した(PBI 2027-01-01-18)
+- savedCollectionsPanel の repository/SQLite 操作を actions module に分離し、保存経路と View の責務を整理した(PBI 2027-01-01-19)
 - Layer-1 storage から messaging runtime import を除去し、`utils-layer-boundary` の messaging 除外を `utils/auditLog.ts` の re-export shim だけに限定した(PBI 2027-01-01-15)
 - `STORAGE_KEY_VALUES` を `types.ts` へ移して settings 移行 state を純粋化し、stage 順序と schema version 判定を単一所有にした。StoragePort の重複 CAS と同名型を整理した(PBI 2027-01-01-15)
 - export HMAC secret を匿名 secret envelope から分離し、MV3 session-state の復元処理を `sessionPersistedState.ts` に共通化した(PBI 2027-01-01-15)
