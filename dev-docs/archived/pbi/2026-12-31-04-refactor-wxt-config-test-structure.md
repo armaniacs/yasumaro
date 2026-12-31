@@ -34,11 +34,11 @@ Scenario: テストの件数と検証内容は変わらない
 ```
 
 ## 受け入れ基準
-- [ ] `describe('resolveE2eProbeDefine (S32 opt-in mapping)')` と `describe('Firefox manifest Gecko ID')` を `describe('normalizeManifestVersion')` の外（トップレベル）へ移動する
-- [ ] `normalizeManifestVersion` 配下には `plain releases` / `prerelease suffix` / `build metadata` の 3 サブグループだけを残す
-- [ ] テストの assertion 内容・件数（13 件）は変えない。`npx vitest run __tests__/wxt.config.test.ts` の結果が変更前後で同じ件数・成功になる
-- [ ] 失敗時のテスト名が修正後は `normalizeManifestVersion` を含まないことを確認する（意図的に一時的な失敗を入れて確認し、原状復帰する）
-- [ ] `npm run type-check:test`、`npm run lint`、`npm run validate` が成功する
+- [x] `describe('resolveE2eProbeDefine (S32 opt-in mapping)')` と `describe('Firefox manifest Gecko ID')` を `describe('normalizeManifestVersion')` の外（トップレベル）へ移動する
+- [x] `normalizeManifestVersion` 配下には `plain releases` / `prerelease suffix` / `build metadata` の 3 サブグループだけを残す
+- [x] テストの assertion 内容・件数（13 件）は変えない。`npx vitest run __tests__/wxt.config.test.ts` の結果が変更前後で同じ件数・成功になる
+- [x] 失敗時のテスト名が修正後は `normalizeManifestVersion` を含まないことを確認する（意図的に一時的な失敗を入れて確認し、原状復帰する）
+- [x] `npm run type-check:test`、`npm run lint`、`npm run validate` が成功する
 
 ## テスト戦略 (t_wadaスタイル)
 
@@ -88,8 +88,15 @@ npx vitest run __tests__/wxt.config.test.ts --reporter=verbose
 - 負の証明で入れた一時変更を必ず戻し、最終 diff に意図しない assertion 変更が含まれないことを確認する
 
 ## Definition of Done
-- [ ] `Firefox manifest Gecko ID` と `resolveE2eProbeDefine` の describe がトップレベルへ移動した
-- [ ] `__tests__/wxt.config.test.ts` のテスト件数が 13 件のまま成功する
-- [ ] 失敗レポートのテスト名が修正後は `normalizeManifestVersion` 配下にならないことを確認した
-- [ ] `npm run type-check:test`、`npm run lint`、`npm run validate` が成功する
-- [ ] コードレビュー完了
+- [x] `Firefox manifest Gecko ID` と `resolveE2eProbeDefine` の describe がトップレベルへ移動した
+- [x] `__tests__/wxt.config.test.ts` のテスト件数が 13 件のまま成功する
+- [x] 失敗レポートのテスト名が修正後は `normalizeManifestVersion` 配下にならないことを確認した
+- [x] `npm run type-check:test`、`npm run lint`、`npm run validate` が成功する
+- [x] コードレビュー完了
+
+## 実施結果 (2026-12-31)
+
+- `describe('resolveE2eProbeDefine (S32 opt-in mapping)')` と `describe('Firefox manifest Gecko ID')` を `describe('normalizeManifestVersion')` の外へ移動した。`normalizeManifestVersion` 配下は `plain releases` / `prerelease suffix` / `build metadata` の 3 サブグループのみ
+- `npx vitest run __tests__/wxt.config.test.ts --reporter=verbose` で 13 tests 成功。トップレベルの失敗名が `Firefox manifest Gecko ID > ...` / `resolveE2eProbeDefine ... > ...` になり、`normalizeManifestVersion` を含まないことを確認
+- 負の証明: Gecko ID の assertion を一時的に壊し、失敗名が `__tests__/wxt.config.test.ts > Firefox manifest Gecko ID > ...` として表示されることを確認後、原状復帰
+- `npm run type-check:test`、`npm run lint`、`npm run validate`（1431 files / 20079 tests）成功
