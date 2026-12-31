@@ -228,6 +228,33 @@ describe('LegacyMigrationService', () => {
       expect(await state.getStatus()).not.toBe('completed');
     });
 
+    it('does not advance past a failed batch when later batches would succeed', async () => {
+      await state.setStatus('pending');
+      const entries: LegacyUrlEntry[] = Array.from({ length: 250 }, (_, i) => ({
+        url: `https://example.com/${i}`,
+        timestamp: 1_700_000_000_000 + i,
+      }));
+      await chrome.storage.local.set({ savedUrlsWithTimestamps: entries });
+
+      let callCount = 0;
+      vi.mocked(sqliteClient.mutate).mockImplementation(async (op: any) => {
+        callCount++;
+        if (callCount === 1) {
+          return { success: false, error: { message: 'db locked' } } as any;
+        }
+        return { success: true, data: { count: op.records.length } } as any;
+      });
+
+      await service.run();
+      expect(callCount).toBe(1);
+      expect(await state.getStatus()).not.toBe('completed');
+      expect(await state.getProgress()).toBe(0);
+
+      await service.run();
+      expect(await state.getStatus()).toBe('completed');
+      expect(await state.getProgress()).toBe(250);
+    });
+
     it('handles insertBatch throwing', async () => {
       await state.setStatus('pending');
       const entries: LegacyUrlEntry[] = Array.from({ length: 50 }, (_, i) => ({
