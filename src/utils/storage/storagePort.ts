@@ -74,7 +74,7 @@ export function redactSettingsApiKeys(settings: Settings | null): Settings | nul
  * Reading and writing go through the instance's own `get`/`set`, so tests
  * that patch those members on the instance observe the fence too.
  */
-async function compareAndSetViaGetSet(
+export async function compareAndSetViaGetSet(
   port: Pick<StoragePort, 'get' | 'set'>,
   items: StorageSetItems,
   expectedVersions: Readonly<Record<string, number>>

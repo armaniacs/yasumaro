@@ -17,7 +17,7 @@ import {
 } from '../../utils/sessionReminder/reminderStore.js';
 import type { ReminderCandidateLike } from '../../utils/sessionReminder/reminderNotify.js';
 import { formatLocalDateString } from '../../utils/localDate.js';
-import type { AlarmPort, Clock, StorageArea, StoragePort } from '../../utils/ports.js';
+import type { AlarmPort, Clock, StorageArea, AreaStoragePort } from '../../utils/ports.js';
 
 vi.mock('../../utils/logger/api.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../utils/logger/api.js')>();
@@ -91,7 +91,7 @@ function makeCandidate(id: number): ReminderCandidateLike {
 }
 
 describe('SessionReminderAlarms', () => {
-  let storage: StoragePort;
+  let storage: AreaStoragePort;
   let alarms: FakeAlarmPort;
   let clock: Clock;
   let shown: Array<{ id: string; payload: { type: string; title: string; message: string; buttons?: Array<{ title: string }> } }>;

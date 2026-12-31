@@ -11,7 +11,6 @@ import { ErrorCode } from '../logger/types.js';
 import { logInfo, logWarn, logError } from '../logger/api.js';
 import { consentHmacSigner } from '../crypto/index.js';
 import { pickDefined } from '../objectUtils.js';
-import { sendFromPopup } from '../../messaging/types.js';
 // Day unit for the 30-day consent grace — SSOT via trancoConsent.MS_PER_DAY
 // (the pinned rule owner), so the grace arithmetic cannot disagree with the
 // consent rule's day unit.
@@ -416,7 +415,13 @@ function notifyConsentChanged(): void {
         if (typeof document !== 'undefined') {
             document.dispatchEvent(new CustomEvent(CONSENT_STATE_CHANGED_EVENT));
         }
-        sendFromPopup('CONSENT_STATE_CHANGED').catch(logConsentNotifyFailure);
+        // Layer 1 sends the bare runtime event directly instead of importing
+        // the messaging transport; runtime.ts and the background receiver own
+        // protocol/envelope policy.
+        if (typeof chrome !== 'undefined' && typeof chrome.runtime?.sendMessage === 'function') {
+            const sent = chrome.runtime.sendMessage({ type: 'CONSENT_STATE_CHANGED' } as never);
+            void Promise.resolve(sent).catch(logConsentNotifyFailure);
+        }
     } catch (error) {
         logConsentNotifyFailure(error);
     }

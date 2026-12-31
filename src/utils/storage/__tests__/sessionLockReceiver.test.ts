@@ -16,7 +16,7 @@ import {
 } from '../sessionLockReceiver.js';
 import type { SessionLockReceiverDeps } from '../sessionLockReceiver.js';
 import { SessionAlarmService } from '../../../background/scheduling/SessionAlarmService.js';
-import type { Clock, StoragePort, StorageArea, AlarmPort } from '../../ports.js';
+import type { Clock, AreaStoragePort, StorageArea, AlarmPort } from '../../ports.js';
 import { StorageKeys } from '../types.js';
 
 // The unconfirmed-delivery failure log is the observable sender contract of
@@ -293,7 +293,7 @@ class InMemoryStorageArea implements StorageArea {
   }
 }
 
-function createStoragePort(): StoragePort {
+function createStoragePort(): AreaStoragePort {
   return { local: new InMemoryStorageArea(), session: new InMemoryStorageArea() };
 }
 

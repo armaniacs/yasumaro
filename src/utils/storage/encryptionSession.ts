@@ -9,7 +9,8 @@
  *
  * - encryptionSessionCore.ts    session KEY cache + key resolution + lock state
  * - masterPasswordLifecycle.ts  set / unlock / change / remove / forgot recovery
- * - anonymousSecretEnvelope.ts  anonymous secret envelope + HMAC signing secret
+ * - anonymousSecretEnvelope.ts  anonymous secret envelope
+ * - exportHmacSecret.ts         export HMAC signing secret
  * - apiKeyReencryption.ts       API key KEK re-encryption procedure
  *
  * This facade re-exports the exact public surface the monolith had (pinned by
@@ -39,16 +40,16 @@ export {
   lockSession,
   ENCRYPTION_KEY_MATERIAL_STORAGE_KEYS,
 } from './encryptionSessionCore.js';
-export { getOrCreateHmacSecret, exportHmacSigner } from './anonymousSecretEnvelope.js';
+export { getOrCreateHmacSecret, exportHmacSigner } from './exportHmacSecret.js';
 
 import { clearSessionKeyCache, handleKeyMaterialStorageChange } from './encryptionSessionCore.js';
-import { invalidateHmacSecretCache, handleHmacSecretStorageChange } from './anonymousSecretEnvelope.js';
+import { invalidateHmacSecretCache, handleHmacSecretStorageChange } from './exportHmacSecret.js';
 
 /**
  * 暗号化キーのキャッシュをクリアする（テストおよび全データ削除用）
  *
  * Composes both halves of the old monolith state: the session key cache
- * (encryptionSessionCore) and the HMAC secret cache (anonymousSecretEnvelope).
+ * (encryptionSessionCore) and the HMAC secret cache (exportHmacSecret).
  */
 export function clearEncryptionKeyCache(): void {
     clearSessionKeyCache();

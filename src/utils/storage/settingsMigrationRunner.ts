@@ -28,6 +28,7 @@ import {
 import {
     SETTINGS_MIGRATED_KEY,
     SETTINGS_MIGRATION_SCHEMA_VERSION,
+    MIGRATION_STAGE_ORDER,
     CONSENT_PROMOTE_KEYS,
     isMigratableStorageKey,
     isSettingsMigrationComplete,
@@ -76,14 +77,6 @@ function checkedRemove(port: StoragePort, caller: string): (keys: string[]) => P
 function hasOwn(record: Record<string, unknown>, key: string): boolean {
     return Object.prototype.hasOwnProperty.call(record, key);
 }
-
-/** Ordered so a resumed run can never move the recorded stage backwards. */
-const MIGRATION_STAGE_ORDER: readonly SettingsMigrationStage[] = [
-    'pending',
-    'backed_up',
-    'legacy_removed',
-    'completed',
-];
 
 /**
  * Merge `delta` into the `settings` blob.

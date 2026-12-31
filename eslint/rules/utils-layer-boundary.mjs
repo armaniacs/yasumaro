@@ -121,6 +121,7 @@ const LAYER1_FILES = [
   'src/utils/storage/encryptionSessionCore.ts',
   'src/utils/storage/masterPasswordLifecycle.ts',
   'src/utils/storage/anonymousSecretEnvelope.ts',
+  'src/utils/storage/exportHmacSecret.ts',
   'src/utils/storage/apiKeyReencryption.ts',
   // Settings migration cluster split (PBI 2026-12-03-10): the facade keeps the
   // public surface; the siblings hold the moved responsibilities (state is the
@@ -212,7 +213,12 @@ const FORBIDDEN_TARGET_LAYERS = [
   'src/dashboard/',
   'src/content/',
   'src/offscreen/',
+  'src/messaging/',
 ];
+
+// The one deliberate compatibility re-export barrel in src/utils/ that points
+// at src/messaging/. Its consumer surface is audited separately.
+const MESSAGING_SHIM_ALLOWLIST = ['src/utils/auditLog.ts'];
 
 // Reverse edges that exist on purpose. Each one is a documented cycle escape,
 // not a missing classification; removing an entry here must come with a
@@ -356,6 +362,12 @@ export default {
         return;
       }
       if (!matchesAny(resolved, FORBIDDEN_TARGET_LAYERS)) {
+        return;
+      }
+      if (
+        matchesAny(resolved, ['src/messaging/']) &&
+        matchesAny(stripExtension(filename), MESSAGING_SHIM_ALLOWLIST)
+      ) {
         return;
       }
       if (isAllowlisted(allow, filename, resolved)) {

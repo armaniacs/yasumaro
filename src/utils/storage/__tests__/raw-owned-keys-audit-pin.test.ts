@@ -424,7 +424,7 @@ const CONCURRENCY_TIERS: readonly ConcurrencyTierRow[] = [
         tier: 'plain',
         area: 'local',
         members: ['ENCRYPTION_SALT', 'ENCRYPTION_SECRET', 'HMAC_SECRET'],
-        owners: ['src/utils/crypto/kdfNegotiator.ts', 'src/utils/storage/anonymousSecretEnvelope.ts'],
+        owners: ['src/utils/crypto/kdfNegotiator.ts', 'src/utils/storage/anonymousSecretEnvelope.ts', 'src/utils/storage/exportHmacSecret.ts'],
         rawWrites: 'approved',
         note: 'keyring envelopes written by the anonymous-key / KEK setup flow; each write replaces the whole envelope (never a read-modify-write counter), so concurrent writers converge by last write and the one-shot user flows are serialized by the auth lifecycle, not by storage. Readers read the current envelope raw.',
     },
@@ -999,8 +999,8 @@ const KEY_PARAMETERIZED_HELPERS = [
         tracedMembers: [],
     },
     {
-        file: 'src/utils/storage/anonymousSecretEnvelope.ts',
-        reason: 'the HMAC quarantine key is a template of the classified hmac_secret plus the cross-file QUARANTINE_SUFFIX constant (not a StorageKeys value); moved here from the encryptionSession.ts split (PBI 2026-11-28-04)',
+        file: 'src/utils/storage/exportHmacSecret.ts',
+        reason: 'the HMAC quarantine key is a template of the classified hmac_secret plus the cross-file QUARANTINE_SUFFIX constant (not a StorageKeys value); moved here from anonymousSecretEnvelope.ts',
         tracedMembers: [],
     },
     {

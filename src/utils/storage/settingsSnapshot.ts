@@ -1,5 +1,6 @@
 import { StorageKeys } from './types.js';
 import type { StoragePort } from './storagePort.js';
+import { isSettingsBlobAuthoritative } from './settingsMigrationState.js';
 
 /**
  * settingsSnapshot.ts — decrypt-free settings snapshot for contexts that
@@ -23,10 +24,7 @@ import type { StoragePort } from './storagePort.js';
  * path, or an explicit `typeof` check for a single key.
  */
 function isSnapshotAuthoritative(raw: unknown): boolean {
-  if (raw === true) return true;
-  if (raw === null || typeof raw !== 'object') return false;
-  const state = raw as { stage?: unknown; schemaVersion?: unknown };
-  return state.stage === 'completed' && typeof state.schemaVersion === 'number' && state.schemaVersion >= 2;
+  return isSettingsBlobAuthoritative(raw);
 }
 
 export async function readSettingsSnapshot(port: StoragePort): Promise<Record<string, unknown>> {

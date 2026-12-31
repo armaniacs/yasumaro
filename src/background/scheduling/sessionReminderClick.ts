@@ -32,7 +32,7 @@ import {
   saveReminderState,
   type SessionReminderState,
 } from '../../utils/sessionReminder/reminderStore.js';
-import type { StoragePort } from '../../utils/ports.js';
+import type { AreaStoragePort } from '../../utils/ports.js';
 import { CHROME_STORAGE_PORT, SYSTEM_CLOCK, type Clock } from '../../utils/ports.js';
 import { isSecureUrl } from '../../utils/urlUtils.js';
 import {
@@ -63,7 +63,7 @@ export interface SessionReminderClickDeps {
   /** Daily Note append (obsidianClient.appendToDailyNote, the editor seam). */
   appendTodoToDailyNote: (todoLine: string) => Promise<void>;
   /** Storage for the dismiss/discard state (injected for tests). */
-  storage?: StoragePort;
+  storage?: AreaStoragePort;
   /** Local clock for the dismiss day (injected for tests). */
   clock?: Clock;
   /**

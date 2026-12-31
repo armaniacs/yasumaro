@@ -8,7 +8,7 @@
  */
 import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { SessionAlarmService } from '../scheduling/SessionAlarmService.js';
-import type { Clock, StoragePort, StorageArea, AlarmPort } from '../../utils/ports.js';
+import type { Clock, AreaStoragePort, StorageArea, AlarmPort } from '../../utils/ports.js';
 
 vi.mock('../../utils/logger/api.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../utils/logger/api.js')>();
@@ -46,7 +46,7 @@ class InMemoryStorageArea implements StorageArea {
   }
 }
 
-function createInMemoryStoragePort(): StoragePort {
+function createInMemoryStoragePort(): AreaStoragePort {
   return { local: new InMemoryStorageArea(), session: new InMemoryStorageArea() };
 }
 
@@ -75,7 +75,7 @@ const IS_LOCKED_KEY = 'is_locked';
 describe('SessionAlarmService', () => {
   describe('lock flag revert on unconfirmed notification', () => {
     let clock: FakeClock;
-    let storage: StoragePort;
+    let storage: AreaStoragePort;
     let sendMessage: ReturnType<typeof vi.fn>;
     let stepDelay: ReturnType<typeof vi.fn>;
     let service: SessionAlarmService;

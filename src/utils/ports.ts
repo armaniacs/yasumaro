@@ -24,7 +24,7 @@ export interface StorageArea {
   remove(keys: string[]): Promise<void>;
 }
 
-export interface StoragePort {
+export interface AreaStoragePort {
   local: StorageArea;
   session: StorageArea;
 }
@@ -38,7 +38,7 @@ export function chromeStorageAreaAdapter(area: chrome.storage.StorageArea): Stor
   };
 }
 
-export const CHROME_STORAGE_PORT: StoragePort = {
+export const CHROME_STORAGE_PORT: AreaStoragePort = {
   get local() {
     return chromeStorageAreaAdapter(chrome.storage.local);
   },

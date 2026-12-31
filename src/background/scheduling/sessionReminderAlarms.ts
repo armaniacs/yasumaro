@@ -39,7 +39,7 @@ import {
   SYSTEM_CLOCK,
   type AlarmPort,
   type Clock,
-  type StoragePort,
+  type AreaStoragePort,
 } from '../../utils/ports.js';
 
 export const SESSION_REMINDER_ALARM_NAME = 'session_reminder_daily';
@@ -49,7 +49,7 @@ export const SESSION_REMINDER_CHECK_INTERVAL_MINUTES = 60;
 export interface SessionReminderAlarmsDeps {
   alarms?: AlarmPort;
   clock?: Clock;
-  storage?: StoragePort;
+  storage?: AreaStoragePort;
   /**
    * Candidate provider (SQLite read). Skipped when the day gate is closed.
    * The dashboard aggregate's ReminderCandidate is structurally assignable —
@@ -87,7 +87,7 @@ const defaultQueryCandidates = (): Promise<ReminderCandidateLike[]> => Promise.r
 export class SessionReminderAlarms {
   private readonly alarms: AlarmPort;
   private readonly clock: Clock;
-  private readonly storage: StoragePort;
+  private readonly storage: AreaStoragePort;
   private readonly queryCandidates: () => Promise<ReminderCandidateLike[]>;
   private readonly show: (
     notificationId: string,

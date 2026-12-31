@@ -15,8 +15,7 @@
  * keep importing.
  */
 
-import { StorageKeys } from './types.js';
-import { STORAGE_KEY_VALUES } from './settingsBackup.js';
+import { StorageKeys, STORAGE_KEY_VALUES } from './types.js';
 
 export const SETTINGS_MIGRATED_KEY = 'settings_migrated';
 
@@ -39,7 +38,7 @@ export interface SettingsMigrationState {
 }
 
 /** Ordered so a resumed run can never move the recorded stage backwards. */
-const MIGRATION_STAGE_ORDER: readonly SettingsMigrationStage[] = [
+export const MIGRATION_STAGE_ORDER: readonly SettingsMigrationStage[] = [
     'pending',
     'backed_up',
     'legacy_removed',

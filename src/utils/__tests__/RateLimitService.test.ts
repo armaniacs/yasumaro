@@ -1,12 +1,12 @@
 /**
  * RateLimitService.test.ts
- * RateLimitService (Clock + StoragePort injected) のテスト。
+ * RateLimitService (Clock + AreaStoragePort injected) のテスト。
  * chrome global mock なしに NTP skew / 二重ロック挙動を純粋テストする。
  */
 
 import { describe, test, expect, beforeEach } from 'vitest';
 import { RateLimitService } from '../RateLimitService.js';
-import type { Clock, StoragePort, StorageArea } from '../ports.js';
+import type { Clock, AreaStoragePort, StorageArea } from '../ports.js';
 
 class InMemoryStorageArea implements StorageArea {
   private data = new Map<string, unknown>();
@@ -34,7 +34,7 @@ class InMemoryStorageArea implements StorageArea {
   }
 }
 
-function createInMemoryStoragePort(): StoragePort {
+function createInMemoryStoragePort(): AreaStoragePort {
   return { local: new InMemoryStorageArea(), session: new InMemoryStorageArea() };
 }
 
@@ -58,7 +58,7 @@ class FakeClock implements Clock {
 
 describe('RateLimitService', () => {
   let clock: FakeClock;
-  let storage: StoragePort;
+  let storage: AreaStoragePort;
   let service: RateLimitService;
 
   beforeEach(() => {
