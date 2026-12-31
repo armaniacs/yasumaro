@@ -95,4 +95,14 @@ describe('ContentKernel — pause subscription rolls back on failed init (No.3)'
     expect(addListener).toHaveBeenCalledTimes(1);
     expect(removeListener).not.toHaveBeenCalled();
   });
+
+  it('unsubscribes the pause listener when dispose runs after a successful init', async () => {
+    const { addListener, removeListener } = setPauseChrome();
+    const kernel = makeKernelWith(new InMemoryStoragePort());
+    await kernel.init();
+    kernel.dispose();
+    expect(addListener).toHaveBeenCalledTimes(1);
+    expect(removeListener).toHaveBeenCalledTimes(1);
+    expect(removeListener.mock.calls[0]?.[0]).toBe(addListener.mock.calls[0]?.[0]);
+  });
 });
