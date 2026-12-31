@@ -13,6 +13,8 @@ const mockSessionRemove = vi.fn();
 const mockLocalGet = vi.fn();
 const mockLocalSet = vi.fn();
 const mockStorageOnChanged = vi.fn();
+let sessionSetError: Error | null = null;
+let sessionRemoveError: Error | null = null;
 
 vi.mock('../../../utils/storage/navTrailConsent.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../../utils/storage/navTrailConsent.js')>();
@@ -42,11 +44,13 @@ vi.stubGlobal('chrome', {
       },
       set: (obj: Record<string, unknown>) => {
         mockSessionSet(obj);
+        if (sessionSetError) return Promise.reject(sessionSetError);
         Object.assign(sessionStore, obj);
         return Promise.resolve();
       },
       remove: (key: string) => {
         mockSessionRemove(key);
+        if (sessionRemoveError) return Promise.reject(sessionRemoveError);
         delete sessionStore[key];
         return Promise.resolve();
       },
@@ -98,6 +102,8 @@ describe('navTrailTracker', () => {
     mockLocalGet.mockReset();
     mockLocalSet.mockReset();
     mockStorageOnChanged.mockReset();
+    sessionSetError = null;
+    sessionRemoveError = null;
     consent();
   });
 
@@ -225,6 +231,30 @@ describe('navTrailTracker', () => {
     await clearAllNavTrail();
 
     expect(NAV_TRAIL_SESSION_KEY in sessionStore).toBe(false);
+  });
+
+  it('does not reject when the session write fails', async () => {
+    sessionSetError = new Error('quota exceeded');
+
+    await expect(onTabUrlChanged(1, 'https://a.dev/one')).resolves.toBeUndefined();
+
+    expect(mockSessionSet).toHaveBeenCalled();
+  });
+
+  it('does not reject when clearing the session map fails', async () => {
+    await onTabUrlChanged(1, 'https://a.dev/one');
+    sessionRemoveError = new Error('storage unavailable');
+
+    await expect(clearAllNavTrail()).resolves.toBeUndefined();
+
+    expect(mockSessionRemove).toHaveBeenCalled();
+  });
+
+  it('does not reject on tab removal when the session write fails', async () => {
+    await onTabUrlChanged(1, 'https://a.dev/one');
+    sessionSetError = new Error('storage unavailable');
+
+    await expect(onTabRemoved(1)).resolves.toBeUndefined();
   });
 
   describe('consent watcher', () => {

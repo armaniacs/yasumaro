@@ -14,6 +14,7 @@ const mockAdmit = vi.fn();
 const mockRecordVisit = vi.fn();
 
 const sessionStore: Record<string, unknown> = {};
+let sessionSetError: Error | null = null;
 
 vi.stubGlobal('chrome', {
   action: { setBadgeText: vi.fn(), setBadgeBackgroundColor: vi.fn() },
@@ -22,6 +23,7 @@ vi.stubGlobal('chrome', {
       get: (key: string) =>
         Promise.resolve(key in sessionStore ? { [key]: sessionStore[key] } : {}),
       set: (obj: Record<string, unknown>) => {
+        if (sessionSetError) return Promise.reject(sessionSetError);
         Object.assign(sessionStore, obj);
         return Promise.resolve();
       },
@@ -70,8 +72,22 @@ describe('VALID_VISIT nav trail supply', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     for (const key of Object.keys(sessionStore)) delete sessionStore[key];
+    sessionSetError = null;
     mockAdmit.mockResolvedValue({ ok: true } as never);
     mockRecordVisit.mockResolvedValue({ success: true, skipped: false });
+  });
+
+  it('continues recording when the nav trail session write fails', async () => {
+    sessionSetError = new Error('quota exceeded');
+    const handler = createValidVisitHandler(makeDeps());
+
+    await expect(handler(
+      { type: 'VALID_VISIT', payload: { content: '' } } as never,
+      sender({ id: 7, url: 'https://a.example.com/page' }),
+      sendResponse,
+    )).resolves.toBeUndefined();
+
+    expect(mockRecordVisit).toHaveBeenCalledTimes(1);
   });
 
   it('a first recorded visit has no referrer', async () => {
