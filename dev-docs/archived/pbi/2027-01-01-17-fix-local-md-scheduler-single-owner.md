@@ -46,5 +46,5 @@ Scenario: SW 起動で install は 1 回だけ
 
 ## Definition of Done
 - [x] 実装・テスト完了
-- [ ] `npm run validate` / `npm run build` 緑
-- [ ] PBI をアーカイブし INDEX/CHANGELOG 更新
+- [x] `npm run validate` / `npm run build` 緑
+- [x] PBI をアーカイブし INDEX/CHANGELOG 更新
