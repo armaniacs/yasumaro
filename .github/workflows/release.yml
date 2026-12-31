@@ -182,12 +182,14 @@ jobs:
         # store steps — a Chrome/Edge failure must not skip AMO (P16).
         if: ${{ always() && vars.AMO_AUTO_SUBMIT == 'true' && hashFiles('dist/yasumaro-*-sources.zip') != '' }}
         env:
-          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
-          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          # publish-browser-extension reads FIREFOX_JWT_ISSUER / FIREFOX_JWT_SECRET
+          # from the child environment; the AMO secrets keep their existing names.
+          FIREFOX_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
           AMO_AUTO_SUBMIT: ${{ vars.AMO_AUTO_SUBMIT }}
           VERSION: ${{ steps.version.outputs.version }}
         # Inline shell moved to scripts/publish/amo-submit.mjs (the
-        # AMO_AUTO_SUBMIT gate and the web-ext sign invocation live there,
+        # AMO_AUTO_SUBMIT gate and the publish-extension invocation live there,
         # covered by scripts/__tests__/publish-stores.test.ts); inputs stay on env.
         run: node scripts/publish/amo-submit.mjs
 

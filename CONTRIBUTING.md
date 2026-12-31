@@ -42,6 +42,12 @@ npm run build
 ```
 `chrome://extensions` で「デベロッパーモード」を有効にし、「パッケージ化されていない拡張機能を読み込む」から `dist/chromium-mv3` フォルダを選択します。
 
+#### 開発サーバ (`npm run dev`)
+
+`npm run dev` は WXT の開発サーバを起動し、既定の Chromium 向けに `dist/chromium-mv3-dev` を生成します。依存削減のため `web-ext` を devDependencies から削除しているため、ブラウザは自動起動せず、WXT が `Load "dist/chromium-mv3-dev" as an unpacked extension manually` と案内します。`chrome://extensions`（または `edge://extensions`）の「パッケージ化されていない拡張機能を読み込む」から、表示されたフォルダを手動で選択してください。Chrome 以外は `npx wxt -b firefox` のようにブラウザを指定します（出力先は `dist/<browser>-mv3-dev`）。
+
+`web-ext` は `publish-browser-extension` への移行で削除しており、`package.json` や lockfile へ戻しません（戻すと Dependabot の css-what / domutils 検出が再発します）。AMO 提出前の任意の lint は lockfile 外の `npx --yes web-ext@10.10.0 lint --source-dir dist/firefox-mv3` を使います。
+
 #### ビルド出力の警告
 
 ビルドは設計上避けられない警告を 2 種類出します（Firefox 専用 entrypoint のスキップと、単一ファイル IIFE の `background` が 500 kB を超える件）。`scripts/buildWarningContract.mjs` に理由つきで登録し、`scripts/wxt-build.mjs` が次の 3 つを検査します。
@@ -558,6 +564,12 @@ npm test
 npm run build
 ```
 Enable "Developer mode" at `chrome://extensions`, click "Load unpacked", and select the `dist/chromium-mv3` folder.
+
+#### Dev server (`npm run dev`)
+
+`npm run dev` starts the WXT dev server and builds `dist/chromium-mv3-dev` for Chromium by default. Because `web-ext` was removed from devDependencies to reduce vulnerable dependencies, WXT no longer opens a browser automatically; it prints `Load "dist/chromium-mv3-dev" as an unpacked extension manually`. Open `chrome://extensions` (or `edge://extensions`), choose "Load unpacked", and select the printed folder manually. For other browsers, pass the target to WXT, for example `npx wxt -b firefox` (the output directory is `dist/<browser>-mv3-dev`).
+
+`web-ext` was removed as part of the move to `publish-browser-extension`; do not add it back to `package.json` or the lockfile (doing so reintroduces the Dependabot css-what / domutils findings). For optional pre-AMO linting, use the on-demand `npx --yes web-ext@10.10.0 lint --source-dir dist/firefox-mv3`.
 
 #### Build output warnings
 

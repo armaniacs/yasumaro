@@ -21,6 +21,7 @@ import { publishCargo, crateVersion } from '../publish/cargo.mjs';
 import { uploadAndPublishEdge, publishTerminalErrorCode } from '../publish/edge.mjs';
 import { prepareAmoSources } from '../publish/amo-prepare-sources.mjs';
 import { submitAmo } from '../publish/amo-submit.mjs';
+import { GECKO_ADDON_ID } from '../../src/utils/amoAddonId.js';
 import { StepFailed, defaultRun, jqExtractOr, projectErrorFields, requestOrAbort } from '../publish/lib.mjs';
 
 interface FetchInit {
@@ -951,7 +952,6 @@ describe('amo-submit', () => {
   describe('submitAmo', () => {
     it('skips submission when AMO_AUTO_SUBMIT is not true', () => {
       const runCalls: unknown[][] = [];
-      const mkdtempCalls: string[] = [];
       const harness = createHarness();
 
       submitAmo({ AMO_AUTO_SUBMIT: 'false', VERSION: '2.0.0' }, {
@@ -960,33 +960,30 @@ describe('amo-submit', () => {
           runCalls.push(args);
           return 0;
         },
-        mkdtemp: () => {
-          mkdtempCalls.push('called');
-          return '/tmp/unused';
-        },
       });
 
       expect(harness.logs).toEqual(["AMO_AUTO_SUBMIT is not 'true'; skipping AMO submission"]);
       expect(runCalls).toEqual([]);
-      expect(mkdtempCalls).toEqual([]);
     });
 
-    it('invokes web-ext sign with the pinned arguments and env credentials', () => {
+    it('invokes publish-extension with the pinned arguments and env credentials', () => {
       const runCalls: Array<{ command: string; args: string[]; options: Record<string, unknown> }> = [];
       const harness = createHarness();
-      const cwd = createCwdWithArtifacts(['dist/yasumaro-2.0.0-sources.zip']);
+      const cwd = createCwdWithArtifacts([
+        'dist/yasumaro-2.0.0-firefox.zip',
+        'dist/yasumaro-2.0.0-sources.zip',
+      ]);
 
       submitAmo(
         {
           AMO_AUTO_SUBMIT: 'true',
           VERSION: '2.0.0',
-          WEB_EXT_API_KEY: 'jwt-issuer',
-          WEB_EXT_API_SECRET: 'jwt-secret',
+          FIREFOX_JWT_ISSUER: 'jwt-issuer',
+          FIREFOX_JWT_SECRET: 'jwt-secret',
         },
         {
           ...harness,
           cwd,
-          mkdtemp: () => '/tmp/amo-artifacts-fake',
           run: (command: string, args: string[], options: Record<string, unknown>) => {
             runCalls.push({ command, args, options });
             return 0;
@@ -997,38 +994,55 @@ describe('amo-submit', () => {
       expect(runCalls).toHaveLength(1);
       expect(runCalls[0].command).toBe('npx');
       expect(runCalls[0].args).toEqual([
-        'web-ext',
-        'sign',
-        '--channel',
-        'listed',
-        '--source-dir',
-        'dist/firefox-mv3',
-        '--artifacts-dir',
-        '/tmp/amo-artifacts-fake',
-        '--upload-source-code',
+        'publish-extension',
+        '--firefox-zip',
+        'dist/yasumaro-2.0.0-firefox.zip',
+        '--firefox-sources-zip',
         'dist/yasumaro-2.0.0-sources.zip',
-        '--approval-timeout',
-        '0',
-        '--no-input',
+        '--firefox-extension-id',
+        GECKO_ADDON_ID,
+        '--firefox-channel',
+        'listed',
       ]);
       const childEnv = runCalls[0].options.env as Record<string, string | undefined>;
-      expect(childEnv.WEB_EXT_API_KEY).toBe('jwt-issuer');
-      expect(childEnv.WEB_EXT_API_SECRET).toBe('jwt-secret');
+      expect(childEnv.FIREFOX_JWT_ISSUER).toBe('jwt-issuer');
+      expect(childEnv.FIREFOX_JWT_SECRET).toBe('jwt-secret');
       expect(childEnv.AMO_AUTO_SUBMIT).toBe('true');
       expect(runCalls[0].options.stdio).toBe('inherit');
       expect(harness.logs).toEqual(['AMO submission submitted: dist/yasumaro-2.0.0-sources.zip']);
     });
 
-    it('fails before spawning web-ext when the sources archive is missing (P17)', () => {
+    it('fails before spawning publish-extension when the Firefox archive is missing (P17)', () => {
       const runCalls: unknown[][] = [];
-      const cwd = createCwdWithArtifacts([]);
+      const cwd = createCwdWithArtifacts(['dist/yasumaro-2.0.0-sources.zip']);
       const harness = createHarness();
 
       expect(() =>
         submitAmo({ AMO_AUTO_SUBMIT: 'true', VERSION: '2.0.0' }, {
           ...harness,
           cwd,
-          mkdtemp: () => '/tmp/amo-artifacts-fake',
+          run: (...args: unknown[]) => {
+            runCalls.push(args);
+            return 0;
+          },
+        })
+      ).toThrow(StepFailed);
+
+      expect(harness.logs).toEqual([
+        'Firefox archive dist/yasumaro-2.0.0-firefox.zip is missing; run the Firefox build step first',
+      ]);
+      expect(runCalls).toEqual([]);
+    });
+
+    it('fails before spawning publish-extension when the sources archive is missing (P17)', () => {
+      const runCalls: unknown[][] = [];
+      const cwd = createCwdWithArtifacts(['dist/yasumaro-2.0.0-firefox.zip']);
+      const harness = createHarness();
+
+      expect(() =>
+        submitAmo({ AMO_AUTO_SUBMIT: 'true', VERSION: '2.0.0' }, {
+          ...harness,
+          cwd,
           run: (...args: unknown[]) => {
             runCalls.push(args);
             return 0;
@@ -1042,15 +1056,17 @@ describe('amo-submit', () => {
       expect(runCalls).toEqual([]);
     });
 
-    it('stops the step with web-ext exit code when sign fails', () => {
+    it('stops the step with publish-extension exit code when submission fails', () => {
       const harness = createHarness();
-      const cwd = createCwdWithArtifacts(['dist/yasumaro-2.0.0-sources.zip']);
+      const cwd = createCwdWithArtifacts([
+        'dist/yasumaro-2.0.0-firefox.zip',
+        'dist/yasumaro-2.0.0-sources.zip',
+      ]);
 
       try {
         submitAmo({ AMO_AUTO_SUBMIT: 'true', VERSION: '2.0.0' }, {
           ...harness,
           cwd,
-          mkdtemp: () => '/tmp/amo-artifacts-fake',
           run: () => 2,
         });
         expect.unreachable('submitAmo should have thrown StepFailed');

@@ -2,14 +2,14 @@
 
 依存パッケージの棚卸し、ライセンスポリシーとの照合結果、アップデート確認の仕組みと最終確認日、現在の運用方針をまとめた文書。
 
-- 最終確認日: 2026-12-31（開発依存 18 件を最新化し `@peculiar/webcrypto` 2.0.0 の保留を解除。node-forge 1.4.4 で GHSA-86w9 の検出消滅を確認済みで §6.1 の受容は終了。監査スコープは §3 の二層化定義に従う）
+- 最終確認日: 2026-12-31（web-ext を廃止して publish-browser-extension へ置換し、htmlparser2 12 / semver 7 の override を追加。npm audit は prod / フル監査とも 0 件。監査スコープは §3 の二層化定義に従う）
 - 対象: `package.json` の `dependencies` / `devDependencies` / `overrides`、および lockfile 上の推移依存
 
 ## 1. 依存の全体像
 
 - ランタイム依存（配布物に同梱）: 1 件のみ。いずれも SQLite WASM 関連
 - 開発依存: 29 件。ビルド・テスト・静的解析ツールチェーンで、配布物には含まれない
-- lockfile 上のパッケージ総数: 979（うち `node_modules` に実インストールされてライセンス走査の対象になるのは 765）
+- lockfile 上のパッケージ総数: 734（うち `node_modules` に実インストールされてライセンス走査の対象になるのは 549）
 - 動作環境: Node.js >= 24、npm >= 10（`engines` フィールド）
 
 ### ランタイム依存
@@ -29,18 +29,20 @@
 
 ### overrides（ピン留め）
 
-互換性・セキュリティ上の理由で 8 件を `overrides` に固定している。
+互換性・セキュリティ上の理由で 10 件を `overrides` に固定している。
 
 - `adm-zip`: ^0.6.1
 - `minimatch@>=10 <12`: ^11.0.25（10.x と 11.x を修正版 11 系へ寄せる。3.x は対象外）
 - `qs`: ^6.16.1（typed-rest-client が 6.15.1 に厳密固定しているため）
-- `css-what@8`: ^8.1.0（wxt の linkedom 経由の 8 系のみ。cheerio 経路の 6 系は対象外）
-- `domutils@4`: ^4.1.0（同上。cheerio / htmlparser2 経路の 3 系は対象外）
+- `css-what@8`: ^8.1.0（wxt の linkedom 経由の css-select 7 が使う 8 系を修正版へ固定）
+- `domutils@4`: ^4.1.0（同上。htmlparser2 12 / css-select 7 経由の 4 系を修正版へ固定）
+- `htmlparser2`: 12.0.0（linkedom の ^10.1.0 を domutils 4 / css-what 8 を使う 12 系へ寄せ、domutils 3 系の検出を解消）
+- `semver`: ^7.8.6（license-checker 配下の 5.7.2 を 7 系へ寄せ、ReDoS 検出 GHSA-rfgr-cjwv-66j6 を解消）
 - `shell-quote`: >=1.10.0
 - `tmp`: >=0.2.6
 - `uuid`: ^11.1.1
 
-`overrides.htmlparser2` は 2026-12-19 に不要と確認して削除した（検証用の `npm run check-htmlparser2` スクリプトは残置）。
+`overrides.htmlparser2` は 2026-12-19 に不要と確認して削除したが、2026-12-31 に linkedom の domutils 3 系を解消するため 12.0.0 で再導入した（検証用の `npm run check-htmlparser2` スクリプトは残置。同スクリプトはテスト互換のみを判定するため、domutils 3 系の検出が戻ることを理由に override は解除しない）。
 
 ### 自前 Rust / WASM
 
@@ -56,9 +58,9 @@
   - 禁止ライセンス: GPL, AGPL, LGPL, SSPL, OSL, EUPL, NPL, Commons Clause。ただし `(MIT OR GPL-3.0-or-later)` のように許容側を選択できるデュアルライセンスは例外
   - ライセンス不明（UNKNOWN）は警告のみで失敗にはしない
 
-### 照合結果（2026-12-19 実測）
+### 照合結果（2026-12-31 実測）
 
-- `npm run check-licenses` → 765 パッケージ、違反 0 件で PASS（2026-12-19 に再実行）
+- `npm run check-licenses` → 549 パッケージ、違反 0 件で PASS（2026-12-31 に再実行）
 - ランタイム依存 1 件は MIT であり、配布物への同梱にライセンス上の問題はない
 
 ## 3. アップデート確認の仕組みと最終確認日
@@ -70,6 +72,14 @@
 | `npm run check:dependings`（`release:check --category=dependings` に組込） | 本書 §1 の数値（ランタイム表・主要群表・件数・`THIRD_PARTY_NOTICES.md` 件数・最終確認日）と `package.json` / `package-lock.json` の突合。不一致は FAIL。数値の再生成は `npm run generate:dependings` | リリース時（`release:check`） | 2026-12-19（更新） |
 | CI（`.github/workflows/ci.yml`） | `npm audit --audit-level=high --omit=dev`（= prod スコープ。release gate の prod 層と同義）、`npm run check-licenses`、SBOM 生成とアーティファクト保存 | `package.json` / `package-lock.json` 等の変更を含む PR・push | 常時 |
 | `.github/workflows/security-audit.yml` | フル `npm audit`（devDependencies 含む、high 以上で失敗） | 毎週月曜 03:00 UTC + 手動起動 | 定期 |
+
+### 直近の依存更新（2026-12-31・Dependabot 残件の解消）
+
+- 対象: Dependabot #36（css-what）、#40 #43 #44（domutils）と、同じ web-ext → addons-linter → cheerio 経由の parse5 / htmlparser2 / linkedom / cheerio 系検出。npm audit のベースラインは 14 件（high 12 / moderate 2）、変更後は 0 件（prod スコープも 0 件）
+- 変更: `web-ext@10.10.0` を devDependencies から削除し、AMO 提出を `publish-browser-extension@6.2.0`（WXT の既存依存を直接 devDependency 化）の `publish-extension` に置換。`scripts/publish/amo-submit.mjs` は firefox zip / sources zip / extension ID を渡す形に更新し、資格情報の環境変数を `FIREFOX_JWT_ISSUER` / `FIREFOX_JWT_SECRET` へ変更。`overrides.htmlparser2` 12.0.0 で linkedom の htmlparser2 10 系を 12.0.0 に統一し、domutils 4.1.2 / css-what 8.1.0 に収束。`overrides.semver` ^7.8.6 で license-checker 配下の semver 5.7.2 を解消
+- 検証: `npm ci`、`npm audit`（prod / フルとも 0 件）、`npm run check-licenses`（549 packages PASS）、`npm run check:deps:audit-warn`（critical/high 0 件）、`npx vitest run scripts/__tests__/publish-stores.test.ts`（54 件 PASS）、`OW_E2E_PROBE=0 npx wxt build -b firefox` の出力 SHA-256 が変更前と完全一致（linkedom / htmlparser2 のビルド時挙動に差なし）。lockfile 総数 979→734、THIRD_PARTY_NOTICES は 549 パッケージで再生成
+- 付随影響: `web-ext` は WXT の optional peer であり `npm run dev` の既定ランナーだったため、削除後はブラウザが自動起動せず `ManualRunner` が `dist/chromium-mv3-dev` を手動で読み込むよう案内する（開発手順は `CONTRIBUTING.md` に追記）
+- 不採用: cheerio 1.2.0 配下の domutils / css-what を 4 / 8 系へ上げる override は `web-ext lint` が `adapter.isTag is not a function` で失敗する（cheerio-select 2.1.0 が domutils 3 の API に依存）ため継続不可。代わりに web-ext 依存自体を削除した。手動の `npx web-ext lint` は lockfile 外のオンデマンド実行に限定し、出荷物とインストール依存には含めない
 
 ### 直近の依存更新（2026-12-19）
 
@@ -119,14 +129,14 @@
 ## 4. 現在の扱い
 
 - ランタイム依存は配布物に同梱される。Firefox ビルドでは現行 `@subframe7536/sqlite-wasm` の資産 `wasm/wa-sqlite-async.wasm` を同一オリジンからロードする
-- `THIRD_PARTY_NOTICES.md`: `npm run generate-notices` で手動生成する。CI での自動検証は生成結果が macOS / Linux で差異を出すため 2026-07-19 に削除済み。最終生成は 2026-12-31（765 パッケージ分）で、現在の 765 パッケージと一致
+- `THIRD_PARTY_NOTICES.md`: `npm run generate-notices` で手動生成する。CI での自動検証は生成結果が macOS / Linux で差異を出すため 2026-07-19 に削除済み。最終生成は 2026-12-31（549 パッケージ分）で、現在の 549 パッケージと一致
 - `sbom.json`: CycloneDX 形式。`.gitignore` 対象でコミットしない。CI が生成し、90 日間アーティファクトとして保管する
 - 更新運用: lockfile を事実源とし、バージョン範囲内の更新は lockfile の更新で取り込む。脆弱性は CI（prod スコープ）+ 日常 gate（`validate` 内 audit warn）+ 週次監査（フル）+ リリースゲート（二層判定）+ 文書鮮度検査（`check:dependings`）の 5 層で検出する。各層のスコープ定義は §3 の表を正とし、CI と release で「監査」の意味がずれないようにする。文書数値の更新は `npm run generate:dependings` で行い、§5 の判定文と §6 の受容記録は手書きのままとする
 
 ## 5. 判定と注意点
 
-- 判定: ライセンスポリシー上の問題なし。全 765 パッケージが許容ライセンスに適合（2026-12-19 実測）。prod スコープの脆弱性 critical / high は 0 件。フル監査の dev-only HIGH は 6 件（GHSA-WP8C-JM64-5G84 の連鎖で §6.3 に受容済み）、moderate は 10 件（推移依存。node-forge 系は 1.4.4 で解消し §6.1 の受容は終了済み）
-- `THIRD_PARTY_NOTICES.md` は 2026-12-19 に 765 パッケージ分で再生成済みで、lockfile 由来の件数と一致している
+- 判定: ライセンスポリシー上の問題なし。全 549 パッケージが許容ライセンスに適合（2026-12-31 実測）。prod スコープ・フル監査とも脆弱性は 0 件（critical / high / moderate とも 0、`npm audit` 実測）
+- `THIRD_PARTY_NOTICES.md` は 2026-12-31 に 549 パッケージ分で再生成済みで、lockfile 由来の件数と一致している
 - 未反映の更新は 0 件。`@peculiar/webcrypto` 2.0.0 は 2026-12-19 に crypto テスト群の再実測を経て適用し保留を解除した。`typescript` 7 は移行完了済み（`typescript` ^7.1.2、oxlint 化で `@typescript-eslint/*` 撤去）
 
 ## 6. リスク受容記録
@@ -171,6 +181,7 @@
 - 期限・再評価トリガー: web-ext が parse5 8.1.1 以上を含む addons-linter へ更新された時、または lint 対象に外部由来の HTML を加える時。月次トリアージで確認する
 - 記録日: 2026-12-22
 - 承認（リリース責任者）: 2026-12-22 のオーナー判断（到達性確認の上で受容記録を登録）
+- 解消（2026-12-31）: web-ext 廃止により parse5 7.3.0 / cheerio 1.2.0 / addons-linter 10.17.0 の経路が lockfile から消滅。`npm audit` の parse5 検出は 0 件
 
 ### 6.4 HTML / DOM 解析系・node-forge の dev 依存 HIGH（2026-12-31 受容）
 
@@ -192,6 +203,7 @@
 - 期限・再評価トリガー: v6.10.0 リリース後の最初の月次トリアージ。wxt / web-ext / jsdom の更新で修正版を含む domutils・node-forge 1.5.0 以上が入った時
 - 記録日: 2026-12-31
 - 承認（リリース責任者）: オーナー判断（dev 依存の警告は受容リスクとして記録する方針）
+- 解消（2026-12-31）: web-ext 廃止と `overrides.htmlparser2` 12.0.0 により domutils 3 系 / cheerio / linkedom / node-forge の経路が lockfile から消滅。`npm audit` は 0 件
 
 ### 6.5 css-what 6 系・domutils 3 系の dev 依存 moderate（2026-12-31 受容）
 
@@ -205,3 +217,4 @@
 - 期限・再評価トリガー: cheerio / addons-linter が domutils 4 系・css-what 8 系へ更新された時。月次トリアージで確認する
 - 記録日: 2026-12-31
 - 承認（リリース責任者）: オーナー判断（dev 依存の警告は受容リスクとして記録する方針）
+- 解消（2026-12-31）: web-ext 廃止（#36 / #40 / #43 / #44 の cheerio 経路を削除）と `overrides.htmlparser2` 12.0.0（linkedom 経路）で全 4 件が解消。`npm audit` は 0 件。受容は終了

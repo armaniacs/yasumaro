@@ -65,12 +65,12 @@ CHANGELOG.md の運用に関する指針（バージョニング・ブランド�
 |----|------|----------|
 | A1 | Google Chrome での実機 smoke。M3 の Chromium 系の枠には Chrome を数えられるが、Brave と Firefox の結果を Chrome の合格として数えない | 07 |
 | A2 | Edge での実機 smoke | 07 |
-| A3 | AMO 実 sign の事前確認(`AMO_AUTO_SUBMIT` / `WEB_EXT_API_KEY` / `WEB_EXT_API_SECRET` の不在) | 親 PBI |
+| A3 | AMO 実 sign の事前確認(`AMO_AUTO_SUBMIT` / `FIREFOX_JWT_ISSUER` / `FIREFOX_JWT_SECRET` の不在) | 親 PBI |
 | A4 | PBI 2026-12-09-07 の人手確認 2 項目(実機手順の通し確認、`docs/images/` 8 枚の目視突合せ) | 16 |
 | A5 | ブラウザ UI 3 経路、OS 通知クリック、通知・診断パネルの目視 | 11 |
 | A6 | 部分実装機能の「既知の制限」判断、issue #160 の「既知の制限」判断 | 05, 06 |
 
-A3 の事前確認は、AMO が同版の再提出を Conflict で拒否するため実 sign では行えない。承認の条件は `web-ext lint` と AMO sources archive 検証が緑であることで、提出失敗時の再実行は繰り返さない。
+A3 の事前確認は、AMO が同版の再提出を Conflict で拒否するため実 sign では行えない。承認の条件は `npx --yes web-ext@10.10.0 lint --source-dir dist/firefox-mv3`（lockfile 外のオンデマンド lint）と AMO sources archive 検証が緑であることで、提出失敗時の再実行は繰り返さない。
 
 ### 判定ルール
 

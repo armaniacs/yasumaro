@@ -11,6 +11,7 @@ import {
   validateCspDomains,
 } from './src/utils/cspDomains.js';
 import { CURRENT_PROTOCOL_VERSION } from './src/messaging/protocol.js';
+import { GECKO_ADDON_ID } from './src/utils/amoAddonId.js';
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8')) as { version: string };
 
@@ -44,12 +45,6 @@ export function resolveE2eProbeDefine(envValue: string | undefined): boolean {
 const localConnectSrc = buildLocalConnectSrc();
 const aiConnectSrc = buildConnectSrcDomains();
 validateCspDomains([...localConnectSrc, ...aiConnectSrc]);
-
-// Stable Gecko add-on ID (email-style, anchored to the org's GitHub Pages
-// domain) — required for profile-based installs and reliable extension
-// storage on Firefox. 'offscreen' / 'favicon' permissions are also dropped on
-// Firefox (unknown-permission warnings; see the manifest fn below).
-const GECKO_ADDON_ID = 'yasumaro@armaniacs.github.io';
 
 // WHY: The unlisted opfs-worker entry and the Firefox background build as
 // single-file lib bundles, which makes rolldown inline every `new URL()`
