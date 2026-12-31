@@ -31,11 +31,11 @@ Scenario: 削除済み pin と空 union は既存契約を維持する
 ```
 
 ## 受け入れ基準
-- [ ] `utils/collectionQueryV2.ts` に clause→storage query 変換と fan-out helper を追加する
-- [ ] preview と history が同じ resolver を使う
-- [ ] history と research report が同じ fan-out helper を使い、各自の cap / response shaping は保持する
-- [ ] `askEvidence` の date range を共通 helper `resolveClauseDayRange` に寄せる
-- [ ] parity / 境界テストを追加し、既存テストを緑に保つ
+- [x] `utils/collectionQueryV2.ts` に clause→storage query 変換と fan-out helper を追加する
+- [x] preview と history が同じ resolver を使う
+- [x] history と research report が同じ fan-out helper を使い、各自の cap / response shaping は保持する
+- [x] `askEvidence` の date range を共通 helper `resolveClauseDayRange` に寄せる
+- [x] parity / 境界テストを追加し、既存テストを緑に保つ
 
 ## テスト戦略
 - preview/history/report の parity
@@ -46,6 +46,6 @@ Scenario: 削除済み pin と空 union は既存契約を維持する
 4 SP
 
 ## Definition of Done
-- [ ] 実装・テスト完了
+- [x] 実装・テスト完了
 - [ ] `npm run validate` / `npm run build` 緑
 - [ ] PBI をアーカイブし INDEX/CHANGELOG 更新

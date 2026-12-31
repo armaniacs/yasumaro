@@ -31,8 +31,8 @@ import {
   sanitizeUrlForMarkdownTarget,
 } from '../utils/markdownSanitizer.js';
 import { errorMessage } from '../utils/errorUtils.js';
-import { MAX_AND_CLAUSE_WINDOW, MAX_BATCH_READ_RECORDS } from '../utils/limits.js';
-import { mergeClauseResults } from '../utils/collectionQueryV2.js';
+import { MAX_AND_CLAUSE_WINDOW, MAX_BATCH_READ_RECORDS, MAX_QUERY_IDS } from '../utils/limits.js';
+import { selectRecordsForCollection, type ClauseStorageQuery } from '../utils/collectionQueryV2.js';
 import { addLog } from '../utils/logger/core.js';
 import { LogType } from '../utils/logger/types.js';
 import type { BrowsingLogRecord } from '../utils/sqlite-types.js';
@@ -246,47 +246,78 @@ export function createResearchReportGenerator(deps: ResearchReportGeneratorDeps)
         const clauseList = rawClauses.filter((clause) =>
           clause.search !== undefined || clause.tag !== undefined || clause.since !== undefined || clause.until !== undefined);
         const op = scope.op ?? 'and';
-        // AND intersects per-clause id sets, so each clause fetches with the
-        // raised AND_CLAUSE_WINDOW (a 200-capped fetch would drop matches at
-        // position 201+ before the intersect). OR unions, which cannot lose
-        // matches to a pre-slice, keeps REPORT_MAX_RECORDS.
-        const clauseWindow = op === 'and' ? AND_CLAUSE_WINDOW : REPORT_MAX_RECORDS;
-        const clauseIdSets: number[][] = [];
-        for (const clause of clauseList) {
-          const ids = await fetchClauseIds(deps, clause, clauseWindow);
-          if (!ids.ok) return { success: false, error: ids.error };
-          clauseIdSets.push(ids.ids);
+        // Shared V2 selection policy (PBI 2027-01-01-20): AND intersects
+        // per-clause id sets so each clause fetches with AND_CLAUSE_WINDOW;
+        // OR keeps REPORT_MAX_RECORDS. The report keeps its own policy on top:
+        // no fan-out cap, id-sort pre-slice to REPORT_MAX_RECORDS, then one
+        // final ids fetch.
+        const selectionOutcome = await selectRecordsForCollection<BrowsingLogRecord & { id: number }>({
+          op,
+          clauses: clauseList.map(reportClauseToStorageQuery),
+          pinnedIds,
+          andClauseWindow: AND_CLAUSE_WINDOW,
+          rowWindow: REPORT_MAX_RECORDS,
+          idsFetchSliceSize: MAX_QUERY_IDS,
+          idsFetchMode: 'all',
+          // Id-sort pre-slice: ids are AUTOINCREMENT rowids, hence roughly
+          // monotonic with created_at, so sorting by id approximates
+          // oldest-first for the cap slice. Deletion/import can diverge the
+          // two orders; the authoritative display order still comes from the
+          // final orderBy created_at ASC fetch below.
+          selectIds: (unionIds) =>
+            [...unionIds].sort((a, b) => a - b).slice(0, REPORT_MAX_RECORDS),
+          fetchClause: async (clause, limit) => {
+            const result = await deps.sqliteClient.query({
+              ...(clause.text !== undefined ? { text: clause.text } : {}),
+              ...(clause.tagFilter !== undefined ? { tag: clause.tagFilter } : {}),
+              ...(clause.dateFrom !== undefined ? { dateFrom: clause.dateFrom } : {}),
+              ...(clause.dateTo !== undefined ? { dateTo: clause.dateTo } : {}),
+              orderBy: 'created_at',
+              orderDir: 'ASC',
+              limit,
+            });
+            if (!result.success) {
+              return { ok: false, error: result.error.message || 'report_fetch_failed' };
+            }
+            return {
+              ok: true,
+              rows: result.data.rows.filter((row): row is BrowsingLogRecord & { id: number } => row.id !== undefined),
+            };
+          },
+          // Single final rows fetch with ids (existing query(ids) support, no
+          // offscreen changes); deleted pins resolve to no row and are counted
+          // as excluded, never an error.
+          fetchRowsByIds: async (ids) => {
+            const result = await deps.sqliteClient.query({
+              ids,
+              orderBy: 'created_at',
+              orderDir: 'ASC',
+              limit: REPORT_MAX_RECORDS,
+            });
+            if (!result.success) {
+              return { ok: false, error: result.error.message || 'report_fetch_failed' };
+            }
+            return {
+              ok: true,
+              rows: result.data.rows.filter((row): row is BrowsingLogRecord & { id: number } => row.id !== undefined),
+            };
+          },
+        });
+        if (!selectionOutcome.ok) {
+          return { success: false, error: selectionOutcome.error };
         }
-        const merged = mergeClauseResults(clauseIdSets, op);
-        // Id-sort pre-slice: ids are AUTOINCREMENT rowids, hence roughly
-        // monotonic with created_at, so sorting by id approximates
-        // oldest-first for the cap slice. Deletion/import can diverge the
-        // two orders; the authoritative display order still comes from the
-        // final orderBy created_at ASC fetch below.
-        const union = [...new Set([...merged, ...pinnedIds])].sort((a, b) => a - b);
-        const finalIds = union.slice(0, REPORT_MAX_RECORDS);
+        const { selection } = selectionOutcome;
+        const finalIds = selection.selectedIds;
         if (finalIds.length === 0) {
           return { success: false, error: 'no_records' };
         }
-        // Single final rows fetch with ids (existing query(ids) support, no
-        // offscreen changes); deleted pins resolve to no row and are counted
-        // as excluded, never an error.
-        const result = await deps.sqliteClient.query({
-          ids: finalIds,
-          orderBy: 'created_at',
-          orderDir: 'ASC',
-          limit: REPORT_MAX_RECORDS,
-        });
-        if (!result.success) {
-          return { success: false, error: result.error.message || 'report_fetch_failed' };
-        }
-        const rows = result.data.rows.filter((row): row is BrowsingLogRecord & { id: number } => row.id !== undefined);
+        const rows = selection.fetchedRows;
         const excludedCount = finalIds.length - rows.length;
         // 先頭200件 note from delivered rows vs requested selection: show it
         // only when truncation actually cut resolvable rows. Subtracting the
         // excluded-missing (deleted pins, never resolvable) keeps a shortfall
         // explained by deletions from misreporting as a truncation cut.
-        const truncated = union.length - excludedCount > REPORT_MAX_RECORDS;
+        const truncated = selection.unionIds.length - excludedCount > REPORT_MAX_RECORDS;
         return await generateFromRows(deps, repo, { ok: true, rows }, scopeTitle(scope), input.sendToObsidian, { excludedCount, truncated });
       } catch (error: unknown) {
         return { success: false, error: errorMessage(error) };
@@ -326,25 +357,14 @@ async function fetchSingleScope(
   return { ok: true, rows: result.data.rows.filter((row): row is BrowsingLogRecord & { id: number } => row.id !== undefined) };
 }
 
-/** One clause's matching ids via the existing query path (rows in, ids out). */
-async function fetchClauseIds(
-  deps: ResearchReportGeneratorDeps,
-  clause: ResearchReportClause,
-  limit: number,
-): Promise<{ ok: true; ids: number[] } | { ok: false; error: string }> {
-  const result = await deps.sqliteClient.query({
-    ...(clause.search !== undefined ? { text: clause.search } : {}),
-    ...(clause.tag !== undefined ? { tag: clause.tag } : {}),
-    ...(clause.since !== undefined ? { dateFrom: clause.since } : {}),
-    ...(clause.until !== undefined ? { dateTo: clause.until } : {}),
-    orderBy: 'created_at',
-    orderDir: 'ASC',
-    limit,
-  });
-  if (!result.success) {
-    return { ok: false, error: result.error.message || 'report_fetch_failed' };
-  }
-  return { ok: true, ids: result.data.rows.filter((row) => row.id !== undefined).map((row) => row.id as number) };
+/** One report clause becomes the shared storage-query shape (already-resolved day bounds pass through). */
+function reportClauseToStorageQuery(clause: ResearchReportClause): ClauseStorageQuery {
+  const out: ClauseStorageQuery = {};
+  if (clause.search !== undefined) out.text = clause.search;
+  if (clause.tag !== undefined) out.tagFilter = clause.tag;
+  if (clause.since !== undefined) out.dateFrom = clause.since;
+  if (clause.until !== undefined) out.dateTo = clause.until;
+  return out;
 }
 
 /** Shared tail: markdown → download (+ optional Obsidian) → outcome. */

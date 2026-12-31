@@ -285,4 +285,10 @@ describe('savedCollectionsPanel boundary — dependency checks', () => {
     expect(panelSource).not.toMatch(/const\s+CONDITION_LABELS\b/);
     expect(panelSource).not.toContain('upsertSavedCollectionById');
   });
+
+  it('uses the shared collection query resolver for preview counts (PBI 2027-01-01-20)', () => {
+    const panelSource = readSibling('savedCollectionsPanel.ts');
+    expect(panelSource).toContain('resolveCollectionQueries');
+    expect(panelSource).not.toContain('localDayRangeFromDateString');
+  });
 });
