@@ -1,20 +1,18 @@
 import { tOrKey as t } from '../../../utils/i18n.js';
-import { errorMessage } from '../../../utils/errorUtils.js';
 import { type PanelLifecycle } from '../types.js';
 import {
+  CONDITION_LABELS,
   describeCollectionQueryV2,
   parseCollectionQueryV2,
   serializeClausesQuery,
-  newCollectionId,
-  type CollectionQueryInput,
-  type CollectionQueryLabels,
 } from './savedCollectionQuery.js';
 import {
+  countForClauseHistory,
   createSavedCollectionsActions,
   loadSavedCollectionsRegion,
-  renderSavedCollectionsRegion,
-} from './savedCollectionsPanelView.js';
-import { upsertSavedCollectionById } from '../../../utils/storage/savedCollectionsRepository.js';
+  type SavedCollectionSaveQuery,
+} from './savedCollectionsPanelActions.js';
+import { renderSavedCollectionsRegion } from './savedCollectionsPanelView.js';
 import type { SavedCollection } from '../../../utils/storage/savedCollections.js';
 import type { AutoTagRule } from '../../../utils/storage/autoTagRules.js';
 import { createClauseEditor } from './collectionClauseEditor.js';
@@ -27,8 +25,6 @@ import {
 import { previewClauseCounts, type ClausePreview, type ClauseCountSource } from './collectionClausePreview.js';
 import type { ClauseStorageQuery } from './collectionScopeResolver.js';
 import { localDayRangeFromDateString } from '../../../utils/localDate.js';
-import { queryHistory, isServiceError } from './sqliteHistoryQuery.js';
-import { pickDefined } from '../../../utils/objectUtils.js';
 import { clearAlert, renderAlert } from './panelDomHelpers.js';
 
 /**
@@ -53,17 +49,6 @@ export interface SavedCollectionsPanelDeps {
   countForClause?: ClauseCountSource['countForClause'];
 }
 
-async function countForClauseHistory(query: ClauseStorageQuery): Promise<number> {
-  const result = await queryHistory({
-    ...pickDefined({ search: query.text, tagFilter: query.tagFilter, since: query.dateFrom, until: query.dateTo }),
-    limit: 1,
-    offset: 0,
-    tagInitiated: false,
-  });
-  if (isServiceError(result)) throw new Error(result.error);
-  return result.data.total;
-}
-
 export const SAVED_COLLECTIONS_PANEL_REGION_ID = 'saved-collections-panel-region';
 export const SAVED_COLLECTIONS_EDITOR_REGION_ID = 'saved-collections-editor-region';
 
@@ -71,12 +56,6 @@ export const SAVED_COLLECTIONS_EDITOR_REGION_ID = 'saved-collections-editor-regi
 const LOAD_ERROR_CLASS = 'saved-collections-load-error';
 /** CSS class of the transient preview-failure alert (pinned by savedCollectionsPanel.test.ts). */
 const PREVIEW_ERROR_CLASS = 'saved-collections-preview-error';
-
-const CONDITION_LABELS: CollectionQueryLabels = {
-  search: t('savedCollectionCondSearch'),
-  tag: t('savedCollectionCondTag'),
-  date: t('savedCollectionCondDate'),
-};
 
 export function createSavedCollectionsPanel(deps?: SavedCollectionsPanelDeps): PanelLifecycle {
   let container: HTMLElement | null = null;
@@ -86,15 +65,6 @@ export function createSavedCollectionsPanel(deps?: SavedCollectionsPanelDeps): P
   let loadedIds: number[] = [];
   let previewGeneration = 0;
   const countForClause: ClauseCountSource['countForClause'] = deps?.countForClause ?? countForClauseHistory;
-
-  function nonEmptyFirstInput(): CollectionQueryInput {
-    const first = editor.getClauses().find((c) => c.search !== '' || c.tag !== null || c.date !== null);
-    return {
-      searchQuery: first?.search ?? '',
-      activeTagFilter: first?.tag ?? null,
-      selectedDate: first?.date ?? null,
-    };
-  }
 
   function renderDraft(): void {
     const draftEl = container?.querySelector('.saved-collections-draft');
@@ -164,43 +134,38 @@ export function createSavedCollectionsPanel(deps?: SavedCollectionsPanelDeps): P
     }, SAVED_COLLECTIONS_EDITOR_REGION_ID);
   }
 
-  async function onSaveV2(name: string): Promise<{ ok: boolean; error?: string }> {
+  function prepareSaveQuery(): SavedCollectionSaveQuery {
     const nonEmpty = editor.getClauses().filter((c) => c.search !== '' || c.tag !== null || c.date !== null);
     if (nonEmpty.length === 0) {
-      return { ok: false, error: t('collectionClauseEmptySave') };
+      return { error: t('collectionClauseEmptySave') };
     }
     const query =
       loadedIds.length > 0
         ? serializeClausesQuery(editor.getOp(), nonEmpty, loadedIds)
         : editor.toSavedQuery();
-    try {
-      await upsertSavedCollectionById(newCollectionId(), name, query, Date.now());
-    } catch (error) {
-      return { ok: false, error: errorMessage(error) };
-    }
+    return { query };
+  }
+
+  function syncLoadedIds(query: Record<string, unknown>): void {
     const rawIds = query['ids'];
     loadedIds = Array.isArray(rawIds)
       ? rawIds.filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
       : [];
-    await loadSaved();
-    return { ok: true };
   }
 
   function createActions(): ReturnType<typeof createSavedCollectionsActions> {
-    const base = createSavedCollectionsActions({
-      // Adapter only: satisfies SavedCollectionsDeps — the live save path is onSaveV2.
-      getQueryInput: () => ({ ...nonEmptyFirstInput() }),
+    return createSavedCollectionsActions({
+      getSaveQuery: () => prepareSaveQuery(),
       applyCollection: (query) => applyToDraft(query),
       getCollections: () => savedCollections,
       getRules: () => savedTagRules,
       reload: () => loadSaved(),
+      afterSave: (query) => syncLoadedIds(query),
     });
-    return { ...base, onSave: (name) => onSaveV2(name) };
   }
 
   function renderSaved(): void {
     if (!container) return;
-    renderEditor();
     renderSavedCollectionsRegion(
       container,
       savedCollections,
@@ -214,24 +179,12 @@ export function createSavedCollectionsPanel(deps?: SavedCollectionsPanelDeps): P
     if (!container) return;
     const target = container;
     try {
-      const loaded = await loadSavedCollectionsRegion(target, {
-        getQueryInput: () => ({ ...nonEmptyFirstInput() }),
-        applyCollection: (query) => applyToDraft(query),
-        getCollections: () => savedCollections,
-        getRules: () => savedTagRules,
-        reload: () => loadSaved(),
-        render: (collections, rules) => {
-          savedCollections = collections;
-          savedTagRules = rules;
-          if (container === target) renderSaved();
-        },
-      });
+      const loaded = await loadSavedCollectionsRegion();
+      if (container !== target) return;
       savedCollections = loaded.collections;
       savedTagRules = loaded.rules;
-      if (container === target) {
-        clearAlert(container, LOAD_ERROR_CLASS);
-        renderSaved();
-      }
+      clearAlert(container, LOAD_ERROR_CLASS);
+      renderSaved();
     } catch (error) {
       if (container === target) renderAlert(container, LOAD_ERROR_CLASS, error);
     }
@@ -249,9 +202,12 @@ export function createSavedCollectionsPanel(deps?: SavedCollectionsPanelDeps): P
       if (!container) return;
       // A handoff sent while this panel was unmounted lands here, once.
       const pendingHandoff = consumePendingHistoryHandoff();
-      if (pendingHandoff) applyToDraft(pendingHandoff);
-      renderEditor();
-      renderDraft();
+      if (pendingHandoff) {
+        applyToDraft(pendingHandoff);
+      } else {
+        renderEditor();
+        renderDraft();
+      }
       await loadSaved();
     },
     destroy() {

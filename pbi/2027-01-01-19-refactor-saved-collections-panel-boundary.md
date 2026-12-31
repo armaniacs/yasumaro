@@ -36,12 +36,12 @@ Scenario: 保存経路は 1 本
 ```
 
 ## 受け入れ基準
-- [ ] `savedCollectionsPanelActions.ts` を新設し、repository/SQLite 操作を View から分離する
-- [ ] 保存処理の二重 owner を解消し、保存・複製・削除・preview count の挙動を維持する
-- [ ] 二重描画を解消し、load は 1 回の render 通知にする
-- [ ] 行要約を `describeCollectionQueryV2` に統一し、`CONDITION_LABELS` を共有する
-- [ ] `formatTimestamp` を `utils/pendingRowRenderer` から直接 import し、未使用 `container` 引数を削除する
-- [ ] characterization test と回帰テストを追加する
+- [x] `savedCollectionsPanelActions.ts` を新設し、repository/SQLite 操作を View から分離する
+- [x] 保存処理の二重 owner を解消し、保存・複製・削除・preview count の挙動を維持する
+- [x] 二重描画を解消し、load は 1 回の render 通知にする
+- [x] 行要約を `describeCollectionQueryV2` に統一し、`CONDITION_LABELS` を共有する
+- [x] `formatTimestamp` を `utils/pendingRowRenderer` から直接 import し、未使用 `container` 引数を削除する
+- [x] characterization test と回帰テストを追加する
 
 ## テスト戦略
 - render 回数、保存経路 1 回、v2 要約表示、View の依存検査
@@ -51,6 +51,6 @@ Scenario: 保存経路は 1 本
 3 SP
 
 ## Definition of Done
-- [ ] 実装・テスト完了
+- [x] 実装・テスト完了
 - [ ] `npm run validate` / `npm run build` 緑
 - [ ] PBI をアーカイブし INDEX/CHANGELOG 更新

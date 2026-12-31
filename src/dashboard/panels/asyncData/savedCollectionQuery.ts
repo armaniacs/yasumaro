@@ -61,6 +61,13 @@ export interface CollectionQueryLabels {
   date: string;
 }
 
+/** Shared condition-summary labels (panel draft + list row summaries). */
+export const CONDITION_LABELS: CollectionQueryLabels = {
+  search: t('savedCollectionCondSearch'),
+  tag: t('savedCollectionCondTag'),
+  date: t('savedCollectionCondDate'),
+};
+
 /** Human-readable condition summary for a list row; '' when no condition parsed. */
 export function describeCollectionQuery(raw: unknown, labels: CollectionQueryLabels): string {
   const parsed = parseCollectionQuery(raw);
@@ -88,7 +95,7 @@ export function newCollectionId(now: number = Date.now()): string {
   return `col-${now.toString(36)}-${rand}`;
 }
 
-import { getMessageWithSubstitutions } from '../../../utils/i18n.js';
+import { getMessageWithSubstitutions, tOrKey as t } from '../../../utils/i18n.js';
 import { parseCollectionQueryV2 } from '../../../utils/collectionQueryV2.js';
 import type { CollectionClause, CollectionQueryV2 } from '../../../utils/collectionQueryV2.js';
 // Re-exported for existing storage-shape consumers. New execution code

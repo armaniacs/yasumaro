@@ -61,7 +61,7 @@ import {
   buildResearchReportScope,
   createResearchReportActions,
 } from '../researchReportPanelView.js';
-import { createSavedCollectionsActions } from '../savedCollectionsPanelView.js';
+import { createSavedCollectionsActions } from '../savedCollectionsPanelActions.js';
 
 const mockedAsk = askHistory as unknown as ReturnType<typeof vi.fn>;
 const mockedReport = exportResearchReport as unknown as ReturnType<typeof vi.fn>;
