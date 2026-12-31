@@ -21,39 +21,29 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const ROOT_DIR = join(__dirname, '..', '..');
 
-const { stripPrerelease, changelogHasVersionHeading } = await import('./release-version.mjs');
+import {
+  readPackageVersion,
+  extractVersion,
+  normalizeManifestVersion,
+  changelogHasVersionHeading,
+} from './version-files.mjs';
 const { header, pass, fail, warn, info, sectionBreak, summary } = await import('./utils/reporter.mjs');
 
 function readPkgVersion() {
-  const pkg = JSON.parse(readFileSync(join(ROOT_DIR, 'package.json'), 'utf-8'));
-  return pkg.version;
+  return readPackageVersion(ROOT_DIR);
 }
-
-/**
- * package.json on main carries a development marker (e.g. "6.9.0-dev") while
- * the Chrome manifest only allows dot-separated integers — wxt.config.ts
- * strips the prerelease suffix when writing the manifest, so the manifest
- * comparison uses the same sanitized value.
- */
 
 function extractVersionFromManifest() {
   const manifestPath = join(ROOT_DIR, 'dist', 'chromium-mv3', 'manifest.json');
   if (!existsSync(manifestPath)) {
     return null;
   }
-  const manifest = JSON.parse(readFileSync(manifestPath, 'utf-8'));
-  return manifest.version;
+  return extractVersion(readFileSync(manifestPath, 'utf-8'), manifestPath, ROOT_DIR);
 }
 
 function extractVersionFromWxtConfig() {
   const configPath = join(ROOT_DIR, 'wxt.config.ts');
-  const content = readFileSync(configPath, 'utf-8');
-  // wxt.config.ts uses pkg.version as SSOT
-  if (content.includes('pkg.version')) {
-    return readPkgVersion(); // SSOT
-  }
-  const match = content.match(/version:\s*['"]([^'"]+)['"]/);
-  return match ? match[1] : null;
+  return extractVersion(readFileSync(configPath, 'utf-8'), configPath, ROOT_DIR);
 }
 
 function extractVersionFromDocsVersion() {
@@ -61,9 +51,7 @@ function extractVersionFromDocsVersion() {
   if (!existsSync(path)) {
     return null;
   }
-  const content = readFileSync(path, 'utf-8');
-  const match = content.match(/"version"\s*:\s*"([^"]+)"/);
-  return match ? match[1] : null;
+  return extractVersion(readFileSync(path, 'utf-8'), path, ROOT_DIR);
 }
 
 function checkVersionConsistency() {
@@ -73,7 +61,7 @@ function checkVersionConsistency() {
 
   const checks = [
     { name: 'package.json', value: version, expected: version },
-    { name: 'manifest.json', value: extractVersionFromManifest(), expected: stripPrerelease(version) },
+    { name: 'manifest.json', value: extractVersionFromManifest(), expected: normalizeManifestVersion(version) },
     { name: 'wxt.config.ts', value: extractVersionFromWxtConfig(), expected: version },
     { name: 'docs/version.json', value: extractVersionFromDocsVersion(), expected: version },
   ];

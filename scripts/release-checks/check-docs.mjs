@@ -20,11 +20,15 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const ROOT_DIR = join(__dirname, '..', '..');
 
+import {
+  readPackageVersion,
+  readVersions,
+  changelogHasVersionHeading,
+} from './version-files.mjs';
 const { header, pass, fail, warn, info, sectionBreak, summary } = await import('./utils/reporter.mjs');
 
 function readPkgVersion() {
-  const pkg = JSON.parse(readFileSync(join(ROOT_DIR, 'package.json'), 'utf-8'));
-  return pkg.version;
+  return readPackageVersion(ROOT_DIR);
 }
 
 function checkReadmeLinks() {
@@ -131,28 +135,16 @@ function checkVersionConsistency() {
   info('Checking version consistency...');
 
   const version = readPkgVersion();
-  const checks = [
-    { file: 'package.json', path: join(ROOT_DIR, 'package.json') },
-    { file: 'docs/version.json', path: join(ROOT_DIR, 'docs', 'version.json') },
-  ];
-
-  const versions = {};
-  for (const c of checks) {
-    if (!existsSync(c.path)) {
-      fail(`${c.file} not found`);
-      return false;
-    }
-    const content = readFileSync(c.path, 'utf-8');
-    const match = content.match(/"version"\s*:\s*"([^"]+)"/);
-    if (!match) {
-      fail(`Could not extract version from ${c.file}`);
-      return false;
-    }
-    versions[c.file] = match[1];
+  let versions;
+  try {
+    versions = readVersions(ROOT_DIR);
+  } catch (e) {
+    fail(e instanceof Error ? e.message : String(e));
+    return false;
   }
 
-  const unique = [...new Set(Object.values(versions))];
-  if (unique.length === 1 && unique[0] === version) {
+  const mismatched = Object.entries(versions).filter(([, v]) => v !== version);
+  if (mismatched.length === 0) {
     pass(`All version files consistent: ${version}`);
     return true;
   }
@@ -177,22 +169,13 @@ function checkChangelogEntry() {
   }
 
   const changelog = readFileSync(changelogPath, 'utf-8');
-  // Look for version header (e.g., "## [6.7.87]" or "## 6.7.87" or "# 6.7.87")
-  const escapedVersion = String(version).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const versionPattern = new RegExp(`##\\s+\\[?${escapedVersion}\\]?`, 'i');
-  if (versionPattern.test(changelog)) {
+  if (changelogHasVersionHeading(changelog, version)) {
     pass(`CHANGELOG.md has entry for version ${version}`);
     return true;
   }
 
-  // Check if the version string appears at all
-  if (changelog.includes(version)) {
-    pass(`CHANGELOG.md mentions version ${version}`);
-    return true;
-  }
-
-  warn(`CHANGELOG.md does not have a clear entry for version ${version}`);
-  return true; // Warning only
+  fail(`CHANGELOG.md has no "## [${version}]" heading`);
+  return false;
 }
 
 function checkAgentsPaths() {

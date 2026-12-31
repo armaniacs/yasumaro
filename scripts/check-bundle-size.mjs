@@ -39,7 +39,7 @@ export function checkBundleSize({ totalBytes, maxBytes }) {
   };
 }
 
-function dirSizeBytes(dirPath) {
+export function dirSizeBytes(dirPath) {
   let total = 0;
   for (const entry of readdirSync(dirPath, { withFileTypes: true })) {
     const fullPath = join(dirPath, entry.name);

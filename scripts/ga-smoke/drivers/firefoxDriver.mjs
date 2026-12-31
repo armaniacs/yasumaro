@@ -14,10 +14,9 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
+import { GECKO_ADDON_ID } from '../../../src/utils/amoAddonId.ts';
 import { resolveBrowserExecutable } from '../buildAndVerifyArtifacts.mjs';
 import { wrapPuppeteerPage } from './pageAdapter.mjs';
-
-const GECKO_ADDON_ID = 'yasumaro@armaniacs.github.io';
 
 /** Read the assigned moz-extension UUID from Firefox's prefs.js if rewritten. */
 function readExtensionUuidFromPrefs(profileDir, addonId = GECKO_ADDON_ID) {

@@ -16,7 +16,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkBundleSize } from '../../scripts/check-bundle-size.mjs';
+import { checkBundleSize, dirSizeBytes, MAX_BUNDLE_BYTES } from '../check-bundle-size.mjs';
+import { findMissingIcons, validateManifestCore } from './distManifest.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -32,7 +33,7 @@ function runBundleSizeCheck() {
   try {
     const result = checkBundleSize({
       totalBytes: dirSizeBytes(DIST_DIR),
-      maxBytes: 15 * 1024 * 1024,
+      maxBytes: MAX_BUNDLE_BYTES,
     });
     if (result.ok) {
       pass(result.message);
@@ -45,19 +46,6 @@ function runBundleSizeCheck() {
     fail(`Bundle size check failed: ${e.message}`);
     return false;
   }
-}
-
-function dirSizeBytes(dirPath) {
-  let total = 0;
-  for (const entry of readdirSync(dirPath, { withFileTypes: true })) {
-    const fullPath = join(dirPath, entry.name);
-    if (entry.isDirectory()) {
-      total += dirSizeBytes(fullPath);
-    } else {
-      total += statSync(fullPath).size;
-    }
-  }
-  return total;
 }
 
 function runBuild() {
@@ -131,36 +119,10 @@ function checkBuiltManifest() {
 
   pass('Built manifest.json is valid JSON');
 
-  if (manifest.manifest_version !== 3) {
-    fail(`manifest_version is ${manifest.manifest_version}, expected 3`);
-    return false;
-  }
-  pass('manifest_version is 3 (Manifest V3)');
-
-  if (!manifest.background || manifest.background.scripts) {
-    fail('Manifest uses V2 background.scripts instead of service_worker');
-    return false;
-  }
-  if (manifest.background && manifest.background.service_worker) {
-    pass('Uses service_worker (Manifest V3 compliant)');
-  } else {
-    fail('No service_worker found in manifest');
-    return false;
-  }
-
-  if (!manifest.action) {
-    fail('Missing "action" key in manifest (required for chrome.action API)');
-    return false;
-  }
-  pass('"action" key present in manifest');
-
-  if (manifest.content_security_policy) {
-    pass('Content-Security-Policy is defined');
-  } else {
-    warn('No content_security_policy found in manifest');
-  }
-
-  return true;
+  const core = validateManifestCore(manifest);
+  for (const message of core.pass) pass(message);
+  for (const message of core.fail) fail(message);
+  return core.ok;
 }
 
 function checkNoEval() {
@@ -217,16 +179,7 @@ function checkIconsExist() {
     return true;
   }
 
-  const iconDir = join(DIST_DIR, 'icons');
-  const missing = [];
-
-  for (const [size, path] of Object.entries(manifest.icons)) {
-    const fullPath = join(DIST_DIR, path);
-    if (!existsSync(fullPath)) {
-      missing.push(`${size}x${size} (${path})`);
-    }
-  }
-
+  const missing = findMissingIcons(manifest, DIST_DIR);
   if (missing.length > 0) {
     fail(`Missing icon files: ${missing.join(', ')}`);
     return false;

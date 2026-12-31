@@ -1029,6 +1029,14 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
 
+### 2027-01-01 大局的コード改善 round6 追補 (深掘り後続)
+
+深掘りで「台帳送り候補も全件同列に実装する」と決定した追補ラウンド。テーマ別 PR で連続実装する。
+
+| NN | PBI | テーマ | 備考 |
+|---|---|---|---:|
+| 13 | [リリーススクリプトの成果物保護と version/CHANGELOG 単一化](../dev-docs/archived/pbi/2027-01-01-13-fix-release-script-ssot.md) | release / script SSOT | 完了・アーカイブ済み |
+
 ### 2027-01-01 大局的コード改善 round6 (12件) 完了 ― 2027-01-01-01〜12
 
 2027-01-01 の大局的コード改善 (holistic-code-improvement) round6。バッチ1 (DRY / SoC の 5 件) に加え、堅牢性レビューで確定した実害修正 7 件をバッチ2として実装した。バッチ2は、オフライン再試行の項目欠落、常駐アラームの再作成、通知失敗時の保留ページ削除、同意撤回後の履歴利用・Obsidian 追記、プレビュー記録の空本文と確認前更新、レガシー移行の progress 上書き、コンテンツカーネルの pause 購読漏れを扱う。最終ゲートは `npm run validate` 20,092 tests 全緑 + `npm run build` 緑。RICE 採点表・依存マップ・様子見リストは [2027-01-01-00-backlog-holistic-review.md](2027-01-01-00-backlog-holistic-review.md) を参照。
@@ -3478,7 +3486,7 @@ backlog: [2026-09-05-00-backlog-arch5.md](../dev-docs/archived/pbi/2026-09-05-00
 | ⬜ 未着手・🔶 仕上げ待ち | 2（`2026-12-20-02` リリース準備継続中、`2026-12-09-07` 実機確認待ちの部分実装） |
 | ⛔ 見送り・将来候補・条件待ち | 11（見送り 1: `2026-11-24-09` / 将来候補 4: `2026-11-24-10〜13` / トリガー・ゲート待ち・継続運用 6: `09-22-11`, `09-25-26`, `09-25-29`, `09-25-30`, `11-07-backlog`, `11-08-18`） |
 | **`pbi/` 残存ファイル合計** | **75 ファイル（INDEX 1 / 個別 PBI 22 / backlog・監査台帳 52。2027-01-01 実測）** |
-| アーカイブ済みPBI | 1799（`dev-docs/archived/pbi/*.md`、2027-01-01 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
+| アーカイブ済みPBI | 1800（`dev-docs/archived/pbi/*.md`、2027-01-01 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
 | アーカイブ済み実装計画 | 189（`dev-docs/archived/plans/*.md`、2026-12-19 実測） |
 
 ※ 2027-01-01 追記 (大局的コード改善 round6): PBI 2027-01-01-01〜12 を起票・実装・完了・アーカイブし、`pbi/` 残存 74→75 (個別 PBI 22 のまま、台帳 51→52)、アーカイブ済み PBI 1787→1799。validate 1433 files / 20,092 tests 全緑、build 緑。
