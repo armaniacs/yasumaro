@@ -73,6 +73,17 @@ export const ALLOWED_DOC_PATHS = new Set([
 
 const ROOT_REPO_DOCS = new Set(['README.md', 'CHANGELOG.md', 'CONTRIBUTING.md']);
 
+function hasShieldBadge(markup) {
+  const urls = markup.match(/https?:\/\/[^\s"'<>)]+/g) ?? [];
+  return urls.some((raw) => {
+    try {
+      return new URL(raw).hostname === 'img.shields.io';
+    } catch {
+      return false;
+    }
+  });
+}
+
 export function escapeHtml(str) {
   return String(str).replace(/[&<>"']/g, (ch) => ({
     '&': '&amp;',
@@ -667,7 +678,7 @@ export function compileMarkdown(md, options = {}) {
         i += 1;
       }
       const joined = rawBlock.join('\n');
-      if (!joined.includes('img.shields.io')) {
+      if (!hasShieldBadge(joined)) {
         const textOnly = joined.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
         if (textOnly) out.push(`<p><strong>${escapeHtml(textOnly)}</strong></p>`);
       }

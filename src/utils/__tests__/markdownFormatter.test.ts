@@ -85,8 +85,8 @@ describe('markdownFormatter', () => {
     const entry = { ...baseEntry, tags: '[promo](https://evil.com),ai' };
     const md = formatEntryToHeadingMarkdown(entry);
     // sanitizeForObsidian escapes the link, sanitizeForMarkdownLinkText escapes
-    // the resulting brackets/parens a second time (join-boundary safety).
-    expect(md).toContain('- Tags: #\\\\[promo\\\\]\\\\(https://evil.com\\\\) #ai');
+    // the resulting backslashes/brackets/parens a second time (join-boundary safety).
+    expect(md).toContain(String.raw`- Tags: #\\\[promo\\\]\\\(https://evil.com\\\) #ai`);
   });
 
   it('escapes standalone ] in the title (link-text boundary safety)', () => {

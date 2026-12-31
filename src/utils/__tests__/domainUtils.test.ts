@@ -228,8 +228,11 @@ describe('domainUtils', () => {
 
   
       mockedIsUrlBlocked.mockImplementation((url) => {
-        if (url.includes('blocked-ublock.com')) return true;
-        return false;
+        try {
+          return new URL(url).hostname === 'blocked-ublock.com';
+        } catch {
+          return false;
+        }
       });
 
       expect(await isDomainAllowed('https://allowed.com')).toBe(true);

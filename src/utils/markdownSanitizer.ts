@@ -122,9 +122,11 @@ export function sanitizeForObsidian(content: string): string {
  * closes early and renders a link to the attacker-chosen destination
  * (VULN-001 / VULN-016 / VULN-017).
  *
- * Escaping `[ ] ( )` here prevents any markdown-link or wikilink syntax in the
- * text from breaking out of the wrapper. Normal text is preserved (brackets and
- * parens render literally).
+ * Escaping existing backslashes first and then `[ ] ( )` prevents any
+ * markdown-link or wikilink syntax in the text from breaking out of the
+ * wrapper (a trailing backslash in the input must not turn `\]` back into a
+ * literal backslash followed by an unescaped bracket). Normal text is
+ * preserved (brackets and parens render literally).
  *
  * @param text - text to be placed inside a Markdown link's `[...]` text
  * @returns text safe for interpolation inside `[text](url)`
@@ -134,6 +136,7 @@ export function sanitizeForMarkdownLinkText(text: string): string {
         return text;
     }
     return text
+        .replace(/\\/g, '\\\\')
         .replace(/\[/g, '\\[')
         .replace(/\]/g, '\\]')
         .replace(/\(/g, '\\(')

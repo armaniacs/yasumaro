@@ -59,7 +59,7 @@ describe('askEvidence', () => {
     it('skips rows whose domain the user opted out of AI processing', () => {
       const rows = [makeRow(1), makeRow(2), makeRow(3)];
       const { evidence, excludedNoSummary } = pickEvidenceRows(rows, (url) =>
-        url.includes('example2.com') ? 'no-summary' : 'allowed',
+        new URL(url).hostname === 'example2.com' ? 'no-summary' : 'allowed',
       );
       expect(excludedNoSummary).toBe(1);
       expect(evidence.map((e) => e.id)).toEqual([1, 3]);
@@ -247,7 +247,7 @@ describe('askEvidence', () => {
       const result = assembleAskEvidence({
         rows,
         scope: normalizeCollectionScope(null),
-        resolveDomainPolicy: (url) => (url.includes('example2.com') ? 'no-summary' : 'allowed'),
+        resolveDomainPolicy: (url) => (new URL(url).hostname === 'example2.com' ? 'no-summary' : 'allowed'),
       });
       expect(result.excludedNoSummary).toBe(1);
       expect(result.scopedCount).toBe(3);

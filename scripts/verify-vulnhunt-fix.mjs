@@ -155,7 +155,10 @@ const overall = allPass ? 'PASS' : 'FAIL';
 
 // --- markdown report ---
 function mdEscape(s) {
-  return s.replace(/`/g, '\\`');
+  return s
+    .replace(/\\/g, '\\\\')
+    .replace(/`/g, '\\`')
+    .replace(/\|/g, '\\|');
 }
 
 let md = '';

@@ -257,6 +257,11 @@ describe('markdownSanitizer', () => {
             expect(sanitizeForMarkdownLinkText(input)).toBe('\\[x\\]\\(https://evil.com\\)');
         });
 
+        it('doubles existing backslashes so they cannot neutralize the escapes', () => {
+            const input = 'foo\\](https://evil.example)';
+            expect(sanitizeForMarkdownLinkText(input)).toBe('foo\\\\\\]\\(https://evil.example\\)');
+        });
+
         it('escapes Obsidian wikilink brackets', () => {
             expect(sanitizeForMarkdownLinkText('[[Private Note]]')).toBe('\\[\\[Private Note\\]\\]');
         });

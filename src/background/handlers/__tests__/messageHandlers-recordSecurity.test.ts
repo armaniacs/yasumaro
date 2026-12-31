@@ -289,6 +289,26 @@ describe('recording handlers — minimal base deps behaviour', () => {
     expect(sendResponse).toHaveBeenCalledWith({ success: false, reason: 'rate_limited', error: 'rate limited' });
   });
 
+  it('MANUAL_RECORD skips content fetch only for the exact sites.google.com host with force', async () => {
+    for (const [url, expectedFetches] of [
+      ['https://sites.google.com/site/page', 0],
+      ['https://evil.example/?sites.google.com', 1],
+      ['https://sites.google.com.evil.example/', 1],
+    ] as const) {
+      const deps = makeManualDeps();
+      const handler = createManualRecordHandler(deps);
+      const sendResponse = vi.fn();
+
+      await handler(
+        { type: 'MANUAL_RECORD', payload: { url, title: 'T', content: '', force: true, skipAi: false } } as ManualRecordMessage,
+        EXTENSION_SENDER,
+        sendResponse,
+      );
+
+      expect(deps.fetchContent).toHaveBeenCalledTimes(expectedFetches);
+    }
+  });
+
   it('MANUAL_RECORD forwards the admission settings to the pipeline and the fetch gate', async () => {
     const pipeline = { record: vi.fn().mockResolvedValue({ success: true }) };
     const deps = makeManualDeps({

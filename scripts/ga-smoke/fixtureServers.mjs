@@ -15,6 +15,10 @@ import http from 'node:http';
 import https from 'node:https';
 import path from 'node:path';
 
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+}
+
 /** Mirrors src/utils/loopbackPorts.ts (host_permissions & CSP SSOT). */
 export const PERMITTED_LOOPBACK_PORTS = [11434, 27123, 27124, 1234];
 
@@ -390,7 +394,7 @@ export async function startArticleServer({ port = 0 } = {}) {
   const server = http.createServer((req, res) => {
     const reqUrl = new URL(req.url || '/', 'http://127.0.0.1');
     const pathname = reqUrl.pathname;
-    const tag = reqUrl.searchParams.get('tag') || 'default';
+    const tag = escapeHtml(reqUrl.searchParams.get('tag') || 'default');
 
     if (pathname === '/long-article.html') {
       res.writeHead(200, {
