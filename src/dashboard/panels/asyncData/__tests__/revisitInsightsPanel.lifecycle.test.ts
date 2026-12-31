@@ -246,6 +246,85 @@ describe('revisitInsightsPanel — PanelLifecycle', () => {
     });
   });
 
+  it('renders unsafe URLs as inert text and keeps safe anchors with target/rel', async () => {
+    const urls = [
+      'https://safe.example/page',
+      'javascript:alert(1)',
+      'data:text/html,hi',
+      'file:///etc/passwd',
+      'ftp://example.com/file',
+    ];
+    // Ranking needs two distinct local days per URL so every candidate renders.
+    const rows = urls.flatMap((url, i) => [
+      row(i * 2 + 1, url, 'example.com', 1),
+      row(i * 2 + 2, url, 'example.com', 2),
+    ]);
+    mockQueryLogs.mockResolvedValue({ data: { rows, total: rows.length } });
+    const { panel } = mountPanel();
+
+    await panel.load!();
+    await flush();
+
+    const anchors = [...document.querySelectorAll<HTMLAnchorElement>('a')];
+    expect(anchors.length).toBeGreaterThan(0);
+    for (const anchor of anchors) {
+      expect(anchor.getAttribute('href')).toMatch(/^https?:\/\//);
+      expect(anchor.getAttribute('target')).toBe('_blank');
+      expect(anchor.getAttribute('rel')).toBe('noopener noreferrer');
+    }
+    expect(anchors.some((a) => a.getAttribute('href') === 'https://safe.example/page')).toBe(true);
+    expect(document.body.innerHTML).not.toContain('javascript:alert');
+    expect(document.body.innerHTML).not.toContain('file:///etc/passwd');
+    expect(document.body.innerHTML).not.toContain('ftp://example.com/file');
+    const rankingText = document.querySelector('#revisitInsightsRankingBody')?.textContent ?? '';
+    expect(rankingText).toContain('title-1');
+    expect(rankingText).toContain('title-3');
+  });
+
+  it('formats revisit dates with the user locale (en-US / ja-JP)', async () => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    yesterday.setHours(12, 0, 0, 0);
+    const ts = yesterday.getTime();
+    const en = new Date(ts).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    const ja = new Date(ts).toLocaleDateString('ja-JP', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    expect(en).not.toBe(ja);
+    const sameUrlOlder = row(1, 'https://a.dev/p', 'a.dev', 1);
+    sameUrlOlder.created_at = ts;
+    const rows = [sameUrlOlder, row(2, 'https://a.dev/p', 'a.dev', 2)];
+    mockQueryLogs.mockResolvedValue({ data: { rows, total: rows.length } });
+
+    const i18n = (globalThis as unknown as { chrome: { i18n: Record<string, unknown> } }).chrome.i18n;
+    const spy = vi.spyOn(i18n, 'getUILanguage' as never).mockReturnValue('en-US' as never);
+    try {
+      const { panel } = mountPanel();
+      await panel.load!();
+      await flush();
+      const enCells = [...document.querySelectorAll('#revisitInsightsRankingBody td')].map(
+        (td) => td.textContent,
+      );
+      expect(enCells).toContain(en);
+
+      spy.mockReturnValue('ja-JP' as never);
+      await panel.load!();
+      await flush();
+      const jaCells = [...document.querySelectorAll('#revisitInsightsRankingBody td')].map(
+        (td) => td.textContent,
+      );
+      expect(jaCells).toContain(ja);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('is safe to destroy twice', async () => {
     mockQueryLogs.mockResolvedValue({ data: { rows: sampleRows(), total: 8 } });
     const { panel } = mountPanel();

@@ -24,7 +24,8 @@ import {
   type SimilarityCluster,
   type SimilarityRecord,
 } from './similarityClusterAggregate.js';
-import { getUserLocale } from '../utils/localeUtils.js';
+import { formatDate } from '../utils/localeUtils.js';
+import { appendSafeExternalLink } from '../utils/safeExternalLink.js';
 import { CLUSTER_RECORDS_CAP } from '../utils/computeLimits.js';
 import { getMessageOr } from '../utils/i18n.js';
 import { fetchPeriodRows } from './panels/fetchPeriodRows.js';
@@ -198,25 +199,16 @@ export function renderClusterPanel(
     heading.textContent = formatClusterHeading(labels.clusterHeading, {
       count: item.memberCount,
       domains: item.domains.join(', '),
-      date: new Date(item.freshestAt).toLocaleDateString(getUserLocale()),
+      date: formatDate(item.freshestAt),
     });
     section.appendChild(heading);
     const list = document.createElement('ul');
     for (const member of item.members) {
       const row = document.createElement('li');
-      // Stored URLs are attacker-influenced (visited-page URLs): only
-      // http(s) becomes a link; anything else (javascript:, data:, ...)
-      // renders as inert text so a crafted record cannot script the
-      // dashboard origin on click.
-      if (/^https?:\/\//iu.test(member.url)) {
-        const link = document.createElement('a');
-        link.textContent = member.title;
-        link.setAttribute('href', member.url);
-        link.setAttribute('rel', 'noopener noreferrer');
-        row.appendChild(link);
-      } else {
-        row.textContent = member.title;
-      }
+      // Stored URLs are attacker-influenced (visited-page URLs): the shared
+      // presenter gates every URL on isSecureUrl so only http(s) becomes an
+      // anchor; anything else renders as inert text.
+      appendSafeExternalLink(row, member.url, member.title);
       const meta = document.createElement('span');
       meta.textContent = ` (${member.domain})`;
       row.appendChild(meta);

@@ -14,6 +14,7 @@
 
 import { tOrKey as t } from '../../../utils/i18n.js';
 import { escapeHtml } from '../../../utils/htmlEscape.js';
+import { renderSafeExternalLinkHtml } from '../../../utils/safeExternalLink.js';
 import { escapeCssSelector } from '../../../utils/cssUtils.js';
 import { setElementHtml } from '../../../utils/htmlFragment.js';
 import { errorMessage } from '../../../utils/errorUtils.js';
@@ -167,8 +168,10 @@ export function showAskAnswer(region: ParentNode, answer: string, citations: Ask
     .map(
       (c) =>
         `<div class="ask-citation-row">
-          <a href="${escapeHtml(c.url)}" class="ask-citation-link" data-entry-id="${c.id}"
-            target="_blank" rel="noopener noreferrer">${escapeHtml(c.title)}</a>
+          ${renderSafeExternalLinkHtml(c.url, c.title, {
+            className: 'ask-citation-link',
+            attributes: { 'data-entry-id': String(c.id) },
+          })}
           <div class="ask-citation-snippet">${escapeHtml(c.snippet)}</div>
         </div>`,
     )

@@ -9,6 +9,10 @@ import type { BrowsingLogEntry } from '../../utils/sqlite-types.js';
 
 vi.mock('../../utils/localeUtils.js', () => ({
   getUserLocale: vi.fn().mockReturnValue('ja-JP'),
+  formatShortTime: (value: Date | string | number) =>
+    new Date(value).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }),
+  formatLocaleDateTime: (value: Date | string | number) =>
+    new Date(value).toLocaleString('ja-JP'),
 }));
 
 const EVIL = 'https://evil.example';

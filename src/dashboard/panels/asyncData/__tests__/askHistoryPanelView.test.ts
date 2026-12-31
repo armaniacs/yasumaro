@@ -18,6 +18,7 @@ import {
   ASK_HISTORY_REGION_ID,
   createAskHistoryActions,
   renderAskHistoryRegion,
+  showAskAnswer,
 } from '../askHistoryPanelView.js';
 import type { SavedCollection } from '../../../../utils/storage/savedCollections.js';
 
@@ -109,6 +110,25 @@ describe('renderAskHistoryRegion', () => {
       expect(container.querySelector('.ask-history-status')?.textContent).toBe('T:boom');
     });
     expect(container.querySelector('.ask-answer-text')).toBeNull();
+  });
+
+  it.each([
+    'javascript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'file:///etc/passwd',
+    'ftp://example.com/file',
+  ])('paints an unsafe citation URL (%s) as inert text, never an anchor', (url) => {
+    const container = document.createElement('div');
+    container.innerHTML = '<div class="ask-history-answer"></div>';
+    showAskAnswer(container, '答え', [
+      { id: 99, title: '<b>Unsafe</b> title', url, snippet: 'スニペット' },
+    ]);
+
+    expect(container.querySelectorAll('a')).toHaveLength(0);
+    const row = container.querySelector('.ask-citation-row');
+    expect(row?.textContent).toContain('<b>Unsafe</b> title');
+    expect(row?.querySelector('b')).toBeNull();
+    expect(container.innerHTML).not.toContain('href=');
   });
 
   it('renders into the standalone panel region id (PBI 2026-11-01-02 region move)', () => {

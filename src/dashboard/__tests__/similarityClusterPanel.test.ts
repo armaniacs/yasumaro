@@ -122,6 +122,10 @@ describe('renderClusterPanel', () => {
     renderClusterPanel({ list, emptyState }, model);
     expect(list.querySelectorAll('section')).toHaveLength(1);
     expect(list.querySelectorAll('a')).toHaveLength(2);
+    for (const anchor of list.querySelectorAll('a')) {
+      expect(anchor.getAttribute('target')).toBe('_blank');
+      expect(anchor.getAttribute('rel')).toBe('noopener noreferrer');
+    }
     expect(list.textContent ?? '').toContain('a.example');
     // Dismiss (取り消し): clearing the render drops only DOM nodes.
     renderClusterPanel({ list, emptyState }, { items: [], emptyReason: 'Dismissed.', emptyReasonKey: null, capNotice: null });
@@ -149,6 +153,32 @@ describe('renderClusterPanel', () => {
     expect(list.querySelectorAll('a')).toHaveLength(1);
     expect(list.querySelectorAll('a')[0]?.getAttribute('href')).toBe('https://a.example/p1');
     expect(list.textContent ?? '').toContain('Chrome 140 ships WASM embedding support');
+  });
+
+  it.each([
+    'javascript:alert(1)',
+    'data:text/html,hi',
+    'file:///etc/passwd',
+    'ftp://example.com/file',
+  ])('renders %s as inert text with no anchor', (unsafeUrl) => {
+    const records = [
+      makeRecord({ id: 1, domain: 'a.example', createdAt: 2000 }),
+      makeRecord({
+        id: 2,
+        title: 'Chrome 140 ships WASM embedding support',
+        domain: 'b.example',
+        createdAt: 1000,
+        url: unsafeUrl,
+      }),
+    ];
+    const list = document.createElement('div');
+    const emptyState = document.createElement('div');
+    renderClusterPanel({ list, emptyState }, buildClusterPanelModel(records));
+    const anchors = [...list.querySelectorAll('a')];
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0]?.getAttribute('href')).toBe('https://a.example/p1');
+    expect(list.textContent ?? '').toContain('Chrome 140 ships WASM embedding support');
+    expect(list.innerHTML).not.toContain(unsafeUrl);
   });
 
   it('renders the row-cap notice above the clusters when the read was truncated', () => {

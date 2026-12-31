@@ -32,7 +32,7 @@ import { MAX_QUERY_ROWS } from '../utils/computeLimits.js';
 import type { BrowsingLogRecord } from '../utils/sqlite-types.js';
 import type { ReviewSummaryResult } from '../messaging/types.js';
 import { formatLocalDateString } from '../utils/localDate.js';
-import { getUserLocale } from '../utils/localeUtils.js';
+import { formatDate } from '../utils/localeUtils.js';
 import { Mutex } from '../utils/Mutex.js';
 
 type ReviewLogEntry = BrowsingLogRecord & { id: number };
@@ -192,10 +192,11 @@ function generateReviewMarkdown(
     const domain = e.domain || new URL(e.url).hostname;
     const summary = sanitizeForObsidian(e.summary || 'No summary available');
     const url = sanitizeForObsidian(e.url);
-    // Same contract as the markdownFormatter heading Date line (PBI 16):
-    // explicit user locale instead of the no-arg toLocaleDateString, whose
-    // output was decided by the host's default Intl locale.
-    return `### ${i + 1}. ${title}\n\n**URL:** ${url}\n**Domain:** ${domain}\n**Date:** ${new Date(e.created_at).toLocaleDateString(getUserLocale())}\n\n${summary}`;
+    // Same contract as the markdownFormatter heading Date line (PBI 16 /
+    // PBI 2027-01-01-21): formatted through localeUtils so the locale source
+    // is getUserLocale() (chrome UI language), never the host default.
+    const date = formatDate(e.created_at, { year: 'numeric', month: 'numeric', day: 'numeric' });
+    return `### ${i + 1}. ${title}\n\n**URL:** ${url}\n**Domain:** ${domain}\n**Date:** ${date}\n\n${summary}`;
   }).join('\n\n---\n\n');
 
   return `# Yasumaro Review: ${periodLabel}

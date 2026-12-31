@@ -14,6 +14,10 @@ import type { MockedFunction } from 'vitest';
 
 vi.mock('../../../../utils/localeUtils.js', () => ({
   getUserLocale: vi.fn().mockReturnValue('en-US'),
+  formatShortTime: (value: Date | string | number) =>
+    new Date(value).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+  formatLocaleDateTime: (value: Date | string | number) =>
+    new Date(value).toLocaleString('en-US'),
 }));
 vi.mock('../../../../utils/markdownSanitizer.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;

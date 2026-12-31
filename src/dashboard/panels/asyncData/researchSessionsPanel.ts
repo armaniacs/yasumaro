@@ -23,7 +23,7 @@ import { fetchPeriodRows } from '../fetchPeriodRows.js';
 import { PanelNotices } from '../PanelNotices.js';
 import { getMessageWithSubstitutions as msg } from '../../../utils/i18n.js';
 import { applyI18n } from '../../../utils/i18n-dom.js';
-import { isSecureUrl } from '../../../utils/urlUtils.js';
+import { appendSafeExternalLink } from '../../../utils/safeExternalLink.js';
 import { clearElement } from '../../../utils/domClear.js';
 import { MAX_RESEARCH_SESSION_ROWS } from '../../../utils/computeLimits.js';
 import { MAX_QUERY_IDS } from '../../../utils/limits.js';
@@ -93,18 +93,7 @@ function populateRecord(
   li.appendChild(time);
 
   const label = record.title || record.url;
-  if (isSecureUrl(record.url)) {
-    const anchor = document.createElement('a');
-    anchor.href = record.url;
-    anchor.target = '_blank';
-    anchor.rel = 'noopener noreferrer';
-    anchor.textContent = label;
-    li.appendChild(anchor);
-  } else {
-    const span = document.createElement('span');
-    span.textContent = label;
-    li.appendChild(span);
-  }
+  appendSafeExternalLink(li, record.url, label);
 
   const domain = document.createElement('span');
   domain.className = 'research-sessions-domain';

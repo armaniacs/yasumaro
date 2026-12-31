@@ -17,6 +17,10 @@ vi.mock('../../../utils/sentenceExtractorHybrid.js', () => ({
 }));
 vi.mock('../../../utils/localeUtils.js', () => ({
   getUserLocale: vi.fn().mockReturnValue('en-US'),
+  formatShortTime: (value: Date | string | number) =>
+    new Date(value).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+  formatLocaleDateTime: (value: Date | string | number) =>
+    new Date(value).toLocaleString('en-US'),
 }));
 
 import { getCompressionStats } from '../../../utils/sentenceExtractor.js';

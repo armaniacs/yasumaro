@@ -21,7 +21,8 @@ import {
   type SessionTimelineRecord,
 } from './sessionTimelineAggregate.js';
 import type { BrowsingLogEntry } from '../utils/sqlite-types.js';
-import { isSecureUrl } from '../utils/urlUtils.js';
+import { formatShortTime } from '../utils/localeUtils.js';
+import { appendSafeExternalLink } from '../utils/safeExternalLink.js';
 
 /** Rows the playback must never show (PBI contract: caller-side exclusion). */
 export function isPlaybackExcluded(entry: BrowsingLogEntry): boolean {
@@ -188,24 +189,10 @@ function renderStep(
 
   const time = document.createElement('time');
   time.dateTime = new Date(record.createdAt).toISOString();
-  time.textContent = new Date(record.createdAt).toLocaleTimeString(undefined, {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  time.textContent = formatShortTime(record.createdAt);
   li.appendChild(time);
 
-  if (isSecureUrl(record.url)) {
-    const anchor = document.createElement('a');
-    anchor.href = record.url;
-    anchor.target = '_blank';
-    anchor.rel = 'noopener noreferrer';
-    anchor.textContent = record.title;
-    li.appendChild(anchor);
-  } else {
-    const span = document.createElement('span');
-    span.textContent = record.title;
-    li.appendChild(span);
-  }
+  appendSafeExternalLink(li, record.url, record.title);
 
   const openButton = document.createElement('button');
   openButton.type = 'button';
