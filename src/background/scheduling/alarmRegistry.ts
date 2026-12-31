@@ -348,7 +348,10 @@ export function createAlarmRegistry(deps: AlarmHandlerDeps): AlarmRegistry {
       for (const job of jobs) {
         try {
           if (job.staticSchedule) {
-            chrome.alarms.create(job.name, job.staticSchedule);
+            const existing = await chrome.alarms.get(job.name);
+            if (shouldCreateStandingAlarm(job.name, existing)) {
+              chrome.alarms.create(job.name, job.staticSchedule);
+            }
           }
           if (job.install) {
             await job.install();
