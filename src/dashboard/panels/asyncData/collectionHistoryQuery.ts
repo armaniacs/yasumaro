@@ -32,7 +32,11 @@
 import { queryHistory, isServiceError } from './sqliteHistoryQuery.js';
 import type { BrowsingLogEntry } from './sqliteHistoryQuery.js';
 import { resolveCollectionQueries } from './collectionScopeResolver.js';
-import { parseCollectionQueryV2, mergeClauseResults } from '../../../utils/collectionQueryV2.js';
+import {
+  parseCollectionQueryV2,
+  mergeClauseResults,
+  selectRecordsForCollection,
+} from '../../../utils/collectionQueryV2.js';
 // PBI 18 single-seam re-exports: parse + merge + order (orderCollectionRows
 // is defined below) are consumed through this module only. Move-only.
 export { parseCollectionQueryV2, mergeClauseResults };
@@ -105,79 +109,62 @@ export async function resolveCollectionHistory(
     return { data: { rows: [], total: 0, warning: null } };
   }
 
-  const fanoutCapped = parsed.clauses.length > MAX_COLLECTION_FANOUT;
-  const effectiveClauses = fanoutCapped
-    ? parsed.clauses.slice(0, 1)
-    : parsed.clauses;
-  const resolved = resolveCollectionQueries({
-    ...parsed,
-    clauses: effectiveClauses,
+  // Shared V2 selection policy (PBI 2027-01-01-20): AND/OR clause windows,
+  // fan-out cap (first clause only), merge (UNION for or / intersection for
+  // and), UNION with pinned ids, then a real ids-filtered fetch for ids no
+  // clause returned (sliced to MAX_QUERY_IDS per call so an over-long pin
+  // list never trips the wire cap). A failed clause or pin query propagates
+  // as an error; ids with no returned row are deleted-missing and excluded.
+  const selectionOutcome = await selectRecordsForCollection<BrowsingLogEntry>({
+    op: parsed.op,
+    clauses: resolveCollectionQueries(parsed),
+    pinnedIds: parsed.ids,
+    andClauseWindow: MAX_AND_CLAUSE_WINDOW,
+    rowWindow: MAX_COLLECTION_ROWS,
+    maxFanoutClauses: MAX_COLLECTION_FANOUT,
+    fanoutClausesWhenCapped: 1,
+    idsFetchSliceSize: MAX_QUERY_IDS,
+    idsFetchMode: 'missing',
+    fetchClause: async (clause, limit) => {
+      const result = await runQuery({
+        limit,
+        offset: 0,
+        sortBy: 'created_at',
+        sortDir,
+        ...pickDefined({
+          search: clause.text,
+          tagFilter: clause.tagFilter,
+          since: clause.dateFrom,
+          until: clause.dateTo,
+        }),
+      });
+      if (isServiceError(result)) return { ok: false, error: result.error };
+      return { ok: true, rows: result.data.rows };
+    },
+    fetchRowsByIds: async (ids) => {
+      const result = await runQuery({
+        limit: ids.length,
+        offset: 0,
+        sortBy: 'created_at',
+        sortDir,
+        ids,
+      });
+      if (isServiceError(result)) return { ok: false, error: result.error };
+      return { ok: true, rows: result.data.rows };
+    },
   });
-
-  const rowById = new Map<number, BrowsingLogEntry>();
-  const idSets: number[][] = [];
-  for (const clause of resolved) {
-    // AND intersects the per-clause id sets, so each clause fetches with
-    // the raised window (a 200-capped fetch would drop matches at position
-    // 201+ before the intersect runs — same precedent as the report path).
-    // OR unions, which cannot lose matches to a pre-slice, keeps the row cap.
-    const result = await runQuery({
-      limit: parsed.op === 'and' ? MAX_AND_CLAUSE_WINDOW : MAX_COLLECTION_ROWS,
-      offset: 0,
-      sortBy: 'created_at',
-      sortDir,
-      ...pickDefined({
-        search: clause.text,
-        tagFilter: clause.tagFilter,
-        since: clause.dateFrom,
-        until: clause.dateTo,
-      }),
-    });
-    if (isServiceError(result)) {
-      return { error: result.error };
-    }
-    const rows = result.data.rows;
-    for (const row of rows) {
-      if (!rowById.has(row.id)) rowById.set(row.id, row);
-    }
-    idSets.push(rows.map((row) => row.id));
+  if (!selectionOutcome.ok) {
+    return { error: selectionOutcome.error };
   }
+  const { selection } = selectionOutcome;
+  const { fanoutCapped, totalClauses, unionIds: wanted, rowsById, missingIds } = selection;
+  const missingCount = missingIds.length;
 
   // UNION semantics (report contract, PBI 2026-11-02-04): clause ids plus
   // pinned ids. Sort before slicing so truncation keeps the newest/oldest
   // head instead of an arbitrary clause order.
-  const merged = mergeClauseResults(idSets, parsed.op);
-  const wanted = [...new Set([...merged, ...parsed.ids])];
-
-  // Pin resolution (PBI 2026-11-02-07): ids no clause returned are fetched
-  // with a REAL ids-filtered query (ids IN (...) + LIMIT/OFFSET in SQL —
-  // the dashboard wire path carries `ids` on the query subtype through the
-  // records query to the offscreen planner, which already honors it via
-  // buildFilterConditions). Sliced to MAX_QUERY_IDS per call so an over-long
-  // pin list never trips the wire cap. A failed pin query propagates as an
-  // error like a failed clause query (model surfaces it as a load error);
-  // ids with no returned row are deleted-missing and excluded (counted).
-  const missing = wanted.filter((id) => !rowById.has(id));
-  for (let start = 0; start < missing.length; start += MAX_QUERY_IDS) {
-    const slice = missing.slice(start, start + MAX_QUERY_IDS);
-    const pinResult = await runQuery({
-      limit: slice.length,
-      offset: 0,
-      sortBy: 'created_at',
-      sortDir,
-      ids: slice,
-    });
-    if (isServiceError(pinResult)) {
-      return { error: pinResult.error };
-    }
-    for (const row of pinResult.data.rows) {
-      if (!rowById.has(row.id)) rowById.set(row.id, row);
-    }
-  }
-  const missingCount = missing.filter((id) => !rowById.has(id)).length;
-
   const rows = orderCollectionRows(
-    wanted.flatMap((id) => (rowById.has(id) ? [rowById.get(id)!] : [])),
+    wanted.flatMap((id) => (rowsById.has(id) ? [rowsById.get(id)!] : [])),
     sortDir,
   );
   const fullCount = rows.length;
@@ -194,7 +181,7 @@ export async function resolveCollectionHistory(
     fanoutCapped || truncated || missingCount > 0
       ? {
           fanoutCapped,
-          totalClauses: parsed.clauses.length,
+          totalClauses,
           truncated,
           missingCount,
           shownCount: kept.length,

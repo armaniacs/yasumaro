@@ -23,8 +23,7 @@ import {
   consumePendingHistoryHandoff,
 } from './historyHandoff.js';
 import { previewClauseCounts, type ClausePreview, type ClauseCountSource } from './collectionClausePreview.js';
-import type { ClauseStorageQuery } from './collectionScopeResolver.js';
-import { localDayRangeFromDateString } from '../../../utils/localDate.js';
+import { resolveCollectionQueries, type ClauseStorageQuery } from './collectionScopeResolver.js';
 import { clearAlert, renderAlert } from './panelDomHelpers.js';
 
 /**
@@ -74,16 +73,9 @@ export function createSavedCollectionsPanel(deps?: SavedCollectionsPanelDeps): P
   }
 
   function toStorageQueries(): ClauseStorageQuery[] {
-    return editor.getClauses().map((clause) => {
-      const out: ClauseStorageQuery = {};
-      if (clause.search !== '') out.text = clause.search;
-      if (clause.tag !== null) out.tagFilter = clause.tag;
-      if (clause.date !== null) {
-        const range = localDayRangeFromDateString(clause.date);
-        out.dateFrom = range.since;
-        out.dateTo = range.until;
-      }
-      return out;
+    // Same clause→storage mapping as history execution (PBI 2027-01-01-20).
+    return resolveCollectionQueries({
+      clauses: editor.getClauses(),
     });
   }
 

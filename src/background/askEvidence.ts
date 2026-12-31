@@ -14,7 +14,7 @@
 import type { BrowsingLogRecord } from '../utils/sqlite-types.js';
 import type { AiDomainPolicy } from '../utils/storage/types.js';
 import { rowMatchesTagLike } from '../utils/tagLike.js';
-import { localDayRangeFromDateString } from '../utils/localDate.js';
+import { resolveClauseDayRange } from '../utils/collectionQueryV2.js';
 import type {
   AskCollectionScope,
   AskHistoryCitation,
@@ -210,9 +210,9 @@ function matchesScopeClause(row: BrowsingLogRecord, clause: AskResolvedClause): 
   if (clause.tag !== null) {
     if (!rowMatchesTagLike(row.tags, clause.tag)) return false;
   }
-  if (clause.date !== null) {
-    const dayRange = localDayRangeFromDateString(clause.date);
-    if (row.created_at < dayRange.since || row.created_at > dayRange.until) return false;
+  const dayRange = resolveClauseDayRange(clause.date);
+  if (dayRange !== null && (row.created_at < dayRange.since || row.created_at > dayRange.until)) {
+    return false;
   }
   return true;
 }
