@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { normalizeManifestVersion, resolveE2eProbeDefine } from '../wxt.config.js';
+import type { UserManifest } from 'wxt';
+import wxtConfig, { normalizeManifestVersion, resolveE2eProbeDefine } from '../wxt.config.js';
+import { GECKO_ADDON_ID } from '../src/utils/amoAddonId.js';
 
 describe('normalizeManifestVersion', () => {
   describe('plain releases', () => {
@@ -61,6 +63,26 @@ describe('normalizeManifestVersion', () => {
       for (const input of ['0', 'true', 'yes', '', undefined]) {
         expect(resolveE2eProbeDefine(input)).toBe(false);
       }
+    });
+  });
+
+  describe('Firefox manifest Gecko ID', () => {
+    it('uses the shared AMO extension ID so manifest and submission cannot drift', () => {
+      const factory = wxtConfig.manifest;
+      if (typeof factory !== 'function') {
+        throw new Error('wxt.config.ts no longer declares the manifest as a factory');
+      }
+      const declared = factory({
+        mode: 'production',
+        command: 'build',
+        browser: 'firefox',
+        manifestVersion: 3,
+      });
+      if (declared instanceof Promise) {
+        throw new Error('wxt.config.ts manifest factory is async');
+      }
+      const manifest = declared as UserManifest;
+      expect(manifest.browser_specific_settings?.gecko?.id).toBe(GECKO_ADDON_ID);
     });
   });
 });
