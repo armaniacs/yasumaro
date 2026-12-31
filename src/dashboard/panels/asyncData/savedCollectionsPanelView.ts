@@ -1,13 +1,13 @@
 /**
  * savedCollectionsPanelView.ts
  *
- * Saved-collections region of the SQLite history panel (PBI 2026-10-23-06).
+ * Saved-collections region view (PBI 2026-10-23-06; boundary PBI 2027-01-01-19).
  * Region-scoped render entry — same contract as renderPendingRegion: the
  * shell placeholder `<div id="sqlite-saved-collections">` is owned by
  * buildPanelShellHtml, but the id string itself is owned here
  * (SAVED_COLLECTIONS_REGION_ID); the view only re-exports it for the shell.
- * This module fills it. The Panel owns data + repository
- * calls; this module owns markup, labels and in-row wiring.
+ * This module fills it. The Panel owns data and actions; this module owns
+ * markup, labels, event wiring and render only.
  *
  * Re-rendered wholesale on data change — per-render button wiring is safe
  * because the region's innerHTML is replaced.
@@ -18,37 +18,18 @@ import { escapeHtml } from '../../../utils/htmlEscape.js';
 import { escapeCssSelector } from '../../../utils/cssUtils.js';
 import { setElementHtml } from '../../../utils/htmlFragment.js';
 import { withBusyButton } from './busyButton.js';
-import { formatTimestamp } from './sqliteHistoryPanelView.js';
-import { showConfirmDialog } from '../../utils/confirmDialog.js';
-import { errorMessage } from '../../../utils/errorUtils.js';
+import { formatTimestamp } from '../../../utils/pendingRowRenderer.js';
 import {
-  describeCollectionQuery,
-  hasCollectionCondition,
-  newCollectionId,
-  serializeCollectionQuery,
-  type CollectionQueryInput,
-  type CollectionQueryLabels,
+  getConditionLabels,
+  describeCollectionQueryV2,
 } from './savedCollectionQuery.js';
-import {
-  getSavedCollections,
-  duplicateSavedCollectionById,
-  removeSavedCollectionById,
-  upsertSavedCollectionById,
-} from '../../../utils/storage/savedCollectionsRepository.js';
-import type { SavedCollection } from '../../../utils/storage/savedCollections.js';
-import {
-  getAutoTagApplications,
-  getAutoTagRules,
-  pruneAutoTagApplications,
-  removeAutoTagRuleById,
-  upsertAutoTagRuleById,
-} from '../../../utils/storage/autoTagRulesRepository.js';
-import {
-  normalizeAutoTagRules,
-  type AutoTagRule,
-} from '../../../utils/storage/autoTagRules.js';
-import { undoAutoTagRule } from '../../autoTagUndo.js';
-import { isServiceError, queryLogs, updateLog } from '../../dashboardSqliteService.js';
+import type {
+  SavedCollection,
+  AutoTagRule,
+  SavedCollectionsRegionActions,
+} from './savedCollectionsPanelActions.js';
+
+export type { SavedCollectionsRegionActions };
 
 /**
  * Canonical owner of the saved-collections region placeholder id. Since PBI
@@ -58,267 +39,8 @@ import { isServiceError, queryLogs, updateLog } from '../../dashboardSqliteServi
  */
 export const SAVED_COLLECTIONS_REGION_ID = 'sqlite-saved-collections';
 
-/** Event bundle the Panel builds once and hands to the region renderer. */
-export interface SavedCollectionsRegionActions {
-  /** Save the current conditions under the typed name; returns the in-row failure text. */
-  onSave: (name: string) => Promise<{ ok: boolean; error?: string }>;
-  /** Recall the stored conditions (no confirm needed — applying is not destructive). */
-  onApply: (id: string) => void;
-  /** Delete after the panel-side confirm dialog resolves. */
-  onDelete: (id: string) => Promise<void>;
-  /** Rename in place (same id, query kept, updatedAt stamped). */
-  onRename: (id: string, name: string) => Promise<{ ok: boolean; error?: string }>;
-  /** Duplicate under a fresh id with the caller's display name. */
-  onDuplicate: (id: string, name: string) => Promise<void>;
-  /** Add one auto-tag rule from the rule form; returns the in-row failure text. */
-  onAddRule: (input: {
-    name: string;
-    domainSuffix: string;
-    urlContains: string;
-    titleContains: string;
-    tag: string;
-    priority: string;
-  }) => Promise<{ ok: boolean; error?: string }>;
-  /** Flip one rule's enabled flag. */
-  onToggleRule: (id: string, enabled: boolean) => Promise<void>;
-  /** Delete one rule after the confirm dialog resolves. */
-  onDeleteRule: (id: string) => Promise<void>;
-  /** Undo one rule: remove its tag from the logged records, prune the log. */
-  onUndoRule: (id: string) => Promise<{ ok: boolean; message: string }>;
-}
-
-/**
- * Narrow inputs the region needs from the Panel side. The region owns the
- * save/apply/delete/rename/duplicate behavior (PBI 2026-10-23-06,
- * 2026-10-24-05) and the auto-tag rule CRUD + undo; the Panel only supplies
- * the current query input, the recall dispatch, live data, and a reload hook
- * that repaints the region after a mutation.
- */
-export interface SavedCollectionsDeps {
-  getQueryInput: () => CollectionQueryInput;
-  applyCollection: (query: Record<string, unknown>) => void;
-  getCollections: () => Record<string, SavedCollection>;
-  getRules: () => Record<string, AutoTagRule>;
-  reload: () => Promise<void>;
-}
-
-/**
- * Region-owned action bundle for saved collections. Moves the save/apply/
- * delete implementations out of the panel closure so a new region no longer
- * grows the panel body; the panel only wires mount/load with narrow inputs.
- */
-export function createSavedCollectionsActions(deps: SavedCollectionsDeps): SavedCollectionsRegionActions {
-  async function saveCollection(name: string): Promise<{ ok: boolean; error?: string }> {
-    // The save captures exactly what panel state holds (search/tag/selected
-    // day); an empty condition fails closed instead of saving a no-op recall.
-    const query = serializeCollectionQuery(deps.getQueryInput());
-    if (!hasCollectionCondition(query)) {
-      return { ok: false, error: t('savedCollectionNoCondition') };
-    }
-    try {
-      await upsertSavedCollectionById(newCollectionId(), name, query, Date.now());
-    } catch (error) {
-      return { ok: false, error: errorMessage(error) };
-    }
-    await deps.reload();
-    return { ok: true };
-  }
-
-  function applySavedCollection(id: string): void {
-    const collection = deps.getCollections()[id];
-    if (!collection) return;
-    deps.applyCollection(collection.query);
-  }
-
-  async function deleteSavedCollection(id: string): Promise<void> {
-    const collection = deps.getCollections()[id];
-    if (!collection) return;
-    const confirmed = await showConfirmDialog({
-      title: t('savedCollectionsLabel'),
-      message: t('savedCollectionDeleteConfirm', [collection.name]),
-      confirmLabel: t('savedCollectionDeleteBtn'),
-      cancelLabel: t('cancel'),
-      dangerous: true,
-    });
-    if (!confirmed) return;
-    try {
-      await removeSavedCollectionById(id);
-    } catch {
-      // Degraded exit: a failed remove keeps the list as-is instead of throwing.
-      return;
-    }
-    await deps.reload();
-  }
-
-  async function renameSavedCollection(id: string, name: string): Promise<{ ok: boolean; error?: string }> {
-    const collection = deps.getCollections()[id];
-    if (!collection) return { ok: false, error: t('savedCollectionSaveError') };
-    const trimmed = name.trim();
-    if (trimmed === '') return { ok: false, error: t('savedCollectionNameEmpty') };
-    try {
-      // Same-id upsert keeps the query and createdAt, stamps updatedAt.
-      await upsertSavedCollectionById(id, trimmed, collection.query, Date.now());
-    } catch (error) {
-      return { ok: false, error: errorMessage(error) };
-    }
-    await deps.reload();
-    return { ok: true };
-  }
-
-  async function duplicateSavedCollectionAction(id: string, name: string): Promise<void> {
-    const trimmed = name.trim() === '' ? t('savedCollectionCopyName', [deps.getCollections()[id]?.name ?? '']) : name.trim();
-    try {
-      await duplicateSavedCollectionById(id, newCollectionId(), trimmed, Date.now());
-    } catch {
-      // Degraded exit: a failed duplicate keeps the list as-is instead of throwing.
-      return;
-    }
-    await deps.reload();
-  }
-
-  async function addAutoTagRule(input: {
-    name: string;
-    domainSuffix: string;
-    urlContains: string;
-    titleContains: string;
-    tag: string;
-    priority: string;
-  }): Promise<{ ok: boolean; error?: string }> {
-    const name = input.name.trim();
-    const tag = input.tag.trim();
-    if (name === '' || tag === '') return { ok: false, error: t('autoTagRuleNameTagRequired') };
-    const priority = input.priority.trim() === '' ? 100 : Number(input.priority);
-    if (!Number.isFinite(priority)) return { ok: false, error: t('autoTagRuleBadPriority') };
-    const rule = normalizeAutoTagRules({
-      [newCollectionId()]: {
-        name,
-        domainSuffix: input.domainSuffix.trim(),
-        urlContains: input.urlContains.trim(),
-        titleContains: input.titleContains.trim(),
-        tag,
-        priority,
-        enabled: true,
-      },
-    });
-    const id = Object.keys(rule)[0];
-    // A rule with no conditions (or a bad tag shape) fails closed here so the
-    // store never holds a match-everything rule.
-    if (id === undefined || !rule[id]) return { ok: false, error: t('autoTagRuleNoCondition') };
-    try {
-      await upsertAutoTagRuleById(rule[id] as AutoTagRule);
-    } catch (error) {
-      return { ok: false, error: errorMessage(error) };
-    }
-    await deps.reload();
-    return { ok: true };
-  }
-
-  async function toggleAutoTagRule(id: string, enabled: boolean): Promise<void> {
-    const rule = deps.getRules()[id];
-    if (!rule) return;
-    try {
-      await upsertAutoTagRuleById({ ...rule, enabled });
-    } catch {
-      return;
-    }
-    await deps.reload();
-  }
-
-  async function deleteAutoTagRule(id: string): Promise<void> {
-    const rule = deps.getRules()[id];
-    if (!rule) return;
-    const confirmed = await showConfirmDialog({
-      title: t('autoTagRulesLabel'),
-      message: t('autoTagRuleDeleteConfirm', [rule.name]),
-      confirmLabel: t('autoTagRuleDeleteBtn'),
-      cancelLabel: t('cancel'),
-      dangerous: true,
-    });
-    if (!confirmed) return;
-    try {
-      await removeAutoTagRuleById(id);
-    } catch {
-      return;
-    }
-    await deps.reload();
-  }
-
-  async function undoAutoTagRuleAction(id: string): Promise<{ ok: boolean; message: string }> {
-    const rule = deps.getRules()[id];
-    if (!rule) return { ok: false, message: t('savedCollectionSaveError') };
-    const confirmed = await showConfirmDialog({
-      title: t('autoTagRulesLabel'),
-      message: t('autoTagRuleUndoConfirm', [rule.name, rule.tag]),
-      confirmLabel: t('autoTagRuleUndoBtn'),
-      cancelLabel: t('cancel'),
-      dangerous: false,
-    });
-    if (!confirmed) return { ok: false, message: '' };
-    try {
-      const applications = await getAutoTagApplications();
-      const { removed, pruned } = await undoAutoTagRule(
-        {
-          queryByTag: async (tag: string) => {
-            const result = await queryLogs({ tagFilter: tag, limit: 1000 });
-            if (isServiceError(result)) throw new Error(result.error);
-            return result.data.rows
-              .filter((r): r is typeof r & { id: number } => r.id !== undefined)
-              .map((r) => ({ id: r.id, tags: typeof r.tags === 'string' ? r.tags : null, url: r.url }));
-          },
-          updateTags: async (rowId: number, tags: string) => {
-            const result = await updateLog(rowId, { tags });
-            if (isServiceError(result)) throw new Error(result.error);
-          },
-        },
-        id,
-        rule.tag,
-        applications,
-      );
-      await pruneAutoTagApplications((entry) => !pruned.some(
-        (p) => p.ruleId === entry.ruleId && p.url === entry.url && p.at === entry.at,
-      ));
-      return { ok: true, message: t('autoTagRuleUndoDone', [String(removed)]) };
-    } catch (error) {
-      return { ok: false, message: errorMessage(error) };
-    }
-  }
-
-  return {
-    onSave: (name) => saveCollection(name),
-    onApply: (id) => applySavedCollection(id),
-    onDelete: (id) => deleteSavedCollection(id),
-    onRename: (id, name) => renameSavedCollection(id, name),
-    onDuplicate: (id, name) => duplicateSavedCollectionAction(id, name),
-    onAddRule: (input) => addAutoTagRule(input),
-    onToggleRule: (id, enabled) => toggleAutoTagRule(id, enabled),
-    onDeleteRule: (id) => deleteAutoTagRule(id),
-    onUndoRule: (id) => undoAutoTagRuleAction(id),
-  };
-}
-
-/**
- * Region-owned load entry: fetch the stored collections and rules, paint the
- * region. The Panel calls this from load() and from the reload hook above, so
- * the fetch + render pairing lives next to the actions that trigger it.
- */
-export async function loadSavedCollectionsRegion(
-  container: HTMLElement,
-  deps: SavedCollectionsDeps & { render: (collections: Record<string, SavedCollection>, rules: Record<string, AutoTagRule>) => void },
-): Promise<{ collections: Record<string, SavedCollection>; rules: Record<string, AutoTagRule> }> {
-  const [collections, rules] = await Promise.all([getSavedCollections(), getAutoTagRules()]);
-  deps.render(collections, rules);
-  return { collections, rules };
-}
-
-/** Condition-summary labels resolved once (pure describe target, chrome-free module). */
-const CONDITION_LABELS: CollectionQueryLabels = {
-  search: t('savedCollectionCondSearch'),
-  tag: t('savedCollectionCondTag'),
-  date: t('savedCollectionCondDate'),
-};
-
 function buildSavedRowHtml(collection: SavedCollection): string {
-  const summary = describeCollectionQuery(collection.query, CONDITION_LABELS);
+  const summary = describeCollectionQueryV2(collection.query, getConditionLabels());
   const meta = summary !== ''
     ? `${escapeHtml(summary)} — ${escapeHtml(formatTimestamp(collection.updatedAt))}`
     : escapeHtml(formatTimestamp(collection.updatedAt));

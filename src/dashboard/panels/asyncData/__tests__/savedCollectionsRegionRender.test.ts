@@ -61,6 +61,37 @@ describe('renderSavedCollectionsRegion', () => {
     expect(container.querySelector('[data-collection-action="apply"]')).not.toBeNull();
   });
 
+  it('renders v2 clause and id-pin summaries for collection rows', () => {
+    const actions = stubActions();
+    const container = document.createElement('div');
+    container.innerHTML = `<div id="${SAVED_COLLECTIONS_REGION_ID}"></div>`;
+    document.body.appendChild(container);
+    renderSavedCollectionsRegion(
+      container,
+      {
+        c2: {
+          id: 'c2',
+          name: 'V2 collection',
+          query: {
+            version: 2,
+            op: 'and',
+            clauses: [
+              { search: 'AI', tag: null, date: null },
+              { search: '', tag: 'tools', date: null },
+            ],
+            ids: [3, 4],
+          },
+          createdAt: 1,
+          updatedAt: 2,
+        },
+      },
+      {},
+      actions,
+    );
+    const meta = container.querySelector('.saved-collection-meta')?.textContent ?? '';
+    expect(meta).toContain('Term: AI AND Tag: tools + IDs: 2');
+  });
+
   it('routes rename editor save through onRename', () => {
     const actions = stubActions();
     const container = mount(actions);
