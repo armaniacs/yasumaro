@@ -14,7 +14,7 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
-### 2026-12-22 v6.10.0 リリース前提 PBI (18件) ― ⬜ 未着手 🔧非機能追加
+### 2026-12-22 v6.10.0 リリース前提 PBI (17件) ― ⬜ 未着手 🔧非機能追加
 
 v6.10.0 は stable の v6.8.21 から 2305 コミット後の大きなリリース。v6.10 を新 stable とし support/6.10 を切る方針 (support/6.8 は EOL、main は 6.11 系)。親 PBI [2026-12-20-02](2026-12-20-02-chore-release-6-10-0-prep.md) の最終ゲートの前提条件を A 方針 / B 互換性と品質 / C 公開物 / D 実行とリリース後に分けて起票した。着手順: 01 → 02 → 04〜12 は並行 → 13〜16 (14 は 04 の結果待ち) → 17 → 親 PBI → 18 / 03。
 
@@ -24,7 +24,6 @@ v6.10.0 は stable の v6.8.21 から 2305 コミット後の大きなリリー�
 | 02 | [Go/No-Go 判定基準と blocker 台帳](2026-12-22-02-chore-go-no-go-criteria.md) | 2 | 🟢 | 🟢 |
 | 03 | [support/6.8 の EOL 告知](2026-12-22-03-chore-support-6-8-eol-notice.md) | 1 | 🟢 | 🟢 |
 | 04 | [6.8.21 から 6.10.0 への直接アップグレード検証](2026-12-22-04-test-direct-upgrade-6-8-21-to-6-10-0.md) | 3 | 🟡 | 🟢 |
-| 05 | [部分実装機能の出荷判断](2026-12-22-05-chore-partial-feature-ship-decision.md) | 2 | 🟢 | 🟡 |
 | 06 | [issue #160 Firefox の Obsidian HTTPS 接続](2026-12-22-06-fix-issue-160-firefox-obsidian-https.md) | 2 | 🟡 | 🟢 |
 | 07 | [Chrome / Edge 実機 smoke の環境整備](2026-12-22-07-test-chrome-edge-smoke-environment.md) | 3 | 🟡 | 🟢 |
 | 08 | [manifest 差分とセキュリティ確認](2026-12-22-08-security-manifest-diff-and-security-review.md) | 3 | 🟡 | 🟢 |
@@ -1028,6 +1027,10 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
+
+### 2027-01-01 PBI cleanup 完了 ― 2026-12-22-05
+
+- [部分実装機能の出荷判断](../dev-docs/archived/pbi/2026-12-22-05-chore-partial-feature-ship-decision.md)(完了・アーカイブ: 判断記録と利用者向け文書は反映済み、INDEX の該当機能も ✅ へ更新済み)
 
 ### 2027-01-01 大局的コード改善 round6 追補 (深掘り後続)
 
@@ -3492,9 +3495,11 @@ backlog: [2026-09-05-00-backlog-arch5.md](../dev-docs/archived/pbi/2026-09-05-00
 |---|---|
 | ⬜ 未着手・🔶 仕上げ待ち | 2（`2026-12-20-02` リリース準備継続中、`2026-12-09-07` 実機確認待ちの部分実装） |
 | ⛔ 見送り・将来候補・条件待ち | 11（見送り 1: `2026-11-24-09` / 将来候補 4: `2026-11-24-10〜13` / トリガー・ゲート待ち・継続運用 6: `09-22-11`, `09-25-26`, `09-25-29`, `09-25-30`, `11-07-backlog`, `11-08-18`） |
-| **`pbi/` 残存ファイル合計** | **75 ファイル（INDEX 1 / 個別 PBI 22 / backlog・監査台帳 52。2027-01-01 実測）** |
-| アーカイブ済みPBI | 1807（`dev-docs/archived/pbi/*.md`、2027-01-01 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
+| **`pbi/` 残存ファイル合計** | **74 ファイル（INDEX 1 / 個別 PBI 21 / backlog・監査台帳 52。2027-01-01 実測）** |
+| アーカイブ済みPBI | 1808（`dev-docs/archived/pbi/*.md`、2027-01-01 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
 | アーカイブ済み実装計画 | 189（`dev-docs/archived/plans/*.md`、2026-12-19 実測） |
+
+※ 2027-01-01 追記 (pbi-cleanup): `2026-12-22-05` の INDEX 更新待ち 2 項目を確認・完了としてアーカイブし、`pbi/` 残存 75→74 (個別 PBI 22→21)、アーカイブ済み PBI 1807→1808。残る旧 release-prep PBI 21 件は、EOL 日付・手動確認・公開後監視など未達項目が実在するため B として残置。
 
 ※ 2027-01-01 追記 (大局的コード改善 round6): PBI 2027-01-01-01〜12 を起票・実装・完了・アーカイブし、`pbi/` 残存 74→75 (個別 PBI 22 のまま、台帳 51→52)、アーカイブ済み PBI 1787→1799。validate 1433 files / 20,092 tests 全緑、build 緑。
 
