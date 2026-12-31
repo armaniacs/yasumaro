@@ -9,7 +9,7 @@
 
 - ランタイム依存（配布物に同梱）: 1 件のみ。いずれも SQLite WASM 関連
 - 開発依存: 29 件。ビルド・テスト・静的解析ツールチェーンで、配布物には含まれない
-- lockfile 上のパッケージ総数: 981（うち `node_modules` に実インストールされてライセンス走査の対象になるのは 765）
+- lockfile 上のパッケージ総数: 979（うち `node_modules` に実インストールされてライセンス走査の対象になるのは 765）
 - 動作環境: Node.js >= 24、npm >= 10（`engines` フィールド）
 
 ### ランタイム依存
@@ -22,16 +22,20 @@
 
 | グループ | パッケージ（インストール済みバージョン） |
 |---|---|
-| ビルド | `wxt` (0.21.5), `vite` (8.4.4), `esbuild` (0.28.2), `typescript` (7.1.2) |
+| ビルド | `wxt` (0.21.5), `vite` (8.4.6), `esbuild` (0.28.2), `typescript` (7.1.2) |
 | テスト | `vitest` (5.1.2), `@playwright/test` (1.66.1), `happy-dom` (21.0.4), `jsdom` (31.3.0), `@stryker-mutator/core` / `vitest-runner` (10.2.0), `better-sqlite3` (13.2.0) |
-| 静的解析 | `oxlint` (1.98.0), `eslint` (10.17.0), `knip` (6.56.2) |
+| 静的解析 | `oxlint` (1.99.0), `eslint` (10.17.0), `knip` (6.58.0) |
 | コンプライアンス | `license-checker` (25.0.1), `@cyclonedx/cyclonedx-npm` (7.0.1) |
 
 ### overrides（ピン留め）
 
-互換性・セキュリティ上の理由で 4 件を `overrides` に固定している。
+互換性・セキュリティ上の理由で 8 件を `overrides` に固定している。
 
 - `adm-zip`: ^0.6.1
+- `minimatch@>=10 <12`: ^11.0.25（10.x と 11.x を修正版 11 系へ寄せる。3.x は対象外）
+- `qs`: ^6.16.1（typed-rest-client が 6.15.1 に厳密固定しているため）
+- `css-what@8`: ^8.1.0（wxt の linkedom 経由の 8 系のみ。cheerio 経路の 6 系は対象外）
+- `domutils@4`: ^4.1.0（同上。cheerio / htmlparser2 経路の 3 系は対象外）
 - `shell-quote`: >=1.10.0
 - `tmp`: >=0.2.6
 - `uuid`: ^11.1.1
@@ -186,5 +190,18 @@
   - 発火には深く入れ子になった DOM や細工した証明書が必要で、入力が自リポジトリ由来の固定成果物であるため攻撃者が差し込めない。起きうる最悪の結果は開発者ローカルまたは CI job の異常終了・遅延で、出荷物への影響はない
 - 受容内容（何を・どこまで許容するか）: 上記 5 件の dev-only HIGH を既知・受容として v6.10.0 の出荷を継続する。lint・ビルド・テストに信頼しない HTML や証明書を渡す運用は行わない
 - 期限・再評価トリガー: v6.10.0 リリース後の最初の月次トリアージ。wxt / web-ext / jsdom の更新で修正版を含む domutils・node-forge 1.5.0 以上が入った時
+- 記録日: 2026-12-31
+- 承認（リリース責任者）: オーナー判断（dev 依存の警告は受容リスクとして記録する方針）
+
+### 6.5 css-what 6 系・domutils 3 系の dev 依存 moderate（2026-12-31 受容）
+
+- 対象（CVE / GHSA・CVSS）: Dependabot alert #36（css-what、修正は 8.1.0）と #40 #43 #44（domutils、修正は 4.1.0。識別子は §6.4 の GHSA-42H4-GPJH-8XHF、GHSA-67QX-9G9R-35QR ほか）。同日に minimatch #62 #61 #50 #33 #28 #16（11.0.25 / 10.2.6 から 11.0.31 へ）、qs #4 #1（6.17.2）、linkedom 経由の css-what 8.1.0 / domutils 4.1.2 は `overrides` で解消済み
+- 経路（バージョン付きチェーン・dev / prod の別）: css-what@6.2.2 / domutils@3.2.2 ← css-select@5.2.2 / cheerio@1.2.0 / htmlparser2@10.1.0 ← addons-linter@10.17.0 ← web-ext@10.10.0（全て devDependencies）。`npm audit --omit=dev` は 0 件
+- 到達不能の根拠（出荷物混入の有無・未使用機能の裏付け・発火条件）:
+  - devDependencies で出荷物に同梱されない
+  - 6 系を 8 系へ、3 系を 4 系へ上げる override を試験したところ、`web-ext lint` が `adapter.isTag is not a function` で失敗した（cheerio 1.2.0 と cheerio-select 2.1.0 が domutils 3 / css-what 6 の API を前提とするため）。互換のある修正経路がない
+  - web-ext lint が検査するのは自前でビルドした拡張だけで、信頼できない HTML を渡す経路はない
+- 受容内容（何を・どこまで許容するか）: 上記 4 件を既知・受容として出荷を継続する。cheerio に信頼しない HTML を渡す運用は行わない
+- 期限・再評価トリガー: cheerio / addons-linter が domutils 4 系・css-what 8 系へ更新された時。月次トリアージで確認する
 - 記録日: 2026-12-31
 - 承認（リリース責任者）: オーナー判断（dev 依存の警告は受容リスクとして記録する方針）
