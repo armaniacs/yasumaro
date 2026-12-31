@@ -187,6 +187,7 @@ export const compositionManifest: readonly CompositionEntry[] = [
       sqliteClient: c.resolve<SqliteClient>('sqliteClient'),
       obsidian: c.resolve<ObsidianClient>('obsidian'),
       downloadMarkdown,
+      isConsentGranted: () => hasPrivacyConsent(),
     }),
   },
   {

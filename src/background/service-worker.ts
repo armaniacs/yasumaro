@@ -390,6 +390,7 @@ export const handleNotificationClicked: (notificationId: string) => void = _noti
 // prefix; a chrome.notifications event reaches both listeners and each one
 // guards its own prefix.
 const _sessionReminderClickHandlers = createSessionReminderClickHandlers({
+  isConsentGranted: () => hasPrivacyConsent(),
   queryRecordById: async (recordId) => {
     // Degraded: without sqlite there is no record to open; the click handler
     // already tolerates null (nothing visible happens).

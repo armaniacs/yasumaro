@@ -63,6 +63,7 @@ describe('VULN-004: citation wrapper injection is escaped at the link-text posit
       repo: { get: vi.fn().mockResolvedValue('Yasumaro') },
       obsidian: { appendToDailyNote: vi.fn().mockResolvedValue(undefined) },
       downloadMarkdown,
+      isConsentGranted: vi.fn().mockResolvedValue(true),
     };
     const generator = createResearchReportGenerator(deps);
     const result = await generator.generate({ scope: {} as ResearchReportScope });
