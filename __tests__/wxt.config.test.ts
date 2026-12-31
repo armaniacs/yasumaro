@@ -53,36 +53,36 @@ describe('normalizeManifestVersion', () => {
       }
     });
   });
+});
 
-  describe('resolveE2eProbeDefine (S32 opt-in mapping)', () => {
-    it("resolves to true only for exactly '1'", () => {
-      expect(resolveE2eProbeDefine('1')).toBe(true);
-    });
-
-    it('resolves to false for every other value', () => {
-      for (const input of ['0', 'true', 'yes', '', undefined]) {
-        expect(resolveE2eProbeDefine(input)).toBe(false);
-      }
-    });
+describe('resolveE2eProbeDefine (S32 opt-in mapping)', () => {
+  it("resolves to true only for exactly '1'", () => {
+    expect(resolveE2eProbeDefine('1')).toBe(true);
   });
 
-  describe('Firefox manifest Gecko ID', () => {
-    it('uses the shared AMO extension ID so manifest and submission cannot drift', () => {
-      const factory = wxtConfig.manifest;
-      if (typeof factory !== 'function') {
-        throw new Error('wxt.config.ts no longer declares the manifest as a factory');
-      }
-      const declared = factory({
-        mode: 'production',
-        command: 'build',
-        browser: 'firefox',
-        manifestVersion: 3,
-      });
-      if (declared instanceof Promise) {
-        throw new Error('wxt.config.ts manifest factory is async');
-      }
-      const manifest = declared as UserManifest;
-      expect(manifest.browser_specific_settings?.gecko?.id).toBe(GECKO_ADDON_ID);
+  it('resolves to false for every other value', () => {
+    for (const input of ['0', 'true', 'yes', '', undefined]) {
+      expect(resolveE2eProbeDefine(input)).toBe(false);
+    }
+  });
+});
+
+describe('Firefox manifest Gecko ID', () => {
+  it('uses the shared AMO extension ID so manifest and submission cannot drift', () => {
+    const factory = wxtConfig.manifest;
+    if (typeof factory !== 'function') {
+      throw new Error('wxt.config.ts no longer declares the manifest as a factory');
+    }
+    const declared = factory({
+      mode: 'production',
+      command: 'build',
+      browser: 'firefox',
+      manifestVersion: 3,
     });
+    if (declared instanceof Promise) {
+      throw new Error('wxt.config.ts manifest factory is async');
+    }
+    const manifest = declared as UserManifest;
+    expect(manifest.browser_specific_settings?.gecko?.id).toBe(GECKO_ADDON_ID);
   });
 });
