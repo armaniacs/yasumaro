@@ -302,8 +302,8 @@ describe('revisitInsightsPanel — PanelLifecycle', () => {
     const rows = [sameUrlOlder, row(2, 'https://a.dev/p', 'a.dev', 2)];
     mockQueryLogs.mockResolvedValue({ data: { rows, total: rows.length } });
 
-    const i18n = (globalThis as unknown as { chrome: { i18n: Record<string, unknown> } }).chrome.i18n;
-    const spy = vi.spyOn(i18n, 'getUILanguage' as never).mockReturnValue('en-US' as never);
+    const i18n = (globalThis as unknown as { chrome: { i18n: { getUILanguage: () => string } } }).chrome.i18n;
+    const spy = vi.spyOn(i18n, 'getUILanguage').mockReturnValue('en-US');
     try {
       const { panel } = mountPanel();
       await panel.load!();
