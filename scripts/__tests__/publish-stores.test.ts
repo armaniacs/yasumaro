@@ -22,7 +22,7 @@ import { uploadAndPublishEdge, publishTerminalErrorCode } from '../publish/edge.
 import { prepareAmoSources } from '../publish/amo-prepare-sources.mjs';
 import { submitAmo } from '../publish/amo-submit.mjs';
 import { GECKO_ADDON_ID } from '../../src/utils/amoAddonId.js';
-import { StepFailed, defaultRun, jqExtractOr, projectErrorFields, requestOrAbort } from '../publish/lib.mjs';
+import { StepFailed, defaultRun, jqExtractOr, pollUntilOperation, projectErrorFields, requestOrAbort } from '../publish/lib.mjs';
 
 interface FetchInit {
   method?: string;
@@ -1069,6 +1069,121 @@ describe('lib', () => {
       // jq fails on junk → the shell printed its Non-JSON fallback instead.
       expect(projectErrorFields('not json')).toBeNull();
       expect(projectErrorFields('42')).toBeNull();
+    });
+  });
+
+  describe('pollUntilOperation', () => {
+    it('stops on the attempt that reports done (Edge pacing: sleep after non-terminal polls)', async () => {
+      const sleeps: number[] = [];
+      const attempts: number[] = [];
+      const result = await pollUntilOperation({
+        maxAttempts: 30,
+        intervalMs: 10_000,
+        sleep: async (ms: number) => {
+          sleeps.push(ms);
+        },
+        attempt: async (attempt: number) => {
+          attempts.push(attempt);
+          return attempt === 2 ? { done: true } : { done: false };
+        },
+      });
+
+      expect(result).toEqual({ done: true });
+      expect(attempts).toEqual([1, 2]);
+      expect(sleeps).toEqual([10_000]);
+    });
+
+    it('sleeps before each attempt for CWS pacing (including the terminal poll, not after it)', async () => {
+      const sleeps: number[] = [];
+      const attempts: number[] = [];
+      const result = await pollUntilOperation({
+        maxAttempts: 30,
+        intervalMs: 10_000,
+        sleep: async (ms: number) => {
+          sleeps.push(ms);
+        },
+        sleepBeforeAttempt: true,
+        attempt: async (attempt: number) => {
+          attempts.push(attempt);
+          return attempt === 2 ? { done: true } : { done: false };
+        },
+      });
+
+      expect(result).toEqual({ done: true });
+      expect(attempts).toEqual([1, 2]);
+      expect(sleeps).toEqual([10_000, 10_000]);
+    });
+
+    it('exhausts after maxAttempts with maxAttempts sleeps in both pacing orders', async () => {
+      for (const sleepBeforeAttempt of [false, true]) {
+        const sleeps: number[] = [];
+        const attempts: number[] = [];
+        const result = await pollUntilOperation({
+          maxAttempts: 30,
+          intervalMs: 10_000,
+          sleep: async (ms: number) => {
+            sleeps.push(ms);
+          },
+          sleepBeforeAttempt,
+          attempt: async (attempt: number) => {
+            attempts.push(attempt);
+            return { done: false };
+          },
+        });
+
+        expect(result).toEqual({ done: false, exhausted: true });
+        expect(attempts).toHaveLength(30);
+        expect(attempts[29]).toBe(30);
+        expect(sleeps).toHaveLength(30);
+        expect(new Set(sleeps)).toEqual(new Set([10_000]));
+      }
+    });
+
+    it('returns retry without sleeping when a terminal failure is retryable', async () => {
+      const sleeps: number[] = [];
+      const result = await pollUntilOperation({
+        maxAttempts: 30,
+        intervalMs: 10_000,
+        sleep: async (ms: number) => {
+          sleeps.push(ms);
+        },
+        attempt: async () => ({ retry: true }),
+      });
+
+      expect(result).toEqual({ retry: true });
+      expect(sleeps).toEqual([]);
+    });
+
+    it('keeps the pacing sleep before a retry decision on a later attempt', async () => {
+      const sleeps: number[] = [];
+      const result = await pollUntilOperation({
+        maxAttempts: 30,
+        intervalMs: 10_000,
+        sleep: async (ms: number) => {
+          sleeps.push(ms);
+        },
+        attempt: async (attempt: number) => (attempt === 1 ? { done: false } : { retry: true }),
+      });
+
+      expect(result).toEqual({ retry: true });
+      expect(sleeps).toEqual([10_000]);
+    });
+
+    it('propagates attempt failures with no sleep under Edge pacing', async () => {
+      const sleeps: number[] = [];
+      await expect(
+        pollUntilOperation({
+          maxAttempts: 30,
+          intervalMs: 10_000,
+          sleep: async (ms: number) => {
+            sleeps.push(ms);
+          },
+          attempt: async () => {
+            throw new StepFailed();
+          },
+        })
+      ).rejects.toBeInstanceOf(StepFailed);
+      expect(sleeps).toEqual([]);
     });
   });
 

@@ -75,6 +75,38 @@ export function defaultSleep(ms) {
   });
 }
 
+/**
+ * Shared bounded polling loop for the store-publish scripts (CWS upload state
+ * and Edge operation status). `attempt(n)` (1-based) reports one check:
+ *   - { done: true }  → stop; the wait succeeded
+ *   - { retry: true } → stop; the caller drives a retry (no sleep here)
+ *   - { done: false } → keep polling
+ * `sleepBeforeAttempt` keeps the original pacing placement: CWS sleeps before
+ * each status fetch (`true`), Edge sleeps after each non-terminal poll
+ * (`false`). Either way a wait that never finishes performs `maxAttempts`
+ * checks and `maxAttempts` sleeps, matching the shell loops exactly.
+ * Returns { done: true }, { retry: true }, or { done: false, exhausted: true }.
+ */
+export async function pollUntilOperation({
+  maxAttempts,
+  intervalMs,
+  sleep = defaultSleep,
+  attempt,
+  sleepBeforeAttempt = false,
+}) {
+  if (!Number.isInteger(maxAttempts) || maxAttempts < 1) {
+    throw new RangeError(`pollUntilOperation: maxAttempts must be a positive integer (got ${maxAttempts})`);
+  }
+  for (let attemptNumber = 1; attemptNumber <= maxAttempts; attemptNumber++) {
+    if (sleepBeforeAttempt) await sleep(intervalMs);
+    const outcome = await attempt(attemptNumber);
+    if (outcome?.done) return { done: true };
+    if (outcome?.retry) return { retry: true };
+    if (!sleepBeforeAttempt) await sleep(intervalMs);
+  }
+  return { done: false, exhausted: true };
+}
+
 /** jq's `//` operator: only null/false (and missing) select the alternative. */
 export function jqAlternative(value, alternative) {
   return value === null || value === undefined || value === false ? alternative : value;

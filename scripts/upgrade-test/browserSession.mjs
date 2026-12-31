@@ -17,23 +17,16 @@
  */
 
 import { chromium } from '@playwright/test';
-import { mkdirSync } from 'node:fs';
-import { resolveBrowserExecutable } from '../ga-smoke/buildAndVerifyArtifacts.mjs';
+import {
+  SW_WAIT_TIMEOUT_MS,
+  buildChromiumContextOptions,
+  buildChromiumLaunchArgs,
+  preparePersistentProfile,
+  resolveChromiumLaunchTarget,
+  waitForExtensionWorker,
+} from '../ga-smoke/drivers/chromiumSessionCore.mjs';
 
-const SW_WAIT_MS = 15_000;
-const POLL_MS = 200;
-
-async function waitForExtensionWorker(context, extensionId, timeoutMs) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const sw = context
-      .serviceWorkers()
-      .find((w) => (extensionId ? w.url().startsWith(`chrome-extension://${extensionId}/`) : w.url().startsWith('chrome-extension://')));
-    if (sw) return sw;
-    await new Promise((r) => setTimeout(r, POLL_MS));
-  }
-  return null;
-}
+const SW_WAIT_MS = SW_WAIT_TIMEOUT_MS;
 
 async function extensionPageLoads(context, extensionId) {
   const page = await context.newPage();
@@ -56,27 +49,21 @@ export async function launchPersistentSession({ browserName, extDir, profileDir,
   if (!['edge', 'brave'].includes(browserName)) {
     throw new Error(`Unsupported browser for upgrade test: ${browserName}`);
   }
-  mkdirSync(profileDir, { recursive: true });
-  const braveExecutable = browserName === 'brave' ? resolveBrowserExecutable('brave') : null;
-  if (browserName === 'brave' && !braveExecutable) {
-    throw new Error('Brave Browser executable not found. Install Brave or set GA_SMOKE_BRAVE_BIN.');
-  }
+  preparePersistentProfile(profileDir);
+  // Edge keeps the branded msedge channel (no GA_SMOKE_EDGE_BIN override in
+  // the upgrade test); Brave resolves its installed/overridden executable.
+  const launchTarget = browserName === 'brave'
+    ? resolveChromiumLaunchTarget('brave')
+    : resolveChromiumLaunchTarget(browserName, {});
   const useCdpLoad = browserName === 'brave';
-  const args = [
-    '--no-first-run',
-    '--no-default-browser-check',
-    ...(useCdpLoad ? ['--enable-unsafe-extension-debugging'] : [`--disable-extensions-except=${extDir}`, `--load-extension=${extDir}`]),
-  ];
+  const args = buildChromiumLaunchArgs({ extensionDir: extDir, useCdpLoad });
 
   const swErrors = [];
   const pageErrors = [];
-  const context = await chromium.launchPersistentContext(profileDir, {
-    ...(braveExecutable ? { executablePath: braveExecutable } : { channel: 'msedge' }),
-    headless: false,
-    ...(useCdpLoad ? { ignoreDefaultArgs: ['--disable-extensions'] } : {}),
-    args,
-    serviceWorkers: 'allow',
-  });
+  const context = await chromium.launchPersistentContext(
+    profileDir,
+    buildChromiumContextOptions({ launchTarget, args, useCdpLoad }),
+  );
 
   const watchWorker = (sw) => {
     sw.on('console', (msg) => {

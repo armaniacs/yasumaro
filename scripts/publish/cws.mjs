@@ -35,6 +35,7 @@ import {
   jqExtractOr,
   jqRawRender,
   parseJson,
+  pollUntilOperation,
   projectErrorFields,
   readFileOrAbort,
   requestOrAbort,
@@ -167,24 +168,33 @@ export async function uploadAndPublishCws(env, deps = {}) {
   }
 
   // NOT_FOUND is returned until the async upload is registered, so it is polled like IN_PROGRESS.
-  for (let attempt = 1; attempt <= UPLOAD_POLL_MAX; attempt++) {
-    if (uploadState !== 'IN_PROGRESS' && uploadState !== 'NOT_FOUND') break;
-    await sleep(POLL_INTERVAL_MS);
-    const status = await requestOrAbort(
-      fetchFn,
-      `https://chromewebstore.googleapis.com/v2/${itemPath}:fetchStatus`,
-      { headers: { Authorization: `Bearer ${accessToken}` }, timeoutMs: 30_000 },
-      log
-    );
-    // No fallback guard in the shell: an unparseable fetchStatus response
-    // aborted the step through pipefail (jq's parse error was the message).
-    const state = jqExtract(status.text, ['lastAsyncUploadState']);
-    if (!state.ok) {
-      log('fetchStatus response could not be parsed as JSON (jq parse error before the move)');
-      throw new StepFailed();
-    }
-    uploadState = jqAlternative(state.value, 'UNKNOWN');
-    log(`Upload status check ${attempt}/${UPLOAD_POLL_MAX}: ${uploadState}`);
+  const isPendingUploadState = (state) => state === 'IN_PROGRESS' || state === 'NOT_FOUND';
+  if (isPendingUploadState(uploadState)) {
+    await pollUntilOperation({
+      maxAttempts: UPLOAD_POLL_MAX,
+      intervalMs: POLL_INTERVAL_MS,
+      sleep,
+      // The shell slept before each fetchStatus poll.
+      sleepBeforeAttempt: true,
+      attempt: async (attempt) => {
+        const status = await requestOrAbort(
+          fetchFn,
+          `https://chromewebstore.googleapis.com/v2/${itemPath}:fetchStatus`,
+          { headers: { Authorization: `Bearer ${accessToken}` }, timeoutMs: 30_000 },
+          log
+        );
+        // No fallback guard in the shell: an unparseable fetchStatus response
+        // aborted the step through pipefail (jq's parse error was the message).
+        const state = jqExtract(status.text, ['lastAsyncUploadState']);
+        if (!state.ok) {
+          log('fetchStatus response could not be parsed as JSON (jq parse error before the move)');
+          throw new StepFailed();
+        }
+        uploadState = jqAlternative(state.value, 'UNKNOWN');
+        log(`Upload status check ${attempt}/${UPLOAD_POLL_MAX}: ${uploadState}`);
+        return isPendingUploadState(uploadState) ? { done: false } : { done: true };
+      },
+    });
   }
 
   if (uploadState !== 'SUCCEEDED') {

@@ -31,10 +31,10 @@ Scenario: 既存テストは挙動を変えずに通る
 ```
 
 ## 受け入れ基準
-- [ ] `scripts/publish/lib.mjs` に polling helper を追加し、CWS/Edge の重複ループを置換する
-- [ ] Chromium 起動 core を新設し、GA smoke と upgrade test が利用する
-- [ ] 既存の DI (sleep/fetch/run) とログ・エラー文言を維持する
-- [ ] 共通 helper の単体テストと既存 script テストを追加・更新する
+- [x] `scripts/publish/lib.mjs` に polling helper を追加し、CWS/Edge の重複ループを置換する
+- [x] Chromium 起動 core を新設し、GA smoke と upgrade test が利用する
+- [x] 既存の DI (sleep/fetch/run) とログ・エラー文言を維持する
+- [x] 共通 helper の単体テストと既存 script テストを追加・更新する
 
 ## テスト戦略
 - `publish-stores.test.ts` の全分岐
@@ -45,6 +45,6 @@ Scenario: 既存テストは挙動を変えずに通る
 3 SP
 
 ## Definition of Done
-- [ ] 実装・テスト完了
+- [x] 実装・テスト完了
 - [ ] `npm run validate` / `npm run build` 緑
 - [ ] PBI をアーカイブし INDEX/CHANGELOG 更新

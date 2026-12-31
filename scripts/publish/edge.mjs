@@ -31,6 +31,7 @@ import {
   isCliEntry,
   jqExtractOr,
   parseJson,
+  pollUntilOperation,
   projectStatusFields,
   readFileOrAbort,
   requestOrAbort,
@@ -104,24 +105,33 @@ export async function uploadAndPublishEdge(env, deps = {}) {
   // caller drive the next step instead of throwing here. The upload path
   // passes none and keeps the old fail-fast behavior.
   async function waitForOperation(url, label, onTerminalFailure) {
-    for (let attempt = 1; attempt <= OPERATION_POLL_MAX; attempt++) {
-      const response = await requestOrAbort(fetchFn, url, { headers: authHeaders, timeoutMs: 30_000 }, log);
-      const status = jqExtractOr(response.text, ['status'], 'UNKNOWN');
-      log(`${label} status check ${attempt}/${OPERATION_POLL_MAX}: ${status}`);
-      if (status === 'Succeeded') return;
-      if (status !== 'InProgress') {
-        if (onTerminalFailure) {
-          const decision = onTerminalFailure(response.text);
-          if (decision === 'retry') return 'retry';
+    const outcome = await pollUntilOperation({
+      maxAttempts: OPERATION_POLL_MAX,
+      intervalMs: POLL_INTERVAL_MS,
+      sleep,
+      // The shell slept after each non-terminal poll.
+      attempt: async (attempt) => {
+        const response = await requestOrAbort(fetchFn, url, { headers: authHeaders, timeoutMs: 30_000 }, log);
+        const status = jqExtractOr(response.text, ['status'], 'UNKNOWN');
+        log(`${label} status check ${attempt}/${OPERATION_POLL_MAX}: ${status}`);
+        if (status === 'Succeeded') return { done: true };
+        if (status !== 'InProgress') {
+          if (onTerminalFailure) {
+            const decision = onTerminalFailure(response.text);
+            if (decision === 'retry') return { retry: true };
+          }
+          log(`${label} failed:`);
+          log(projectStatusFields(response.text) ?? 'Non-JSON response');
+          throw new StepFailed();
         }
-        log(`${label} failed:`);
-        log(projectStatusFields(response.text) ?? 'Non-JSON response');
-        throw new StepFailed();
-      }
-      await sleep(POLL_INTERVAL_MS);
+        return { done: false };
+      },
+    });
+    if (outcome.retry) return 'retry';
+    if (outcome.exhausted) {
+      log(`${label} did not finish in time`);
+      throw new StepFailed();
     }
-    log(`${label} did not finish in time`);
-    throw new StepFailed();
   }
 
   // The Location header carries the operation URL, not a bare id — the old
