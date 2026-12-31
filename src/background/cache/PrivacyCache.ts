@@ -5,6 +5,7 @@ import { addLog } from '../../utils/logger/core.js';
 import { errorMessage } from '../../utils/errorUtils.js';
 import type { PrivacyInfo } from '../../utils/privacyChecker.js';
 import { isPrivacyInfo } from '../../utils/privacyChecker.js';
+import { getSessionStoragePort, isSessionStorageAvailable } from '../../utils/storage/sessionStoragePort.js';
 
 export const PRIVACY_CACHE_TTL = 5 * 60 * 1000;
 
@@ -65,14 +66,14 @@ export class PrivacyCache {
       }
     }
 
-    if (chrome.storage.session) {
+    if (isSessionStorageAvailable()) {
       try {
         const sessionKey = 'privacyCache_' + normalizedUrl;
-        const result = await chrome.storage.session.get(sessionKey);
+        const result = await getSessionStoragePort().get(sessionKey);
         const cached = isPrivacyInfo(result[sessionKey]) ? result[sessionKey] : undefined;
         if (cached) {
           if (now - cached.timestamp >= PRIVACY_CACHE_TTL) {
-            await chrome.storage.session.remove(sessionKey);
+            await getSessionStoragePort().remove(sessionKey);
             addLog(LogType.DEBUG, 'Privacy cache session entry expired, evicted', { url });
           } else {
             if (!this.cache) {
@@ -105,11 +106,11 @@ export class PrivacyCache {
   }
 
   async clearSession(): Promise<void> {
-    if (chrome.storage.session) {
+    if (isSessionStorageAvailable()) {
       try {
-        const all = await chrome.storage.session.get(null);
+        const all = await getSessionStoragePort().get(null);
         const privacyKeys = Object.keys(all).filter((k) => k.startsWith('privacyCache_'));
-        if (privacyKeys.length > 0) await chrome.storage.session.remove(privacyKeys);
+        if (privacyKeys.length > 0) await getSessionStoragePort().remove(privacyKeys);
       } catch (error: unknown) {
         // Best-effort cleanup: keys stay until session end. The WARN keeps
         // the failure visible in diagnostic logs (was silent).

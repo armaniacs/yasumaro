@@ -29,6 +29,7 @@ import {
 } from '../crypto/secretWrappingKey.js';
 import { StorageKeys } from './types.js';
 import { generateSecretBase64 } from './exportHmacSecret.js';
+import { getSessionStoragePort, isSessionStorageAvailable } from './sessionStoragePort.js';
 import {
   getCachedEncryptionKey,
   setCachedEncryptionKey,
@@ -63,9 +64,9 @@ export const ANONYMOUS_SECRET_INIT_LOCK_NAME = 'yasumaro:anonymous-secret-init';
  * @returns 復元できた場合はsecret、できなかった場合はundefined
  */
 async function restoreSecretFromSessionIfPresent(): Promise<string | undefined> {
-    if (!chrome.storage.session) return undefined;
+    if (!isSessionStorageAvailable()) return undefined;
 
-    const sessionResult = await chrome.storage.session.get(StorageKeys.ENCRYPTION_SECRET);
+    const sessionResult = await getSessionStoragePort().get(StorageKeys.ENCRYPTION_SECRET);
     const sessionSecret = sessionResult[StorageKeys.ENCRYPTION_SECRET] as string | undefined;
     if (!sessionSecret) return undefined;
 
@@ -214,12 +215,12 @@ export async function getOrCreateAnonymousSecretKey(): Promise<CryptoKey> {
                     const kek = await getOrCreateSecretWrappingKey();
                     if (!kek) {
                         await chrome.storage.local.set({ [StorageKeys.ENCRYPTION_SECRET]: restored });
-                        await chrome.storage.session.remove(StorageKeys.ENCRYPTION_SECRET);
+                        await getSessionStoragePort().remove(StorageKeys.ENCRYPTION_SECRET);
                     } else {
                         const envelope = await wrapSecretWithKey(restored, kek);
                         if ((await unwrapSecretWithKey(envelope, kek)) === restored) {
                             await chrome.storage.local.set({ [StorageKeys.ENCRYPTION_SECRET]: envelope });
-                            await chrome.storage.session.remove(StorageKeys.ENCRYPTION_SECRET);
+                            await getSessionStoragePort().remove(StorageKeys.ENCRYPTION_SECRET);
                         }
                     }
                 }

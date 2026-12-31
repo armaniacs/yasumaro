@@ -23,6 +23,7 @@ import { createMessageHandler as _createMessageHandler } from './messageHandler.
 import { hasPrivacyConsent } from '../utils/storage/privacyConsent.js';
 export { retryPendingChromeStorageWrite } from './queue/retryPendingWrites.js';
 import { settingsRepository } from '../utils/storage/SettingsRepository.js';
+import { isSessionStorageAvailable } from '../utils/storage/sessionStoragePort.js';
 import { syncOllamaOriginRule } from './net/ollamaOriginRule.js';
 import { createOllamaSettingsObserver } from './net/ollamaSettingsObserver.js';
 import { initAllowedUrlsSync } from './allowedUrlsSync.js';
@@ -589,7 +590,7 @@ if (typeof globalThis.chrome !== 'undefined' && chrome.tabs?.onRemoved) {
 
     settingsRepository.observe(createOllamaSettingsObserver(syncOllamaOriginRule));
 
-    if (chrome.storage?.session) {
+    if (isSessionStorageAvailable()) {
       void restoreRecordingCacheOnWake(services?.recordingCache).catch((error: unknown) => {
         void logError('Recording cache restore on wake failed', { error: errorMessage(error) }, ErrorCode.STORAGE_READ_FAILURE, 'service-worker');
       });

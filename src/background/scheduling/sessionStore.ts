@@ -2,6 +2,7 @@ import { LogType } from '../../utils/logger/types.js';
 import { addLog } from '../../utils/logger/core.js';
 import { errorMessage } from '../../utils/errorUtils.js';
 import { ChromeStoragePort, type StoragePort } from '../../utils/storage/storagePort.js';
+import { getSessionStoragePort, isSessionStorageAvailable } from '../../utils/storage/sessionStoragePort.js';
 
 /**
  * Session-scoped key prefix. SESSION_KEYS values and the local→session
@@ -190,12 +191,12 @@ export class SessionStore implements SessionStorePort {
   }
 
   async get<T>(key: string): Promise<T | null> {
-    if (!chrome?.storage?.session) {
+    if (!isSessionStorageAvailable()) {
       throw new SessionStoreReadError(key, 'chrome.storage.session is unavailable');
     }
     let result: Record<string, unknown>;
     try {
-      result = (await chrome.storage.session.get(key)) as Record<string, unknown>;
+      result = (await getSessionStoragePort().get(key)) as Record<string, unknown>;
     } catch (error) {
       throw new SessionStoreReadError(key, errorMessage(error));
     }
@@ -219,7 +220,7 @@ export class SessionStore implements SessionStorePort {
         this.localFallbackCheckedKeys.add(key);
         let fallbackResult: Record<string, unknown>;
         try {
-          fallbackResult = (await chrome.storage.session.get(key)) as Record<string, unknown>;
+          fallbackResult = (await getSessionStoragePort().get(key)) as Record<string, unknown>;
         } catch (error) {
           throw new SessionStoreReadError(key, errorMessage(error));
         }
@@ -339,7 +340,7 @@ export class SessionStore implements SessionStorePort {
         return;
       }
 
-      if (!chrome?.storage?.session) {
+      if (!isSessionStorageAvailable()) {
         // The session backend is gone: restore everything and retry on the
         // timer instead of dropping queued work silently.
         addLog(LogType.WARN, 'SessionStore: session storage unavailable, keeping queued writes for retry', {
@@ -364,7 +365,7 @@ export class SessionStore implements SessionStorePort {
         if (estimatedSize > SESSION_MAX_FLUSH_BYTES) {
           await this.flushOverCapBatch(items, estimatedSize);
         } else {
-          await chrome.storage.session.set(obj);
+          await getSessionStoragePort().set(obj);
           for (const key of items.keys()) {
             this.overflowRequeueCounts.delete(key);
             this.quotaRetryCounts.delete(key);
@@ -372,7 +373,7 @@ export class SessionStore implements SessionStorePort {
         }
       }
       if (keysToDelete.size > 0) {
-        await chrome.storage.session.remove(Array.from(keysToDelete));
+        await getSessionStoragePort().remove(Array.from(keysToDelete));
       }
     } catch (error) {
       // chrome.storage.session unavailable or quota exceeded
@@ -455,7 +456,7 @@ export class SessionStore implements SessionStorePort {
     // evicted). The residual risk is a persistently failing remove coinciding
     // with a drop — visible in the log, never silent.
     try {
-      await chrome.storage.session.remove(Array.from(items.keys()));
+      await getSessionStoragePort().remove(Array.from(items.keys()));
     } catch (error) {
       addLog(LogType.WARN, 'SessionStore: failed to remove stale over-cap keys from session storage', {
         keys: Array.from(items.keys()),
@@ -701,7 +702,7 @@ export class SessionStore implements SessionStorePort {
     if (!(key in localResult)) return 'absent';
 
     try {
-      await chrome.storage.session.set({ [key]: localResult[key] });
+      await getSessionStoragePort().set({ [key]: localResult[key] });
       await localPort.remove(key);
 
       addLog(LogType.INFO, 'SessionStore: migrated single key from local to session storage', {
@@ -723,7 +724,7 @@ export class SessionStore implements SessionStorePort {
    * Should be called once at service-worker startup before SessionStore is used.
    */
   static async migrateFromLocalStorage(localPort: SessionLocalPort = sharedLocalPort): Promise<boolean> {
-    if (!chrome?.storage?.local || !chrome?.storage?.session) {
+    if (!chrome?.storage?.local || !isSessionStorageAvailable()) {
       return false;
     }
 
@@ -737,7 +738,7 @@ export class SessionStore implements SessionStorePort {
         items[key] = value;
       }
 
-      await chrome.storage.session.set(items);
+      await getSessionStoragePort().set(items);
       await localPort.remove(entries.map(([key]) => key));
 
       addLog(LogType.INFO, 'SessionStore: migrated session data from local to session storage', {

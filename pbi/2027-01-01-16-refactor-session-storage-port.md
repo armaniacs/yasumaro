@@ -31,11 +31,11 @@ Scenario: 重要状態の失敗が観測可能である
 ```
 
 ## 受け入れ基準
-- [ ] `src/utils/storage/sessionStoragePort.ts` に `SessionStoragePort`、Chrome 実装、InMemory 実装、best-effort helper を追加する
-- [ ] 直接参照 28 ファイルを注入可能な port 経由へ移行し、デフォルトは本番 port にする
-- [ ] 失敗時に「不在」と「失敗」を区別する既存 API の契約を維持する
-- [ ] 直接参照 0 件を検査するテストを追加する
-- [ ] 対象モジュールの既存テスト・失敗注入テストが緑
+- [x] `src/utils/storage/sessionStoragePort.ts` に `SessionStoragePort`、Chrome 実装、InMemory 実装、best-effort helper を追加する
+- [x] 直接参照 28 ファイルを注入可能な port 経由へ移行し、デフォルトは本番 port にする
+- [x] 失敗時に「不在」と「失敗」を区別する既存 API の契約を維持する
+- [x] 直接参照 0 件を検査するテストを追加する
+- [x] 対象モジュールの既存テスト・失敗注入テストが緑
 
 ## テスト戦略
 - port の単体テスト (get/set/remove、null keys、reject 注入)
@@ -46,6 +46,6 @@ Scenario: 重要状態の失敗が観測可能である
 5 SP
 
 ## Definition of Done
-- [ ] 実装・テスト完了
-- [ ] `npm run validate` / `npm run build` 緑
-- [ ] PBI をアーカイブし INDEX/CHANGELOG 更新
+- [x] 実装・テスト完了
+- [x] `npm run validate` / `npm run build` 緑
+- [x] PBI をアーカイブし INDEX/CHANGELOG 更新

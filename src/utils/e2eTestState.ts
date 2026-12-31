@@ -67,10 +67,16 @@ declare global {
     }
 }
 
-function sessionArea(): chrome.storage.StorageArea | undefined {
+import {
+    getSessionStoragePort,
+    isSessionStorageAvailable,
+    type SessionStoragePort,
+} from './storage/sessionStoragePort.js';
+
+function sessionArea(): SessionStoragePort | undefined {
     try {
-        if (typeof globalThis.chrome !== 'undefined' && globalThis.chrome.storage?.session) {
-            return globalThis.chrome.storage.session;
+        if (isSessionStorageAvailable()) {
+            return getSessionStoragePort();
         }
     } catch {
         // chrome access can throw in locked-down frames — treat as unavailable.

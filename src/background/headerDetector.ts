@@ -6,6 +6,7 @@ import { hashUrl } from '../utils/urlHash.js';
 import { normalizeUrlSafe } from '../utils/urlUtils.js';
 import { BADGE_COLORS } from '../constants/appConstants.js';
 import { errorMessage } from '../utils/errorUtils.js';
+import { getSessionStoragePort, isSessionStorageAvailable } from '../utils/storage/sessionStoragePort.js';
 import { shouldProcessHeadersResponse } from './pipeline/recordingDecision.js';
 
 const MAX_CACHE_SIZE = 100;
@@ -198,10 +199,10 @@ export class HeaderDetector {
 
     // Service Worker 再起動後もプライバシー情報を失わないよう session storage にも保存
     // chrome.storage.session はブラウザセッション中は永続 (SW 再起動をまたいでも保持される)
-    if (chrome.storage.session) {
+    if (isSessionStorageAvailable()) {
       const sessionKey = 'privacyCache_' + normalizedUrl;
       try {
-        await chrome.storage.session.set({ [sessionKey]: info });
+        await getSessionStoragePort().set({ [sessionKey]: info });
         // VULN-003: bound the total number of privacyCache_ session keys so a
         // long-lived session cannot accumulate them without limit.
         await this.capSessionPrivacyKeys();
@@ -238,11 +239,11 @@ export class HeaderDetector {
    */
   private async capSessionPrivacyKeys(): Promise<void> {
     try {
-      const all = await chrome.storage.session.get(null);
+      const all = await getSessionStoragePort().get(null);
       const keys = Object.keys(all).filter(key => key.startsWith('privacyCache_'));
       const excess = sessionCacheKeysToEvict(keys.length, MAX_SESSION_PRIVACY_KEYS);
       if (excess > 0) {
-        await chrome.storage.session.remove(keys.slice(0, excess));
+        await getSessionStoragePort().remove(keys.slice(0, excess));
       }
     } catch (error: unknown) {
       // session storage は補助（インメモリキャッシュが正本）のため失敗は非致命的。
