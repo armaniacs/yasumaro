@@ -47,5 +47,5 @@ Scenario: 削除済み pin と空 union は既存契約を維持する
 
 ## Definition of Done
 - [x] 実装・テスト完了
-- [ ] `npm run validate` / `npm run build` 緑
-- [ ] PBI をアーカイブし INDEX/CHANGELOG 更新
+- [x] `npm run validate` / `npm run build` 緑
+- [x] PBI をアーカイブし INDEX/CHANGELOG 更新

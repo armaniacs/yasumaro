@@ -13,6 +13,8 @@
 ### 修正
 
 - ナビゲーション軌跡のセッションストレージ書き込み・削除に失敗しても、ページ記録 (VALID_VISIT) を止めず警告ログだけ残すようにした(PBI 2027-01-01-01)
+- 保存済みコレクションの preview・history・research report・ask で clause 変換と V2 検索の解釈を共通化し、件数・並び順・pin 処理のドリフトを解消した(PBI 2027-01-01-20)
+- 外部リンク presenter を共通化し、`askHistoryPanelView` の gate 欠落と `similarityClusterPanel` の URL 判定ドリフトを解消した。日付・時刻表示はユーザーの UI ロケールへ統一した(PBI 2027-01-01-21)
 - local Markdown スケジューラの重複 install を解消し、同一 timing の連続起動で alarm を再作成しないようにした(PBI 2027-01-01-17)
 - 保存済みコレクション一覧の二重描画を解消し、v2 コレクションの条件要約が欠落しないようにした(PBI 2027-01-01-19)
 - SQLite 障害カウンタの復元前に障害を記録しても、保存済みカウンタを失わないよう MV3 session-state の復元順序を共通化した(PBI 2027-01-01-15)
@@ -31,6 +33,8 @@
 ### リファクタリング
 
 - 未使用の `recordingValidator.isValidFetchUrl` を削除し、URL の SSRF 検証を `utils/ssrfGuard` に一本化した(PBI 2027-01-01-02)
+- collection clause の storage query 変換・日付範囲・V2 fan-out を `utils/collectionQueryV2.ts` に集約し、preview/history/report/ask で共有した(PBI 2027-01-01-20)
+- 安全な外部リンク presenter を `utils/safeExternalLink.ts` に集約し、表示 locale を `localeUtils` / `getUserLocale()` 基準へ統一した(PBI 2027-01-01-21)
 - `chrome.storage.session` の直接参照を注入可能な `SessionStoragePort` に移行し、port 実装以外を静的検査で禁止した(PBI 2027-01-01-16)
 - publish polling と Chromium 起動待機を共通 helper に集約し、GA smoke と upgrade test で共有した(PBI 2027-01-01-18)
 - savedCollectionsPanel の repository/SQLite 操作を actions module に分離し、保存経路と View の責務を整理した(PBI 2027-01-01-19)

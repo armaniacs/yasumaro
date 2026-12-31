@@ -34,7 +34,7 @@ Scenario: 日付表示が UI locale に従う
 - [x] `src/utils/safeExternalLink.ts` に HTML 版 / DOM 版の presenter を追加し、`isSecureUrl` を単一 predicate にする
 - [x] `sessionTimelinePanel` / `researchSessionsPanel` / `revisitInsightsPanel` / `pendingRowRenderer` / `similarityClusterPanel` / `askHistoryPanelView` を置換する
 - [x] 日付・時刻の直接 `toLocale*` を対象画面から除去し、`localeUtils` の `getUserLocale()` 基準へ統一する
-- [ ] golden を更新し、意図した表示変更を CHANGELOG に記録する
+- [x] golden を更新し、意図した表示変更を CHANGELOG に記録する
 - [x] security 属性・非リンク化・locale 表示の回帰テストを追加する
 
 ## テスト戦略
@@ -47,5 +47,5 @@ Scenario: 日付表示が UI locale に従う
 
 ## Definition of Done
 - [x] 実装・テスト完了
-- [ ] `npm run validate` / `npm run build` 緑
-- [ ] PBI をアーカイブし INDEX/CHANGELOG 更新
+- [x] `npm run validate` / `npm run build` 緑
+- [x] PBI をアーカイブし INDEX/CHANGELOG 更新

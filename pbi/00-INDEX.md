@@ -14,15 +14,6 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
-### 2027-01-01 大局的コード改善 round6 追補 Wave2 (2件) ― ⬜ 未着手 🔧非機能追加
-
-深掘りで全件同列実装と決めた未実施候補の Wave2。Wave1 (16〜19) は完了・アーカイブ済み。設計は `docs/superpowers/specs/2027-01-01-remaining-candidates-design.md`、計画は `docs/superpowers/plans/2027-01-01-remaining-candidates-plan.md`。
-
-| NN | PBI | テーマ | SP | wave |
-|---|---|---|---:|---|
-| 20 | [collection clause 変換 / V2 fan-out の共通化](2027-01-01-20-refactor-collection-query-ssot.md) | B2 コレクション query | 4 | Wave2 |
-| 21 | [表示 locale と安全な外部リンクの統一](2027-01-01-21-refactor-locale-and-safe-links.md) | C 表示・リンク | 4 | Wave2 |
-
 ### 2026-12-22 v6.10.0 リリース前提 PBI (18件) ― ⬜ 未着手 🔧非機能追加
 
 v6.10.0 は stable の v6.8.21 から 2305 コミット後の大きなリリース。v6.10 を新 stable とし support/6.10 を切る方針 (support/6.8 は EOL、main は 6.11 系)。親 PBI [2026-12-20-02](2026-12-20-02-chore-release-6-10-0-prep.md) の最終ゲートの前提条件を A 方針 / B 互換性と品質 / C 公開物 / D 実行とリリース後に分けて起票した。着手順: 01 → 02 → 04〜12 は並行 → 13〜16 (14 は 04 の結果待ち) → 17 → 親 PBI → 18 / 03。
@@ -1050,6 +1041,8 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 | 17 | [local Markdown scheduler の単一 install owner](../dev-docs/archived/pbi/2027-01-01-17-fix-local-md-scheduler-single-owner.md) | A2 実行基盤 | 完了・アーカイブ済み |
 | 18 | [publish polling / Chromium launch helper の共通化](../dev-docs/archived/pbi/2027-01-01-18-refactor-script-helper-ssot.md) | A3 script SSOT | 完了・アーカイブ済み |
 | 19 | [savedCollectionsPanel の View/Actions 境界整理](../dev-docs/archived/pbi/2027-01-01-19-refactor-saved-collections-panel-boundary.md) | B1 コレクション UI | 完了・アーカイブ済み |
+| 20 | [collection clause 変換 / V2 fan-out の共通化](../dev-docs/archived/pbi/2027-01-01-20-refactor-collection-query-ssot.md) | B2 コレクション query | 完了・アーカイブ済み |
+| 21 | [表示 locale と安全な外部リンクの統一](../dev-docs/archived/pbi/2027-01-01-21-refactor-locale-and-safe-links.md) | C 表示・リンク | 完了・アーカイブ済み |
 
 ### 2027-01-01 大局的コード改善 round6 (12件) 完了 ― 2027-01-01-01〜12
 
@@ -3500,7 +3493,7 @@ backlog: [2026-09-05-00-backlog-arch5.md](../dev-docs/archived/pbi/2026-09-05-00
 | ⬜ 未着手・🔶 仕上げ待ち | 2（`2026-12-20-02` リリース準備継続中、`2026-12-09-07` 実機確認待ちの部分実装） |
 | ⛔ 見送り・将来候補・条件待ち | 11（見送り 1: `2026-11-24-09` / 将来候補 4: `2026-11-24-10〜13` / トリガー・ゲート待ち・継続運用 6: `09-22-11`, `09-25-26`, `09-25-29`, `09-25-30`, `11-07-backlog`, `11-08-18`） |
 | **`pbi/` 残存ファイル合計** | **75 ファイル（INDEX 1 / 個別 PBI 22 / backlog・監査台帳 52。2027-01-01 実測）** |
-| アーカイブ済みPBI | 1805（`dev-docs/archived/pbi/*.md`、2027-01-01 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
+| アーカイブ済みPBI | 1807（`dev-docs/archived/pbi/*.md`、2027-01-01 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
 | アーカイブ済み実装計画 | 189（`dev-docs/archived/plans/*.md`、2026-12-19 実測） |
 
 ※ 2027-01-01 追記 (大局的コード改善 round6): PBI 2027-01-01-01〜12 を起票・実装・完了・アーカイブし、`pbi/` 残存 74→75 (個別 PBI 22 のまま、台帳 51→52)、アーカイブ済み PBI 1787→1799。validate 1433 files / 20,092 tests 全緑、build 緑。
