@@ -327,6 +327,11 @@ export const StorageKeys = {
 
 export type StorageKey = typeof StorageKeys[keyof typeof StorageKeys];
 
+/** Runtime set of every known StorageKeys value (dependency-free SSOT). */
+export const STORAGE_KEY_VALUES: ReadonlySet<string> = new Set<string>(
+    Object.values(StorageKeys) as string[]
+);
+
 /**
  * Privacy modes. `cloud_only` intentionally sends raw text to cloud AI (the user
  * picks it explicitly and the UI labels it as such), so it stays a legal value.

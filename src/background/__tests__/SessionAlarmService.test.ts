@@ -1,13 +1,13 @@
 /**
  * SessionAlarmService.test.ts
- * SessionAlarmService (AlarmPort + Clock + StoragePort 注入) のテスト。
+ * SessionAlarmService (AlarmPort + Clock + AreaStoragePort 注入) のテスト。
  * chrome global mock なしに自動ロック判定を純粋テストする。
  */
 
 
 import { describe, test, expect, beforeEach, vi } from 'vitest';
 import { SessionAlarmService } from '../scheduling/SessionAlarmService.js';
-import type { Clock, StoragePort, StorageArea, AlarmPort } from '../../utils/ports.js';
+import type { Clock, AreaStoragePort, StorageArea, AlarmPort } from '../../utils/ports.js';
 
 // PBI 2026-10-18-20: the unconfirmed-delivery failure log is the observable
 // contract of BDD scenario 3 (no silent success). Wrap the real logger in
@@ -48,7 +48,7 @@ class InMemoryStorageArea implements StorageArea {
   }
 }
 
-function createInMemoryStoragePort(): StoragePort {
+function createInMemoryStoragePort(): AreaStoragePort {
   return { local: new InMemoryStorageArea(), session: new InMemoryStorageArea() };
 }
 
@@ -94,7 +94,7 @@ const IS_LOCKED_KEY = 'is_locked';
 
 describe('SessionAlarmService', () => {
   let clock: FakeClock;
-  let storage: StoragePort;
+  let storage: AreaStoragePort;
   let alarms: FakeAlarmPort;
   let sendMessage: ReturnType<typeof vi.fn>;
   let stepDelay: ReturnType<typeof vi.fn<NonNullable<ConstructorParameters<typeof SessionAlarmService>[4]>>>;

@@ -196,10 +196,10 @@ ruleTester.run('utils-layer-boundary', utilsLayerBoundary, {
       errors: [{ messageId: 'layer0Chrome' }, { messageId: 'layer0Chrome' }],
     },
     {
-      name: 'Layer 0 statically importing outside src/utils/ is a violation',
+      name: 'Layer 0 importing messaging is a reverse-edge violation',
       code: "import { MAX } from '../messaging/limits.js';",
       filename: LAYER0_FILE,
-      errors: [{ messageId: 'layer0ForbiddenImport' }],
+      errors: [{ messageId: 'utilsReverseEdge' }],
     },
     {
       name: 'Layer 0 statically importing background reports only the reverse edge',

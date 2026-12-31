@@ -16,7 +16,7 @@ import {
   CHROME_STORAGE_PORT,
   CHROME_ALARM_PORT,
   type Clock,
-  type StoragePort,
+  type AreaStoragePort,
   type AlarmPort,
 } from '../../utils/ports.js';
 
@@ -37,7 +37,7 @@ export class SessionAlarmService {
   constructor(
     private readonly alarms: AlarmPort = CHROME_ALARM_PORT,
     private readonly clock: Clock = SYSTEM_CLOCK,
-    private readonly storage: StoragePort = CHROME_STORAGE_PORT,
+    private readonly storage: AreaStoragePort = CHROME_STORAGE_PORT,
     private readonly sendMessage: SendMessageFn = defaultSendMessage,
     private readonly stepDelay: (ms: number) => Promise<void> = realStepDelay
   ) {}

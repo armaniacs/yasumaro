@@ -13,6 +13,7 @@
 ### 修正
 
 - ナビゲーション軌跡のセッションストレージ書き込み・削除に失敗しても、ページ記録 (VALID_VISIT) を止めず警告ログだけ残すようにした(PBI 2027-01-01-01)
+- SQLite 障害カウンタの復元前に障害を記録しても、保存済みカウンタを失わないよう MV3 session-state の復元順序を共通化した(PBI 2027-01-01-15)
 - AMO sources 準備が attestation 済みの firefox.zip を再ビルドで上書きしないようにし、sources archive 欠落時は workflow annotation 付きで失敗するようにした(PBI 2027-01-01-13)
 - オフライン再試行の再送で訪問時間・スクロール率・クレンジング/フォールバック情報が欠落しないようにした(PBI 2027-01-01-06)
 - 5 分周期の常駐アラームを Service Worker 起動ごとに再作成せず、既存アラームの予定を維持するようにした(PBI 2027-01-01-07)
@@ -28,6 +29,9 @@
 ### リファクタリング
 
 - 未使用の `recordingValidator.isValidFetchUrl` を削除し、URL の SSRF 検証を `utils/ssrfGuard` に一本化した(PBI 2027-01-01-02)
+- Layer-1 storage から messaging runtime import を除去し、`utils-layer-boundary` の messaging 除外を `utils/auditLog.ts` の re-export shim だけに限定した(PBI 2027-01-01-15)
+- `STORAGE_KEY_VALUES` を `types.ts` へ移して settings 移行 state を純粋化し、stage 順序と schema version 判定を単一所有にした。StoragePort の重複 CAS と同名型を整理した(PBI 2027-01-01-15)
+- export HMAC secret を匿名 secret envelope から分離し、MV3 session-state の復元処理を `sessionPersistedState.ts` に共通化した(PBI 2027-01-01-15)
 - release script のバージョン抽出・CHANGELOG heading 判定・manifest/icon/bundle-size 検査を共通モジュールへ集約し、Firefox driver の gecko ID を SSOT 参照にした(PBI 2027-01-01-13)
 - whitelist adapter 生成の候補 selector・scoring・draft・prompt を純粋 core モジュールに集約し、CLI がテスト済み実装を共有するようにした(PBI 2027-01-01-13)
 - CSV/TSV エクスポートの表計算向け数式無効化ルールを共通ヘルパーに集約した(既存の出力文字列と形式ごとのトリガー差は維持。PBI 2027-01-01-03)

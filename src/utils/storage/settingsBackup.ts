@@ -1,11 +1,11 @@
-import { StorageKeys } from './types.js';
+import { STORAGE_KEY_VALUES } from './types.js';
 import type { Settings, StorageKey } from './types.js';
 import type { StoragePort } from './storagePort.js';
 import { StorageTransaction } from './storageTransaction.js';
 
 export const LEGACY_SETTINGS_BACKUP_KEY = 'legacy_settings_backup';
 
-export const STORAGE_KEY_VALUES: ReadonlySet<string> = new Set<string>(Object.values(StorageKeys) as string[]);
+export { STORAGE_KEY_VALUES };
 
 export function isStorageKeyValue(key: string): key is StorageKey {
     return STORAGE_KEY_VALUES.has(key);

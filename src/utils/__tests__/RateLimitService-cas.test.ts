@@ -8,7 +8,7 @@
  */
 import { describe, test, expect, beforeEach } from 'vitest';
 import { RateLimitService } from '../RateLimitService.js';
-import type { Clock, StoragePort, StorageArea } from '../ports.js';
+import type { Clock, AreaStoragePort, StorageArea } from '../ports.js';
 
 const ATTEMPTS_KEY = 'passwordFailedAttempts';
 const FIRST_KEY = 'firstFailedAttemptTime';

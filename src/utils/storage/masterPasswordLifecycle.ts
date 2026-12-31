@@ -12,7 +12,6 @@
  * Public consumers keep importing the encryptionSession.ts facade.
  */
 import { logInfo, logDebug } from '../logger/api.js';
-import { sendFromPopup } from '../../messaging/types.js';
 import { calculatePasswordStrength } from '../masterPassword.js';
 import { errorMessage } from '../errorUtils.js';
 import {
@@ -46,8 +45,8 @@ import {
 import {
     wrapPlaintextSecretAfterUnlock,
     getOrCreateAnonymousSecretKey,
-    invalidateHmacSecretCache,
 } from './anonymousSecretEnvelope.js';
+import { invalidateHmacSecretCache } from './exportHmacSecret.js';
 import { readApiKeyPlacements, reencryptApiKeysToKek } from './apiKeyReencryption.js';
 
 // ============================================================================
@@ -285,10 +284,17 @@ export async function unlockWithPassword(password: string): Promise<boolean> {
         // PBI 2026-10-21-02: bare envelope — ACTIVITY_UPDATE is a NO_PAYLOAD
         // type and the legacy `payload: {}` emission no longer flows through
         // the strict shape gate.
-        sendFromPopup('ACTIVITY_UPDATE').catch((error) => {
-            // 送信失敗は無視（Service Workerが起動していない可能性）
-            logDebug('Failed to send activity update', { error: error.message }, 'storage/encryptionSession.ts');
-        });
+        if (typeof chrome !== 'undefined' && typeof chrome.runtime?.sendMessage === 'function') {
+            try {
+                const sent = chrome.runtime.sendMessage({ type: 'ACTIVITY_UPDATE' } as never);
+                void Promise.resolve(sent).catch((error: unknown) => {
+                    // 送信失敗は無視（Service Workerが起動していない可能性）
+                    logDebug('Failed to send activity update', { error: errorMessage(error) }, 'storage/encryptionSession.ts');
+                });
+            } catch (error) {
+                logDebug('Failed to send activity update', { error: errorMessage(error) }, 'storage/encryptionSession.ts');
+            }
+        }
         setCachedMasterPassword(password);
         setCachedEncryptionKey(null); // 新しいキーを生成するためにキャッシュをクリア
         await chrome.storage.local.set({ [StorageKeys.IS_LOCKED]: false });

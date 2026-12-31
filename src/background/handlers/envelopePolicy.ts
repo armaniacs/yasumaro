@@ -23,6 +23,7 @@ import {
 } from '../../messaging/protocol.js';
 import { isValidEnvelopeShape } from '../../messaging/envelopeShape.js';
 import { logInfo } from '../../utils/logger/api.js';
+import { createSessionPersistedState } from '../sessionPersistedState.js';
 
 export const INVALID_MESSAGE_ERROR = { success: false, error: 'Invalid message' };
 
@@ -105,23 +106,12 @@ interface VersionDetail {
  */
 const ABSENT_VERSION_COUNTER_SESSION_KEY = 'envelopeAbsentVersionCount';
 
-/** Count of accepted messages without a protocol version. */
-let absentVersionCounter = 0;
-
-/** True once this SW lifetime has counted an absent message; a late-arriving
- *  rehydration must not clobber the newer in-memory count with a stale snapshot. */
-let counterMutated = false;
-
-/** In-flight (or completed) rehydration; shared so concurrent callers join it. */
-let counterRestorePromise: Promise<void> | null = null;
-
-async function persistAbsentVersionCount(): Promise<void> {
-  try {
-    await chrome.storage.session.set({ [ABSENT_VERSION_COUNTER_SESSION_KEY]: absentVersionCounter });
-  } catch {
-    // Best-effort; the in-memory count still drives this SW lifetime's cadence.
-  }
-}
+const absentVersionState = createSessionPersistedState<number>({
+  key: ABSENT_VERSION_COUNTER_SESSION_KEY,
+  initial: 0,
+  validate: (raw) =>
+    typeof raw === 'number' && Number.isInteger(raw) && raw > 0 ? raw : null,
+});
 
 /**
  * Rehydrate the absent-version counter after a service worker restart.
@@ -129,23 +119,7 @@ async function persistAbsentVersionCount(): Promise<void> {
  * checkEnvelope awaits it before counting so the cadence never moves backward.
  */
 export function restoreAbsentVersionCount(): Promise<void> {
-  counterRestorePromise ??= (async () => {
-    try {
-      const stored = await chrome.storage.session.get(ABSENT_VERSION_COUNTER_SESSION_KEY) as Record<string, unknown>;
-      const saved = stored[ABSENT_VERSION_COUNTER_SESSION_KEY];
-      if (
-        typeof saved === 'number' &&
-        Number.isInteger(saved) &&
-        saved > 0 &&
-        !counterMutated
-      ) {
-        absentVersionCounter = saved;
-      }
-    } catch {
-      // Unavailable session storage means a fresh count; keep zeros.
-    }
-  })();
-  return counterRestorePromise;
+  return absentVersionState.restore().then(() => undefined);
 }
 
 // SW wake re-runs module top-level code, so this rehydrates the counter that
@@ -158,18 +132,11 @@ void restoreAbsentVersionCount();
  * (PBI 2026-09-19-18), so nothing outside tests should read this.
  */
 export function getAbsentVersionCount(): number {
-  return absentVersionCounter;
+  return absentVersionState.value;
 }
 /** Test seam — resets the absent-version counter. */
 export function __resetAbsentVersionCountForTesting(): void {
-  absentVersionCounter = 0;
-  counterMutated = false;
-  counterRestorePromise = null;
-  try {
-    void chrome.storage.session.remove(ABSENT_VERSION_COUNTER_SESSION_KEY);
-  } catch {
-    // Test environments without session storage; in-memory reset suffices.
-  }
+  absentVersionState.resetForTesting();
 }
 
 /** Types that skip deferred migrations + tab-cache init (test/diagnostic paths). */
@@ -246,9 +213,7 @@ export async function checkEnvelope(
     // The cadence must not move backward across a restart: rehydrate before
     // counting (the promise is shared, so steady-state messages pay ~zero cost).
     await restoreAbsentVersionCount();
-    counterMutated = true;
-    absentVersionCounter += 1;
-    void persistAbsentVersionCount();
+    const absentVersionCounter = absentVersionState.update((count) => count + 1);
     // Migration-progress diagnostics: log every 10th absent message so the
     // surviving-legacy-sender count is visible in the diagnostic logs without
     // a dedicated query path. The counter (and therefore the cadence)

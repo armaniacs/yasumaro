@@ -10,8 +10,8 @@
  * - optimisticLock is chrome-specific inside Settings layer; InMemory does not mimic version
  */
 
-import { StorageKeys, type StorageKey, type Settings as SettingsType, type SqliteHealthCheck } from './types.js';
-import { STORAGE_KEY_VALUES, restoreLatestSettingsBackup } from './settingsBackup.js';
+import { StorageKeys, STORAGE_KEY_VALUES, type StorageKey, type Settings as SettingsType, type SqliteHealthCheck } from './types.js';
+import { restoreLatestSettingsBackup } from './settingsBackup.js';
 import { DEFAULT_SETTINGS } from './defaults.js';
 import { ChromeStoragePort, InMemoryStoragePort, type StoragePort } from './storagePort.js';
 // Static import (PBI 2026-10-16-12): no import cycle — none of

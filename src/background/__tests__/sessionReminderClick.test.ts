@@ -18,7 +18,7 @@ import {
   SESSION_REMINDER_STORAGE_KEY,
 } from '../../utils/sessionReminder/reminderStore.js';
 import { REMINDER_NOTIFICATION_PREFIX } from '../../utils/sessionReminder/reminderNotify.js';
-import type { StorageArea, StoragePort } from '../../utils/ports.js';
+import type { StorageArea, AreaStoragePort } from '../../utils/ports.js';
 
 vi.mock('../../utils/logger/api.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../utils/logger/api.js')>();
@@ -74,7 +74,7 @@ function makeDeps(overrides: Partial<Parameters<typeof createSessionReminderClic
       appendTodoToDailyNote: async (todoLine: string) => {
         appended.push(todoLine);
       },
-      storage: { local, session: new InMemoryStorageArea() } as StoragePort,
+      storage: { local, session: new InMemoryStorageArea() } as AreaStoragePort,
       clock: { now: () => NOW_MS },
       isConsentGranted: vi.fn(async () => true),
       ...overrides,

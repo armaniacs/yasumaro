@@ -5,23 +5,17 @@
  * Anonymous secret envelope management (PBI 2026-11-28-04 split of
  * encryptionSession.ts): the ENCRYPTION_SECRET envelope lifecycle for the
  * no-master-password KEK (session rescue, wrap/migrate, anonymous key
- * resolution) plus the HMAC signing secret and its cache. This module owns
- * the SECRET cache half of the old 4-var block (cachedHmacSecret), separate
- * from the key cache in encryptionSessionCore.ts.
+ * resolution). The export HMAC secret lives in exportHmacSecret.ts.
  *
  * Imports encryptionSessionCore.ts one-way (state accessors + resolver
  * registration); the core never imports this module. Public consumers keep
  * importing the encryptionSession.ts facade.
  */
-import { logDebug, logWarn, logError } from '../logger/api.js';
-import { ErrorCode } from '../logger/types.js';
+import { logDebug, logWarn } from '../logger/api.js';
 import { errorMessage } from '../errorUtils.js';
 import {
     generateSalt,
     deriveKey,
-    wrapSecretString,
-    unwrapSecretString,
-    isWrappedSecretString,
     bytesToBase64,
     base64ToBytes,
 } from '../crypto/index.js';
@@ -33,9 +27,8 @@ import {
   isSecretEnvelope,
   type SecretEnvelope,
 } from '../crypto/secretWrappingKey.js';
-import { QUARANTINE_SUFFIX } from '../crypto/hmacKeyStore.js';
-import { hmacSignerForSecret, type HmacSigner } from '../crypto/hmacSigner.js';
 import { StorageKeys } from './types.js';
+import { generateSecretBase64 } from './exportHmacSecret.js';
 import {
   getCachedEncryptionKey,
   setCachedEncryptionKey,
@@ -48,7 +41,6 @@ import { withCrossContextLock } from '../crossContextLock.js';
 // Module-private secret state (secret cache half of the old 4-var block)
 // ============================================================================
 
-let cachedHmacSecret: string | null = null;
 // getOrCreateEncryptionKey の session→local 復元・新規secret生成を排他制御する。
 // アップデート直後に複数のメッセージハンドラからほぼ同時に呼ばれた場合、
 // この区間をロックしないと片方が誤って新しいsecretを生成し、既存の
@@ -78,16 +70,6 @@ async function restoreSecretFromSessionIfPresent(): Promise<string | undefined> 
     if (!sessionSecret) return undefined;
 
     return sessionSecret;
-}
-
-/**
- * One shared 32-byte random secret, base64-encoded (PBI 10). The encryption
- * secret and the HMAC signing secret use the same length and format, so the
- * generation lives in this single helper and cannot drift apart.
- */
-function generateSecretBase64(): string {
-    const secretBytes = crypto.getRandomValues(new Uint8Array(32));
-    return bytesToBase64(secretBytes);
 }
 
 /** 初回: ランダムなソルトとシークレットを生成し、ラップ済み envelope として保存する。 */
@@ -299,108 +281,3 @@ export async function getOrCreateAnonymousSecretKey(): Promise<CryptoKey> {
 // inversion: getOrCreateEncryptionKey dispatches here without importing this
 // module). Runs at module load, which the facade guarantees.
 registerAnonymousKeyResolver(getOrCreateAnonymousSecretKey);
-
-// ============================================================================
-// HMAC signing secret
-// ============================================================================
-
-/** 32バイトのランダムシークレットを生成し、ラップして local に保存して返す。 */
-async function generateAndStoreHmacSecret(): Promise<string> {
-    const secret = generateSecretBase64();
-    const wrapped = await wrapSecretString(secret);
-    await chrome.storage.local.set({ [StorageKeys.HMAC_SECRET]: wrapped });
-    return secret;
-}
-
-/**
- * HMAC Secretを取得または作成する。
- * chrome.storage.local には AES-GCM でラップした envelope 形式でのみ保存し、
- * 平文base64は保存しない（設定インポート署名鍵の漏洩耐性のため）。
- * 旧形式（平文base64）が見つかった場合は透過的にラップ形式へ移行する。
- * @returns {Promise<string>} HMACシークレット（呼び出し元には従来通り平文文字列を返す）
- */
-export async function getOrCreateHmacSecret(): Promise<string> {
-    if (cachedHmacSecret) {
-        return cachedHmacSecret;
-    }
-
-    const result = await chrome.storage.local.get(StorageKeys.HMAC_SECRET);
-    const stored = result[StorageKeys.HMAC_SECRET];
-
-    let secret: string;
-
-    if (isWrappedSecretString(stored)) {
-        try {
-            secret = await unwrapSecretString(stored);
-        } catch (e) {
-            // The KEK lives outside storage.local (session cache plus the durable
-            // IndexedDB store), so unwrapping an already-wrapped secret can fail
-            // when the KEK is lost (e.g. browser restart with no durable key).
-            // Self-heal instead of throwing: quarantine the old envelope FIRST —
-            // the same "-quarantine" path as the consent and notification HMAC
-            // keys — then generate a fresh secret and persist it wrapped.
-            // Without the quarantine, the overwrite below would destroy the old
-            // envelope without a trace (PBI 2026-10-18-15).
-            await logError('Failed to unwrap HMAC secret, regenerating', { error: errorMessage(e as Error) }, ErrorCode.CRYPTO_ENCRYPTION_FAILURE);
-            try {
-                await chrome.storage.local.set({ [`${StorageKeys.HMAC_SECRET}${QUARANTINE_SUFFIX}`]: stored });
-            } catch (quarantineError) {
-                // Not swallowed: the quarantined envelope is the only trace of the
-                // previous secret, so a quarantine failure must stay observable.
-                await logError('Failed to quarantine the old HMAC secret envelope before regenerating', { error: errorMessage(quarantineError) }, ErrorCode.CRYPTO_ENCRYPTION_FAILURE);
-            }
-            secret = await generateAndStoreHmacSecret();
-        }
-    } else if (typeof stored === 'string' && stored.length > 0) {
-        // Legacy plaintext secret: migrate to wrapped form.
-        secret = stored;
-        const wrapped = await wrapSecretString(secret);
-        await chrome.storage.local.set({ [StorageKeys.HMAC_SECRET]: wrapped });
-    } else {
-        secret = await generateAndStoreHmacSecret();
-    }
-
-    cachedHmacSecret = secret;
-    return secret;
-}
-
-/**
- * Signer for settings and log exports.
- *
- * Standard base64, because these signatures are written into files the user
- * downloads — switching the encoding would make every previously exported
- * backup fail verification on restore.
- *
- * The secret is resolved per call so a rotation (or a cache cleared by a
- * service worker restart) is picked up without rebuilding the signer.
- */
-export const exportHmacSigner: HmacSigner = hmacSignerForSecret(getOrCreateHmacSecret, 'base64');
-
-// ============================================================================
-// @clusterInternal cache invalidation seams (composed by the facade)
-// ============================================================================
-
-/**
- * @clusterInternal Secret-cache half of the old clearEncryptionKeyCache
- * (the facade composes this with the core key cache clear so the public
- * behavior is unchanged).
- */
-export function invalidateHmacSecretCache(): void {
-    cachedHmacSecret = null;
-}
-
-/**
- * @clusterInternal Secret half of the old handleEncryptionStorageChange
- * (the facade composes this with the key-material half so the public
- * behavior is unchanged).
- */
-export function handleHmacSecretStorageChange(
-    changes: Record<string, chrome.storage.StorageChange>,
-    areaName: string,
-): void {
-    if (areaName !== 'local') return;
-
-    if (Object.prototype.hasOwnProperty.call(changes, StorageKeys.HMAC_SECRET)) {
-        cachedHmacSecret = null;
-    }
-}

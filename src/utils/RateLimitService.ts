@@ -4,9 +4,9 @@
  * Clock / StoragePort を注入することで chrome global mock なしに単体テスト可能にする。
  */
 
-import { SYSTEM_CLOCK, CHROME_STORAGE_PORT, type Clock, type StoragePort, type StorageArea } from './ports.js';
+import { SYSTEM_CLOCK, CHROME_STORAGE_PORT, type Clock, type AreaStoragePort, type StorageArea } from './ports.js';
 import { StorageTransaction, type CasRetryOptions } from './storage/storageTransaction.js';
-import type { StoragePort as TransactionStoragePort } from './storage/storagePort.js';
+import { compareAndSetViaGetSet, type StoragePort as TransactionStoragePort } from './storage/storagePort.js';
 
 const RATE_LIMIT_ATTEMPTS = 5; // 5分以内の最大試行回数
 const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000; // 評価ウインドウ: 5分
@@ -26,21 +26,17 @@ const STORAGE_KEYS = {
  * is for the production ChromeStoragePort.
  */
 function transactionPortOverArea(area: StorageArea): TransactionStoragePort {
-  return {
+  const port: TransactionStoragePort = {
     get: async (keys) => {
       const list = keys === null ? [] : Array.isArray(keys) ? keys : [keys];
       return area.get(list) as Promise<Record<string, unknown>>;
     },
     set: (items) => area.set(items),
-    compareAndSet: async (items, expectedVersions) => {
-      const current = await area.get(Object.keys(expectedVersions));
-      for (const [versionKey, expected] of Object.entries(expectedVersions)) {
-        const observed = current[versionKey];
-        if ((typeof observed === 'number' ? observed : 0) !== expected) return false;
-      }
-      await area.set(items);
-      return true;
-    },
+  };
+  return {
+    ...port,
+    compareAndSet: (items, expectedVersions) =>
+      compareAndSetViaGetSet(port, items, expectedVersions),
   };
 }
 
@@ -75,7 +71,7 @@ export interface RateLimitResult {
 export class RateLimitService {
   constructor(
     private readonly clock: Clock = SYSTEM_CLOCK,
-    private readonly storage: StoragePort = CHROME_STORAGE_PORT
+    private readonly storage: AreaStoragePort = CHROME_STORAGE_PORT
   ) {}
 
   /**

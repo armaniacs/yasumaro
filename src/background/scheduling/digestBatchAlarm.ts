@@ -73,6 +73,7 @@ import { CHROME_STORAGE_PORT } from '../../utils/ports.js';
 import { MAX_QUERY_ROWS } from '../../utils/computeLimits.js';
 import type { BrowsingLogRecord } from '../../utils/sqlite-types.js';
 import type { AlarmHandlerDeps } from './alarmRegistry.js';
+import { createSessionPersistedState } from '../sessionPersistedState.js';
 
 /**
  * Entries digested per alarm tick. 下限助言 200 以上: the running digest is
@@ -83,7 +84,6 @@ import type { AlarmHandlerDeps } from './alarmRegistry.js';
 export const DIGEST_BATCH_CHUNK_SIZE = 200;
 
 /** Latest run token — a newer tick invalidates the previous run's fold. */
-let latestRunToken = 0;
 
 /**
  * Period key whose "retry budget exhausted" stop was already logged in this
@@ -125,20 +125,12 @@ export function __resetDigestRetryStopLogForTesting(): void {
  */
 const DIGEST_RUN_TOKEN_SESSION_KEY = 'digestBatchRunToken';
 
-/** True once this SW lifetime has advanced the token; a late-arriving
- *  rehydration must not clobber the newer in-memory token with a stale snapshot. */
-let tokenMutated = false;
-
-/** In-flight (or completed) rehydration; shared so concurrent callers join it. */
-let tokenRestorePromise: Promise<void> | null = null;
-
-async function persistDigestRunToken(): Promise<void> {
-  try {
-    await chrome.storage.session.set({ [DIGEST_RUN_TOKEN_SESSION_KEY]: latestRunToken });
-  } catch {
-    // Best-effort; the in-memory token still guards this SW lifetime.
-  }
-}
+const runTokenState = createSessionPersistedState<number>({
+  key: DIGEST_RUN_TOKEN_SESSION_KEY,
+  initial: 0,
+  validate: (raw, current) =>
+    typeof raw === 'number' && Number.isInteger(raw) && raw > current ? raw : null,
+});
 
 /**
  * Rehydrate the run token after a service worker restart. Called once at
@@ -146,23 +138,7 @@ async function persistDigestRunToken(): Promise<void> {
  * awaits it before minting its token so the generation never moves backward.
  */
 function restoreDigestRunToken(): Promise<void> {
-  tokenRestorePromise ??= (async () => {
-    try {
-      const stored = await chrome.storage.session.get(DIGEST_RUN_TOKEN_SESSION_KEY) as Record<string, unknown>;
-      const saved = stored[DIGEST_RUN_TOKEN_SESSION_KEY];
-      if (
-        typeof saved === 'number' &&
-        Number.isInteger(saved) &&
-        saved > latestRunToken &&
-        !tokenMutated
-      ) {
-        latestRunToken = saved;
-      }
-    } catch {
-      // Unavailable session storage means a fresh generation; keep zeros.
-    }
-  })();
-  return tokenRestorePromise;
+  return runTokenState.restore().then(() => undefined);
 }
 
 // SW wake re-runs module top-level code, so this rehydrates the token that
@@ -178,10 +154,8 @@ export async function runReviewDigestBatch(deps: AlarmHandlerDeps): Promise<void
   // The generation must not move backward across a restart: rehydrate before
   // minting (the promise is shared, so steady-state ticks pay ~zero cost).
   await restoreDigestRunToken();
-  tokenMutated = true;
-  const token = ++latestRunToken;
-  void persistDigestRunToken();
-  const isStale = (): boolean => token !== latestRunToken;
+  const token = runTokenState.update((value) => value + 1);
+  const isStale = (): boolean => token !== runTokenState.value;
 
   // 設定は実行時に再読込 (受入条件 5): the tick fires unconditionally (the
   // offline-retry precedent), so the gate lives here, re-read per firing.
