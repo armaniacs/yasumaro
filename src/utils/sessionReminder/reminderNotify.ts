@@ -18,6 +18,7 @@
 
 import { getMessageOr, getMessageWithSubstitutions } from '../i18n.js';
 import { isRecordEligible, type SessionReminderState } from './reminderStore.js';
+import { shouldFireReminderToday } from './reminderPolicy.js';
 
 /** At most one reminder notification fires per local day (BDD: 1件通知). */
 export const REMINDER_MAX_PER_DAY = 1;
@@ -52,10 +53,7 @@ export function pickReminderToFire(
   today: string,
   nowMs: number,
 ): ReminderCandidateLike | null {
-  // Same gate as shouldFireReminderToday(lastFiredDay, today) in the
-  // dashboard aggregate, inlined so this neutral layer never imports the
-  // dashboard (prohibited edge; behavior pinned by the tests on both sides).
-  if (state.lastFiredDay === today) return null;
+  if (!shouldFireReminderToday(state.lastFiredDay, today)) return null;
   // Eligibility first, then the send-path bound: the first eligible
   // candidate wins and the cap holds even if the caller passes an
   // uncapped list.

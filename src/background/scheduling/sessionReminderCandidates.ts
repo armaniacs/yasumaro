@@ -31,18 +31,17 @@ import { startOfLocalDayMs } from '../../utils/localDate.js';
 import { SYSTEM_CLOCK, type Clock } from '../../utils/ports.js';
 import type { BrowsingLogRecord } from '../../utils/sqlite-types.js';
 import type { ReminderCandidateLike } from '../../utils/sessionReminder/reminderNotify.js';
+import {
+  REMINDER_MAX_CANDIDATES,
+  UNREAD_SCROLL_RATIO,
+} from '../../utils/sessionReminder/reminderPolicy.js';
 
 /**
- * A record below this scroll ratio counts as 読みかけ (parity:
- * sessionTimelineAggregate.ts UNREAD_SCROLL_RATIO, pinned by the test).
+ * Compatibility aliases for the background-side names used by existing
+ * callers/tests. The definitions live in the neutral reminderPolicy module.
  */
-export const REMINDER_UNREAD_SCROLL_RATIO = 0.9;
-
-/**
- * Candidates kept per aggregation (parity: sessionTimelineAggregate.ts
- * REMINDER_MAX_CANDIDATES, pinned by the test).
- */
-export const REMINDER_CANDIDATES_MAX = 3;
+export const REMINDER_UNREAD_SCROLL_RATIO = UNREAD_SCROLL_RATIO;
+export const REMINDER_CANDIDATES_MAX = REMINDER_MAX_CANDIDATES;
 
 /**
  * One read's window: the same recent slice the playback panel fetches, so a
@@ -70,7 +69,7 @@ export function toReminderCandidate(row: BrowsingLogRecord): ReminderCandidateLi
   if ((row.masked_count ?? 0) > 0) return null;
   // A record without a scroll ratio is not judged (fail-closed, absent scalar).
   if (typeof row.scroll_ratio !== 'number') return null;
-  if (row.scroll_ratio >= REMINDER_UNREAD_SCROLL_RATIO) return null;
+  if (row.scroll_ratio >= UNREAD_SCROLL_RATIO) return null;
   const source = typeof row.nav_source_url === 'string' ? row.nav_source_url.trim() : '';
   const query = typeof row.search_query === 'string' ? row.search_query.trim() : '';
   // Neither trail column → not a session member → no session to resume.
@@ -104,7 +103,7 @@ export function pickReminderCandidateRows(rows: BrowsingLogRecord[], nowMs: numb
     }
   }
   candidates.sort((a, b) => a.createdAt - b.createdAt);
-  return candidates.slice(0, REMINDER_CANDIDATES_MAX).map((entry) => entry.candidate);
+  return candidates.slice(0, REMINDER_MAX_CANDIDATES).map((entry) => entry.candidate);
 }
 
 /**
