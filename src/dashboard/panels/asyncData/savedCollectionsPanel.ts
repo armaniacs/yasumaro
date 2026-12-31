@@ -1,7 +1,7 @@
 import { tOrKey as t } from '../../../utils/i18n.js';
 import { type PanelLifecycle } from '../types.js';
 import {
-  CONDITION_LABELS,
+  getConditionLabels,
   describeCollectionQueryV2,
   parseCollectionQueryV2,
   serializeClausesQuery,
@@ -69,7 +69,7 @@ export function createSavedCollectionsPanel(deps?: SavedCollectionsPanelDeps): P
   function renderDraft(): void {
     const draftEl = container?.querySelector('.saved-collections-draft');
     if (!(draftEl instanceof HTMLElement)) return;
-    const summary = describeCollectionQueryV2(editor.toSavedQuery(), CONDITION_LABELS);
+    const summary = describeCollectionQueryV2(editor.toSavedQuery(), getConditionLabels());
     draftEl.textContent = summary !== '' ? summary : t('savedCollectionNoCondition');
   }
 

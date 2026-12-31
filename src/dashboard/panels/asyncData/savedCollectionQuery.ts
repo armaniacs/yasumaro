@@ -62,11 +62,13 @@ export interface CollectionQueryLabels {
 }
 
 /** Shared condition-summary labels (panel draft + list row summaries). */
-export const CONDITION_LABELS: CollectionQueryLabels = {
-  search: t('savedCollectionCondSearch'),
-  tag: t('savedCollectionCondTag'),
-  date: t('savedCollectionCondDate'),
-};
+export function getConditionLabels(): CollectionQueryLabels {
+  return {
+    search: t('savedCollectionCondSearch'),
+    tag: t('savedCollectionCondTag'),
+    date: t('savedCollectionCondDate'),
+  };
+}
 
 /** Human-readable condition summary for a list row; '' when no condition parsed. */
 export function describeCollectionQuery(raw: unknown, labels: CollectionQueryLabels): string {

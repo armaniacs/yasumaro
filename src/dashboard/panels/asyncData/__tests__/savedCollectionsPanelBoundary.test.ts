@@ -273,15 +273,15 @@ describe('savedCollectionsPanel boundary — dependency checks', () => {
     expect(source).not.toMatch(/const\s+CONDITION_LABELS\b/);
   });
 
-  it('imports formatTimestamp directly from pendingRowRenderer and shares CONDITION_LABELS', () => {
+  it('imports formatTimestamp directly from pendingRowRenderer and shares condition labels', () => {
     const viewSource = readSibling('savedCollectionsPanelView.ts');
     expect(viewSource).toContain("from '../../../utils/pendingRowRenderer.js'");
     expect(viewSource).not.toContain('sqliteHistoryPanelView');
-    expect(viewSource).toContain('CONDITION_LABELS');
+    expect(viewSource).toContain('getConditionLabels');
     expect(viewSource).toContain('describeCollectionQueryV2');
 
     const panelSource = readSibling('savedCollectionsPanel.ts');
-    expect(panelSource).toContain('CONDITION_LABELS');
+    expect(panelSource).toContain('getConditionLabels');
     expect(panelSource).not.toMatch(/const\s+CONDITION_LABELS\b/);
     expect(panelSource).not.toContain('upsertSavedCollectionById');
   });

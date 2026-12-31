@@ -20,7 +20,7 @@ import { setElementHtml } from '../../../utils/htmlFragment.js';
 import { withBusyButton } from './busyButton.js';
 import { formatTimestamp } from '../../../utils/pendingRowRenderer.js';
 import {
-  CONDITION_LABELS,
+  getConditionLabels,
   describeCollectionQueryV2,
 } from './savedCollectionQuery.js';
 import type {
@@ -40,7 +40,7 @@ export type { SavedCollectionsRegionActions };
 export const SAVED_COLLECTIONS_REGION_ID = 'sqlite-saved-collections';
 
 function buildSavedRowHtml(collection: SavedCollection): string {
-  const summary = describeCollectionQueryV2(collection.query, CONDITION_LABELS);
+  const summary = describeCollectionQueryV2(collection.query, getConditionLabels());
   const meta = summary !== ''
     ? `${escapeHtml(summary)} — ${escapeHtml(formatTimestamp(collection.updatedAt))}`
     : escapeHtml(formatTimestamp(collection.updatedAt));
