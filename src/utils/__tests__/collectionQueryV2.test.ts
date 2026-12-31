@@ -80,7 +80,7 @@ describe('selectRecordsForCollection', () => {
   }
 
   it('uses the AND window for and and the row window for or', async () => {
-    const andFetch = vi.fn(async (clause: ClauseStorageQuery) => ({
+    const andFetch = vi.fn(async (clause: ClauseStorageQuery, _limit: number) => ({
       ok: true as const,
       rows: clause.text === 'alpha' ? rows([1, 2]) : rows([2, 3]),
     }));
@@ -90,7 +90,7 @@ describe('selectRecordsForCollection', () => {
       expect(call[1]).toBe(2000);
     }
 
-    const orFetch = vi.fn(async (clause: ClauseStorageQuery) => ({
+    const orFetch = vi.fn(async (clause: ClauseStorageQuery, _limit: number) => ({
       ok: true as const,
       rows: clause.text === 'alpha' ? rows([1, 2]) : rows([2, 3]),
     }));

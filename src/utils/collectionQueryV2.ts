@@ -134,7 +134,7 @@ export function toCollectionStorageQuery(clause: CollectionClause): ClauseStorag
 
 /** Resolve every clause of a V2 query through the one clause mapping. */
 export function resolveCollectionQueries(
-  query: Pick<CollectionQueryV2, 'clauses'>,
+  query: Pick<CollectionQueryV2, 'clauses'> & Partial<CollectionQueryV2>,
 ): ClauseStorageQuery[] {
   return query.clauses.map(toCollectionStorageQuery);
 }
