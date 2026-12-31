@@ -196,7 +196,7 @@
 ### 6.5 css-what 6 系・domutils 3 系の dev 依存 moderate（2026-12-31 受容）
 
 - 対象（CVE / GHSA・CVSS）: Dependabot alert #36（css-what、修正は 8.1.0）と #40 #43 #44（domutils、修正は 4.1.0。識別子は §6.4 の GHSA-42H4-GPJH-8XHF、GHSA-67QX-9G9R-35QR ほか）。同日に minimatch #62 #61 #50 #33 #28 #16（11.0.25 / 10.2.6 から 11.0.31 へ）、qs #4 #1（6.17.2）、linkedom 経由の css-what 8.1.0 / domutils 4.1.2 は `overrides` で解消済み
-- 経路（バージョン付きチェーン・dev / prod の別）: css-what@6.2.2 / domutils@3.2.2 ← css-select@5.2.2 / cheerio@1.2.0 / htmlparser2@10.1.0 ← addons-linter@10.17.0 ← web-ext@10.10.0（全て devDependencies）。`npm audit --omit=dev` は 0 件
+- 経路（バージョン付きチェーン・dev / prod の別）: css-what@6.2.2 / domutils@3.2.2 ← css-select@5.2.2 / cheerio@1.2.0 / htmlparser2@10.1.0 ← addons-linter@10.17.0 ← web-ext@10.10.0、および domutils@3.2.2 ← htmlparser2@10.1.0 ← linkedom@0.18.15 ← wxt@0.21.5（全て devDependencies）。`npm audit --omit=dev` は 0 件
 - 到達不能の根拠（出荷物混入の有無・未使用機能の裏付け・発火条件）:
   - devDependencies で出荷物に同梱されない
   - 6 系を 8 系へ、3 系を 4 系へ上げる override を試験したところ、`web-ext lint` が `adapter.isTag is not a function` で失敗した（cheerio 1.2.0 と cheerio-select 2.1.0 が domutils 3 / css-what 6 の API を前提とするため）。互換のある修正経路がない
