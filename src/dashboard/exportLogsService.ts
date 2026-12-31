@@ -10,6 +10,7 @@ import { sanitizeForObsidian } from '../utils/markdownSanitizer.js';
 import { yamlQuote, yamlQuoteList } from '../utils/yamlFrontmatter.js';
 import { exportHmacSigner } from '../utils/storage/encryptionSession.js';
 import { MAX_EXPORT_ROWS, QUERY_CAPS } from '../utils/limits.js';
+import { neutralizeSpreadsheetFormula } from './utils/spreadsheetField.js';
 
 /**
  * Thrown when the stored history exceeds the export ceiling. The panel
@@ -133,12 +134,7 @@ ${sanitizeForObsidian(entry.summary || '')}
 /** @internal exported for testing */
 export function escapeCsv(value: unknown): string {
   if (value == null) return '';
-  let str = String(value);
-  // VULN-005 (CWE-1236): neutralize leading formula-trigger characters so a
-  // spreadsheet treats the cell as text instead of evaluating it as a formula.
-  if (/^[=+\-@\t\r]/.test(str)) {
-    str = `'${str}`;
-  }
+  let str = neutralizeSpreadsheetFormula(String(value), 'csv');
   if (str.includes(',') || str.includes('"') || str.includes('\n')) {
     return `"${str.replace(/"/g, '""')}"`;
   }

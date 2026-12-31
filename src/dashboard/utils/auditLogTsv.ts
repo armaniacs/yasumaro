@@ -14,15 +14,10 @@ import type { AuditLogEntry } from '../../utils/sqlite-types.js';
 // calendar date keeps the column aligned with what the user sees elsewhere
 // (e.g. the panel's download filename).
 import { formatLocalDateString } from '../../utils/localDate.js';
+import { neutralizeSpreadsheetFormula } from './spreadsheetField.js';
 
 function escapeTsvField(value: string): string {
-  let str = value;
-  // CWE-1236: neutralize a leading formula-trigger character so a spreadsheet
-  // treats the cell as text instead of evaluating it. Mirrors escapeCsv in
-  // exportLogsService.ts.
-  if (/^[=+\-@]/.test(str)) {
-    str = `'${str}`;
-  }
+  let str = neutralizeSpreadsheetFormula(value, 'tsv');
   if (str.includes('\t') || str.includes('\n') || str.includes('"')) {
     return '"' + str.replace(/"/g, '""') + '"';
   }
