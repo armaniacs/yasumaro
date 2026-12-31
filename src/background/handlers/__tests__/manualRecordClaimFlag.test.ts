@@ -82,6 +82,40 @@ describe('manual/preview handler claim ownership (PBI 2026-11-07-19)', () => {
     );
   });
 
+  it('PREVIEW_RECORD does not overwrite saved URL content before confirmation', async () => {
+    const record = vi.fn().mockResolvedValue({ success: true });
+    const deps = makeManualDeps(record);
+    const handler = createManualRecordHandler(deps);
+
+    await handler(
+      {
+        type: 'PREVIEW_RECORD',
+        payload: { title: 'T', url: 'https://example.com/p', content: 'preview body' },
+      } as PreviewRecordMessage,
+      EXTENSION_SENDER,
+      vi.fn(),
+    );
+
+    expect(deps.setUrlContent).not.toHaveBeenCalled();
+  });
+
+  it('MANUAL_RECORD still updates saved URL content on success', async () => {
+    const record = vi.fn().mockResolvedValue({ success: true });
+    const deps = makeManualDeps(record);
+    const handler = createManualRecordHandler(deps);
+
+    await handler(
+      {
+        type: 'MANUAL_RECORD',
+        payload: { title: 'T', url: 'https://example.com/m', content: 'manual body' },
+      } as ManualRecordMessage,
+      EXTENSION_SENDER,
+      vi.fn(),
+    );
+
+    expect(deps.setUrlContent).toHaveBeenCalledWith('https://example.com/m', 'manual body');
+  });
+
   it('SAVE_RECORD stays flag-free (non-recovery paths keep the claim-free call)', async () => {
     const record = vi.fn().mockResolvedValue({ success: true });
     const handler = createSaveRecordHandler(makeSaveDeps(record));
