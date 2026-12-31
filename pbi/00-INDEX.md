@@ -14,6 +14,19 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
+### 2027-01-01 大局的コード改善 round6 追補 Wave1/2 (6件) ― ⬜ 未着手 🔧非機能追加
+
+深掘りで全件同列実装と決めた未実施候補を、6 PBI・2 wave で実装する。Wave1 は A1/A2/A3/B1 の 4 並列、Wave2 は B2/C の 2 並列。設計は `docs/superpowers/specs/2027-01-01-remaining-candidates-design.md`、計画は `docs/superpowers/plans/2027-01-01-remaining-candidates-plan.md`。
+
+| NN | PBI | テーマ | SP | wave |
+|---|---|---|---:|---|
+| 16 | [session storage の SessionStoragePort 全面移行](2027-01-01-16-refactor-session-storage-port.md) | A1 永続化基盤 | 5 | Wave1 |
+| 17 | [local Markdown scheduler の単一 install owner](2027-01-01-17-fix-local-md-scheduler-single-owner.md) | A2 実行基盤 | 2 | Wave1 |
+| 18 | [publish polling / Chromium launch helper の共通化](2027-01-01-18-refactor-script-helper-ssot.md) | A3 script SSOT | 3 | Wave1 |
+| 19 | [savedCollectionsPanel の View/Actions 境界整理](2027-01-01-19-refactor-saved-collections-panel-boundary.md) | B1 コレクション UI | 3 | Wave1 |
+| 20 | [collection clause 変換 / V2 fan-out の共通化](2027-01-01-20-refactor-collection-query-ssot.md) | B2 コレクション query | 4 | Wave2 |
+| 21 | [表示 locale と安全な外部リンクの統一](2027-01-01-21-refactor-locale-and-safe-links.md) | C 表示・リンク | 4 | Wave2 |
+
 ### 2026-12-22 v6.10.0 リリース前提 PBI (18件) ― ⬜ 未着手 🔧非機能追加
 
 v6.10.0 は stable の v6.8.21 から 2305 コミット後の大きなリリース。v6.10 を新 stable とし support/6.10 を切る方針 (support/6.8 は EOL、main は 6.11 系)。親 PBI [2026-12-20-02](2026-12-20-02-chore-release-6-10-0-prep.md) の最終ゲートの前提条件を A 方針 / B 互換性と品質 / C 公開物 / D 実行とリリース後に分けて起票した。着手順: 01 → 02 → 04〜12 は並行 → 13〜16 (14 は 04 の結果待ち) → 17 → 親 PBI → 18 / 03。
