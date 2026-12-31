@@ -177,6 +177,14 @@ export function createValidVisitHandler(deps: ValidVisitHandlerDeps) {
 /** SPA host whose client render defeats server-side content fetch — skip the fetch when forced (was an inline literal). */
 const GOOGLE_SITES_HOST = 'sites.google.com';
 
+function isGoogleSitesUrl(url: string): boolean {
+  try {
+    return new URL(url).hostname === GOOGLE_SITES_HOST;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * VULN-004: the insecure-URL scheme gate shared by the manual/preview and
  * save handlers (PBI 2026-12-03-17). One copy of the `isSecureUrl` check, the
@@ -227,7 +235,7 @@ export function createManualRecordHandler(deps: ManualRecordHandlerDeps) {
     const autoContentFetchEnabled = settings[StorageKeys.AUTO_CONTENT_FETCH_ENABLED];
     const sanitizedUrl = sanitizeUrlForLogging(message.payload.url);
 
-    const isGoogleSites = message.payload.url.includes(GOOGLE_SITES_HOST);
+    const isGoogleSites = isGoogleSitesUrl(message.payload.url);
     if (!content && !skipAi) {
       if (isGoogleSites && message.payload.force) {
         await logDebug('Google Sites detected with force flag, skipping content fetch', { url: sanitizedUrl }, 'service-worker');

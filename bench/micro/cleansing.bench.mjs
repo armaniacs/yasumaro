@@ -41,7 +41,9 @@ function allOnOptions() {
 function buildHtml(elementCount) {
   const parts = [];
   for (let i = 0; i < elementCount; i++) {
-    parts.push(PATTERN_SNIPPETS[i % PATTERN_SNIPPETS.length].replace('>', ` data-bench="${i}">`));
+    const snippet = PATTERN_SNIPPETS[i % PATTERN_SNIPPETS.length];
+    // Add the benchmark marker to the snippet's root element only.
+    parts.push(snippet.replace(/^<[a-zA-Z][\w-]*/, (tag) => `${tag} data-bench="${i}"`));
   }
   return `<div id="bench-root">${parts.join('\n')}</div>`;
 }

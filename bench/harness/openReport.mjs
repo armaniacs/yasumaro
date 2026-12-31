@@ -19,7 +19,10 @@ export function openInBrowser(filePath, platform = process.platform) {
   try {
     let cp;
     if (platform === 'win32') {
-      cp = spawn('cmd', ['/c', 'start', '', filePath], { detached: true, stdio: 'ignore' });
+      // Avoid cmd.exe (/c start): a report path is passed as data, not parsed
+      // as a shell command. FileProtocolHandler opens the file in the default
+      // browser without invoking a shell.
+      cp = spawn('rundll32.exe', ['url.dll,FileProtocolHandler', filePath], { detached: true, stdio: 'ignore' });
     } else {
       const cmd = platform === 'darwin' ? 'open' : 'xdg-open';
       cp = spawn(cmd, [filePath], { detached: true, stdio: 'ignore' });

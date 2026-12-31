@@ -164,10 +164,10 @@ describe('domainAnalysisPanel — single proposal pin', () => {
     const rows = container.querySelectorAll('.domain-intel-proposal-row');
     expect(rows).toHaveLength(2);
     const first = Array.from(rows).find((row) =>
-      row.textContent?.includes('noisy.com'),
+      row.querySelector('.domain-intel-proposal-domain')?.textContent === 'noisy.com',
     ) as HTMLElement;
     const second = Array.from(rows).find((row) =>
-      row.textContent?.includes('loud.com'),
+      row.querySelector('.domain-intel-proposal-domain')?.textContent === 'loud.com',
     ) as HTMLElement;
     const firstApply = first.querySelector(
       '[data-intel-action="apply"]',
@@ -208,10 +208,10 @@ describe('domainAnalysisPanel — single proposal pin', () => {
     const rows = container.querySelectorAll('.domain-intel-proposal-row');
     expect(rows).toHaveLength(2);
     const first = Array.from(rows).find((row) =>
-      row.textContent?.includes('noisy.com'),
+      row.querySelector('.domain-intel-proposal-domain')?.textContent === 'noisy.com',
     ) as HTMLElement;
     const second = Array.from(rows).find((row) =>
-      row.textContent?.includes('loud.com'),
+      row.querySelector('.domain-intel-proposal-domain')?.textContent === 'loud.com',
     ) as HTMLElement;
     const firstApply = first.querySelector(
       '[data-intel-action="apply"]',

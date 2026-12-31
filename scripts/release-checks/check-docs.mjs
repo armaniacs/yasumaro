@@ -178,7 +178,8 @@ function checkChangelogEntry() {
 
   const changelog = readFileSync(changelogPath, 'utf-8');
   // Look for version header (e.g., "## [6.7.87]" or "## 6.7.87" or "# 6.7.87")
-  const versionPattern = new RegExp(`##\\s+\\[?${version.replace(/\./g, '\\.')}\\]?`, 'i');
+  const escapedVersion = String(version).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const versionPattern = new RegExp(`##\\s+\\[?${escapedVersion}\\]?`, 'i');
   if (versionPattern.test(changelog)) {
     pass(`CHANGELOG.md has entry for version ${version}`);
     return true;

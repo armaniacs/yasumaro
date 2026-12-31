@@ -45,7 +45,7 @@ vi.mock('../storage/types.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   const overrides = {
 
-      isDomainInWhitelist: vi.fn((url: string) => url.includes('allowed.com')),
+      isDomainInWhitelist: vi.fn((url: string) => { try { return new URL(url).hostname === 'allowed.com'; } catch { return false; } }),
       normalizeUrl: vi.fn((url: string) => url.replace(/\/$/, '').toLowerCase()),
       buildUrlsKey: vi.fn((urls: Set<string>) => Array.from(urls).sort().join('|')),
       Settings: {}
@@ -68,7 +68,7 @@ vi.mock('../storage/defaults.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   const overrides = {
 
-      isDomainInWhitelist: vi.fn((url: string) => url.includes('allowed.com')),
+      isDomainInWhitelist: vi.fn((url: string) => { try { return new URL(url).hostname === 'allowed.com'; } catch { return false; } }),
       normalizeUrl: vi.fn((url: string) => url.replace(/\/$/, '').toLowerCase()),
       buildUrlsKey: vi.fn((urls: Set<string>) => Array.from(urls).sort().join('|')),
       Settings: {}
@@ -91,7 +91,7 @@ vi.mock('../storage/encryptionSession.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   const overrides = {
 
-      isDomainInWhitelist: vi.fn((url: string) => url.includes('allowed.com')),
+      isDomainInWhitelist: vi.fn((url: string) => { try { return new URL(url).hostname === 'allowed.com'; } catch { return false; } }),
       normalizeUrl: vi.fn((url: string) => url.replace(/\/$/, '').toLowerCase()),
       buildUrlsKey: vi.fn((urls: Set<string>) => Array.from(urls).sort().join('|')),
       Settings: {}
@@ -114,7 +114,7 @@ vi.mock('../storage/savedUrlRepository.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   const overrides = {
 
-      isDomainInWhitelist: vi.fn((url: string) => url.includes('allowed.com')),
+      isDomainInWhitelist: vi.fn((url: string) => { try { return new URL(url).hostname === 'allowed.com'; } catch { return false; } }),
       normalizeUrl: vi.fn((url: string) => url.replace(/\/$/, '').toLowerCase()),
       buildUrlsKey: vi.fn((urls: Set<string>) => Array.from(urls).sort().join('|')),
       Settings: {}
@@ -137,7 +137,7 @@ vi.mock('../storage/domainFilterCache.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   const overrides = {
 
-      isDomainInWhitelist: vi.fn((url: string) => url.includes('allowed.com')),
+      isDomainInWhitelist: vi.fn((url: string) => { try { return new URL(url).hostname === 'allowed.com'; } catch { return false; } }),
       normalizeUrl: vi.fn((url: string) => url.replace(/\/$/, '').toLowerCase()),
       buildUrlsKey: vi.fn((urls: Set<string>) => Array.from(urls).sort().join('|')),
       Settings: {}
@@ -160,7 +160,7 @@ vi.mock('../storage/quota.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
   const overrides = {
 
-      isDomainInWhitelist: vi.fn((url: string) => url.includes('allowed.com')),
+      isDomainInWhitelist: vi.fn((url: string) => { try { return new URL(url).hostname === 'allowed.com'; } catch { return false; } }),
       normalizeUrl: vi.fn((url: string) => url.replace(/\/$/, '').toLowerCase()),
       buildUrlsKey: vi.fn((urls: Set<string>) => Array.from(urls).sort().join('|')),
       Settings: {}

@@ -16,7 +16,7 @@
  */
 
 import { readFileSync } from 'node:fs';
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import {
   DEPENDINGS_PATH,
   DEV_DEPS_PATTERN,
@@ -156,7 +156,11 @@ export function decideDateFreshness(docDate, nowDate, docCommittedAtMs, lockComm
  */
 export function lastCommitTimeMs(path) {
   try {
-    const out = execSync(`git log -1 --format=%ct -- ${path}`, { encoding: 'utf-8' }).trim();
+    const out = execFileSync(
+      'git',
+      ['log', '-1', '--format=%ct', '--', path],
+      { encoding: 'utf-8' },
+    ).trim();
     const seconds = Number(out);
     return Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : null;
   } catch {
