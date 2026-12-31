@@ -242,17 +242,15 @@ export function formatTimeAgo(timestamp: number): TimeFormat {
  * 既存 importer (sqliteHistoryPanelView 経由の savedCollectionsPanelView を
  * 含む) は公開名のまま動き続ける。
  *
- * 等価性 pin: `new Date(ts).toLocaleString(undefined, { month: 'short',
- * day: 'numeric', hour: '2-digit', minute: '2-digit' })` とバイト等価。
- * locale ソースの正規化 (undefined → chrome UI 言語) は表示文字列を変えうる
- * ため本 PBI では行わない (台帳送り)。
+ * PBI 2027-01-01-21: locale は `getUserLocale()` (chrome UI 言語) を基準に
+ * 統一した。以前の `undefined` はホスト既定ロケール任せだった。
  *
  * @param {number} ts - epoch-ms
  * @returns {string} 短い日時文字列 (例: "Feb 11, 2:30 PM")
  */
 export function formatTimestamp(ts: number): string {
   const d = new Date(ts);
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(getUserLocale(), {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -265,13 +263,13 @@ export function formatTimestamp(ts: number): string {
  *
  * 旧 inline `new Date(x).toLocaleString()` 群 (cleansingFeedbackView /
  * exportImport / diagnosticsPanel / researchSessionsPanel 範囲行) の置換先
- * seam。元式とバイト等価。
+ * seam。PBI 2027-01-01-21 で locale を `getUserLocale()` 基準に統一。
  *
  * @param {Date|string|number} value - フォーマットする日時
- * @returns {string} 既定ロケール表示の日時文字列
+ * @returns {string} ユーザーロケールの既定表示の日時文字列
  */
 export function formatLocaleDateTime(value: Date | string | number): string {
-  return new Date(value).toLocaleString();
+  return new Date(value).toLocaleString(getUserLocale());
 }
 
 /**
@@ -279,32 +277,29 @@ export function formatLocaleDateTime(value: Date | string | number): string {
  *
  * 旧 researchSessionsPanel:190
  * `new Date(session.startAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })`
- * の置換先 seam。元式とバイト等価。
+ * の置換先 seam。PBI 2027-01-01-21 で locale を `getUserLocale()` 基準に統一。
  *
  * @param {Date|string|number} value - フォーマットする日時
  * @returns {string} 中形式日付+短形式時刻の文字列
  */
 export function formatMediumDateTime(value: Date | string | number): string {
-  return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return new Date(value).toLocaleString(getUserLocale(), { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 /**
- * 時刻のみの短形式表示 (PBI 2026-12-03-12)。
+ * 時刻のみの短形式表示 (PBI 2026-12-03-12 / PBI 2027-01-01-21)。
  *
- * 旧 researchSessionsPanel:91
- * `new Date(record.created_at).toLocaleTimeString(undefined, { hour: '2-digit',
- * minute: '2-digit' })` の置換先 seam。元式とバイト等価。
- *
- * formatMediumDateTime は date+time で等価ではないため、時刻のみ表示の正規
- * seam として新設する。locale ソースの正規化 (undefined → chrome UI 言語) や
- * connectionTests.ts:510 の 'ja-JP' 慣行との統合は表示が変わるため行わない
- * (PBI の範囲外)。
+ * 旧 researchSessionsPanel:91 の no-locale 式の置換先 seam。
+ * PBI 2027-01-01-21 で locale を `getUserLocale()` 基準に統一し、
+ * connectionTests.ts の固定 'ja-JP' もこの seam 経由に揃えた。
+ * 明示 locale が必要な markdownFormatter の一括出力向けに任意引数を持つ。
  *
  * @param {Date|string|number} value - フォーマットする時刻
+ * @param {string} [locale] - 明示ロケール (省略時は getUserLocale())
  * @returns {string} 時刻のみの文字列 (例: "2:30 PM")
  */
-export function formatShortTime(value: Date | string | number): string {
-  return new Date(value).toLocaleTimeString(undefined, {
+export function formatShortTime(value: Date | string | number, locale?: string): string {
+  return new Date(value).toLocaleTimeString(locale ?? getUserLocale(), {
     hour: '2-digit',
     minute: '2-digit',
   });

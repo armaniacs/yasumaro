@@ -4,7 +4,7 @@
  * Uses L0 extracted sentences when available for token reduction
  */
 
-import { getUserLocale } from '../../../utils/localeUtils.js';
+import { formatShortTime } from '../../../utils/localeUtils.js';
 import { buildEntryMarkdown, buildTemplateEntryData } from '../../../utils/markdownFormatter.js';
 import type { RecordingContext, PipelineStepFunction } from '../types.js';
 import { PIPELINE_TEXT_EMPTY_FALLBACK, selectDisplayText } from '../pipelineText.js';
@@ -42,10 +42,7 @@ export const formatMarkdownStep: PipelineStepFunction = async (
   // WHY one preformatted timestamp: markdown and markdownEntryData must share
   // a single instant (minute-boundary safe), so it is computed once here and
   // passed as a literal instead of letting each builder call Date.now().
-  const timestamp = new Date().toLocaleTimeString(getUserLocale(), {
-    hour: '2-digit',
-    minute: '2-digit'
-  });
+  const timestamp = formatShortTime(Date.now());
   const tags = privacyResult?.tags;
   const entryInput = {
     title,

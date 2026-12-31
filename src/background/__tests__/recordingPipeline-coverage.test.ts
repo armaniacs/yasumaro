@@ -72,6 +72,10 @@ vi.mock('../../utils/markdownSanitizer.ts', () => ({
 
 vi.mock('../../utils/localeUtils.ts', () => ({
   getUserLocale: vi.fn(() => 'en'),
+  formatShortTime: (value: Date | string | number) =>
+    new Date(value).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' }),
+  formatLocaleDateTime: (value: Date | string | number) =>
+    new Date(value).toLocaleString('en'),
 }));
 
 vi.mock('../../utils/urlUtils.ts', () => ({

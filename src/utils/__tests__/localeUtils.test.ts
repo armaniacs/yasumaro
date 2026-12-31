@@ -413,14 +413,14 @@ describe('localeUtils', () => {
     });
   });
 
-  // PBI 2026-12-03-12: time-only seam. formatMediumDateTime is date+time and
-  // NOT equivalent, so the pin below guards byte-equivalence with the former
-  // inline toLocaleTimeString expression (undefined locale, hour+minute only).
+  // PBI 2026-12-03-12 / PBI 2027-01-01-21: time-only seam now uses the
+  // canonical user locale (getUserLocale()) instead of the host default.
   describe('formatShortTime', () => {
-    it('is byte-equivalent to the former inline toLocaleTimeString expression', () => {
+    it('matches toLocaleTimeString with the user locale', () => {
+      mockGetUILanguage.mockReturnValue('en-US');
       const stamps = [0, 1700000000000, Date.UTC(2026, 0, 1, 5, 30), Date.UTC(2026, 10, 23, 23, 59)];
       for (const stamp of stamps) {
-        const expected = new Date(stamp).toLocaleTimeString(undefined, {
+        const expected = new Date(stamp).toLocaleTimeString('en-US', {
           hour: '2-digit',
           minute: '2-digit',
         });
@@ -428,9 +428,22 @@ describe('localeUtils', () => {
       }
     });
 
+    it('follows the configured UI locale', () => {
+      mockGetUILanguage.mockReturnValue('ja-JP');
+      expect(formatShortTime(new Date(2026, 5, 15, 14, 30))).toBe('14:30');
+      mockGetUILanguage.mockReturnValue('en-US');
+      expect(formatShortTime(new Date(2026, 5, 15, 14, 30))).toBe('02:30 PM');
+    });
+
+    it('accepts an explicit locale for batch-export callers', () => {
+      mockGetUILanguage.mockReturnValue('en-US');
+      expect(formatShortTime(new Date(2026, 5, 15, 14, 30), 'ja-JP')).toBe('14:30');
+    });
+
     it('renders time only and accepts Date/string inputs', () => {
+      mockGetUILanguage.mockReturnValue('en-US');
       const date = new Date(2026, 5, 15, 14, 30);
-      const expected = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+      const expected = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
       expect(formatShortTime(date.getTime())).toBe(expected);
       expect(formatShortTime(date)).toBe(expected);
       expect(formatShortTime(date.toISOString())).toBe(expected);

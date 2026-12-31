@@ -33,7 +33,8 @@ import { getMessageWithSubstitutions as msg } from '../../../utils/i18n.js';
 import { clearElement } from '../../../utils/domClear.js';
 import { copyTextToClipboard } from '../../../utils/clipboard.js';
 import { COPY_FEEDBACK_RESET_MS } from '../../../utils/copyMarkdownButton.js';
-import { isSecureUrl } from '../../../utils/urlUtils.js';
+import { formatDate } from '../../../utils/localeUtils.js';
+import { appendSafeExternalLink } from '../../../utils/safeExternalLink.js';
 import { tryNavigateTyped } from '../registryContext.js';
 import { navigateToHistoryWithTag } from '../navigateToHistory.js';
 import {
@@ -93,13 +94,8 @@ export function createRevisitInsightsPanel(): PanelLifecycle {
   function targetCell(text: string, href: string | null): HTMLTableCellElement {
     const cell = document.createElement('th');
     cell.scope = 'row';
-    if (href !== null && isSecureUrl(href)) {
-      const anchor = document.createElement('a');
-      anchor.href = href;
-      anchor.target = '_blank';
-      anchor.rel = 'noopener noreferrer';
-      anchor.textContent = text;
-      cell.appendChild(anchor);
+    if (href !== null) {
+      appendSafeExternalLink(cell, href, text);
     } else {
       cell.textContent = text;
     }
@@ -200,7 +196,7 @@ export function createRevisitInsightsPanel(): PanelLifecycle {
       tr.appendChild(daysCell);
 
       const lastCell = document.createElement('td');
-      lastCell.textContent = new Date(item.lastAt).toLocaleDateString();
+      lastCell.textContent = formatDate(item.lastAt);
       tr.appendChild(lastCell);
 
       rankingBody.appendChild(tr);
@@ -228,7 +224,7 @@ export function createRevisitInsightsPanel(): PanelLifecycle {
       tr.appendChild(countCell);
 
       const lastCell = document.createElement('td');
-      lastCell.textContent = new Date(item.lastAt).toLocaleDateString();
+      lastCell.textContent = formatDate(item.lastAt);
       tr.appendChild(lastCell);
 
       const actionsCell = document.createElement('td');
@@ -281,17 +277,8 @@ export function createRevisitInsightsPanel(): PanelLifecycle {
     const list = document.createElement('ul');
     for (const visit of visits) {
       const li = document.createElement('li');
-      const date = new Date(visit.created_at).toLocaleDateString();
-      if (isSecureUrl(visit.url)) {
-        const anchor = document.createElement('a');
-        anchor.href = visit.url;
-        anchor.target = '_blank';
-        anchor.rel = 'noopener noreferrer';
-        anchor.textContent = `${date} ${visit.title || visit.url}`;
-        li.appendChild(anchor);
-      } else {
-        li.textContent = `${date} ${visit.title || visit.url}`;
-      }
+      const date = formatDate(visit.created_at);
+      appendSafeExternalLink(li, visit.url, `${date} ${visit.title || visit.url}`);
       list.appendChild(li);
     }
     return list;
@@ -308,9 +295,9 @@ export function createRevisitInsightsPanel(): PanelLifecycle {
     range.textContent = msg(
       'revisitInsights_capsuleRange',
       {
-        start: new Date(capsule.rangeStart).toLocaleDateString(),
+        start: formatDate(capsule.rangeStart),
         // The end is exclusive, so the last day of the week is end - 1ms.
-        end: new Date(capsule.rangeEnd - 1).toLocaleDateString(),
+        end: formatDate(capsule.rangeEnd - 1),
       },
       '{start} – {end}',
     );

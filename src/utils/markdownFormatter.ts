@@ -1,6 +1,6 @@
 import { sanitizeForObsidian, sanitizeForMarkdownLinkText, sanitizeUrlForMarkdownTarget } from './markdownSanitizer.js';
 import { getHostname } from './markdownTemplateUtils.js';
-import { getUserLocale } from './localeUtils.js';
+import { formatLocaleDateTime, formatShortTime } from './localeUtils.js';
 import { SUMMARY_EMPTY_FALLBACK } from './summaryFallback.js';
 import type { BrowsingLogEntry } from './sqlite-types.js';
 import type { MarkdownTemplateEntryData } from './types.js';
@@ -173,10 +173,7 @@ function resolveTimestamp(input: BuildEntryMarkdownInput, opts?: BuildEntryMarkd
   const key = `${locale}@${Math.floor(source / 60_000)}`;
   const cached = timestampByMinute.get(key);
   if (cached !== undefined) return cached;
-  const formatted = new Date(source).toLocaleTimeString(locale, {
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  const formatted = formatShortTime(source, locale);
   return rememberTimestamp(key, formatted);
 }
 
@@ -216,15 +213,14 @@ export function buildEntryMarkdown(
   }
   if (style === 'heading') {
     const sanitizedParts = sanitizeParts(input, opts);
-    // PBI 2026-10-21-09: the heading Date line is formatted with the explicit
-    // user locale (formatMarkdownStep contract) instead of the no-arg
-    // toLocaleString, whose output was decided by the host's default Intl
-    // locale. The format shape stays toLocaleString's default; only the locale
-    // source is pinned. Contrast with obsidianList (resolveTimestamp): that
-    // path deliberately uses the timestampLocale option with a 'ja-JP' default
-    // plus the minute-bucket cache, because it formats one value per row of a
-    // bulk export while the heading Date line is a single value.
-    const date = new Date(input.createdAt ?? Date.now()).toLocaleString(getUserLocale());
+    // PBI 2026-10-21-09 / PBI 2027-01-01-21: the heading Date line is
+    // formatted through the shared localeUtils seam, which uses the explicit
+    // user locale (getUserLocale()). The format shape stays the default
+    // toLocaleString shape. Contrast with obsidianList (resolveTimestamp):
+    // that path deliberately uses the timestampLocale option with a 'ja-JP'
+    // default plus the minute-bucket cache, because it formats one value per
+    // row of a bulk export while the heading Date line is a single value.
+    const date = formatLocaleDateTime(input.createdAt ?? Date.now());
     const tagsLine = sanitizedParts.tagPrefix ? `- Tags: ${sanitizedParts.tagPrefix.trim()}` : '';
     // NOTE: no .filter(Boolean) here — the '' entries are intentional blank
     // lines between heading/meta/Summary; only the empty tagsLine is omitted.

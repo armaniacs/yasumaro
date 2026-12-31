@@ -123,6 +123,25 @@ describe('sessionTimelinePanel', () => {
       expect(container.textContent).toContain('X');
     });
 
+    it.each([
+      'javascript:alert(1)',
+      'data:text/html,hi',
+      'file:///etc/passwd',
+      'ftp://example.com/file',
+    ])('renders non-http(s) URL %s as plain text, never as an anchor', (unsafeUrl) => {
+      const container = document.createElement('div');
+      const model = buildPlaybackModel([
+        makeEntry({ id: 1, url: unsafeUrl, title: 'Unsafe', search_query: 'q', created_at: 1000 }),
+        makeEntry({ id: 2, url: 'https://example.com/b', title: 'B', search_query: 'q', created_at: 2000 }),
+      ]);
+      renderPlayback(container, model.sessions, { onOpenRecord: () => undefined });
+      const anchors = [...container.querySelectorAll('.session-playback-step a')];
+      expect(anchors).toHaveLength(1);
+      expect(anchors[0]?.getAttribute('href')).toBe('https://example.com/b');
+      expect(container.innerHTML).not.toContain('href="' + unsafeUrl);
+      expect(container.textContent).toContain('Unsafe');
+    });
+
     it('renders the heading through the i18n template with localized basis labels (R-06 残)', () => {
       const container = document.createElement('div');
       const model = buildPlaybackModel([

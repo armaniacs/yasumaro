@@ -11,6 +11,7 @@ import { evaluateTrancoConsent, persistTrancoConsentDeny, persistTrancoConsentGr
 import { logError, logInfo, logWarn } from '../utils/logger/api.js';
 import { ErrorCode } from '../utils/logger/types.js';
 import { errorMessage } from '../utils/errorUtils.js';
+import { formatDate } from '../utils/localeUtils.js';
 
 interface TrancoConsentState {
   needsConsent: 'GRANTED' | 'DENIED' | 'PENDING' | 'ALREADY_GRANTED' | 'RETRY_NEEDED';
@@ -40,11 +41,11 @@ export async function initTrancoConsentPanel(repo: SettingsReader = settingsRepo
 
     // Display version info
     if (version) {
-      const d = new Date(version);
-      currentVersionEl.textContent = d.toLocaleDateString(
-        chrome.i18n.getUILanguage() || 'ja-JP',
-        { year: 'numeric', month: 'long', day: 'numeric' }
-      );
+      currentVersionEl.textContent = formatDate(version, {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      });
     } else {
       currentVersionEl.textContent = getMessage('trancoStatusNotUpdated');
     }

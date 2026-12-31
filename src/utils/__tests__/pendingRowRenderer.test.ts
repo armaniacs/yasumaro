@@ -92,13 +92,19 @@ describe('pendingRowRenderer', () => {
       expect(html).toContain('>https:&#x2F;&#x2F;example.com&#x2F;page</a>');
     });
 
-    it('renders a span instead of a link for non-secure urls', () => {
-      const html = buildPendingRowHtml(makePage({ url: 'ftp://example.com/file', title: 'F' }), {
+    it.each([
+      'javascript:alert(1)',
+      'data:text/html,hi',
+      'file:///etc/passwd',
+      'ftp://example.com/file',
+    ])('renders a span instead of a link for non-secure url %s', (url) => {
+      const html = buildPendingRowHtml(makePage({ url, title: 'F' }), {
         mode: 'actions',
       });
 
       expect(html).toContain('<span class="history-entry-url">F</span>');
       expect(html).not.toContain('<a class="history-entry-url"');
+      expect(html).not.toContain('href=');
     });
 
     it('shows the header value in parens only when present', () => {

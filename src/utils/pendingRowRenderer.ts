@@ -11,7 +11,7 @@
  */
 import { tOrKey as t } from './i18n.js';
 import { escapeHtml } from './htmlEscape.js';
-import { isSecureUrl } from './urlUtils.js';
+import { renderSafeExternalLinkHtml } from './safeExternalLink.js';
 import { formatTimestamp as formatTimestampSeam } from './localeUtils.js';
 import { renderPendingReason } from './pendingStorage.js';
 import type { PendingPage } from './pendingStorage.js';
@@ -50,9 +50,10 @@ export function buildPendingRowHtml(page: PendingPage, variant: PendingRowVarian
           </div>
         `;
   }
-  const urlEl = isSecureUrl(page.url)
-    ? `<a class="history-entry-url" href="${escapeHtml(page.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(page.title || page.url)}</a>`
-    : `<span class="history-entry-url">${escapeHtml(page.title || page.url)}</span>`;
+  const urlEl = renderSafeExternalLinkHtml(page.url, page.title || page.url, {
+    className: 'history-entry-url',
+    inertSpan: true,
+  });
   const header = page.headerValue ? `<span class="pending-entry-header"> (${escapeHtml(page.headerValue)})</span>` : '';
   const meta = `${escapeHtml(formatTimestamp(page.timestamp))} — ${escapeHtml(renderPendingReason(page.reason))}${header}`;
   return `<div class="pending-entry" data-pending-url="${escapeHtml(page.url)}">

@@ -1,16 +1,17 @@
 // @vitest-environment wasm-quickjs-dom
 /**
- * datetimeUnify.golden.test.ts (PBI 2026-11-11-05)
- * Golden pins written BEFORE the seam unification (受け入れシナリオ 1-3)。
+ * datetimeUnify.golden.test.ts (PBI 2026-11-11-05 / PBI 2027-01-01-21)
+ * Golden pins for the shared locale seams.
  *
- * 方針 (5 Whys #5): 新 seam は元 inline 式とバイト等価であること。
- * locale ソース (`undefined` = 実行時既定 / `navigator.language`) の
- * chrome UI 言語への正規化は表示文字列を変えうるため本 PBI では行わず、
- * 台帳送りとする。よって本 golden は等価性 (seam === 元式) を pin する:
- * タイムゾーン・実行時ロケールに依存せず、置換前後比較として成立する。
+ * PBI 2027-01-01-21 intentionally normalizes the default locale of
+ * formatTimestamp / formatLocaleDateTime / formatMediumDateTime /
+ * formatShortTime from the host default (`undefined`) to the canonical
+ * getUserLocale() (chrome UI language). These pins record the intended
+ * locale-dependent output explicitly (en-US and ja-JP) so the change is part
+ * of the golden expectations rather than an accident of the test host.
  *
- * - Scenario 1 (全画面の日付表示が変わらない): formatTimestamp /
- *   formatLocaleDateTime / formatMediumDateTime が元の inline 式と一致する。
+ * - Scenario 1 (locale follows UI): each seam matches the explicit user locale
+ *   expression for en-US and ja-JP.
  * - Scenario 3 (相対時刻表示が維持): localeUtils.formatTimeAgo が従来文字列
  *   (statusChecker の期待値と同一) を返す。popup 側は再exportであり、
  *   従来の `statusChecker.test.ts` がその経路を pin し続ける。
@@ -48,6 +49,7 @@ import {
   formatTimeAgo,
   formatLocaleDateTime,
   formatMediumDateTime,
+  formatShortTime,
 } from '../localeUtils.js';
 import { formatTimestamp as pendingFormatTimestamp } from '../pendingRowRenderer.js';
 import { formatLocalDate } from '../localDate.js';
@@ -60,32 +62,62 @@ beforeEach(() => {
   (globalThis as any).chrome = { i18n: { getUILanguage: mockGetUILanguage } };
 });
 
-describe('golden: seam === original inline expression (表示文字列不変)', () => {
-  it('formatTimestamp matches the pending-row inline expression byte-identically', () => {
-    const original = new Date(TS).toLocaleString(undefined, {
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-    expect(formatTimestamp(TS)).toBe(original);
+describe('golden: locale seams follow getUserLocale (en-US / ja-JP)', () => {
+  it('formatTimestamp uses the user locale in the pending-row shape', () => {
+    for (const locale of ['en-US', 'ja-JP']) {
+      mockGetUILanguage.mockReturnValue(locale);
+      const expected = new Date(TS).toLocaleString(locale, {
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      expect(formatTimestamp(TS)).toBe(expected);
+    }
   });
 
   it('pendingRowRenderer.formatTimestamp delegates to the localeUtils seam', () => {
     expect(pendingFormatTimestamp(TS)).toBe(formatTimestamp(TS));
   });
 
-  it('formatLocaleDateTime matches the bare toLocaleString() inline sites', () => {
+  it('formatLocaleDateTime uses the user locale in the default toLocaleString shape', () => {
     // cleansingFeedbackView / exportImport / diagnosticsPanel /
-    // researchSessionsPanel (range lines): `new Date(x).toLocaleString()`.
-    expect(formatLocaleDateTime(TS)).toBe(new Date(TS).toLocaleString());
+    // researchSessionsPanel (range lines).
+    for (const locale of ['en-US', 'ja-JP']) {
+      mockGetUILanguage.mockReturnValue(locale);
+      expect(formatLocaleDateTime(TS)).toBe(new Date(TS).toLocaleString(locale));
+    }
   });
 
-  it('formatMediumDateTime matches the researchSessions summary-line expression', () => {
-    // researchSessionsPanel:190:
-    // `new Date(session.startAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })`.
-    const original = new Date(TS).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-    expect(formatMediumDateTime(TS)).toBe(original);
+  it('formatMediumDateTime uses the user locale in the researchSessions summary-line shape', () => {
+    for (const locale of ['en-US', 'ja-JP']) {
+      mockGetUILanguage.mockReturnValue(locale);
+      const expected = new Date(TS).toLocaleString(locale, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      });
+      expect(formatMediumDateTime(TS)).toBe(expected);
+    }
+  });
+
+  it('formatShortTime uses the user locale', () => {
+    for (const locale of ['en-US', 'ja-JP']) {
+      mockGetUILanguage.mockReturnValue(locale);
+      const expected = new Date(TS).toLocaleTimeString(locale, {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+      expect(formatShortTime(TS)).toBe(expected);
+    }
+  });
+
+  it('the same instant renders differently for en-US and ja-JP (UI locale wins)', () => {
+    mockGetUILanguage.mockReturnValue('en-US');
+    const en = formatMediumDateTime(TS);
+    mockGetUILanguage.mockReturnValue('ja-JP');
+    const ja = formatMediumDateTime(TS);
+    expect(en).not.toBe(ja);
+    expect(ja).toContain('2026');
   });
 
   it('formatMediumDateTime accepts Date and string inputs like the original', () => {

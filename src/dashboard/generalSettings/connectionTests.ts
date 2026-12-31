@@ -34,6 +34,7 @@ import { runAiConnectionTest } from '../aiTestRunner.js';
 import { LOCK_AI_FALLBACK, LOCK_SAVE_FALLBACK, readSessionLockSafe } from './sessionLockGuard.js';
 import { resolveSafeExportDir } from '../../utils/pathSanitizer.js';
 import { getLocalDateString } from '../markdownExport.js';
+import { formatShortTime } from '../../utils/localeUtils.js';
 
 const SETTINGS_FORM_SELECTOR = '#panel-general';
 
@@ -507,7 +508,7 @@ export async function handleTestLocalMarkdown(repo: SettingsReader = settingsRep
       // PBI 2026-09-21-12: local date (was UTC via toISOString), matching the
       // production export paths. Near midnight JST the stamped day shifts.
       const date = getLocalDateString(now.getTime());
-      const time = now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+      const time = formatShortTime(now);
       // Test content with hardcoded markdown patterns (not user input)
       const testContent = `# ${date}\n\n- ${time} [Yasumaro Test](https://example.com)\n    - This is a test entry for local Markdown export. If you can see this file, the export is working correctly!`;
 
