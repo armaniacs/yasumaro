@@ -84,13 +84,71 @@ RICE 降順のまま。逸脱なし。全 5 件は触るファイル群が互い
 - バッチ内境界: `type-check`、`lint`、各 PBI の対象テスト。
 - 最終ゲート: `npm run validate` 全緑 + `npm run build` 緑 + `node scripts/check-docs-chars.mjs` 0 違反。
 
+## 追加バッチ: 堅牢性レビューで確定した実害修正 (PBI 06〜12)
+
+追加の堅牢性レビューで、上記 5 テーマとは独立した実害経路が 7 件確定した。既存の API・契約へ最小の修正を入れる独立 PBI として追加バッチで処理する。
+
+### テーマ6: オフライン再試行の診断・エンゲージメント項目欠落
+
+- `src/background/recordRequestBuilder.ts:139-204` の `OfflineJobPayload` は `RecordDiagnosticFields` を継承するが、`extractOfflinePayload` と `buildOfflineRetryRequest` が `cleansedReason` / `fallbackTriggered` / `fallbackReason` / `visitDurationSeconds` / `scrollRatioPercent` を詰め替えていない。
+- 再送時の保存行で `visit_duration` / `scroll_ratio` が NULL になり、リマインダー候補から外れる。往復テスト (`recordRequestBuilder.test.ts:154-180`) は一部フィールドしか検証していない。
+
+### テーマ7: 5 分周期の常駐アラームが SW 起動ごとに再作成される
+
+- `src/background/scheduling/alarmRegistry.ts:345-352` は `staticSchedule` を無条件 `chrome.alarms.create` しており、`entrypoints/background/index.ts` → `service-worker.ts:95-111` の起動ごとに 5 分周期の offline-retry と review-digest-batch の初回発火がリセットされる。
+- `standingAlarmGuard.ts` と `installDailyPurge` が既に持つ get-then-create ガードを staticSchedule 行にも適用する。
+
+### テーマ8: プライバシー確認通知の記録失敗で保留ページを削除
+
+- `src/background/handlers/notificationHandlers.ts:119-132` は `deps.record` の結果を無視して `removePendingPages` を呼び、`recordingOutcome.ts:292-320` が失敗時に再登録した回復エントリまで消す。
+
+### テーマ9: 調査レポートとリマインダークリックの実行時同意ゲート欠落
+
+- `researchReportGenerator.ts:82-90,218-280,369-372`、`researchReportHandlers.ts`、`compositionManifest.ts:183-191` は実行時同意を読まず、同意撤回後も履歴検索と Obsidian 追記ができる。
+- `sessionReminderClick.ts:146-156` と `service-worker.ts:392-427` も同様に、同意撤回後も保存記録を Daily Note に追記できる。`SECURITY_REVIEW_GUIDE.md:293-304` と既存の実行時再読込 (coreCrudHandler / reviewSummaryGenerator) に合わせる。
+
+### テーマ10: PREVIEW_RECORD の no-summary 空コンテンツと確認前の保存 URL 更新
+
+- `privacyPipeline.ts:339-356` の no-summary 早期 return が `previewOnly` 分岐より前にあり、`previewFlow.ts:124-151` が空の `processedContent` を SAVE_RECORD に送る。
+- `recordingHandlers.ts:270-282` は `message.type` を見ずに `setUrlContent` を呼び、PREVIEW_RECORD 成功だけで保存済み URL の content を更新する。
+
+### テーマ11: レガシー移行の失敗バッチが後続成功で上書きされる
+
+- `src/background/migration/legacyMigration.ts:137-202` は失敗時に `progress + i` を書くが、後続成功バッチがより大きい progress を書き、`:204-212` の失敗 return 後に次回起動で `remaining=[]` から completed になる。未移行エントリが恒久的にスキップされるデータ損失。
+
+### テーマ12: コンテンツカーネルの dispose で pause 購読が残る
+
+- `src/content/contentKernel.ts:592,611-614,661-665,695-699` は init 成功時の `unsubscribePause` を disposers に登録していないため、dispose() 後も `chrome.storage.onChanged` リスナーが残る。
+
+### 追加 RICE 採点
+
+| NN | PBI | 元テーマ | R | I | C | E | スコア | 種別 |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| 06 | offline-retry-diagnostic-fields | テーマ6 | 4 | 3 | 1.0 | 1 | 12.00 | fix |
+| 07 | standing-alarm-guard | テーマ7 | 4 | 3 | 1.0 | 1 | 12.00 | fix |
+| 08 | notification-pending-on-failure | テーマ8 | 3 | 3 | 1.0 | 1 | 9.00 | fix |
+| 09 | consent-gate-research-reminder | テーマ9 | 5 | 3 | 1.0 | 2 | 7.50 | fix |
+| 10 | preview-record-semantics | テーマ10 | 5 | 3 | 1.0 | 2 | 7.50 | fix |
+| 11 | legacy-migration-progress | テーマ11 | 2 | 3 | 1.0 | 2 | 3.00 | fix |
+| 12 | content-kernel-pause-disposer | テーマ12 | 2 | 1 | 1.0 | 1 | 2.00 | fix |
+
+- 06 と 07 は同点 12.00。オフライン再試行の全経路で起きる診断欠落を先にし、次いでアラーム starvation を置いた。
+- 09 と 10 は同点 7.50。プライバシー契約違反の 09 をリスク軽減優先で先にした。
+- 全 7 件は触るファイル群が従来の 5 件および相互に重ならない (09 のみ compositionManifest を触るが他は触らない)。バッチ2として並列可、実装は統合側で順にコミットする。
+
 ## 様子見リスト (本ラウンドでは PBI 化しない)
 
 - セッションストレージの境界分散: `chrome.storage.session` の直接参照が約 26 ファイル 92 箇所にあり、失敗時の扱いも「握って空」「投げる」「ログして続行」が混在する。再検討トリガー = 新しいセッションストレージ所有者を追加する時、またはクォータ・コンテキスト間競合の不具合が出た時。その時は単一の bounded session-storage ポートを設計し、既存モジュールを段階移行する。
 - 表示ロケールの完全統一: `revisitInsightsPanel.ts` の no-arg `toLocaleDateString()`、`connectionTests.ts:510` の `'ja-JP'`、`sessionTimelinePanel.ts:191` の `undefined` などが残る。`localeUtils.ts` は既存表示の byte 等価を保つため `undefined` を維持する設計で、正規化は表示文字列を変える。再検討トリガー = 表示ロケールの正規化が仕様として承認された時。その時は変更対象の画面ごとに golden を更新して意図的な表示変更として行う。
 - dashboard の日時フォーマッタ (`sqliteHistoryPanelView.formatDate` など) の `localeUtils` への統合: 上記ロケール正規化と同じ前提が揃った時に再評価する。
+- local Markdown スケジューラの重複 install: `service-worker.ts:114-121` と `alarmRegistry.ts` の `installLocalMdScheduler` 2 行が同じ `initExportScheduler` を起動ごとに複数回呼ぶ。再検討トリガー = local Markdown の flush 時刻ずれが報告された時、または `initExportScheduler` のモード切替テストを触る時。idempotent な arm-only への移行を検討する。
+- `savedCollectionsPanelView.ts` の I/O 混在と二重描画・v2 要約欠落: 保存済みコレクションの View が repository/SQLite を直接呼び、panel 側の上書き保存と二重 render、v1 `describeCollectionQuery` による v2 要約欠落がある。再検討トリガー = 次に保存済みコレクション UI または v2 コレクション表示を触る時。actions を非 View モジュールへ分離し、保存経路を 1 本化、`describeCollectionQueryV2` と `pendingRowRenderer.formatTimestamp` に寄せる。
+- Layer-1 storage の messaging runtime import と層ゲートの穴: `privacyConsent.ts` / `masterPasswordLifecycle.ts` が `sendFromPopup` を runtime import し、`utils-layer-boundary.mjs` は `src/messaging/` を丸ごと除外している。再検討トリガー = 次に storage の通知副作用または層ゲートを触る時。通知を注入可能にし、messaging 例外を re-export shim のパス allowlist に絞る。
+- `settingsMigrationState.ts` の純粋性と stage/schema 重複: `STORAGE_KEY_VALUES` を `settingsBackup.js` 経由で取り込み、`settingsMigrationRunner.ts` に stage 順序が重複、`settingsSnapshot.ts` に schema version `2` のハードコードがある。再検討トリガー = 移行 stage または schema version を追加する時。純粋な接続情報モジュールへ定数を移し、`MIGRATION_STAGE_ORDER` と `SETTINGS_MIGRATION_SCHEMA_VERSION` を単一所有にする。
+- `anonymousSecretEnvelope.ts` の二責務混在と `StoragePort` 未注入、同名 `StoragePort` 二重定義: API キー用 KEK 経路と export HMAC secret 経路が 1 ファイルに同居し、`ports.ts` と `storagePort.ts` に別契約の同名型がある。再検討トリガー = 次に KEK / export HMAC / RateLimitService のいずれかを触る時。HMAC 経路の分離、storage port の注入、CAS アダプタ重複の解消をまとめて行う。
+- リリース公開スクリプトの再ビルドと script 内重複: `scripts/publish/amo-prepare-sources.mjs` は sources zip 欠落時に `npx wxt zip -b firefox` を再実行し、attestation 済み `firefox.zip` を上書きしうる。`scripts/ga-smoke/drivers/firefoxDriver.mjs` の gecko ID 直書き、publish polling と Chromium launch の重複もある。再検討トリガー = 次に AMO sources / release workflow / publish script を触る時。再ビルドを fail loudly または attestation 前に移し、共有 helper と SSOT 定数へ寄せる。
 
 ## 成果物
 
-- PBI 5 件: `pbi/2027-01-01-01` から `pbi/2027-01-01-05`
+- PBI 12 件: `pbi/2027-01-01-01` から `pbi/2027-01-01-12`
 - 本台帳と `pbi/00-INDEX.md` の round6 セクション
