@@ -10,9 +10,20 @@
 - Firefox manifest の gecko id と AMO 提出で使う拡張 ID を `src/utils/amoAddonId.ts` の共有定数に統一した(重複した文字列リテラルを廃止し、片方だけ変わるドリフトをテストで検出する)
 - `npm run dev` は web-ext 削除に伴いブラウザを自動起動しなくなり、`ManualRunner` が出力する `dist/<browser>-mv3-dev` を手動で読み込む手順に変わった(開発者向け。CONTRIBUTING の日英に手順と web-ext を再追加しない理由を追記)
 
+### 修正
+
+- ナビゲーション軌跡のセッションストレージ書き込み・削除に失敗しても、ページ記録 (VALID_VISIT) を止めず警告ログだけ残すようにした(PBI 2027-01-01-01)
+
 ### テスト・CI
 
 - `__tests__/wxt.config.test.ts` の describe を関数単位に整理し、Firefox manifest の gecko id が共有定数と一致することを検証するテストを追加した(PBI 2026-12-31-01、PBI 2026-12-31-04)
+
+### リファクタリング
+
+- 未使用の `recordingValidator.isValidFetchUrl` を削除し、URL の SSRF 検証を `utils/ssrfGuard` に一本化した(PBI 2027-01-01-02)
+- CSV/TSV エクスポートの表計算向け数式無効化ルールを共通ヘルパーに集約した(既存の出力文字列と形式ごとのトリガー差は維持。PBI 2027-01-01-03)
+- プロバイダー origin の loopback / custom grandfather 移行の共通骨格を 1 つの内部ヘルパーにまとめた(PBI 2027-01-01-04)
+- 読みかけリマインダーのしきい値・候補上限・日次ゲートを `utils/sessionReminder/reminderPolicy` に集約し、dashboard と background で共有した(PBI 2027-01-01-05)
 
 ### セキュリティ
 

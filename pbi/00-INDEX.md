@@ -1029,6 +1029,18 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
 
+### 2027-01-01 大局的コード改善 round6 (5件) 完了 ― 2027-01-01-01〜05
+
+2027-01-01 の大局的コード改善 (holistic-code-improvement) round6。DRY / SoC / セキュリティ / 堅牢性の観点で、任意機能の失敗隔離、未使用 URL 検証の削除、表計算向けエスケープの SSOT 化、プロバイダー移行の共通骨格抽出、リマインダーポリシーの中立層集約を対象にした 5 件。バッチ1 (5 件ファイル排他・並列実装) ののち、`npm run validate` 20,083 tests 全緑 + `npm run build` 緑。RICE 採点表・依存マップ・様子見リストは [2027-01-01-00-backlog-holistic-review.md](2027-01-01-00-backlog-holistic-review.md) を参照。
+
+| NN | PBI | 元テーマ | RICE | SP | 難易度 | 副作用 |
+|---|---|---|---:|---:|---|---|
+| 01 | [ナビゲーション軌跡のセッションストレージ失敗隔離](../dev-docs/archived/pbi/2027-01-01-01-fix-nav-trail-storage-failure-isolation.md) | テーマ1 | 6.00 | 2 | 🟢 | 🟢 |
+| 02 | [未使用の recordingValidator.isValidFetchUrl 削除](../dev-docs/archived/pbi/2027-01-01-02-refactor-remove-dead-fetch-url-validator.md) | テーマ2 | 4.00 | 1 | 🟢 | 🟢 |
+| 03 | [CSV/TSV の数式無効化ルール集約](../dev-docs/archived/pbi/2027-01-01-03-refactor-spreadsheet-formula-escape-ssot.md) | テーマ3 | 4.00 | 1 | 🟢 | 🟢 |
+| 04 | [プロバイダー origin 移行の共通骨格抽出](../dev-docs/archived/pbi/2027-01-01-04-refactor-provider-migration-dedup.md) | テーマ4 | 3.00 | 1 | 🟢 | 🟢 |
+| 05 | [リマインダーポリシーの中立層集約](../dev-docs/archived/pbi/2027-01-01-05-refactor-reminder-policy-ssot.md) | テーマ5 | 2.50 | 2 | 🟢 | 🟢 |
+
 ### 2026-12-31 コードレビュー指摘フォローアップ (4件) 完了 ― 2026-12-31-01〜04
 
 - [AMO 拡張 ID の単一情報源化と一致ガード](../dev-docs/archived/pbi/2026-12-31-01-fix-amo-extension-id-ssot.md)(✅ 完了 2026-12-31、PR #332。共有定数 `src/utils/amoAddonId.ts` を新設し、`wxt.config.ts` と `scripts/publish/amo-submit.mjs` を統一。manifest/提出 ID の一致ガードと負の証明を追加。validate 1431 files / 20084 tests、ビルド成果物 SHA-256 一致)
@@ -3458,9 +3470,11 @@ backlog: [2026-09-05-00-backlog-arch5.md](../dev-docs/archived/pbi/2026-09-05-00
 |---|---|
 | ⬜ 未着手・🔶 仕上げ待ち | 2（`2026-12-20-02` リリース準備継続中、`2026-12-09-07` 実機確認待ちの部分実装） |
 | ⛔ 見送り・将来候補・条件待ち | 11（見送り 1: `2026-11-24-09` / 将来候補 4: `2026-11-24-10〜13` / トリガー・ゲート待ち・継続運用 6: `09-22-11`, `09-25-26`, `09-25-29`, `09-25-30`, `11-07-backlog`, `11-08-18`） |
-| **`pbi/` 残存ファイル合計** | **74 ファイル（INDEX 1 / 個別 PBI 22 / backlog・監査台帳 51。2026-12-31 実測）** |
-| アーカイブ済みPBI | 1787（`dev-docs/archived/pbi/*.md`、2026-12-31 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
+| **`pbi/` 残存ファイル合計** | **75 ファイル（INDEX 1 / 個別 PBI 22 / backlog・監査台帳 52。2027-01-01 実測）** |
+| アーカイブ済みPBI | 1792（`dev-docs/archived/pbi/*.md`、2027-01-01 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
 | アーカイブ済み実装計画 | 189（`dev-docs/archived/plans/*.md`、2026-12-19 実測） |
+
+※ 2027-01-01 追記 (大局的コード改善 round6): PBI 2027-01-01-01〜05 を起票・実装・完了・アーカイブし、`pbi/` 残存 74→75 (個別 PBI 22 のまま、台帳 51→52)、アーカイブ済み PBI 1787→1792。validate 1433 files / 20,083 tests 全緑、build 緑。
 
 ※ 2026-12-31 追記 (レビュー指摘の PBI 起票・実装): Dependabot 残件修正のコードレビューで挙がった 3 件を PBI 2026-12-31-01〜03 として起票し、`pbi/` 残存 74→77 (個別 PBI 22→25) に更新。同日 01〜03 の実装と検証を完了（PR・レビュー・アーカイブ待ち）。あわせて修正レビューの追加指摘（テスト構造）を PBI 2026-12-31-04 として起票し、`pbi/` 残存 78 (個別 PBI 26) に更新。
 
