@@ -27,6 +27,8 @@ import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { findMissingIcons, validateManifestCore } from './distManifest.mjs';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const ROOT_DIR = join(__dirname, '..', '..');
@@ -53,41 +55,10 @@ function checkManifestV3Compliance() {
     return false;
   }
 
-  // manifest_version
-  if (manifest.manifest_version === 3) {
-    pass('manifest_version is 3');
-  } else {
-    fail(`manifest_version is ${manifest.manifest_version}, expected 3`);
-    return false;
-  }
-
-  // No V2 background.scripts
-  if (manifest.background && !manifest.background.scripts) {
-    pass('No V2 background.scripts');
-  } else if (manifest.background && manifest.background.scripts) {
-    fail('Uses V2 background.scripts — must use service_worker');
-    return false;
-  } else {
-    pass('No background.scripts (V2 pattern)');
-  }
-
-  // No V2 browser_action
-  if (!manifest.browser_action) {
-    pass('No V2 browser_action');
-  } else {
-    fail('Uses V2 browser_action — must use action');
-    return false;
-  }
-
-  // action key present
-  if (manifest.action) {
-    pass('"action" key present');
-  } else {
-    fail('Missing "action" key');
-    return false;
-  }
-
-  return true;
+  const core = validateManifestCore(manifest);
+  for (const message of core.pass) pass(message);
+  for (const message of core.fail) fail(message);
+  return core.ok;
 }
 
 function checkPermissions() {
@@ -261,14 +232,10 @@ function checkIcons() {
     return true;
   }
 
-  const iconDir = join(DIST_DIR, 'icons');
-  const missing = [];
-
+  const missing = findMissingIcons(manifest, DIST_DIR);
   for (const [size, path] of Object.entries(manifest.icons)) {
     const fullPath = join(DIST_DIR, path);
-    if (!existsSync(fullPath)) {
-      missing.push(`${size}x${size} (${path})`);
-    } else {
+    if (existsSync(fullPath)) {
       const stat = statSync(fullPath);
       info(`  ${size}x${size}: ${(stat.size / 1024).toFixed(1)}KB`);
     }

@@ -17,6 +17,7 @@ import { readdirSync, readFileSync, statSync, existsSync, mkdirSync } from 'fs';
 import { join, dirname, basename, relative, sep } from 'path';
 import { fileURLToPath } from 'url';
 import AdmZip from 'adm-zip';
+import { readPackageVersion } from './release-checks/version-files.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -213,13 +214,7 @@ export function verifyStoreZip(zipPath) {
  * @returns {string}
  */
 export function getPackageVersion(rootDir = ROOT_DIR) {
-  const packageJsonPath = join(rootDir, 'package.json');
-  const content = readFileSync(packageJsonPath, 'utf8');
-  const match = content.match(/"version"\s*:\s*"([^"]+)"/);
-  if (!match) {
-    throw new Error(`Could not extract version from ${packageJsonPath}`);
-  }
-  return match[1];
+  return readPackageVersion(rootDir);
 }
 
 /**

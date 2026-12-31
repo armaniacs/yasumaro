@@ -70,10 +70,8 @@ export const DEFAULT_BROWSER_PATHS = {
   },
 };
 
-/** Mirrors normalizeManifestVersion in wxt.config.ts. */
-export function normalizeManifestVersion(version) {
-  return version.replace(/\+[^+]*$/, '').replace(/-[0-9A-Za-z.-]+$/, '');
-}
+import { normalizeManifestVersion } from '../release-checks/version-files.mjs';
+export { normalizeManifestVersion };
 
 /** Resolve an installed browser executable path for the current platform. */
 export function resolveBrowserExecutable(browser, env = process.env) {
