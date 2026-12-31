@@ -1034,7 +1034,7 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 - [AMO 拡張 ID の単一情報源化と一致ガード](../dev-docs/archived/pbi/2026-12-31-01-fix-amo-extension-id-ssot.md)(✅ 完了 2026-12-31、PR #332。共有定数 `src/utils/amoAddonId.ts` を新設し、`wxt.config.ts` と `scripts/publish/amo-submit.mjs` を統一。manifest/提出 ID の一致ガードと負の証明を追加。validate 1431 files / 20084 tests、ビルド成果物 SHA-256 一致)
 - [web-ext 削除後の開発時ブラウザ起動の仕様を明文化する](../dev-docs/archived/pbi/2026-12-31-02-docs-wxt-dev-runner-without-web-ext.md)(✅ 完了 2026-12-31、PR #332。`npm run dev` の実測で `dist/chromium-mv3-dev` と手動読み込み案内を確認し、CONTRIBUTING 日英と DEPENDINGS に追記)
 - [DEPENDINGS.md の依存照合見出しの実測日を揃える](../dev-docs/archived/pbi/2026-12-31-03-docs-dependings-date-alignment.md)(✅ 完了 2026-12-31、PR #332。§2 見出しを 2026-12-31 実測へ更新し、履歴セクションは未変更)
-- [wxt.config.test.ts のテスト構造を関数単位に揃える](../dev-docs/archived/pbi/2026-12-31-04-refactor-wxt-config-test-structure.md)(✅ 完了 2026-12-31。describe の入れ子を関数単位へ移動し、13 tests 成功とトップレベルの失敗名を確認。validate 1431 files / 20079 tests)
+- [wxt.config.test.ts のテスト構造を関数単位に揃える](../dev-docs/archived/pbi/2026-12-31-04-refactor-wxt-config-test-structure.md)(✅ 完了 2026-12-31、PR #333。describe の入れ子を関数単位へ移動し、13 tests 成功とトップレベルの失敗名を確認。validate 1431 files / 20079 tests)
 
 ### 2026-12-20 GA スモークの Brave 任意ブラウザ対応 (1件) 完了 ― 2026-12-20-01
 
