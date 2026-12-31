@@ -13,6 +13,7 @@
 ### 修正
 
 - ナビゲーション軌跡のセッションストレージ書き込み・削除に失敗しても、ページ記録 (VALID_VISIT) を止めず警告ログだけ残すようにした(PBI 2027-01-01-01)
+- AMO sources 準備が attestation 済みの firefox.zip を再ビルドで上書きしないようにし、sources archive 欠落時は workflow annotation 付きで失敗するようにした(PBI 2027-01-01-13)
 - オフライン再試行の再送で訪問時間・スクロール率・クレンジング/フォールバック情報が欠落しないようにした(PBI 2027-01-01-06)
 - 5 分周期の常駐アラームを Service Worker 起動ごとに再作成せず、既存アラームの予定を維持するようにした(PBI 2027-01-01-07)
 - プライバシー確認通知からの記録が失敗したときは保留ページを削除せず再試行可能にした(PBI 2027-01-01-08)
@@ -27,6 +28,8 @@
 ### リファクタリング
 
 - 未使用の `recordingValidator.isValidFetchUrl` を削除し、URL の SSRF 検証を `utils/ssrfGuard` に一本化した(PBI 2027-01-01-02)
+- release script のバージョン抽出・CHANGELOG heading 判定・manifest/icon/bundle-size 検査を共通モジュールへ集約し、Firefox driver の gecko ID を SSOT 参照にした(PBI 2027-01-01-13)
+- whitelist adapter 生成の候補 selector・scoring・draft・prompt を純粋 core モジュールに集約し、CLI がテスト済み実装を共有するようにした(PBI 2027-01-01-13)
 - CSV/TSV エクスポートの表計算向け数式無効化ルールを共通ヘルパーに集約した(既存の出力文字列と形式ごとのトリガー差は維持。PBI 2027-01-01-03)
 - プロバイダー origin の loopback / custom grandfather 移行の共通骨格を 1 つの内部ヘルパーにまとめた(PBI 2027-01-01-04)
 - 読みかけリマインダーのしきい値・候補上限・日次ゲートを `utils/sessionReminder/reminderPolicy` に集約し、dashboard と background で共有した(PBI 2027-01-01-05)
