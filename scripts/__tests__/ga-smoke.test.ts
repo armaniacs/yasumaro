@@ -1,8 +1,16 @@
 import AdmZip from 'adm-zip';
-import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  buildChromiumContextOptions,
+  buildChromiumLaunchArgs,
+  preparePersistentProfile,
+  prepareSmokeProfile,
+  waitForExtensionWorker,
+  waitForServiceWorker,
+} from '../ga-smoke/drivers/chromiumSessionCore.mjs';
 import {
   buildAndExtractArtifacts,
   normalizeManifestVersion,
@@ -166,6 +174,185 @@ describe('GA Smoke Runner — browser targets', () => {
       executablePath: process.execPath,
     });
     expect(() => resolveChromiumLaunchTarget('firefox', {})).toThrow(/Unsupported Chromium smoke browser/);
+  });
+});
+
+describe('GA Smoke Runner — chromiumSessionCore', () => {
+  it('builds the same launch args and context options for smoke and upgrade sessions', () => {
+    const smokeEdgeArgs = buildChromiumLaunchArgs({ extensionDir: '/ext', useCdpLoad: false });
+    const upgradeEdgeArgs = buildChromiumLaunchArgs({ extensionDir: '/ext', useCdpLoad: false });
+    expect(smokeEdgeArgs).toEqual([
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-extensions-except=/ext',
+      '--load-extension=/ext',
+    ]);
+    expect(upgradeEdgeArgs).toEqual(smokeEdgeArgs);
+
+    const smokeEdgeOptions = buildChromiumContextOptions({
+      launchTarget: resolveChromiumLaunchTarget('edge', {}),
+      args: smokeEdgeArgs,
+      useCdpLoad: false,
+    });
+    const upgradeEdgeOptions = buildChromiumContextOptions({
+      launchTarget: resolveChromiumLaunchTarget('edge', {}),
+      args: upgradeEdgeArgs,
+      useCdpLoad: false,
+    });
+    expect(upgradeEdgeOptions).toEqual(smokeEdgeOptions);
+    expect(upgradeEdgeOptions).toEqual({
+      channel: 'msedge',
+      headless: false,
+      args: smokeEdgeArgs,
+      serviceWorkers: 'allow',
+    });
+
+    const cdpBraveArgs = buildChromiumLaunchArgs({ extensionDir: '/ext', useCdpLoad: true });
+    expect(cdpBraveArgs).toEqual([
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--enable-unsafe-extension-debugging',
+    ]);
+    expect(
+      buildChromiumContextOptions({
+        launchTarget: { executablePath: '/brave' },
+        args: cdpBraveArgs,
+        useCdpLoad: true,
+      })
+    ).toEqual({
+      executablePath: '/brave',
+      headless: false,
+      ignoreDefaultArgs: ['--disable-extensions'],
+      args: cdpBraveArgs,
+      serviceWorkers: 'allow',
+    });
+  });
+
+  it('adds locale, TLS and isolated download options for the smoke session only', () => {
+    const args = buildChromiumLaunchArgs({
+      extensionDir: '/ext',
+      useCdpLoad: true,
+      locale: 'ja',
+      ignoreTlsErrors: true,
+    });
+    expect(args).toEqual([
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--enable-unsafe-extension-debugging',
+      '--ignore-certificate-errors',
+      '--lang=ja',
+    ]);
+    expect(
+      buildChromiumContextOptions({
+        launchTarget: { channel: 'chrome' },
+        args,
+        useCdpLoad: true,
+        locale: 'ja',
+        acceptDownloads: true,
+        downloadsDir: '/dl',
+      })
+    ).toEqual({
+      channel: 'chrome',
+      headless: false,
+      ignoreDefaultArgs: ['--disable-extensions'],
+      locale: 'ja',
+      args,
+      serviceWorkers: 'allow',
+      acceptDownloads: true,
+      downloadsPath: '/dl',
+    });
+  });
+
+  it('prepares a fresh smoke profile with isolated download preferences and persistent dirs without prefs', () => {
+    const parent = makeTempDir('ga-smoke-profile-');
+    const existing = path.join(parent, 'existing-profile');
+    const configured = prepareSmokeProfile({ browserName: 'chrome', profileDir: existing });
+    expect(configured).toEqual({
+      profileDir: existing,
+      downloadsDir: path.join(existing, 'smoke-downloads'),
+      ownsProfile: false,
+    });
+    const prefs = JSON.parse(
+      readFileSync(path.join(existing, 'Default', 'Preferences'), 'utf8')
+    ) as {
+      download: { default_directory: string; prompt_for_download: boolean; directory_upgrade: boolean };
+      savefile: { default_directory: string };
+    };
+    expect(prefs).toEqual({
+      download: {
+        default_directory: path.join(existing, 'smoke-downloads'),
+        prompt_for_download: false,
+        directory_upgrade: true,
+      },
+      savefile: { default_directory: path.join(existing, 'smoke-downloads') },
+    });
+
+    const fresh = prepareSmokeProfile({ browserName: 'brave' });
+    tempDirs.push(fresh.profileDir);
+    expect(fresh.ownsProfile).toBe(true);
+    expect(path.basename(fresh.profileDir)).toMatch(/^yasumaro-ga-smoke-brave-/);
+    expect(existsSync(path.join(fresh.profileDir, 'Default', 'Preferences'))).toBe(true);
+    expect(existsSync(fresh.downloadsDir)).toBe(true);
+
+    const persistent = path.join(parent, 'persistent-profile');
+    expect(preparePersistentProfile(persistent)).toBe(persistent);
+    expect(existsSync(persistent)).toBe(true);
+    expect(existsSync(path.join(persistent, 'Default', 'Preferences'))).toBe(false);
+  });
+
+  it('waits for a service worker and returns null on timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      const sw = { url: () => 'chrome-extension://abc/background.js' };
+      let polls = 0;
+      const context = { serviceWorkers: () => (++polls >= 3 ? [sw] : []) };
+      const pending = waitForServiceWorker(context, 1000);
+      await vi.advanceTimersByTimeAsync(400);
+      await expect(pending).resolves.toBe(sw);
+      expect(polls).toBe(3);
+
+      const timedOut = waitForServiceWorker({ serviceWorkers: () => [] }, 500);
+      await vi.advanceTimersByTimeAsync(600);
+      await expect(timedOut).resolves.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('waits for an extension worker by id, any extension worker, and times out', async () => {
+    vi.useFakeTimers();
+    try {
+      const other = { url: () => 'chrome-extension://other/background.js' };
+      const matching = { url: () => 'chrome-extension://abc/background.js' };
+      const webWorker = { url: () => 'https://example.com/sw.js' };
+      let polls = 0;
+      const context = {
+        serviceWorkers: () => {
+          polls += 1;
+          return polls === 1 ? [webWorker, other] : [webWorker, other, matching];
+        },
+      };
+      const pending = waitForExtensionWorker(context, 'abc', 1000);
+      await vi.advanceTimersByTimeAsync(200);
+      await expect(pending).resolves.toBe(matching);
+
+      let anyPolls = 0;
+      const anyContext = {
+        serviceWorkers: () => {
+          anyPolls += 1;
+          return anyPolls === 1 ? [webWorker] : [webWorker, other];
+        },
+      };
+      const anyPending = waitForExtensionWorker(anyContext, undefined, 1000);
+      await vi.advanceTimersByTimeAsync(200);
+      await expect(anyPending).resolves.toBe(other);
+
+      const timedOut = waitForExtensionWorker({ serviceWorkers: () => [] }, 'abc', 500);
+      await vi.advanceTimersByTimeAsync(600);
+      await expect(timedOut).resolves.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

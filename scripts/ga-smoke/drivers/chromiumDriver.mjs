@@ -17,55 +17,19 @@
  */
 
 import { chromium } from '@playwright/test';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
+import { rmSync } from 'node:fs';
 import { wrapPlaywrightPage } from './pageAdapter.mjs';
-import { probeBrowserVersion, resolveBrowserExecutable } from '../buildAndVerifyArtifacts.mjs';
+import {
+  SW_WAIT_TIMEOUT_MS,
+  buildChromiumContextOptions,
+  buildChromiumLaunchArgs,
+  prepareSmokeProfile,
+  resolveChromiumLaunchTarget,
+  waitForServiceWorker,
+} from './chromiumSessionCore.mjs';
+import { probeBrowserVersion } from '../buildAndVerifyArtifacts.mjs';
 
-const SW_WAIT_TIMEOUT_MS = 15_000;
-
-async function waitForServiceWorker(context, timeoutMs = SW_WAIT_TIMEOUT_MS) {
-  const deadline = Date.now() + timeoutMs;
-  while (Date.now() < deadline) {
-    const sws = context.serviceWorkers();
-    if (sws.length > 0) return sws[0];
-    await new Promise((r) => setTimeout(r, 200));
-  }
-  return null;
-}
-
-const CHANNEL_BY_BROWSER = { chrome: 'chrome', edge: 'msedge' };
-
-/**
- * Decide how Playwright should start a Chromium smoke browser: an explicit
- * `executablePath` (Brave, or Chrome/Edge with `GA_SMOKE_<BROWSER>_BIN` set to
- * an existing file) or a branded Playwright `channel`.
- */
-export function resolveChromiumLaunchTarget(browserName, env = process.env) {
-  if (browserName === 'brave') {
-    const executablePath = resolveBrowserExecutable('brave', env);
-    if (!executablePath) {
-      throw new Error(
-        'Brave Browser executable not found. Install Brave or set GA_SMOKE_BRAVE_BIN.',
-      );
-    }
-    return { executablePath };
-  }
-  const channel = CHANNEL_BY_BROWSER[browserName];
-  if (!channel) {
-    throw new Error(`Unsupported Chromium smoke browser: ${browserName}`);
-  }
-  const envKey = `GA_SMOKE_${browserName.toUpperCase()}_BIN`;
-  const override = env[envKey];
-  if (override) {
-    if (!existsSync(override)) {
-      throw new Error(`${envKey} points to a missing executable: ${override}`);
-    }
-    return { executablePath: override };
-  }
-  return { channel };
-}
+export { resolveChromiumLaunchTarget };
 
 /**
  * Version label recorded for a session. `productVersion` is the `--version`
@@ -93,49 +57,30 @@ export async function launchChromiumSmokeSession({
     throw new Error(`Unsupported Chromium smoke browser: ${browserName}`);
   }
   const launchTarget = resolveChromiumLaunchTarget(browserName);
-  const ownsProfile = !existingProfileDir;
-  const profileDir =
-    existingProfileDir ??
-    path.join(os.tmpdir(), `yasumaro-ga-smoke-${browserName}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
-  const downloadsDir = path.join(profileDir, 'smoke-downloads');
-  mkdirSync(path.join(profileDir, 'Default'), { recursive: true });
-  mkdirSync(downloadsDir, { recursive: true });
-
-  // Pre-configure browser download folder into our isolated temp directory so
-  // chrome.downloads writes deterministic, inspectable files without touching ~/Downloads.
-  writeFileSync(
-    path.join(profileDir, 'Default', 'Preferences'),
-    JSON.stringify({
-      download: {
-        default_directory: downloadsDir,
-        prompt_for_download: false,
-        directory_upgrade: true,
-      },
-      savefile: { default_directory: downloadsDir },
-    }),
-  );
+  const { profileDir, downloadsDir, ownsProfile } = prepareSmokeProfile({
+    browserName,
+    profileDir: existingProfileDir,
+  });
 
   const useCdpLoad = browserName === 'chrome' || browserName === 'brave';
-  const args = [
-    '--no-first-run',
-    '--no-default-browser-check',
-    ...(useCdpLoad
-      ? ['--enable-unsafe-extension-debugging']
-      : [`--disable-extensions-except=${unpackedDir}`, `--load-extension=${unpackedDir}`]),
-    ...(ignoreTlsErrors ? ['--ignore-certificate-errors'] : []),
-    ...(locale ? [`--lang=${locale}`] : []),
-  ];
-
-  const context = await chromium.launchPersistentContext(profileDir, {
-    ...launchTarget,
-    headless: false,
-    ...(useCdpLoad ? { ignoreDefaultArgs: ['--disable-extensions'] } : {}),
-    ...(locale ? { locale } : {}),
-    args,
-    serviceWorkers: 'allow',
-    acceptDownloads: true,
-    downloadsPath: downloadsDir,
+  const args = buildChromiumLaunchArgs({
+    extensionDir: unpackedDir,
+    useCdpLoad,
+    locale,
+    ignoreTlsErrors,
   });
+
+  const context = await chromium.launchPersistentContext(
+    profileDir,
+    buildChromiumContextOptions({
+      launchTarget,
+      args,
+      useCdpLoad,
+      locale,
+      acceptDownloads: true,
+      downloadsDir,
+    }),
+  );
 
   const consoleWarnings = [];
   const trackPage = (pwPage) => {
