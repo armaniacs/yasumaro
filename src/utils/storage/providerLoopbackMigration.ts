@@ -9,7 +9,7 @@
  * shares a file with the settings stage machine.
  */
 
-import { StorageKeys, type Settings } from './types.js';
+import { StorageKeys, type Settings, type StorageKey } from './types.js';
 import { StorageTransaction } from './storageTransaction.js';
 import { ChromeStoragePort } from './storagePort.js';
 import { DEFAULT_SETTINGS } from './defaults.js';
@@ -18,8 +18,60 @@ import {
     isAllowedProviderBaseUrl,
     isLoopbackOriginHostname,
     isProviderOriginAuthorized,
+    type ProviderAllowlistRow,
 } from './providerAllowlist.js';
 import type { MigrateSettingsOptions } from './settingsMigrationRunner.js';
+
+interface ProviderOriginGrandfatherSpec {
+    doneKey: string;
+    candidateUrl: (current: Settings, row: ProviderAllowlistRow, baseUrlKey: StorageKey) => string | undefined;
+    shouldSeed: (stored: string, parsed: URL, row: ProviderAllowlistRow) => boolean;
+}
+
+async function runProviderOriginGrandfatherMigration(
+    options: MigrateSettingsOptions,
+    spec: ProviderOriginGrandfatherSpec,
+): Promise<boolean> {
+    const port = options.port ?? new ChromeStoragePort();
+    const done = await port.get(spec.doneKey);
+    if (done[spec.doneKey]) {
+        return false;
+    }
+
+    let seeded = 0;
+    // Port-scoped transaction (was the chrome-bound global
+    // withOptimisticLock). Same CAS semantics, injectable Port.
+    const tx = new StorageTransaction(port);
+    await tx.withLock<Settings>('settings', (current) => {
+        const confirmedMap: Record<string, string[]> = {
+            ...((current[StorageKeys.CONFIRMED_PROVIDER_ORIGINS] as Record<string, string[]> | undefined) ?? {}),
+        };
+        for (const row of PROVIDER_ALLOWLIST_ROWS) {
+            if (row.isLocal || !row.baseUrlKey) continue;
+            const stored = spec.candidateUrl(current, row, row.baseUrlKey);
+            if (typeof stored !== 'string' || stored === '') continue;
+            let parsed: URL;
+            try {
+                parsed = new URL(stored);
+            } catch {
+                continue;
+            }
+            if (!spec.shouldSeed(stored, parsed, row)) continue;
+            const existing = confirmedMap[row.baseUrlKey] ?? [];
+            if (existing.includes(parsed.origin)) continue;
+            confirmedMap[row.baseUrlKey] = [...existing, parsed.origin];
+            seeded++;
+        }
+        if (seeded === 0) return current;
+        return {
+            ...current,
+            [StorageKeys.CONFIRMED_PROVIDER_ORIGINS]: confirmedMap,
+        };
+    });
+
+    await port.set({ [spec.doneKey]: true });
+    return seeded > 0;
+}
 
 /**
  * One-time gate for migrateLoopbackProviderOriginConfirmations (raw
@@ -46,49 +98,17 @@ const PROVIDER_LOOPBACK_GRANDFATHER_DONE_KEY = 'provider_loopback_origin_grandfa
 export async function migrateLoopbackProviderOriginConfirmations(
     options: MigrateSettingsOptions = {},
 ): Promise<boolean> {
-    const port = options.port ?? new ChromeStoragePort();
-    const done = await port.get(PROVIDER_LOOPBACK_GRANDFATHER_DONE_KEY);
-    if (done[PROVIDER_LOOPBACK_GRANDFATHER_DONE_KEY]) {
-        return false;
-    }
-
-    let seeded = 0;
-    // Port-scoped transaction (was the chrome-bound global
-    // withOptimisticLock). Same CAS semantics, injectable Port.
-    const tx = new StorageTransaction(port);
-    await tx.withLock<Settings>('settings', (current) => {
-        const confirmedMap: Record<string, string[]> = {
-            ...((current[StorageKeys.CONFIRMED_PROVIDER_ORIGINS] as Record<string, string[]> | undefined) ?? {}),
-        };
-        for (const row of PROVIDER_ALLOWLIST_ROWS) {
-            if (row.isLocal || !row.baseUrlKey) continue;
-            const stored = (current[row.baseUrlKey] as string | undefined)
-                ?? ((DEFAULT_SETTINGS as Record<string, unknown>)[row.baseUrlKey] as string | undefined);
-            if (typeof stored !== 'string' || stored === '') continue;
-            let parsed: URL;
-            try {
-                parsed = new URL(stored);
-            } catch {
-                continue;
-            }
-            if (!isLoopbackOriginHostname(parsed.hostname.toLowerCase().replace(/\.+$/, ''))) continue;
+    return runProviderOriginGrandfatherMigration(options, {
+        doneKey: PROVIDER_LOOPBACK_GRANDFATHER_DONE_KEY,
+        candidateUrl: (current, _row, baseUrlKey) =>
+            (current[baseUrlKey] as string | undefined)
+            ?? ((DEFAULT_SETTINGS as Record<string, unknown>)[baseUrlKey] as string | undefined),
+        shouldSeed: (stored, parsed, row) =>
+            isLoopbackOriginHostname(parsed.hostname.toLowerCase().replace(/\.+$/, ''))
             // Origins the deny layer rejects stay rejected with or without a
             // confirmation — seeding them would be a no-op entry at best.
-            if (!isAllowedProviderBaseUrl(stored, row.isLocal)) continue;
-            const existing = confirmedMap[row.baseUrlKey] ?? [];
-            if (existing.includes(parsed.origin)) continue;
-            confirmedMap[row.baseUrlKey] = [...existing, parsed.origin];
-            seeded++;
-        }
-        if (seeded === 0) return current;
-        return {
-            ...current,
-            [StorageKeys.CONFIRMED_PROVIDER_ORIGINS]: confirmedMap,
-        };
+            && isAllowedProviderBaseUrl(stored, row.isLocal),
     });
-
-    await port.set({ [PROVIDER_LOOPBACK_GRANDFATHER_DONE_KEY]: true });
-    return seeded > 0;
 }
 
 /** One-time gate for migrateCustomProviderOriginConfirmations (raw key, like the loopback gate). */
@@ -106,44 +126,13 @@ const PROVIDER_CUSTOM_GRANDFATHER_DONE_KEY = 'provider_custom_origin_grandfather
 export async function migrateCustomProviderOriginConfirmations(
     options: MigrateSettingsOptions = {},
 ): Promise<boolean> {
-    const port = options.port ?? new ChromeStoragePort();
-    const done = await port.get(PROVIDER_CUSTOM_GRANDFATHER_DONE_KEY);
-    if (done[PROVIDER_CUSTOM_GRANDFATHER_DONE_KEY]) {
-        return false;
-    }
-
-    let seeded = 0;
-    const tx = new StorageTransaction(port);
-    await tx.withLock<Settings>('settings', (current) => {
-        const confirmedMap: Record<string, string[]> = {
-            ...((current[StorageKeys.CONFIRMED_PROVIDER_ORIGINS] as Record<string, string[]> | undefined) ?? {}),
-        };
-        for (const row of PROVIDER_ALLOWLIST_ROWS) {
-            if (row.isLocal || !row.baseUrlKey) continue;
-            const stored = current[row.baseUrlKey] as string | undefined;
-            if (typeof stored !== 'string' || stored === '') continue;
-            let parsed: URL;
-            try {
-                parsed = new URL(stored);
-            } catch {
-                continue;
-            }
-            // Same deny layer as provider construction: unsafe values are never seeded.
-            if (!isAllowedProviderBaseUrl(stored, row.isLocal)) continue;
-            // Already authorized without a confirmation (pinned / catalog domain).
-            if (isProviderOriginAuthorized(stored, row, new Set()).authorized) continue;
-            const existing = confirmedMap[row.baseUrlKey] ?? [];
-            if (existing.includes(parsed.origin)) continue;
-            confirmedMap[row.baseUrlKey] = [...existing, parsed.origin];
-            seeded++;
-        }
-        if (seeded === 0) return current;
-        return {
-            ...current,
-            [StorageKeys.CONFIRMED_PROVIDER_ORIGINS]: confirmedMap,
-        };
+    return runProviderOriginGrandfatherMigration(options, {
+        doneKey: PROVIDER_CUSTOM_GRANDFATHER_DONE_KEY,
+        candidateUrl: (current, _row, baseUrlKey) => current[baseUrlKey] as string | undefined,
+        // Same deny layer as provider construction: unsafe values are never seeded.
+        // Already authorized values (pinned / catalog domain) need no confirmation.
+        shouldSeed: (stored, _parsed, row) =>
+            isAllowedProviderBaseUrl(stored, row.isLocal)
+            && !isProviderOriginAuthorized(stored, row, new Set()).authorized,
     });
-
-    await port.set({ [PROVIDER_CUSTOM_GRANDFATHER_DONE_KEY]: true });
-    return seeded > 0;
 }

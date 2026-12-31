@@ -24,6 +24,9 @@ import { normalizeNavUrl } from '../../utils/navUrl.js';
 import { extractSearchQuery } from '../../utils/searchQuery.js';
 import { sanitizeRegex } from '../../utils/piiSanitizer.js';
 import { isDomainAllowed } from '../../utils/domainUtils.js';
+import { errorMessage } from '../../utils/errorUtils.js';
+import { logWarn } from '../../utils/logger/api.js';
+import { ErrorCode } from '../../utils/logger/types.js';
 
 import {
   getNavTrailConsent,
@@ -63,7 +66,18 @@ async function readMap(): Promise<TabNavMap> {
 }
 
 async function writeMap(map: TabNavMap): Promise<void> {
-  await chrome.storage.session.set({ [NAV_TRAIL_SESSION_KEY]: map });
+  try {
+    await chrome.storage.session.set({ [NAV_TRAIL_SESSION_KEY]: map });
+  } catch (error) {
+    // The trail is optional context; a session-storage failure must not block
+    // the VALID_VISIT handler that awaits onTabUrlChanged before recording.
+    void logWarn(
+      'Failed to persist nav trail map',
+      { error: errorMessage(error) },
+      ErrorCode.STORAGE_WRITE_FAILURE,
+      'navTrailTracker',
+    );
+  }
 }
 
 export async function onTabUrlChanged(tabId: number, url: string): Promise<void> {
@@ -162,6 +176,13 @@ export async function clearAllNavTrail(): Promise<void> {
   await mutex.acquire();
   try {
     await chrome.storage.session.remove(NAV_TRAIL_SESSION_KEY);
+  } catch (error) {
+    void logWarn(
+      'Failed to clear nav trail map',
+      { error: errorMessage(error) },
+      ErrorCode.STORAGE_WRITE_FAILURE,
+      'navTrailTracker',
+    );
   } finally {
     mutex.release();
   }

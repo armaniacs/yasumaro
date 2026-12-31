@@ -76,6 +76,7 @@ function makeDeps(overrides: Partial<Parameters<typeof createSessionReminderClic
       },
       storage: { local, session: new InMemoryStorageArea() } as StoragePort,
       clock: { now: () => NOW_MS },
+      isConsentGranted: vi.fn(async () => true),
       ...overrides,
     },
     opened,
@@ -150,6 +151,17 @@ describe('createSessionReminderClickHandlers — onClicked', () => {
     expect(appended).toEqual([]);
     expect(cleared).toEqual([]);
     expect(deps.queryRecordById).not.toHaveBeenCalled();
+  });
+
+  it('does not read, open, append, or clear when consent is withdrawn', async () => {
+    const { deps, opened, appended, cleared } = makeDeps({
+      isConsentGranted: vi.fn(async () => false),
+    });
+    await createSessionReminderClickHandlers(deps).onClicked(reminderId(11));
+    expect(deps.queryRecordById).not.toHaveBeenCalled();
+    expect(opened).toEqual([]);
+    expect(appended).toEqual([]);
+    expect(cleared).toEqual([]);
   });
 
   it('opens nothing when the record is gone', async () => {

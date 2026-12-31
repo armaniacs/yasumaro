@@ -116,6 +116,24 @@ describe('PrivacyPipeline — per-domain egress policy (PBI 2026-10-23-01)', () 
     expect(result.domainPolicy).toBe('no-summary');
   });
 
+  it('returns masked preview content for a no-summary domain without calling AI', async () => {
+    const sanitizers = makeSanitizers();
+    const cloud = makeCloudService();
+    const settings = {
+      privacy_mode: 'masked_cloud',
+      ai_domain_policy: { 'example.com': 'no-summary' },
+    } as unknown as Settings;
+    const pipeline = new PrivacyPipeline(settings, asAIService(cloud), asSanitizers(sanitizers));
+
+    const result = await pipeline.process(PII_CONTENT, { url: URL, previewOnly: true });
+
+    expect(cloud.generateSummary).not.toHaveBeenCalled();
+    expect(result.preview).toBe(true);
+    expect(result.processedContent).toBe(`Contact ${MASKED_PII} for details.`);
+    expect(result.maskedCount).toBe(1);
+    expect(result.maskedItems).toHaveLength(1);
+  });
+
   it('forces masking on a mask-required domain even in cloud_only mode', async () => {
     const sanitizers = makeSanitizers();
     const cloud = makeCloudService();

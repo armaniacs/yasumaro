@@ -277,7 +277,7 @@ export function createManualRecordHandler(deps: ManualRecordHandlerDeps) {
       force: message.payload.force,
     }), { settings, acquireRecoveryClaim: true });
 
-    if (result.success) {
+    if (result.success && message.type !== 'PREVIEW_RECORD') {
       await deps.setUrlContent(message.payload.url, content);
     }
 

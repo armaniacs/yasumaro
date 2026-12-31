@@ -612,6 +612,9 @@ export class ContentKernel {
             unsubscribePause();
             throw e;
         }
+        // PBI 2027-01-01-12: a successful init owns the pause subscription
+        // until dispose(), matching the teardown list below.
+        this.disposers.push(unsubscribePause);
 
         // Build the owned gate/thresholds and resolve isE2ETest once — reused thereafter
         this.deadlineTimer.initialize();

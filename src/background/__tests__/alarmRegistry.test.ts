@@ -204,11 +204,9 @@ describe('createAlarmRegistry', () => {
     expect(addLogMock).not.toHaveBeenCalled();
   });
 
-  it('installAll arms the daily purge when missing, keeps offline-retry unconditional, and runs install hooks', async () => {
-    // Updated by PBI 2026-10-18-02: this test used to pin the unconditional
-    // re-create of the daily purge on every installAll. The purge now
-    // installs through the get-then-create guard, so the unregistered case
-    // (fresh install) is pinned here and the registered case below.
+  it('installAll arms standing schedules when missing and runs install hooks', async () => {
+    // PBI 2027-01-01-07: every staticSchedule row installs through the same
+    // get-then-create guard, so a fresh install arms each one exactly once.
     const { create, get, restore } = stubChromeAlarms();
     try {
       const registry = createAlarmRegistry(makeDeps());
@@ -218,8 +216,10 @@ describe('createAlarmRegistry', () => {
       // standing 24h alarm exactly once.
       expect(get).toHaveBeenCalledWith('yasumaro-daily-purge');
       expect(create).toHaveBeenCalledWith('yasumaro-daily-purge', { periodInMinutes: 1440 });
-      // The offline-retry row keeps its unconditional re-create (unchanged).
+      expect(get).toHaveBeenCalledWith('yasumaro-offline-network-retry');
       expect(create).toHaveBeenCalledWith('yasumaro-offline-network-retry', { periodInMinutes: 5 });
+      expect(get).toHaveBeenCalledWith('yasumaro-review-digest-batch');
+      expect(create).toHaveBeenCalledWith('yasumaro-review-digest-batch', { periodInMinutes: 5 });
     } finally {
       restore();
     }
@@ -241,7 +241,7 @@ describe('createAlarmRegistry', () => {
 
         expect(get).toHaveBeenCalledWith('yasumaro-daily-purge');
         expect(create).not.toHaveBeenCalledWith('yasumaro-daily-purge', expect.anything());
-        // Scenario 1: the offline-retry row still installs exactly as before.
+        // Missing static schedules are still armed by the same guard.
         expect(create).toHaveBeenCalledWith('yasumaro-offline-network-retry', { periodInMinutes: 5 });
       } finally {
         restore();
@@ -270,14 +270,18 @@ describe('createAlarmRegistry', () => {
 
         const dailyPurgeCreates = create.mock.calls.filter((call) => call[0] === 'yasumaro-daily-purge');
         expect(dailyPurgeCreates).toHaveLength(1);
-        // The offline-retry row keeps its unconditional re-create every time.
+        // The 5-minute standing schedules are also kept once across restarts.
         const retryCreates = create.mock.calls.filter((call) => call[0] === 'yasumaro-offline-network-retry');
-        expect(retryCreates).toHaveLength(3);
+        expect(retryCreates).toHaveLength(1);
+        const digestBatchCreates = create.mock.calls.filter((call) => call[0] === 'yasumaro-review-digest-batch');
+        expect(digestBatchCreates).toHaveLength(1);
 
-        // Scenario 3: an alarm lost to a profile move re-arms on the next start.
+        // Scenario 3: alarms lost to a profile move re-arm on the next start.
         armed.delete('yasumaro-daily-purge');
+        armed.delete('yasumaro-offline-network-retry');
         await registry.installAll();
         expect(create.mock.calls.filter((call) => call[0] === 'yasumaro-daily-purge')).toHaveLength(2);
+        expect(create.mock.calls.filter((call) => call[0] === 'yasumaro-offline-network-retry')).toHaveLength(2);
       } finally {
         restore();
       }
@@ -286,7 +290,10 @@ describe('createAlarmRegistry', () => {
     it('records the failure when the guard cannot read alarms and keeps installing the rest', async () => {
       const { create, get, restore } = stubChromeAlarms();
       try {
-        get.mockRejectedValue(new Error('alarms unavailable'));
+        get.mockImplementation(async (name: string) => {
+          if (name === 'yasumaro-daily-purge') throw new Error('alarms unavailable');
+          return undefined;
+        });
         const registry = createAlarmRegistry(makeDeps());
         await registry.installAll();
 
@@ -306,23 +313,20 @@ describe('createAlarmRegistry', () => {
       }
     });
 
-    // The behavior change is limited to the daily purge: the remaining
-    // staticSchedule rows keep their unconditional re-create until their
-    // re-arm semantics are decided (PBI scope guard).
     it.each([
       { name: 'yasumaro-offline-network-retry', spec: { periodInMinutes: 5 } },
-    ])('$name keeps its unconditional re-create even when already registered', async ({ name, spec }) => {
+      { name: 'yasumaro-review-digest-batch', spec: { periodInMinutes: 5 } },
+    ])('$name is not recreated when already registered', async ({ name, spec }) => {
       const { create, get, restore } = stubChromeAlarms();
       try {
-        // Every name reports a registered alarm: the offline-retry row has no
-        // guard, so it still re-creates exactly as before the PBI.
         get.mockImplementation(async (queried: string) => {
           return { name: queried, scheduledTime: Date.now() };
         });
         const registry = createAlarmRegistry(makeDeps());
         await registry.installAll();
 
-        expect(create).toHaveBeenCalledWith(name, spec);
+        expect(get).toHaveBeenCalledWith(name);
+        expect(create).not.toHaveBeenCalledWith(name, spec);
       } finally {
         restore();
       }

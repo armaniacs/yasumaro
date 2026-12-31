@@ -223,6 +223,7 @@ test.describe('Research report @interaction (PBI 2026-10-23-09; panel split PBI 
   test.describe('', () => {
     test.use({
       panelSeedParams: {
+        seedConsent: true,
         clearBeforeSeed: true,
         rows: [
           {
@@ -301,6 +302,7 @@ test.describe('Research report @interaction (PBI 2026-10-23-09; panel split PBI 
   test.describe('', () => {
     test.use({
       panelSeedParams: {
+        seedConsent: true,
         clearBeforeSeed: true,
         rows: [
           {

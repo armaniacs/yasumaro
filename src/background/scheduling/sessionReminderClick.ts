@@ -66,6 +66,12 @@ export interface SessionReminderClickDeps {
   storage?: StoragePort;
   /** Local clock for the dismiss day (injected for tests). */
   clock?: Clock;
+  /**
+   * Execution-time consent re-read. The click reads a stored record and can
+   * append its title/URL to the Daily Note, so a withdrawn profile must not
+   * open or append anything.
+   */
+  isConsentGranted: () => Promise<boolean>;
 }
 
 /** Dismiss lives in the notification's first button; discard in the second. */
@@ -146,6 +152,14 @@ export function createSessionReminderClickHandlers(deps: SessionReminderClickDep
   async function onClicked(notificationId: string): Promise<void> {
     try {
       if (!notificationId.startsWith(REMINDER_NOTIFICATION_PREFIX)) return;
+      if (!(await deps.isConsentGranted())) {
+        await logInfo(
+          'Reminder click skipped: privacy consent not granted',
+          { notificationId },
+          'sessionReminderClick.ts',
+        );
+        return;
+      }
       const record = await resolvableRecord(notificationId);
       if (record === null) return;
       deps.openTab(record.url);

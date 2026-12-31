@@ -87,6 +87,11 @@ export interface ResearchReportGeneratorDeps {
   obsidian: Pick<ObsidianClient, 'appendToDailyNote'>;
   /** Local markdown download; injected so tests never touch chrome.downloads. */
   downloadMarkdown: (content: string, filename: string, exportPath: string) => Promise<boolean>;
+  /**
+   * Execution-time consent re-read. The report reads stored rows and can
+   * append to Obsidian, so a withdrawal must stop it before any query.
+   */
+  isConsentGranted: () => Promise<boolean>;
 }
 
 /** The panel rows are id-bearing records; a summary-less row stays a hole. */
@@ -218,6 +223,11 @@ export function createResearchReportGenerator(deps: ResearchReportGeneratorDeps)
     async generate(input: { scope: ResearchReportScope; sendToObsidian?: boolean }): Promise<ResearchReportOutcome> {
       await reportMutex.acquire();
       try {
+        // PBI 2027-01-01-09: consent is re-read at execution time before any
+        // stored rows are queried or sent to Obsidian.
+        if (!(await deps.isConsentGranted())) {
+          return { success: false, error: 'privacy_consent_required' };
+        }
         const scope = input.scope;
         // C-#8: keep only non-negative-integer pins (rowids). The canonical
         // normalizer already degrades the rest to absent; this re-check keeps

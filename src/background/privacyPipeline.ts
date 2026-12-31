@@ -336,12 +336,6 @@ export class PrivacyPipeline {
 
     const cleansedTokens = estimateTokens(processingText);
 
-    // A no-summary domain records the visit without any AI summary — nothing
-    // leaves the device, so neither local nor cloud summarization runs.
-    if (domainPolicy === 'no-summary') {
-      return { summary: SUMMARY_EMPTY_FALLBACK, originalTokens, cleansedTokens, mode: this.mode, aiSucceeded: false, domainPolicy };
-    }
-
     if (previewOnly) {
       return {
         success: true,
@@ -353,6 +347,12 @@ export class PrivacyPipeline {
         originalTokens,
         cleansedTokens,
       };
+    }
+
+    // A no-summary domain records the visit without any AI summary — nothing
+    // leaves the device, so neither local nor cloud summarization runs.
+    if (domainPolicy === 'no-summary') {
+      return { summary: SUMMARY_EMPTY_FALLBACK, originalTokens, cleansedTokens, mode: this.mode, aiSucceeded: false, domainPolicy };
     }
 
     // L1: Local Summarization (executor side effect: AI call, safety logs)

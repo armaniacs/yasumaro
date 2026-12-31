@@ -157,21 +157,31 @@ export class LegacyMigrationService {
 
           const normalized = result;
           if (normalized.success) {
-            const currentProgress = progress + i + normalized.data.count;
-            batchesSinceLastWrite++;
+            const inserted = normalized.data.count;
+            const currentProgress = progress + i + inserted;
 
+            if (inserted < batch.length) {
+              // PBI 2027-01-01-11: stop at the first incomplete batch. A
+              // later successful batch must not advance progress past these
+              // uninserted entries and make the next run look complete.
+              hasErrors = true;
+              if (currentProgress !== lastWrittenProgress) {
+                await this.state.setProgress(currentProgress);
+                lastWrittenProgress = currentProgress;
+                batchesSinceLastWrite = 0;
+              }
+              addLog(LogType.WARN, 'Migration: insertBatch partially succeeded', {
+                batchSize: batch.length,
+                insertedCount: inserted,
+              });
+              break;
+            }
+
+            batchesSinceLastWrite++;
             if (batchesSinceLastWrite >= PROGRESS_WRITE_INTERVAL || i + BATCH_SIZE >= remaining.length) {
               await this.state.setProgress(currentProgress);
               lastWrittenProgress = currentProgress;
               batchesSinceLastWrite = 0;
-            }
-
-            if (normalized.data.count < batch.length) {
-              hasErrors = true;
-              addLog(LogType.WARN, 'Migration: insertBatch partially succeeded', {
-                batchSize: batch.length,
-                insertedCount: normalized.data.count,
-              });
             }
           } else {
             hasErrors = true;
@@ -185,6 +195,7 @@ export class LegacyMigrationService {
               batchSize: batch.length,
               error: normalized.error.message,
             });
+            break;
           }
         } catch (batchError) {
           hasErrors = true;
@@ -198,6 +209,7 @@ export class LegacyMigrationService {
             batchSize: batch.length,
             error: errorMessage(batchError),
           });
+          break;
         }
       }
 

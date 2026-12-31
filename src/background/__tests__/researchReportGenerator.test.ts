@@ -48,6 +48,7 @@ function makeDeps(overrides: Partial<Record<string, unknown>> = {}): GeneratorMo
     obsidian: { appendToDailyNote: vi.fn().mockResolvedValue(undefined) },
     downloadMarkdown: vi.fn().mockResolvedValue(true),
     repo: { get: vi.fn().mockResolvedValue('Yasumaro') },
+    isConsentGranted: vi.fn().mockResolvedValue(true),
     ...overrides,
   } as unknown as GeneratorMocks;
 }
@@ -152,6 +153,16 @@ describe('createResearchReportGenerator — BDD (レポートが生成される 
     expect(outcome.success).toBe(true);
     expect(outcome).toEqual({ success: true, recordCount: 2, deliveredTo: ['download'] });
     expect(deps.downloadMarkdown).toHaveBeenCalledTimes(1);
+    expect(deps.obsidian.appendToDailyNote).not.toHaveBeenCalled();
+  });
+
+  it('refuses to query or deliver when privacy consent is withdrawn', async () => {
+    const deps = makeDeps({ isConsentGranted: vi.fn().mockResolvedValue(false) });
+    const generator = createResearchReportGenerator(deps);
+    const outcome = await generator.generate({ scope: { search: 'rust' }, sendToObsidian: true });
+    expect(outcome).toEqual({ success: false, error: 'privacy_consent_required' });
+    expect(deps.sqliteClient.query).not.toHaveBeenCalled();
+    expect(deps.downloadMarkdown).not.toHaveBeenCalled();
     expect(deps.obsidian.appendToDailyNote).not.toHaveBeenCalled();
   });
 

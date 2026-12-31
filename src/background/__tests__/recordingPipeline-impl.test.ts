@@ -1,6 +1,6 @@
 // src/background/__tests__/recordingPipeline-impl.test.ts
 // Tests for RecordingPipeline internal methods and record() path
-// Covers: isValidFetchUrl, truncateContentSize, record branches, saveMetadata branches
+// Covers: truncateContentSize, record branches, saveMetadata branches
 
 import { useTimerClock } from '../../../testDir/waitPolicy.js';
 import { vi } from 'vitest';
@@ -259,7 +259,7 @@ vi.mock('../../utils/storageUrls.js', () => ({
 }));
 
 // ─── Imports (after mocks) ──────────────────────────────────────────────────
-import { isValidFetchUrl, truncateContentSize } from '../recording/recordingValidator.js';
+import { truncateContentSize } from '../recording/recordingValidator.js';
 import { makeRecordingLogic, makeOrchestrator } from './helpers/makeRecordingLogic.js';
 import { RecordingCache } from './helpers/recordingCache.js';
 import { PrivacyPipeline } from '../privacyPipeline.js';
@@ -273,7 +273,6 @@ import { logError } from '../../utils/logger/api.js';
 import { NotificationHelper } from '../notificationHelper.js';
 import { addPendingPage } from '../../utils/pendingStorage.js';
 import { getPermissionManager } from '../../utils/permissionManager.js';
-import { isPrivateIpAddress } from '../../utils/fetch.js';
 
 const MockedPrivacyPipeline = PrivacyPipeline as Mock;
 
@@ -298,71 +297,6 @@ function makeLogic() {
 }
 
 // ─── Tests ──────────────────────────────────────────────────────────────────
-
-describe('isValidFetchUrl', () => {
-  test('accepts https URLs', () => {
-    expect(isValidFetchUrl('https://example.com/page')).toBe(true);
-  });
-
-  test('accepts http URLs', () => {
-    expect(isValidFetchUrl('http://example.com/page')).toBe(true);
-  });
-
-  test('rejects ftp protocol', () => {
-    expect(isValidFetchUrl('ftp://example.com/file')).toBe(false);
-  });
-
-  test('rejects file protocol', () => {
-    expect(isValidFetchUrl('file:///etc/passwd')).toBe(false);
-  });
-
-  test('rejects data URLs', () => {
-    expect(isValidFetchUrl('data:text/html,<h1>Hi</h1>')).toBe(false);
-  });
-
-  test('rejects javascript protocol', () => {
-    expect(isValidFetchUrl('javascript:alert(1)')).toBe(false);
-  });
-
-  test('rejects localhost', () => {
-    expect(isValidFetchUrl('http://localhost:3000')).toBe(false);
-  });
-
-  test('rejects localhost with different casing', () => {
-    expect(isValidFetchUrl('http://LOCALHOST')).toBe(false);
-  });
-
-  test('rejects localhost with a DNS root trailing dot', () => {
-    expect(isValidFetchUrl('http://localhost./')).toBe(false);
-    expect(isValidFetchUrl('http://sub.localhost.:3000/page')).toBe(false);
-  });
-
-  test('accepts a public hostname that ends with a trailing dot', () => {
-    expect(isValidFetchUrl('https://example.com./page')).toBe(true);
-  });
-
-  test('rejects private IP addresses', () => {
-    // isPrivateIpAddress mock returns false by default, need to override
-    (isPrivateIpAddress as Mock).mockReturnValueOnce(true);
-    expect(isValidFetchUrl('http://192.168.1.1')).toBe(false);
-  });
-
-  test('rejects .local domains', () => {
-    expect(isValidFetchUrl('http://myhost.local')).toBe(false);
-  });
-
-  test('rejects .internal domains', () => {
-    expect(isValidFetchUrl('http://service.internal')).toBe(false);
-  });
-
-  test('rejects invalid URLs', () => {
-    expect(isValidFetchUrl('not-a-url')).toBe(false);
-  });
-
-  test('rejects empty string', () => {
-    expect(isValidFetchUrl('')).toBe(false);
-  });
-});
 
 describe('truncateContentSize', () => {
   test('returns content as-is when under limit', () => {

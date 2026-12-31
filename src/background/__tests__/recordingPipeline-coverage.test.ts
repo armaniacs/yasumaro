@@ -1,7 +1,6 @@
 // src/background/__tests__/recordingPipeline-coverage.test.ts
 // Coverage-focused tests for RecordingPipeline
-// Targets: truncateContentSize, isValidFetchUrl (via SSRF),
-//          getSavedUrlsWithCache, invalidateInstanceCache,
+// Targets: truncateContentSize, getSavedUrlsWithCache, invalidateInstanceCache,
 //          normalizeUrlForCache, getPrivacyInfoWithCache (session storage),
 //          _recordImpl branches, preview via record({ previewOnly: true })
 

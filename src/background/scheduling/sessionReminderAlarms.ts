@@ -22,6 +22,7 @@ import {
   markReminderFired,
   saveReminderState,
 } from '../../utils/sessionReminder/reminderStore.js';
+import { shouldFireReminderToday } from '../../utils/sessionReminder/reminderPolicy.js';
 import {
   pickReminderToFire,
   reminderNotificationId,
@@ -157,7 +158,7 @@ export class SessionReminderAlarms {
       const nowMs = this.clock.now();
       const today = formatLocalDateString(nowMs);
       const state = await loadReminderState(this.storage.local);
-      if (state.lastFiredDay === today) return;
+      if (!shouldFireReminderToday(state.lastFiredDay, today)) return;
       const candidates = await this.queryCandidates();
       const picked = pickReminderToFire(candidates, state, today, nowMs);
       if (picked === null) return;

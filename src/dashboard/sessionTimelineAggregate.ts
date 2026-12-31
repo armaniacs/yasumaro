@@ -14,6 +14,14 @@
  * aggregation; this module never re-admits them.
  */
 
+import {
+  REMINDER_MAX_CANDIDATES,
+  UNREAD_SCROLL_RATIO,
+  shouldFireReminderToday,
+} from '../utils/sessionReminder/reminderPolicy.js';
+
+export { REMINDER_MAX_CANDIDATES, UNREAD_SCROLL_RATIO, shouldFireReminderToday };
+
 /** The persisted record fields the session aggregation reads. */
 export interface SessionTimelineRecord {
   id: number;
@@ -42,12 +50,6 @@ export interface SessionTimeline {
 
 /** Sessions need at least this many visits (少件数の縮退). */
 export const MIN_SESSION_SIZE = 2;
-
-/** A record below this scroll ratio counts as 読みかけ (not read to the end). */
-export const UNREAD_SCROLL_RATIO = 0.9;
-
-/** Reminder candidates kept per aggregation (上限). */
-export const REMINDER_MAX_CANDIDATES = 3;
 
 function trailKeyOf(record: SessionTimelineRecord): { key: string; basis: 'search_query' | 'nav_source_url' } | null {
   const query = typeof record.searchQuery === 'string' ? record.searchQuery.trim() : '';
@@ -107,14 +109,4 @@ export function buildReminderCandidates(records: SessionTimelineRecord[]): Remin
   // the one most worth resuming, and the cap keeps the surface quiet.
   candidates.sort((a, b) => a.record.createdAt - b.record.createdAt);
   return candidates.slice(0, REMINDER_MAX_CANDIDATES);
-}
-
-/**
- * The daily 間引き gate: at most one notification fires per
- * local day (PBI: 通知が多すぎる場合の上限と間引き). Pure — the caller passes
- * the last-fired day it stored.
- */
-export function shouldFireReminderToday(lastFiredDay: string | null, today: string): boolean {
-  if (lastFiredDay === today) return false;
-  return true;
 }

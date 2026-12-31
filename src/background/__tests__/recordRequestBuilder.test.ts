@@ -159,6 +159,11 @@ describe('offline retry preserves enqueued diagnostics (PBI 2026-09-12-04)', () 
         aiSummaryOriginalBytes: 60, aiSummaryCleansedBytes: 50,
         aiSummaryCleansedElements: 2, aiSummaryCleansedReason: 'keyword',
         aiSummaryCleansedReasons: ['keyword'],
+        cleansedReason: 'hard',
+        fallbackTriggered: true,
+        fallbackReason: 'local-ai-timeout',
+        visitDurationSeconds: 42,
+        scrollRatioPercent: 85,
       },
       privacyResult: { summary: 's', maskedCount: 3, tags: ['a'] },
     } as unknown as RecordingContext;
@@ -166,6 +171,8 @@ describe('offline retry preserves enqueued diagnostics (PBI 2026-09-12-04)', () 
     const payload = extractOfflinePayload(context);
     expect(payload).toMatchObject({
       title: 'T', summary: 's', maskedCount: 3, tags: ['a'], pageBytes: 100,
+      cleansedReason: 'hard', fallbackTriggered: true, fallbackReason: 'local-ai-timeout',
+      visitDurationSeconds: 42, scrollRatioPercent: 85,
     });
 
     const request = buildOfflineRetryRequest(payload);
@@ -174,6 +181,8 @@ describe('offline retry preserves enqueued diagnostics (PBI 2026-09-12-04)', () 
       force: false, skipDuplicateCheck: true, recordType: 'manual',
       maskedCount: 3, pageBytes: 100, candidateBytes: 90,
       aiSummaryCleansedReason: 'keyword',
+      cleansedReason: 'hard', fallbackTriggered: true, fallbackReason: 'local-ai-timeout',
+      visitDurationSeconds: 42, scrollRatioPercent: 85,
     });
     // PBI 2026-12-18-05: the retry is silent — the 5-minute alarm replays
     // would otherwise repeat the same exclusion notice.
