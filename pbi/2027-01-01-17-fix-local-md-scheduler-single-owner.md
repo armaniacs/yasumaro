@@ -31,10 +31,10 @@ Scenario: SW 起動で install は 1 回だけ
 ```
 
 ## 受け入れ基準
-- [ ] `service-worker.ts` を唯一の install owner にし、`alarmRegistry.ts` の重複 install hook を削除する
-- [ ] `initExportScheduler` が同一 timing では既存 alarm を維持し、timing 変更時は旧 alarm を clear して新 alarm を作る
-- [ ] 連続起動・mode 切替・失敗時のテストを追加する
-- [ ] 既存の alarm registry / localMarkdown テストを更新または維持する
+- [x] `service-worker.ts` を唯一の install owner にし、`alarmRegistry.ts` の重複 install hook を削除する
+- [x] `initExportScheduler` が同一 timing では既存 alarm を維持し、timing 変更時は旧 alarm を clear して新 alarm を作る
+- [x] 連続起動・mode 切替・失敗時のテストを追加する
+- [x] 既存の alarm registry / localMarkdown テストを更新または維持する
 
 ## テスト戦略
 - `localMarkdownIdleFlusher` の mode 別 alarm create/clear 回数テスト
@@ -45,6 +45,6 @@ Scenario: SW 起動で install は 1 回だけ
 2 SP
 
 ## Definition of Done
-- [ ] 実装・テスト完了
+- [x] 実装・テスト完了
 - [ ] `npm run validate` / `npm run build` 緑
 - [ ] PBI をアーカイブし INDEX/CHANGELOG 更新

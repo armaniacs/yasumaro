@@ -307,7 +307,9 @@ describe('createAlarmRegistry', () => {
         expect(create).not.toHaveBeenCalledWith('yasumaro-daily-purge', expect.anything());
         // ...and the remaining jobs still install (uniform failure policy).
         expect(create).toHaveBeenCalledWith('yasumaro-offline-network-retry', { periodInMinutes: 5 });
-        expect(initExportSchedulerMock).toHaveBeenCalled();
+        // PBI 2027-01-01-17: the local-md scheduler is owned by service-worker's
+        // export-scheduler phase, not by the registry table.
+        expect(initExportSchedulerMock).not.toHaveBeenCalled();
       } finally {
         restore();
       }
@@ -556,15 +558,24 @@ describe('createAlarmRegistry', () => {
     });
   });
 
-  describe('local-md install (ownership: initExportScheduler + one-shot no-op)', () => {
-    it('routes installAll through initExportScheduler for the standing local-md alarms', async () => {
-      const { create, restore } = stubChromeAlarms();
+  describe('local-md install (ownership: service-worker only, immediate no-op)', () => {
+    it('does not install the standing local-md scheduler from installAll', async () => {
+      const { create, clear, restore } = stubChromeAlarms();
       try {
         const registry = createAlarmRegistry(makeDeps());
+
+        // PBI 2027-01-01-17: service-worker's export-scheduler phase is the
+        // sole startup owner; repeated registry installAll runs never call the
+        // scheduler or create/clear either standing local-md alarm.
+        await registry.installAll();
+        await registry.installAll();
         await registry.installAll();
 
-        // flush + daily rows share the scheduler install (idempotent).
-        expect(initExportSchedulerMock).toHaveBeenCalled();
+        expect(initExportSchedulerMock).not.toHaveBeenCalled();
+        expect(create).not.toHaveBeenCalledWith('yasumaro-local-md-flush', expect.anything());
+        expect(create).not.toHaveBeenCalledWith('yasumaro-local-md-daily-flush', expect.anything());
+        expect(clear).not.toHaveBeenCalledWith('yasumaro-local-md-flush');
+        expect(clear).not.toHaveBeenCalledWith('yasumaro-local-md-daily-flush');
       } finally {
         restore();
       }

@@ -13,7 +13,7 @@ const mockOnStateChangedRemoveListener = vi.hoisted(() => vi.fn());
 const mockIdle = vi.hoisted(() => ({ onStateChanged: { addListener: mockOnStateChangedAddListener, removeListener: mockOnStateChangedRemoveListener } }));
 const mockAlarmsCreate = vi.hoisted(() => vi.fn());
 const mockAlarmsClear = vi.hoisted(() => vi.fn());
-const mockAlarmsGet = vi.hoisted(() => vi.fn(async (): Promise<chrome.alarms.Alarm | undefined> => undefined));
+const mockAlarmsGet = vi.hoisted(() => vi.fn(async (_name: string): Promise<chrome.alarms.Alarm | undefined> => undefined));
 
 vi.mock('../../utils/storage/types.js', async (importOriginal) => {
   const actual = (await importOriginal()) as Record<string, unknown>;
@@ -195,12 +195,30 @@ import {
   IMMEDIATE_FLUSH_ALARM,
 } from '../localMarkdownIdleFlusher.js';
 
+function installStatefulAlarms(names: string[] = []): Set<string> {
+  const armed = new Set(names);
+  mockAlarmsGet.mockImplementation(async (name: string) =>
+    armed.has(name) ? ({ name } as chrome.alarms.Alarm) : undefined);
+  mockAlarmsCreate.mockImplementation(async (name: string) => {
+    armed.add(name);
+  });
+  mockAlarmsClear.mockImplementation(async (name: string) => {
+    armed.delete(name);
+    return true;
+  });
+  return armed;
+}
+
 describe('initExportScheduler', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // clearAllMocks keeps implementations, so the pending-clear stand-in below
-    // would otherwise leak into every later test.
+    mockGetSettings.mockReset();
     mockAlarmsClear.mockReset();
+    mockAlarmsClear.mockResolvedValue(true);
+    mockAlarmsGet.mockReset();
+    mockAlarmsGet.mockResolvedValue(undefined);
+    mockAlarmsCreate.mockReset();
+    mockAlarmsCreate.mockResolvedValue(undefined);
   });
 
   it('registers idle listener and 30-min fallback alarm for timing="idle"', async () => {
@@ -208,9 +226,9 @@ describe('initExportScheduler', () => {
 
     await initExportScheduler();
 
-    expect(mockAlarmsClear).toHaveBeenCalledWith(IDLE_FALLBACK_ALARM);
-    expect(mockAlarmsClear).toHaveBeenCalledWith(DAILY_FLUSH_ALARM);
     expect(mockAlarmsCreate).toHaveBeenCalledWith(IDLE_FALLBACK_ALARM, { periodInMinutes: 30 });
+    expect(mockAlarmsCreate).toHaveBeenCalledTimes(1);
+    expect(mockAlarmsClear).not.toHaveBeenCalled();
     expect(mockOnStateChangedAddListener).toHaveBeenCalledWith(expect.any(Function));
   });
 
@@ -223,7 +241,9 @@ describe('initExportScheduler', () => {
       DAILY_FLUSH_ALARM,
       expect.objectContaining({ periodInMinutes: 1440 })
     );
+    expect(mockAlarmsCreate).toHaveBeenCalledTimes(1);
     expect(mockAlarmsCreate).not.toHaveBeenCalledWith(IDLE_FALLBACK_ALARM, expect.anything());
+    expect(mockAlarmsClear).not.toHaveBeenCalled();
     expect(mockOnStateChangedAddListener).not.toHaveBeenCalled();
   });
 
@@ -233,6 +253,10 @@ describe('initExportScheduler', () => {
     await initExportScheduler();
 
     expect(mockAlarmsCreate).not.toHaveBeenCalled();
+    expect(mockAlarmsClear.mock.calls.map(([name]) => name)).toEqual([
+      IDLE_FALLBACK_ALARM,
+      DAILY_FLUSH_ALARM,
+    ]);
     expect(mockOnStateChangedAddListener).not.toHaveBeenCalled();
   });
 
@@ -242,7 +266,48 @@ describe('initExportScheduler', () => {
     await initExportScheduler();
 
     expect(mockAlarmsCreate).not.toHaveBeenCalled();
+    expect(mockAlarmsClear.mock.calls.map(([name]) => name)).toEqual([
+      IDLE_FALLBACK_ALARM,
+      DAILY_FLUSH_ALARM,
+    ]);
     expect(mockOnStateChangedAddListener).not.toHaveBeenCalled();
+  });
+
+  it('keeps the existing idle alarm when initExportScheduler runs repeatedly for the same timing', async () => {
+    mockGetSettings.mockResolvedValue({ local_markdown_export_timing: 'idle' });
+    const armed = installStatefulAlarms([IDLE_FALLBACK_ALARM]);
+
+    await initExportScheduler();
+    await initExportScheduler();
+
+    expect(armed.has(IDLE_FALLBACK_ALARM)).toBe(true);
+    expect(mockAlarmsCreate).not.toHaveBeenCalled();
+    expect(mockAlarmsClear).not.toHaveBeenCalled();
+    expect(mockAlarmsGet).toHaveBeenCalledWith(IDLE_FALLBACK_ALARM);
+    expect(mockAlarmsGet).toHaveBeenCalledWith(DAILY_FLUSH_ALARM);
+  });
+
+  it('keeps the existing daily alarm when initExportScheduler runs repeatedly for the same timing', async () => {
+    mockGetSettings.mockResolvedValue({ local_markdown_export_timing: 'daily' });
+    const armed = installStatefulAlarms([DAILY_FLUSH_ALARM]);
+
+    await initExportScheduler();
+    await initExportScheduler();
+
+    expect(armed.has(DAILY_FLUSH_ALARM)).toBe(true);
+    expect(mockAlarmsCreate).not.toHaveBeenCalled();
+    expect(mockAlarmsClear).not.toHaveBeenCalled();
+  });
+
+  it('re-arms an idle alarm that went missing instead of stalling forever', async () => {
+    mockGetSettings.mockResolvedValue({ local_markdown_export_timing: 'idle' });
+    const armed = installStatefulAlarms([]);
+
+    await initExportScheduler();
+
+    expect(armed.has(IDLE_FALLBACK_ALARM)).toBe(true);
+    expect(mockAlarmsCreate).toHaveBeenCalledWith(IDLE_FALLBACK_ALARM, { periodInMinutes: 30 });
+    expect(mockAlarmsCreate).toHaveBeenCalledTimes(1);
   });
 
   it('leaves an armed immediate one-shot in place so a settings save cannot drop the buffered export', async () => {
@@ -273,10 +338,7 @@ describe('initExportScheduler', () => {
 
     // The old one-shot may still fire once after the switch. Accepted: the
     // flush rewrites the same daily file with conflictAction: 'overwrite'.
-    expect(mockAlarmsClear.mock.calls.map(([name]) => name)).toEqual([
-      IDLE_FALLBACK_ALARM,
-      DAILY_FLUSH_ALARM,
-    ]);
+    expect(mockAlarmsClear).not.toHaveBeenCalledWith(IMMEDIATE_FLUSH_ALARM);
     expect(mockAlarmsCreate).toHaveBeenCalledTimes(1);
     expect(mockAlarmsCreate).toHaveBeenCalledWith(
       DAILY_FLUSH_ALARM,
@@ -291,6 +353,8 @@ describe('initExportScheduler', () => {
     const pendingClears = new Promise<void>((resolve) => {
       releaseClears = resolve;
     });
+    mockAlarmsGet.mockImplementation(async (name: string) =>
+      name === IDLE_FALLBACK_ALARM ? ({ name } as chrome.alarms.Alarm) : undefined);
     mockAlarmsClear.mockImplementation((name: string) => {
       clearedNames.push(name);
       return pendingClears;
@@ -298,7 +362,8 @@ describe('initExportScheduler', () => {
 
     const init = initExportScheduler();
     // A macrotask turn lets the scheduler run through every already-resolved
-    // await; it must still be parked on the pending clear.
+    // await (settings read + both alarm gets); it must still be parked on the
+    // pending clear.
     await drainMacrotask();
     expect(clearedNames).toEqual([IDLE_FALLBACK_ALARM]);
     expect(mockAlarmsCreate).not.toHaveBeenCalled();
@@ -306,11 +371,61 @@ describe('initExportScheduler', () => {
     releaseClears();
     await init;
 
-    expect(clearedNames).toEqual([IDLE_FALLBACK_ALARM, DAILY_FLUSH_ALARM]);
+    expect(clearedNames).toEqual([IDLE_FALLBACK_ALARM]);
     expect(mockAlarmsCreate).toHaveBeenCalledWith(
       DAILY_FLUSH_ALARM,
       expect.objectContaining({ periodInMinutes: 1440 })
     );
+  });
+
+  it('clears the previous standing alarm on a timing change and creates the new one', async () => {
+    mockGetSettings.mockResolvedValue({ local_markdown_export_timing: 'daily' });
+    const armed = installStatefulAlarms([IDLE_FALLBACK_ALARM]);
+
+    await initExportScheduler();
+
+    expect(mockAlarmsClear).toHaveBeenCalledWith(IDLE_FALLBACK_ALARM);
+    expect(mockAlarmsClear).toHaveBeenCalledTimes(1);
+    expect(mockAlarmsCreate).toHaveBeenCalledTimes(1);
+    expect(mockAlarmsCreate).toHaveBeenCalledWith(
+      DAILY_FLUSH_ALARM,
+      expect.objectContaining({ when: expect.any(Number), periodInMinutes: 1440 })
+    );
+    expect(armed.has(IDLE_FALLBACK_ALARM)).toBe(false);
+    expect(armed.has(DAILY_FLUSH_ALARM)).toBe(true);
+  });
+
+  it('switches daily back to idle by clearing the daily alarm and creating the idle one', async () => {
+    mockGetSettings.mockResolvedValue({ local_markdown_export_timing: 'idle' });
+    const armed = installStatefulAlarms([DAILY_FLUSH_ALARM]);
+
+    await initExportScheduler();
+
+    expect(mockAlarmsClear).toHaveBeenCalledWith(DAILY_FLUSH_ALARM);
+    expect(mockAlarmsClear).toHaveBeenCalledTimes(1);
+    expect(mockAlarmsCreate).toHaveBeenCalledTimes(1);
+    expect(mockAlarmsCreate).toHaveBeenCalledWith(IDLE_FALLBACK_ALARM, { periodInMinutes: 30 });
+    expect(armed.has(DAILY_FLUSH_ALARM)).toBe(false);
+    expect(armed.has(IDLE_FALLBACK_ALARM)).toBe(true);
+    expect(mockOnStateChangedAddListener).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    { from: IDLE_FALLBACK_ALARM, timing: 'manual' as const },
+    { from: IDLE_FALLBACK_ALARM, timing: 'immediate' as const },
+    { from: DAILY_FLUSH_ALARM, timing: 'manual' as const },
+    { from: DAILY_FLUSH_ALARM, timing: 'immediate' as const },
+  ])('clears standing alarms for $timing without creating one (existing: $from)', async ({ from, timing }) => {
+    mockGetSettings.mockResolvedValue({ local_markdown_export_timing: timing });
+    const armed = installStatefulAlarms([from]);
+
+    await initExportScheduler();
+
+    expect(mockAlarmsClear).toHaveBeenCalledWith(IDLE_FALLBACK_ALARM);
+    expect(mockAlarmsClear).toHaveBeenCalledWith(DAILY_FLUSH_ALARM);
+    expect(mockAlarmsCreate).not.toHaveBeenCalled();
+    expect(armed.size).toBe(0);
+    expect(mockOnStateChangedAddListener).not.toHaveBeenCalled();
   });
 
   it('clears only the standing alarms on a mode switch, with no listener left behind', async () => {
@@ -328,6 +443,7 @@ describe('initExportScheduler', () => {
 
   it('never accumulates idle listeners across repeated init calls', async () => {
     mockGetSettings.mockResolvedValue({ local_markdown_export_timing: 'idle' });
+    installStatefulAlarms([IDLE_FALLBACK_ALARM]);
 
     await initExportScheduler();
     await initExportScheduler();
@@ -359,6 +475,49 @@ describe('initExportScheduler', () => {
     );
     expect(mockOnStateChangedAddListener).toHaveBeenCalledTimes(1);
   });
+
+  it('leaves alarms and listeners untouched when reading settings fails', async () => {
+    mockGetSettings.mockRejectedValue(new Error('settings down'));
+
+    await expect(initExportScheduler()).rejects.toThrow('settings down');
+
+    expect(mockAlarmsGet).not.toHaveBeenCalled();
+    expect(mockAlarmsClear).not.toHaveBeenCalled();
+    expect(mockAlarmsCreate).not.toHaveBeenCalled();
+    expect(mockOnStateChangedRemoveListener).not.toHaveBeenCalled();
+    expect(mockOnStateChangedAddListener).not.toHaveBeenCalled();
+  });
+
+  it('propagates chrome.alarms.get failures without mutating alarms', async () => {
+    mockGetSettings.mockResolvedValue({ local_markdown_export_timing: 'daily' });
+    mockAlarmsGet.mockRejectedValue(new Error('alarms unavailable'));
+
+    await expect(initExportScheduler()).rejects.toThrow('alarms unavailable');
+
+    expect(mockAlarmsClear).not.toHaveBeenCalled();
+    expect(mockAlarmsCreate).not.toHaveBeenCalled();
+    expect(mockOnStateChangedRemoveListener).not.toHaveBeenCalled();
+  });
+
+  it('propagates chrome.alarms.clear failures without creating the new alarm', async () => {
+    mockGetSettings.mockResolvedValue({ local_markdown_export_timing: 'daily' });
+    mockAlarmsGet.mockImplementation(async (name: string) =>
+      name === IDLE_FALLBACK_ALARM ? ({ name } as chrome.alarms.Alarm) : undefined);
+    mockAlarmsClear.mockRejectedValue(new Error('alarm clear failed'));
+
+    await expect(initExportScheduler()).rejects.toThrow('alarm clear failed');
+
+    expect(mockAlarmsCreate).not.toHaveBeenCalled();
+  });
+
+  it('propagates chrome.alarms.create failures and does not attach the idle listener', async () => {
+    mockGetSettings.mockResolvedValue({ local_markdown_export_timing: 'idle' });
+    mockAlarmsCreate.mockRejectedValue(new Error('alarm create failed'));
+
+    await expect(initExportScheduler()).rejects.toThrow('alarm create failed');
+
+    expect(mockOnStateChangedAddListener).not.toHaveBeenCalled();
+  });
 });
 
 describe('ensureDailyFlushArmed (recording-side arm-only)', () => {
@@ -367,6 +526,8 @@ describe('ensureDailyFlushArmed (recording-side arm-only)', () => {
     mockAlarmsClear.mockReset();
     mockAlarmsGet.mockReset();
     mockAlarmsGet.mockResolvedValue(undefined);
+    mockAlarmsCreate.mockReset();
+    mockAlarmsCreate.mockResolvedValue(undefined);
   });
 
   it('arms the daily alarm with a midnight when when unarmed', async () => {

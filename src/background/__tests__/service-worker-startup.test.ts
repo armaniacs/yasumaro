@@ -17,6 +17,7 @@ function installChromeStub(): ChromeStub {
     alarms: {
       create: async () => undefined,
       clear: async () => true,
+      get: async () => undefined,
       onAlarm: { addListener: () => undefined },
     },
     runtime: {

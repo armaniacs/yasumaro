@@ -133,17 +133,6 @@ async function runLocalMdDailyFlush(): Promise<void> {
 }
 
 /**
- * Shared install for the standing local-md alarms. initExportScheduler is the
- * sole creator of the idle-fallback and daily alarms; the table only routes
- * installAll() through it so ownership is visible in one place. Idempotent:
- * it clears both standing alarms before re-arming for the current timing.
- */
-async function installLocalMdScheduler(): Promise<void> {
-  const { initExportScheduler } = await import('../localMarkdownIdleFlusher.js');
-  await initExportScheduler();
-}
-
-/**
  * Install for the immediate one-shot. There is no standing alarm to create:
  * the one-shot is armed per recording via scheduleImmediateFlush() (Chrome
  * replaces same-name alarms, giving the at-most-once-per-minute debounce),
@@ -258,9 +247,12 @@ export { getNextMonthFirstDayAt };
 // capture deps (they read deps.settingsReader for the enabled flag).
 const createJobs = (deps: AlarmHandlerDeps): AlarmJobSpec[] => [
   { name: DAILY_PURGE_ALARM, install: installDailyPurge, run: runDailyPurge },
-  { name: 'yasumaro-local-md-flush', install: installLocalMdScheduler, run: runLocalMdFlush },
+  // PBI 2027-01-01-17: the standing local-md scheduler is installed exactly
+  // once per startup by service-worker.ts's export-scheduler phase; these rows
+  // own only dispatch (the immediate row keeps its no-op install marker).
+  { name: 'yasumaro-local-md-flush', run: runLocalMdFlush },
   { name: 'yasumaro-local-md-immediate', install: installLocalMdImmediate, run: runLocalMdFlush },
-  { name: 'yasumaro-local-md-daily-flush', install: installLocalMdScheduler, run: runLocalMdDailyFlush },
+  { name: 'yasumaro-local-md-daily-flush', run: runLocalMdDailyFlush },
   { name: 'yasumaro-offline-network-retry', staticSchedule: { periodInMinutes: 5 }, run: runOfflineNetworkRetry },
   {
     name: REVIEW_WEEKLY_ALARM,

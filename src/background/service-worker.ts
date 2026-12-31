@@ -111,7 +111,9 @@ export function init(): Promise<readonly StartupPhaseResult[]> {
       ? alarmRegistry.installAll()
       : Promise.reject(new Error('alarmRegistry unavailable (degraded startup; see startupFailures)'))));
 
-    // PBI 2026-07-09-03 / 2026-07-10: schedule local Markdown export per LOCAL_MARKDOWN_EXPORT_TIMING
+    // PBI 2026-07-09-03 / 2026-07-10: schedule local Markdown export per LOCAL_MARKDOWN_EXPORT_TIMING.
+    // PBI 2027-01-01-17: this phase is the sole install owner of the standing
+    // local-md alarms on startup; alarmRegistry only dispatches their runs.
     pending.push(trackStartupPhase('export-scheduler', (async () => {
       try {
         const { initExportScheduler } = await import('./localMarkdownIdleFlusher.js');

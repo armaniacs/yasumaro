@@ -37,9 +37,16 @@ export function getNextMidnightTimestamp(): number {
  * Safe to call on every Service Worker startup, and whenever the user changes
  * the timing setting.
  *
- * Only the standing alarms this function owns — the idle fallback and the
- * daily flush — are cleared, and both clears are awaited so a mode switch
- * cannot end up with the previous mode's alarm alive next to the new one.
+ * Idempotent per timing: `chrome.alarms.get` is consulted first, so a standing
+ * alarm that is already registered for the current mode is kept as-is (its
+ * scheduledTime survives Service Worker restarts). Changing timing clears the
+ * previous mode's standing alarm and creates the new one; 'manual' and
+ * 'immediate' clear both standing alarms as before.
+ *
+ * Settings are read before any alarm or listener is touched: if the read
+ * fails, the error propagates to the startup phase and the existing alarms are
+ * left unchanged rather than replaced blindly.
+ *
  * This function is the sole creator of DAILY_FLUSH_ALARM: the recording side
  * never creates it directly and only calls ensureDailyFlushArmed() (arm-only).
  * The idle listener follows the same re-registration discipline: it is a
@@ -61,11 +68,13 @@ function onIdleStateChanged(state: string): void {
 }
 
 export async function initExportScheduler(): Promise<void> {
-  await chrome.alarms.clear(IDLE_FALLBACK_ALARM);
-  await chrome.alarms.clear(DAILY_FLUSH_ALARM);
-
   const settings = await settingsRepository.getAll();
   const timing = settings[StorageKeys.LOCAL_MARKDOWN_EXPORT_TIMING];
+
+  // Read both standing alarms before mutating anything so a failing get leaves
+  // the current registration untouched.
+  const existingIdle = await chrome.alarms.get(IDLE_FALLBACK_ALARM);
+  const existingDaily = await chrome.alarms.get(DAILY_FLUSH_ALARM);
 
   if (chrome.idle) {
     // Remove-then-add regardless of the new mode: a leftover listener from a
@@ -74,19 +83,32 @@ export async function initExportScheduler(): Promise<void> {
   }
 
   if (timing === 'idle') {
-    chrome.alarms.create(IDLE_FALLBACK_ALARM, { periodInMinutes: IDLE_FALLBACK_INTERVAL_MIN });
+    if (existingDaily !== undefined) {
+      await chrome.alarms.clear(DAILY_FLUSH_ALARM);
+    }
+    if (shouldCreateStandingAlarm(IDLE_FALLBACK_ALARM, existingIdle)) {
+      await chrome.alarms.create(IDLE_FALLBACK_ALARM, { periodInMinutes: IDLE_FALLBACK_INTERVAL_MIN });
+    }
     if (chrome.idle) {
       chrome.idle.onStateChanged.addListener(onIdleStateChanged);
     }
   } else if (timing === 'daily') {
-    chrome.alarms.create(DAILY_FLUSH_ALARM, {
-      when: getNextMidnightTimestamp(),
-      periodInMinutes: 1440,
-    });
+    if (existingIdle !== undefined) {
+      await chrome.alarms.clear(IDLE_FALLBACK_ALARM);
+    }
+    if (shouldCreateStandingAlarm(DAILY_FLUSH_ALARM, existingDaily)) {
+      await chrome.alarms.create(DAILY_FLUSH_ALARM, {
+        when: getNextMidnightTimestamp(),
+        periodInMinutes: 1440,
+      });
+    }
+  } else {
+    // 'manual' needs no standing alarm or listener. 'immediate' arms the
+    // per-recording one-shot via scheduleImmediateFlush() and is never re-armed
+    // or cleared here. Both clear the standing alarms as before.
+    await chrome.alarms.clear(IDLE_FALLBACK_ALARM);
+    await chrome.alarms.clear(DAILY_FLUSH_ALARM);
   }
-  // 'manual' needs no standing alarm or listener. 'immediate' arms the
-  // per-recording one-shot via scheduleImmediateFlush() and is never re-armed
-  // or cleared here.
 }
 
 /**
