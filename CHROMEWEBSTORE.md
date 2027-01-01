@@ -2,7 +2,7 @@
 
 Source of truth for the store submissions of the Yasumaro extension.
 For GA, the same text is shared across Chrome / Edge / AMO (owner decision 2026-11-24; no per-store listing files exist in the repo).
-Target version: 6.10.0 (`package.json`). Version bumped from 6.9.88 on 2026-12-25 for the v6.10.0 stable release; see CHANGELOG.md for changes. Tag push and store submission are the owner's actions.
+Target version: 6.10.0 (latest stable store release; `package.json` is the 6.11.1 development line and is not uploaded to stores). Version bumped from 6.9.88 on 2026-12-25 for the v6.10.0 stable release; see CHANGELOG.md for changes. Tag push and store submission are the owner's actions.
 
 ## Store identity
 

@@ -4,6 +4,8 @@
 
 ## [Unreleased]
 
+## [6.11.1] - 2027-01-01
+
 ### 変更
 
 - AMO 提出を `web-ext sign` から `publish-browser-extension` の `publish-extension` に置き換え、`web-ext` を devDependencies から削除した(セキュリティ修正。`web-ext` が引き込んでいた addons-linter / cheerio / domutils 3 系などの推移依存を除去し、`npm audit` を prod / フル監査とも 0 件にした。提出は `--firefox-zip` / `--firefox-sources-zip` / `--firefox-extension-id` を渡し、資格情報は `FIREFOX_JWT_ISSUER` / `FIREFOX_JWT_SECRET` 環境変数で渡す。リリース workflow は既存の AMO_JWT_* secrets を対応付ける)
@@ -57,8 +59,6 @@
 - Dependabot alert の残件を解消した(dev 依存。overrides に `minimatch@>=10 <12` ^11.0.25、`qs` ^6.16.1、`css-what@8` ^8.1.0、`domutils@4` ^4.1.0、`htmlparser2` 12.0.0、`semver` ^7.8.6 を追加。lockfile は minimatch 11.0.31、qs 6.17.2、linkedom 0.18.15、htmlparser2 12.0.0、domutils 4.1.2、css-what 8.1.0、semver 7.8.6 に更新。`npm audit` は prod / フル監査とも 0 件。lockfile 総数 979→734、`THIRD_PARTY_NOTICES.md` は 549 パッケージで再生成し、`docs/DEPENDINGS.md` を更新)
 - 開発依存を更新した(`knip` 6.56.2→6.58.0、`oxc-parser` 0.163.0→0.164.0、`oxlint` 1.98.0→1.99.0、`vite` 8.4.4→8.4.6)。GitHub Actions の `softprops/action-gh-release` 3.0.5→3.1.0 も更新した
 - `publish-browser-extension` ^6.2.0 を devDependencies に追加し、`web-ext` ^10.10.0 を削除した(AMO 提出の置き換えに伴う)
-
-## [6.11.0] - 開発中(未リリース)
 
 ## [6.10.0] - 2026-12-31
 
