@@ -14,6 +14,22 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
+### 2027-01-01 大局的コード改善 round7 (9件) ― ⬜ 未着手 🔧非機能追加
+
+v6.11.1 後のコードベース全体を DRY / SoC / 拡張性 / 堅牢性の 4 観点で再レビューし、RICE 順に 9 件を起票した。台帳は [2027-01-01-00-backlog-holistic-review-b.md](2027-01-01-00-backlog-holistic-review-b.md)。全 9 件は依存なし・ファイル非重複で、3 波並列で実装する。
+
+| NN | PBI | 種別 | RICE | SP | 難易度 | 副作用 |
+|---|---|---|---:|---:|---|---|
+| 22 | [HMAC 系シークレットのクロスコンテキスト排他](2027-01-01-22-fix-hmac-secret-cross-context-init.md) | fix | 6.00 | 2 | 🟡 | 🟢 |
+| 23 | [navTrail 同意 watcher の SSOT 化](2027-01-01-23-fix-nav-trail-consent-ssot.md) | fix | 4.80 | 1 | 🟢 | 🟢 |
+| 24 | [purge 検証規則の単一実装化](2027-01-01-24-refactor-purge-validation-ssot.md) | refactor | 4.00 | 2 | 🟡 | 🟢 |
+| 25 | [内蔵 AI 可用性ポリシーの共通化](2027-01-01-25-refactor-built-in-ai-policy-ssot.md) | refactor | 4.00 | 1 | 🟢 | 🟢 |
+| 26 | [ストレージキー生リテラルの SSOT 化](2027-01-01-26-refactor-storage-key-literal-ssot.md) | refactor | 4.00 | 1 | 🟢 | 🟢 |
+| 27 | [クレンジング境界の hoist と層ゲート](2027-01-01-27-refactor-cleansing-offscreen-boundary.md) | refactor | 3.00 | 2 | 🟡 | 🟢 |
+| 28 | [記録条件デフォルト値の SSOT 統一](2027-01-01-28-refactor-recording-defaults-ssot.md) | refactor | 3.00 | 1 | 🟢 | 🟢 |
+| 29 | [validators から SQLite schema 検証を分離](2027-01-01-29-refactor-validators-sqlite-schema-split.md) | refactor | 2.00 | 2 | 🟡 | 🟢 |
+| 30 | [researchSessionsPanel の actions 分離](2027-01-01-30-refactor-research-sessions-panel-actions.md) | refactor | 0.50 | 2 | 🟡 | 🟢 |
+
 ### 2026-12-22 v6.10.0 リリース前提 PBI (12件) ― ⬜ 未着手 / 🔶 部分実装 🔧非機能追加
 
 v6.10.0 は stable の v6.8.21 から 2305 コミット後の大きなリリース。v6.10 を新 stable とし support/6.10 を切る方針 (support/6.8 は EOL、main は 6.11 系)。親 PBI [2026-12-20-02](2026-12-20-02-chore-release-6-10-0-prep.md) の最終ゲートの前提条件を A 方針 / B 互換性と品質 / C 公開物 / D 実行とリリース後に分けて起票した。残りの着手順: 02 → 04〜12 は並行 → 13〜16 (14 は 04 の結果待ち) → 17 → 親 PBI → 18 / 03。01・08・09・10・12 は 2027-01-01 に完了・アーカイブ済み。03 と 17 は主要部分を実施済みで、残りは将来日付 (EOL 当日) と人手レビュー。
@@ -3499,11 +3515,13 @@ backlog: [2026-09-05-00-backlog-arch5.md](../dev-docs/archived/pbi/2026-09-05-00
 
 | 状態 | 件数 |
 |---|---|
-| ⬜ 未着手・🔶 仕上げ待ち | 14（v6.10.0 リリース前提 PBI 12件、`2026-12-20-02` リリース準備継続中、`2026-12-09-07` 実機確認待ちの部分実装） |
+| ⬜ 未着手・🔶 仕上げ待ち | 23（v6.10.0 リリース前提 PBI 12件、`2026-12-20-02` リリース準備継続中、`2026-12-09-07` 実機確認待ちの部分実装、round7 9件） |
 | ⛔ 見送り・将来候補・条件待ち | 11（見送り 1: `2026-11-24-09` / 将来候補 4: `2026-11-24-10〜13` / トリガー・ゲート待ち・継続運用 6: `09-22-11`, `09-25-26`, `09-25-29`, `09-25-30`, `11-07-backlog`, `11-08-18`） |
-| **`pbi/` 残存ファイル合計** | **70 ファイル（INDEX 1 / 個別 PBI 16 / backlog・監査台帳 53。2027-01-01 実測）** |
+| **`pbi/` 残存ファイル合計** | **80 ファイル（INDEX 1 / 個別 PBI 25 / backlog・監査台帳 54。2027-01-01 実測）** |
 | アーカイブ済みPBI | 1813（`dev-docs/archived/pbi/*.md`、2027-01-01 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
 | アーカイブ済み実装計画 | 189（`dev-docs/archived/plans/*.md`、2026-12-19 実測） |
+
+※ 2027-01-01 追記 (大局的コード改善 round7 起票): v6.11.1 後のコードベースを再レビューし、RICE 順の PBI 2027-01-01-22〜30 の 9 件と台帳 [2027-01-01-00-backlog-holistic-review-b.md](2027-01-01-00-backlog-holistic-review-b.md) を追加した。`pbi/` 残存 70→80 (個別 PBI 16→25、backlog・監査台帳 53→54)。
 
 ※ 2027-01-01 追記 (Wave2 リリース準備 PBI 完了): 10・12 を完了・アーカイブし、v6.10.0 リリース前提 PBI を 14→12 件、`pbi/` 残存 72→70 (個別 PBI 18→16)、アーカイブ済み PBI 1811→1813 に更新。PR #353 / #354 をマージ済み。
 
