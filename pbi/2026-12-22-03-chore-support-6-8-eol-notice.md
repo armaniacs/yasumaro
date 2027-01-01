@@ -36,29 +36,29 @@ Scenario: EOL 日前は 6.8 を対応対象として扱う
 ```
 
 ## 受け入れ基準
-- [ ] 告知の場所を決め実施する: (a) GitHub Release v6.10.0 本文の冒頭近くに「6.8 系の EOL」節を置く、(b) 専用 issue を立てて固定する、のどちらか、または両方。選択理由を記録する
-- [ ] `README.md` の日本語(「安心して使うために」節付近)と英語(Using It With Confidence 節付近)のどちらにも、EOL 日と最終版の案内を 1〜2 文で追記する。追記位置は着手時に README を読んで決める
-- [ ] `SECURITY.md` の Supported Versions の EOL 日(PBI 01)と告知の日付が一致している
+- [x] 告知の場所を決め実施する: (a) GitHub Release v6.10.0 本文の冒頭近くに「6.8 系の EOL」節を置く、(b) 専用 issue を立てて固定する、のどちらか、または両方。選択理由を記録する ― 2027-01-01 に (a) を実施し、README 日英にも追記した。選択理由は下の決定事項のとおり
+- [x] `README.md` の日本語(「安心して使うために」節付近)と英語(Using It With Confidence 節付近)のどちらにも、EOL 日と最終版の案内を 1〜2 文で追記する。追記位置は着手時に README を読んで決める ― 2027-01-01 に日英へ 2027-01-30・最終版 v6.8.21・移行ガイドへのリンクを追記
+- [x] `SECURITY.md` の Supported Versions の EOL 日(PBI 01)と告知の日付が一致している ― SECURITY.md の `until 2027-01-30 (30 days after the v6.10.0 release on 2026-12-31)` と一致
 - [x] 6.8 への hotfix を出す条件を書く (責任者が案どおりに確定。下の「6.8 への hotfix の条件」)。案: EOL 日前は重大度を問わず修正。EOL 後は、悪用可能な深刻度の高い脆弱性で、かつ 6.10 へ上げられない合理的な事情があるときのみ、責任者が判断する。着手時に責任者が確定する
-- [ ] 告知から PBI 14 の移行ガイド(日英)へリンクが張られている(PBI 14 が未完なら、リンク先の URL を先に決める)
-- [ ] 告知文書は文字種検査(`node scripts/check-docs-chars.mjs`)が違反 0。README と SECURITY を変更した場合に実行する
-- [ ] EOL 日が来たら `support/6.8` の扱い(ブランチを残す、保護する、アーカイブ名にする等)を決めて記録する。ブランチ削除は行わない
+- [x] 告知から PBI 14 の移行ガイド(日英)へリンクが張られている(PBI 14 が未完なら、リンク先の URL を先に決める) ― 2027-01-01 に README・GitHub Release 本文・告知ブログから実際のガイド `docs/MIGRATION_GUIDE_FROM_6_8.md` へリンクした (下書きの `docs/MIGRATION_GUIDE.md` は旧 DB 移行ガイドのため訂正)
+- [x] 告知文書は文字種検査(`node scripts/check-docs-chars.mjs`)が違反 0。README と SECURITY を変更した場合に実行する ― 2027-01-01 に 0 violations
+- [ ] EOL 日が来たら `support/6.8` の扱い(ブランチを残す、保護する、アーカイブ名にする等)を決めて記録する。ブランチ削除は行わない ― 2027-01-30 に対応する (2027-01-01 時点の決定: ブランチは残し削除しない。保護設定は未実施)
 
 ## 下書きと決定事項 (2026-12-24・リリース前に用意。告知はリリース後)
 
 ### 決定事項 (リリース責任者)
-- EOL 日: v6.10.0 の公開日の 30 日後。絶対日付は公開後に確定する。確定までは `<EOL_DATE: v6.10.0 公開日の 30 日後>` を使う
+- EOL 日: v6.10.0 (2026-12-31 公開) の 30 日後、2027-01-30 に確定 (PBI 01)
 - 告知の場所: GitHub Release v6.10.0 本文の冒頭近くの「6.8 系の EOL」節と、README 日英の両方。理由: 6.8 系の利用者が更新確認で必ず開くのが Release 本文で、恒久的に見つかる場所が README のため。専用 issue (固定) は、告知後に問い合わせが多い場合に追加する
-- 移行先の案内: docs/MIGRATION_GUIDE.md (日英。PBI 14 が内容を更新する。URL は https://github.com/armaniacs/yasumaro/blob/main/docs/MIGRATION_GUIDE.md を仮置きし、PBI 14 で確定する)
+- 移行先の案内: docs/MIGRATION_GUIDE_FROM_6_8.md (日英。URL は https://github.com/armaniacs/yasumaro/blob/main/docs/MIGRATION_GUIDE_FROM_6_8.md)
 
 ### GitHub Release v6.10.0 本文の「6.8 系の EOL」節 (下書き)
 
 ```markdown
 ## 6.8 系の EOL
 
-6.8 系 (最終版 v6.8.21) のサポートは <EOL_DATE: v6.10.0 公開日の 30 日後> までです。それ以降はセキュリティ修正を含め更新しません (悪用可能な重大な脆弱性で、6.10 へ上げられない事情がある場合のみ個別に判断します)。
+6.8 系 (最終版 v6.8.21) のサポートは 2027-01-30 までです。それ以降はセキュリティ修正を含め更新しません (悪用可能な重大な脆弱性で、6.10 へ上げられない事情がある場合のみ個別に判断します)。
 
-- 移行先: v6.10.x。移行の手順と注意点は [移行ガイド](https://github.com/armaniacs/yasumaro/blob/main/docs/MIGRATION_GUIDE.md) を参照してください
+- 移行先: v6.10.x。移行の手順と注意点は [移行ガイド](https://github.com/armaniacs/yasumaro/blob/main/docs/MIGRATION_GUIDE_FROM_6_8.md) を参照してください
 - 6.8.21 から上げると、プライバシー同意の版が変わっているため、再同意するまで記録が再開されません
 - 旧データベースの自動移行は 6.9.88 で終了しています。6.8 から直接上げる場合は移行ガイドを先に読んでください
 - ストアの拡張機能は自動で更新されます。crx を手動で入れている場合は、このリリースに添付の `yasumaro-6.10.0-chrome.crx` を入れ直してください
@@ -66,30 +66,37 @@ Scenario: EOL 日前は 6.8 を対応対象として扱う
 
 Release の英語節は PBI 13 のリリースノートの文面に合わせて同内容を併記する。
 
-### README の追記 (下書き。日付が決まるまで README は変更しない)
+### README の追記 (2027-01-01 に日英とも反映済み)
 
-- 日本語 (「安心して使うために」節付近): 「6.8 系 (最終版 v6.8.21) のサポートは <EOL_DATE: v6.10.0 公開日の 30 日後> までです。v6.10.x へ更新してください。手順は [移行ガイド](docs/MIGRATION_GUIDE.md) を参照してください。」
-- 英語 (Using It With Confidence 節付近): "Support for the 6.8 line (last release v6.8.21) ends on <EOL_DATE: 30 days after the v6.10.0 release>. Please update to v6.10.x; see the [Migration Guide](docs/MIGRATION_GUIDE.md)."
+- 日本語 (「安心して使うために」節): 「6.8 系（最終版 v6.8.21）のサポートは 2027-01-30 までです。v6.10.x へ更新してください。手順は [6.8 系からの移行ガイド](docs/MIGRATION_GUIDE_FROM_6_8.md) を参照してください。」
+- 英語 (Using It With Confidence 節): "Support for the 6.8 line (last release v6.8.21) ends on 2027-01-30. Please update to v6.10.x; see the [Migration Guide from 6.8](docs/MIGRATION_GUIDE_FROM_6_8.md)."
 
 ### 6.8 への hotfix の条件
 - EOL 日の前: 重大度を問わず、修正が必要なら support/6.8 から v6.8.22 以降を出す
 - EOL 日の後: 悪用可能な深刻度の高い脆弱性で、かつ 6.10 へ上げることが合理的でない事情があるときのみ。リリース責任者が個別に判断する。それ以外は 6.10 へ上げる案内で対応する
 
-### SECURITY.md との整合確認 (2026-12-24)
-- Supported Versions の表に 6.8.x は「EOL 日 (v6.10.0 リリースの 30 日後) まで」とあり、日付は `<EOL_DATE: fill in YYYY-MM-DD at release>` のプレースホルダである。上の決定と矛盾しない。hotfix 条件 (EOL 後は個別判断) は表と矛盾しない
-- 日付を発明して SECURITY.md を書き換えていない。公開日が決まったら SECURITY、README 日英、GitHub Release の 4 か所を同じ `YYYY-MM-DD` へ同時に置換し、`grep` で一致を確認する
-- プレースホルダの表記が SECURITY.md (`<EOL_DATE: fill in YYYY-MM-DD at release>`) と本 PBI (`<EOL_DATE: v6.10.0 公開日の 30 日後>`) で異なる。置換漏れの検索は `EOL_DATE` で行う
+### SECURITY.md との整合確認 (2027-01-01)
+- `SECURITY.md` の Supported Versions は 6.8.x を `until 2027-01-30 (30 days after the v6.10.0 release on 2026-12-31)` としており、README 日英・GitHub Release 本文・移行ガイド・告知ブログの 2027-01-30 と一致する。hotfix 条件 (EOL 後は個別判断) は表と矛盾しない
+- 告知文書 (`README.md`、`SECURITY.md`、`docs/RELEASE_POLICY.md`、`docs/MIGRATION_GUIDE_FROM_6_8.md`、`docs/blog-6_10/whats-new-in-6-10.md`) に旧プレースホルダは残っていない
 
-### EOL 後の support/6.8 の扱い (提案)
-- ブランチは削除せず残す。ローカルと origin に存在することを確認済み (`support/6.8`)
-- GitHub のブランチ保護で force push と削除を禁止し、新規 push は責任者のみに絞る
-- README と SECURITY の表現は、EOL 日の当日に過去形 (「サポートは終了しました」) へ直すか確認する
+### EOL 後の support/6.8 の扱い (2027-01-01 時点の決定)
+- ブランチは削除せず残す (`support/6.8` はローカルと origin に存在)
+- ブランチ保護は 2027-01-01 時点では未設定 (`gh api .../branches/support%2F6.8/protection` は `Branch not protected`)。設定要否は EOL 当日に責任者が判断する
+- README と SECURITY の表現は、EOL 日の当日 (2027-01-30) に過去形 (「サポートは終了しました」) へ直すか確認する
 - hotfix が必要になった場合のみ、責任者が個別に push する
 
 ### 未了事項
-- 告知の実施 (GitHub Release、README、必要なら固定 issue) は v6.10.0 公開後。EOL 日の確定も公開後
-- 移行ガイドの最終 URL と内容は PBI 14 に依存
-- ブランチ保護の設定はリポジトリ管理者の操作が必要で、本作業では行っていない
+- EOL 日 (2027-01-30) 当日に `support/6.8` の扱い (ブランチを残すことは決定済み、保護設定の要否) を最終確認する
+- 告知は 2027-01-01 に実施済み。専用 issue は現時点で不要 (問い合わせが増えた場合に追加)
+- 移行ガイドの内容面の残りは PBI 14 の範囲
+
+## 実施結果 (2027-01-01)
+
+- EOL 日は PBI 01 の決定 (2027-01-30) をそのまま採用した。`SECURITY.md` の `until 2027-01-30` と一致する
+- GitHub Release `v6.10.0` の本文へ、`## Yasumaro v6.10.0` の導入文の直後に「6.8 系の EOL」節 (日本語と英語) を追加した。移行ガイドのリンクは `docs/MIGRATION_GUIDE_FROM_6_8.md` に修正した
+- `README.md` の「安心して使うために」節と "Using It With Confidence" 節の先頭に、最終版 v6.8.21・EOL 2027-01-30・移行ガイドへのリンクを追記した
+- `docs/MIGRATION_GUIDE_FROM_6_8.md` (日英) と `docs/blog-6_10/whats-new-in-6-10.md` の EOL 日も 2027-01-30 に更新し、旧プレースホルダを解消した
+- `node scripts/check-docs-chars.mjs` は違反 0 件
 
 ## テスト戦略
 - 文字種: `node scripts/check-docs-chars.mjs`
@@ -118,9 +125,9 @@ Release の英語節は PBI 13 のリリースノートの文面に合わせて�
 - 関連: 01(EOL 日の確定)、13(リリースノート)、14(移行ガイド)、18(リリース後作業)
 
 ## Definition of Done
-- [ ] GitHub Release または issue と、README の日英に EOL 告知が載っている
-- [ ] hotfix 条件が文書化され、SECURITY.md の表と矛盾しない
-- [ ] EOL 日が全ての告知で一致し、check-docs-chars が違反 0 である
+- [x] GitHub Release または issue と、README の日英に EOL 告知が載っている ― 2027-01-01 に GitHub Release `v6.10.0` 本文と README 日英へ反映
+- [x] hotfix 条件が文書化され、SECURITY.md の表と矛盾しない
+- [x] EOL 日が全ての告知で一致し、check-docs-chars が違反 0 である ― Release・README 日英・SECURITY・移行ガイド・告知ブログで 2027-01-30、check-docs-chars 違反 0
 
 ## 優先度 (2027-01-01 再採点)
 

@@ -113,6 +113,8 @@ Firefox に一時読み込みする（開発中のビルドを試す場合）: `
 
 ### 安心して使うために
 
+6.8 系（最終版 v6.8.21）のサポートは 2027-01-30 までです。v6.10.x へ更新してください。手順は [6.8 系からの移行ガイド](docs/MIGRATION_GUIDE_FROM_6_8.md) を参照してください。
+
 #### 保存場所
 
 - 閲覧履歴は端末内の SQLite（OPFS）に保存します。OPFS が使えない環境では代わりの保存先を使います（[ストレージモード](docs/STORAGE_MODES.md)）。
@@ -237,6 +239,8 @@ See the [PII Protection Guide](docs/PII_FEATURE_GUIDE.md) and the [Audit Log Gui
 See the [Log Export Guide](docs/LOG_EXPORT_IMPORT_GUIDE.md) and the [Encrypted Backup Guide](docs/ENCRYPTED_BACKUP_USER_GUIDE.md).
 
 ### Using It With Confidence
+
+Support for the 6.8 line (last release v6.8.21) ends on 2027-01-30. Please update to v6.10.x; see the [Migration Guide from 6.8](docs/MIGRATION_GUIDE_FROM_6_8.md).
 
 #### Where Data Is Stored
 
