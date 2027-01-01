@@ -54,3 +54,6 @@ The interval is the worst-case latency of each wait: a long one burns wall clock
 Checklist and flow: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Branch and version policy: [docs/RELEASE_POLICY.md](docs/RELEASE_POLICY.md).
+
+- Store uploads (Chrome Web Store, Edge Add-ons, Firefox Add-ons / AMO) are allowed only for stable-line updates. As of 2027-01-01, `v6.10.0` is the latest stable release: do not upload to any store unless the user explicitly instructs it.
+- Pushing a release tag triggers `.github/workflows/release.yml`, which uploads to the stores. Do not push release tags or run store uploads without the user's explicit instruction.
