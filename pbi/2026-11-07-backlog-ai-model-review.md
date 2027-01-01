@@ -102,6 +102,17 @@ Scenario: 初回分の置換が両言語で一致する
 - Groq 退役表に今回新規の ID なし (2026-11-08 以降の追加は確認できず)。
 - `docs/`・`public/_locales/`・`src/` を退役 ID (llama-3.1-8b-instant, llama-3.3-70b-versatile, groq/compound*, qwen/qwen3*, llama-4-scout) で grep: 0 件。
 
+### 2027-01-01 (v6.10.0 リリース前の生存確認 再実施、変更なし)
+
+- 取得日: 2027-01-01。参照元: https://console.groq.com/docs/deprecations と https://console.groq.com/docs/models、https://ai.google.dev/gemini-api/docs/models、https://developers.openai.com/api/docs/models。
+- `openai/gpt-oss-20b`: Groq 現行モデル一覧に掲載、退役表に記載なし (生存)。
+- `gemini-3.1-flash-lite`: Gemini モデル一覧に Stable として掲載 (生存)。
+- `gpt-6-luna`: OpenAI モデル一覧に Model ID `gpt-6-luna` として掲載 (生存)。
+- `llama3`: ローカル LLM 用で利用者環境依存のため対象外。
+- Groq 退役表に 2026-12-22 以降の新規退役 ID なし。
+- 退役 ID 10 件 (llama-3.1-8b-instant, llama-3.3-70b-versatile, groq/compound, groq/compound-mini, qwen/qwen3.6-27b, qwen/qwen3-32b, meta-llama/llama-4-scout-17b-16e-instruct, moonshotai/kimi-k2-instruct-0905, meta-llama/llama-4-maverick-17b-128e-instruct, meta-llama/llama-guard-4-12b) で `docs/`・`public/_locales/`・`src/` を grep: 0 件。
+- 死んだ ID なし。変更なし。未確認項目なし。
+
 ## Definition of Done
 
 - [x] 初回分の docs 置換 (4 箇所) が適用されている
