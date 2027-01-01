@@ -99,3 +99,10 @@ CI の判断(未決): `ci.yml` は `branches: [main]` のみ。ワークフロ�
 - [ ] EOL 日が絶対日付で記録され、PBI 03 から参照できる(プレースホルダーのまま。公開日確定後に置換)
 - [ ] check-docs-chars と agent-doc-references の検査が通り、`npm run validate` が緑である
 - [ ] `pbi/00-INDEX.md` が更新されている(索引の更新は取りまとめ担当が行う)
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 4 / 21
+- RICE スコア: 6.00 (Reach=3 / Impact=2 / Confidence=1.0 / Effort=1)
+- 根拠・制約: EOL 日付・CI 方針の確定
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

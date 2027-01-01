@@ -102,3 +102,10 @@ Scenario: 画像を一度に撮り直す
 | `yasumaro-setup.png` | 旧ナビゲーション (「記録履歴」「ログをエクスポート」等) で現行と異なる。Chromium 拡張画面は `scripts/capture-release-screenshots.mjs` で撮れるが、赤矢印の注釈入りのため手動編集が要る。未差し替え |
 | `encrypted-backup-panel.png` | 現行ナビゲーションと概ね一致 |
 | `obsidian-*.png` 全般 | 実 Obsidian の GUI のため自動再生成できない |
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 14 / 21
+- RICE スコア: 1.20 (Reach=3 / Impact=1 / Confidence=0.8 / Effort=2)
+- 根拠・制約: 13 に依存、画像目視あり
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

@@ -157,3 +157,10 @@ Scenario: GitHub Release 本文を作る
 - [x] 「再同意の表示」は 04 の実機自動検証 (Edge・Brave、2026-12-25) で確定し、本文を差し替えた
 - [ ] 「権限の再承認プロンプト」は、警告の差分 (Edge・Brave とも 6.8.21 と同じ 3 件) からプロンプトは出ない見込みとしただけで、ストア更新での挙動は未検証。本文の「未確認」は残す
 - [ ] `docs/MIGRATION_GUIDE_FROM_6_8.md` の EOL 日付の確定 (公開日 + 30 日)
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 11 / 21
+- RICE スコア: 2.40 (Reach=3 / Impact=1 / Confidence=0.8 / Effort=1)
+- 根拠・制約: 14 の前提
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

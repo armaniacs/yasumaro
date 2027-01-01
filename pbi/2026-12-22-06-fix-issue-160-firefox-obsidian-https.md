@@ -127,3 +127,10 @@ Firefox 実機に現行ビルドを `about:debugging` から一時的に読み�
 - [ ] 現行版での再現結果と原因の判定が記録されている
 - [ ] 修正または既知の制限の案内が入り、issue #160 に返信している
 - [ ] 親 PBI の最終ゲートで #160 が未対応の blocker として残っていない
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 5 / 21
+- RICE スコア: 4.80 (Reach=3 / Impact=2 / Confidence=0.8 / Effort=1)
+- 根拠・制約: 実機結果あり、残条件確認
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

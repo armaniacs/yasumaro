@@ -126,3 +126,10 @@ Go/No-Go 判定: 2026-MM-DD (判定者: <リリース責任者>)
 | check-docs-chars | 違反 0 |
 
 未完了: 責任者の区分合意(DoD 1 項目目)、親 PBI の依存への本 PBI 追記(取りまとめ担当)、最終ゲート時の判定日と結果の記録。台帳の「責任者の確定」欄と承認欄は責任者の記入待ちで、空のまま。
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 18 / 21
+- RICE スコア: 1.60 (Reach=2 / Impact=1 / Confidence=0.8 / Effort=1)
+- 根拠・制約: 責任者合意の記録待ち
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

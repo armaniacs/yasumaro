@@ -104,3 +104,10 @@ Scenario: スクリーンショットが 6.10 の画面である
 
 ### 未了 (owner)
 - `CHROMEWEBSTORE.md` の Screenshots TODO の差し替え、Target version、3 ストアへのアップロード
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 13 / 21
+- RICE スコア: 2.40 (Reach=3 / Impact=1 / Confidence=0.8 / Effort=1)
+- 根拠・制約: 08・13 に依存
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

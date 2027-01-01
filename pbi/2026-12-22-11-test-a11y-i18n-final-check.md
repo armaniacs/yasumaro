@@ -201,3 +201,10 @@ ja と en の出力は `src/dashboard/__tests__/hardcodedStringsI18n.test.ts` �
 - [ ] 確認画面の表と axe の結果が本 PBI に記録されている
 - [ ] critical と serious の違反が 0 件、または Go/No-Go で承認済み
 - [ ] `npm run validate` が通っている
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 8 / 21
+- RICE スコア: 4.00 (Reach=5 / Impact=2 / Confidence=0.8 / Effort=2)
+- 根拠・制約: 手動目視・キーボード確認あり
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

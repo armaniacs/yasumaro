@@ -69,3 +69,10 @@ Scenario: 上げたあとに確認する
 - [ ] README、FAQ からリンクが張られ、リンク検査が通っている
 - [ ] docs chars と参照実在テストが通っている
 - [ ] `pbi/00-INDEX.md` の状態が更新されている
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 12 / 21
+- RICE スコア: 6.40 (Reach=4 / Impact=2 / Confidence=0.8 / Effort=1)
+- 根拠・制約: 04・13 に依存
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

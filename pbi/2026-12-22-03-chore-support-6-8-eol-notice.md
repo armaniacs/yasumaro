@@ -121,3 +121,10 @@ Release の英語節は PBI 13 のリリースノートの文面に合わせて�
 - [ ] GitHub Release または issue と、README の日英に EOL 告知が載っている
 - [ ] hotfix 条件が文書化され、SECURITY.md の表と矛盾しない
 - [ ] EOL 日が全ての告知で一致し、check-docs-chars が違反 0 である
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 10 / 21
+- RICE スコア: 3.20 (Reach=4 / Impact=2 / Confidence=0.8 / Effort=2)
+- 根拠・制約: 01 に依存
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

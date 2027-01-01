@@ -279,3 +279,10 @@ GA_SMOKE_CHROME_BIN="/tmp/v610-pbi/chrome-for-testing/chrome/mac_arm-159.0.8154.
 - 固定ポート 11434 / 27123 / 27124 は各ステップを直列に実行して衝突を避けた
 - ja / en-US 表示は edge と chrome で合格。生のメッセージキーの露出なし
 - レポートは `reports/ga-smoke/` 配下 (gitignore 対象)。同じ版・日付のディレクトリに上書きされるため、ブラウザ別の結果は実行ログを正とした
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 9 / 21
+- RICE スコア: 3.60 (Reach=3 / Impact=3 / Confidence=0.8 / Effort=2)
+- 根拠・制約: 実機結果あり、人手確認分離
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

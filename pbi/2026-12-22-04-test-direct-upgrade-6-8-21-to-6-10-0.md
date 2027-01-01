@@ -261,3 +261,10 @@ ENCRYPTION_SECRET は、6.8.21 の base64 文字列から、更新直後に `{iv
 - 確認できた項目: 同一拡張 ID・プロファイルでの 6.8.21 から 6.10.0 への更新、`onInstalled(update)`、設定値と履歴件数の維持、Obsidian トークンの復号と bearer 送信、API キーが暗号化のままであること、独自 Base URL の `confirmed_provider_origins` と `allowed_urls` への取り込み、移行フラグ 3 種、匿名モードの ENCRYPTION_SECRET の envelope 化、更新後の再同意モーダルと同意の永続、再起動 2 回での冪等性、`STORAGE_MIGRATION_FAILURE` と service worker console error が無いこと
 - 再実行は不要だった (1 回で合格)
 - 実行時に作られる `tmp/upgrade-test/support-6.8` の worktree が残ると、後続の `npm test` が旧版のテストを拾って失敗する。実行後は `git worktree remove --force` で片付ける
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 1 / 21
+- RICE スコア: 9.60 (Reach=4 / Impact=3 / Confidence=0.8 / Effort=1)
+- 根拠・制約: 最終ツリー結果あり、記録確定が中心
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)
