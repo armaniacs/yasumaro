@@ -50,7 +50,7 @@ v6.10.x の公開後に重大な不具合が見つかったときの、止め方
 6. `CHANGELOG.md` に該当版のセクションを書く。hotfix の場合、リリースノート冒頭に「このリリースは ... に対する hotfix です。」の定型句を入れる ([RELEASE_POLICY.md](RELEASE_POLICY.md))
 7. `npm run build:store` が通ることを確認する (版同期、版一致検査、ビルド、ストア用 zip 作成を順に行う)
 8. PR を作って `support/6.10` にマージする。CI が緑であることを確認する
-9. 5 節の secrets と変数がそろっていることを確認してから、マージ後の `support/6.10` の先頭にタグ `v6.10.1` を打って push する。タグが `package.json` の版と一致しないと release.yml は失敗する
+9. 5 節の secrets と変数がそろっていることを確認してから、マージ後の `support/6.10` の先頭にタグ `v6.10.1` を打って push する。タグが `package.json` の版と一致しないと release.yml は失敗する。タグ push はストアへのアップロードも起動するため、ストア公開は stable ラインの更新かつリリース責任者の明示指示がある場合だけ行う ([RELEASE_POLICY.md](RELEASE_POLICY.md))。明示指示がない場合はタグを push しない
 10. `release.yml` が次を行う: 版とタグの一致検査、版一致検査、Chrome / Firefox / Edge のビルド (`OW_E2E_PROBE=0`)、バンドルサイズ検査、CRX 署名、SHA256SUMS の生成、provenance の付与、GitHub Release の作成、3 ストアへの提出 (Chrome、Edge、AMO は互いに独立)
 11. 修正を main (6.11 開発ライン) にも反映する。main から cherry-pick した修正は反映済み。`support/6.10` で直接直した場合は、main へ cherry-pick し、版上げ・CHANGELOG のコミットは取り込まない (main の版は 6.11 系のため)
 
