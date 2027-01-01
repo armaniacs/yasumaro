@@ -100,7 +100,7 @@ CI の判断: `.github/workflows/ci.yml` は 2026-12-22 時点では `branches: 
 - [x] RELEASE_POLICY、CONTRIBUTING 日英、SECURITY の 3 文書で stable=6.10、main=6.11 系、support/6.8=EOL が一致している
 - [x] EOL 日が絶対日付で記録され、PBI 03 から参照できる(2027-01-30 を SECURITY.md と RELEASE_POLICY.md に記録)
 - [x] check-docs-chars と agent-doc-references の検査が通り、`npm run validate` が緑である(2027-01-01: check-docs-chars 違反 0、agent-doc-references PASS (16) FAIL (0)、npm run validate exit 0)
-- [ ] `pbi/00-INDEX.md` が更新されている(索引の更新は取りまとめ担当が行う)
+- [x] `pbi/00-INDEX.md` が更新されている(索引の更新は取りまとめ担当が行う) ― 2027-01-01 に Wave1 メタ同期 PR で更新
 
 ## 優先度 (2027-01-01 再採点)
 

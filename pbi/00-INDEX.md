@@ -14,20 +14,17 @@
 
 ## 進行中 ⬜ 未着手 / 🔶 部分実装
 
-### 2026-12-22 v6.10.0 リリース前提 PBI (17件) ― ⬜ 未着手 🔧非機能追加
+### 2026-12-22 v6.10.0 リリース前提 PBI (14件) ― ⬜ 未着手 🔧非機能追加
 
-v6.10.0 は stable の v6.8.21 から 2305 コミット後の大きなリリース。v6.10 を新 stable とし support/6.10 を切る方針 (support/6.8 は EOL、main は 6.11 系)。親 PBI [2026-12-20-02](2026-12-20-02-chore-release-6-10-0-prep.md) の最終ゲートの前提条件を A 方針 / B 互換性と品質 / C 公開物 / D 実行とリリース後に分けて起票した。着手順: 01 → 02 → 04〜12 は並行 → 13〜16 (14 は 04 の結果待ち) → 17 → 親 PBI → 18 / 03。
+v6.10.0 は stable の v6.8.21 から 2305 コミット後の大きなリリース。v6.10 を新 stable とし support/6.10 を切る方針 (support/6.8 は EOL、main は 6.11 系)。親 PBI [2026-12-20-02](2026-12-20-02-chore-release-6-10-0-prep.md) の最終ゲートの前提条件を A 方針 / B 互換性と品質 / C 公開物 / D 実行とリリース後に分けて起票した。残りの着手順: 02 → 04〜12 は並行 → 13〜16 (14 は 04 の結果待ち) → 17 → 親 PBI → 18 / 03。01・08・09 は 2027-01-01 に完了・アーカイブ済み。
 
 | NN | PBI | SP | 難易度 | 副作用 |
 |---|---|---:|---|---|
-| 01 | [stable ラインのバージョニングポリシー更新](2026-12-22-01-docs-stable-versioning-policy.md) | 2 | 🟢 | 🟢 |
 | 02 | [Go/No-Go 判定基準と blocker 台帳](2026-12-22-02-chore-go-no-go-criteria.md) | 2 | 🟢 | 🟢 |
 | 03 | [support/6.8 の EOL 告知](2026-12-22-03-chore-support-6-8-eol-notice.md) | 1 | 🟢 | 🟢 |
 | 04 | [6.8.21 から 6.10.0 への直接アップグレード検証](2026-12-22-04-test-direct-upgrade-6-8-21-to-6-10-0.md) | 3 | 🟡 | 🟢 |
 | 06 | [issue #160 Firefox の Obsidian HTTPS 接続](2026-12-22-06-fix-issue-160-firefox-obsidian-https.md) | 2 | 🟡 | 🟢 |
 | 07 | [Chrome / Edge 実機 smoke の環境整備](2026-12-22-07-test-chrome-edge-smoke-environment.md) | 3 | 🟡 | 🟢 |
-| 08 | [manifest 差分とセキュリティ確認](2026-12-22-08-security-manifest-diff-and-security-review.md) | 3 | 🟡 | 🟢 |
-| 09 | [AI モデル ID の生存確認](2026-12-22-09-chore-model-id-liveness-check.md) | 1 | 🟢 | 🟢 |
 | 10 | [v6.9.88 との性能・サイズ比較](2026-12-22-10-perf-v6-10-vs-v6-9-88-perf-size.md) | 3 | 🟡 | 🟢 |
 | 11 | [アクセシビリティと i18n の最終確認](2026-12-22-11-test-a11y-i18n-final-check.md) | 3 | 🟡 | 🟡 |
 | 12 | [Dependabot 5 件と 2 桁マイナー版のリリース経路](2026-12-22-12-chore-dependabot-and-two-digit-minor-release-path.md) | 3 | 🟡 | 🟡 |
@@ -1027,6 +1024,12 @@ holistic-0921 の台帳送り2件と、2026-09-22 の差分再レビューで台
 
 完了済みPBIは [dev-docs/archived/pbi/](../dev-docs/archived/pbi/)、
 その実装計画は [dev-docs/archived/plans/](../dev-docs/archived/plans/) にある。
+
+### 2027-01-01 Wave1 リリース準備 PBI 完了 ― 2026-12-22-01, 08, 09
+
+- [stable ラインのバージョニングポリシー更新](../dev-docs/archived/pbi/2026-12-22-01-docs-stable-versioning-policy.md)(完了・アーカイブ: EOL 2027-01-30 確定、CI `support/**` 対応確認。PR #349)
+- [manifest 差分とセキュリティ確認](../dev-docs/archived/pbi/2026-12-22-08-security-manifest-diff-and-security-review.md)(完了・アーカイブ: 依存監査 0 件、Firefox 開示整合、監視 4 件の最終確認と wasm 再発火の再評価。PR #351)
+- [AI モデル ID の生存確認](../dev-docs/archived/pbi/2026-12-22-09-chore-model-id-liveness-check.md)(完了・アーカイブ: 公式一覧で生存確認、退役 ID 0 件。PR #350)
 
 ### 2027-01-01 PBI cleanup 完了 ― 2026-12-22-05
 
@@ -3493,11 +3496,13 @@ backlog: [2026-09-05-00-backlog-arch5.md](../dev-docs/archived/pbi/2026-09-05-00
 
 | 状態 | 件数 |
 |---|---|
-| ⬜ 未着手・🔶 仕上げ待ち | 2（`2026-12-20-02` リリース準備継続中、`2026-12-09-07` 実機確認待ちの部分実装） |
+| ⬜ 未着手・🔶 仕上げ待ち | 16（v6.10.0 リリース前提 PBI 14件、`2026-12-20-02` リリース準備継続中、`2026-12-09-07` 実機確認待ちの部分実装） |
 | ⛔ 見送り・将来候補・条件待ち | 11（見送り 1: `2026-11-24-09` / 将来候補 4: `2026-11-24-10〜13` / トリガー・ゲート待ち・継続運用 6: `09-22-11`, `09-25-26`, `09-25-29`, `09-25-30`, `11-07-backlog`, `11-08-18`） |
-| **`pbi/` 残存ファイル合計** | **75 ファイル（INDEX 1 / 個別 PBI 21 / backlog・監査台帳 53。2027-01-01 実測）** |
-| アーカイブ済みPBI | 1808（`dev-docs/archived/pbi/*.md`、2027-01-01 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
+| **`pbi/` 残存ファイル合計** | **72 ファイル（INDEX 1 / 個別 PBI 18 / backlog・監査台帳 53。2027-01-01 実測）** |
+| アーカイブ済みPBI | 1811（`dev-docs/archived/pbi/*.md`、2027-01-01 実測。`HANDOFF-GA.md` 含む、別途 `handoff/` に 7 ファイル） |
 | アーカイブ済み実装計画 | 189（`dev-docs/archived/plans/*.md`、2026-12-19 実測） |
+
+※ 2027-01-01 追記 (Wave1 リリース準備 PBI 完了): 01・08・09 を完了・アーカイブし、v6.10.0 リリース前提 PBI を 17→14 件、`pbi/` 残存 75→72 (個別 PBI 21→18)、アーカイブ済み PBI 1808→1811 に更新。PR #349 / #350 / #351 をマージ済み。`npm run validate` 1438 files / 20,190 tests 全緑。
 
 ※ 2027-01-01 追記 (残存 PBI の優先度付け): 残る個別 PBI 21 件を同じ基準の RICE で再採点し、優先順位表を [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md) に記録した。各 PBI 末尾に順位・RICE スコア・依存・制約を追記し、`pbi/` 残存 74→75 (backlog・監査台帳 52→53)。ゲート・裁定待ちの `2026-11-24-09` と `2026-09-25-30` も順位表に含め、実行は保留として扱う。
 

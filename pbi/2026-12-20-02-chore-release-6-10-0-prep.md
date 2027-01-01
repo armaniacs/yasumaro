@@ -199,6 +199,12 @@ Go/No-Go 判定: 2026-12-31 (判定者: リリース責任者 = リポジトリ 
 - 総合の Go/No-Go 判定と上の判定記録欄は、リリース責任者が別途記入する (この記録は判定そのものではない)
 - 同日、版上げ PR で `package.json` ほかを `6.10.0` に上げた。`docs/MIGRATION_GUIDE_FROM_6_8.md` の EOL 絶対日付は公開日の 30 日後で、公開後に確定する (版上げ時点ではプレースホルダーのまま)
 
+### リリース前 PBI の完了結果 (2027-01-01)
+
+- PBI 01: v6.10.0 (2026-12-31 公開) の 30 日後として support/6.8 の EOL 日を 2027-01-30 に確定し、SECURITY.md と docs/RELEASE_POLICY.md に記録した。CI の `support/**` 対応は PR #296 で完了済み
+- PBI 08: `npm audit --omit=dev` 0 件、`npm run check:deps:audit-warn` 警告 0 件。Firefox の `data_collection_permissions: none` と公開文書の整合を確認した。監視中 4 件は 2027-01-01 に最終確認し、wasm 再現性の gate 入力変更トリガーは再評価のうえ契約維持・追加修正不要と判定した
+- PBI 09: 既定モデル ID (`openai/gpt-oss-20b`、`gemini-3.1-flash-lite`、`gpt-6-luna`) の生存を 2027-01-01 に公式一覧で確認し、退役 ID は 0 件だった。`llama3` は利用者環境依存として対象外。変更なし
+
 ## テスト戦略
 - 文書ゲート: `node scripts/check-docs-chars.mjs`、`scripts/release-checks/index.mjs --category=docs`、`AGENTS.md` の参照先実在テスト (`src/__tests__/agent-doc-references.test.ts`)
 - リリース前ゲート: 最終ツリーで `npm run validate`、`npm run test:coverage`、`npm run release:check:fast`、`npm run build`、`node scripts/check-version-consistency.js`、`npm run check:dependings`
