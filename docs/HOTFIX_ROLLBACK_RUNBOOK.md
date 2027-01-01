@@ -22,13 +22,18 @@ v6.10.x の公開後に重大な不具合が見つかったときの、止め方
 
 ## 3. ストア別の公開停止
 
-停止しても、すでに利用者に届いた版は戻らない。各ストアの画面名と操作名は変わるため、着手時に現行のストア文書と管理画面で確認する。以下は操作の種類までを書き、画面上の正確な名称は確認していない。
+停止しても、すでに利用者に届いた版は戻らない。以下の画面名と操作名は、2027-01-01 時点の各ストアの公式ドキュメントで確認した。ストアの UI は変わることがあるため、実施時にも再確認する。
 
 | ストア | 審査中の提出を止める | 公開済みの版を止める | 備考 |
 |--------|----------------------|----------------------|------|
-| Chrome Web Store | デベロッパーダッシュボードで審査中の提出を取り下げる (着手時に確認) | ダッシュボードでアイテムを非公開にする。新規の取得を止めるだけで、導入済みの端末には影響しない (着手時に確認) | `CWS_AUTO_PUBLISH` が `true` でない場合、アップロードは下書きのままで審査に出ていない |
-| Edge Add-ons | Partner Center で審査中の提出を取り消す (着手時に確認) | Partner Center で拡張機能を非掲載にする (着手時に確認) | `EDGE_AUTO_PUBLISH` が `true` でない場合、パッケージは下書きのまま |
-| Firefox Add-ons (AMO) | AMO の開発者向け管理画面で、審査待ちの版を削除または取り下げる (着手時に確認) | 管理画面で該当の版を無効化する。無効化された版は利用者の端末でも無効になりうる (着手時に確認) | AMO に下書き状態はない。`AMO_AUTO_SUBMIT` が `true` のとき、アップロードはそのまま審査への提出になる |
+| Chrome Web Store | デベロッパー ダッシュボードでアイテムの 3 点メニューから「Cancel review」を選ぶ。審査が取り消され、下書きに戻る | 同じ 3 点メニューから「Unpublish」を選ぶ。ストアの公開情報が消え、新規の取得はできなくなる。導入済みの端末では動き続ける。再公開には新しい版の審査が要る | `CWS_AUTO_PUBLISH` が `true` でない場合、アップロードは下書きのままで審査に出ていない |
+| Edge Add-ons | Partner Center で拡張機能を開き、Extension overview の「Cancel submission」を選ぶ。審査が止まり、その提出は認定パイプラインから外れる | Extension overview の「Unpublish」を選ぶ。新規利用者には提供されず、既存利用者は導入済みの版を使い続けられる | `EDGE_AUTO_PUBLISH` が `true` でない場合、パッケージは下書きのまま |
+| Firefox Add-ons (AMO) | 開発者ハブのバージョン一覧で、審査待ちの版を「Delete Version」で削除する。削除した版番号は再度使えないため、出し直すときは版を上げる | バージョン一覧で該当の版を「Disable Version」で無効化する。その版の配布が止まり、自動更新は届かなくなり、新規利用者には直前の承認済み版が使われる。導入済みの端末では動き続ける。利用者への更新を止めたい範囲が版単位で足りないときは「Hide Add-on」でアドオンごと隠す (自動更新も止まる) | AMO に下書き状態はない。`AMO_AUTO_SUBMIT` が `true` のとき、アップロードはそのまま審査への提出になる |
+
+確認に使った公式ドキュメント (2027-01-01):
+- Chrome Web Store: [Update your Chrome Web Store item](https://developer.chrome.com/docs/webstore/update) (Manage your item の「Cancel review」「Unpublish」)、[Deleting Chrome Web Store developer accounts](https://developer.chrome.com/docs/webstore/account-deletion)
+- Edge Add-ons: [Update a Microsoft Edge extension](https://learn.microsoft.com/en-us/microsoft-edge/extensions/update/update-extension) (「Cancel submission」「Unpublish」)、[Status for submitted extensions](https://learn.microsoft.com/en-us/microsoft-edge/extensions/publish/submission-states)
+- Firefox Add-ons (AMO): 開発者ハブのバージョン一覧の「Delete Version」「Disable Version」「Hide Add-on」(AMO の開発者ハブ UI ([addons-server の versions/list.html](https://github.com/mozilla/addons-server/blob/master/src/olympia/devhub/templates/devhub/versions/list.html)))
 
 - 止められないケース: すでに審査を通って配信が始まった版は、ストア側から取り消せても、利用者の端末の版は戻らない。修正版の配信を待つ
 - 先に止める順序は、配信範囲が大きい順 (Chrome、Edge、Firefox) を既定とする。判断はリリース責任者が行う
@@ -65,7 +70,7 @@ v6.10.x の公開後に重大な不具合が見つかったときの、止め方
 | AMO | `AMO_JWT_ISSUER`、`AMO_JWT_SECRET` | secret | Submit to Firefox Add-ons ステップ |
 | AMO 提出の有効化 | `AMO_AUTO_SUBMIT` | variable | `true` のときだけ sources アーカイブの準備と提出を行う |
 
-AMO の secrets が無い間の代替: `AMO_AUTO_SUBMIT` を `true` にせず、AMO ステップを動かさない。GitHub Release に添付された `yasumaro-<版>-firefox.zip` と、ビルドで作られる sources アーカイブ (`dist/yasumaro-<版>-sources.zip`。`npx wxt zip -b firefox` が副産物として作る) を、AMO の開発者向け管理画面から手動で提出する。
+AMO の secrets が無い間の代替: `AMO_AUTO_SUBMIT` を `true` にせず、AMO ステップを動かさない。GitHub Release に添付された `yasumaro-<版>-firefox.zip` と、ビルドで作られる sources アーカイブ (`dist/yasumaro-<版>-sources.zip`。`npx wxt zip -b firefox` が副産物として作る) を、AMO の開発者ハブから手動で提出する。
 
 ## 6. ストア提出が途中で止まったとき
 
@@ -73,7 +78,7 @@ CONTRIBUTING.md のリリースフローの記述と同じ方針。
 
 - Chrome Web Store: `scripts/publish/cws.mjs` は、同じ版のアップロードが `PKG_INVALID_VERSION_NUMBER` で拒否され、ストアの公開済みの版が自分の版と一致する場合を成功扱いにする。再実行しても害はない
 - Edge Add-ons: publish が `InProgressSubmission` で失敗した場合、`scripts/publish/edge.mjs` は 60 秒間隔で最大 3 回まで再試行する。それでも失敗するなら、ジョブを再実行しない。zip のアップロードは済んでおり下書きが Partner Center にあるので、Partner Center から手動で publish する (2026-11-29 以降の方針)。手動で publish する前に、下書きがあることを先に確認する
-- AMO: 同じ版の再提出は `Conflict` で拒否される。ジョブを再実行しても直らず、AMO ステップは赤のままになる。AMO 側で提出が済んでいる (審査待ちになっている) ことを管理画面で確認し、確認できれば赤のままにする。提出が無ければ、版を上げた hotfix として出し直す
+- AMO: 同じ版の再提出は `Conflict` で拒否される。ジョブを再実行しても直らず、AMO ステップは赤のままになる。AMO 側で提出が済んでいる (審査待ちになっている) ことを開発者ハブで確認し、確認できれば赤のままにする。提出が無ければ、版を上げた hotfix として出し直す
 
 ## 7. 事前確認 (ドライラン)
 
