@@ -50,7 +50,7 @@ The history of the legacy database (wa-sqlite) migration is in the [Legacy Datab
 - 不具合は [GitHub の Issues](https://github.com/armaniacs/yasumaro/issues) に報告してください。ダッシュボードの「診断」タブの「不具合を報告」ボタンで、拡張機能の版や状態を含む報告の下書きを作れます。APIキーや証明書は貼らないでください。
 - 6.8.21 から更新した直後に、診断ログに ERROR が 1 件（同意の記録を保護する鍵の作り直し）と、独自の Base URL を設定していた場合の WARN が 1 件（「Base URL not authorized, skipped」。直後に再同期される）出ることがあります。一度だけ出る想定どおりの記録で、害はありません。
 - よくある質問は [FAQ](FAQ.md) にあります。
-- v6.8 系のサポートは v6.10.0 の公開日から 30 日後に終了します（終了日: 公開後に確定して記載する）。
+- v6.8 系のサポートは v6.10.0 の公開日 (2026-12-31) から 30 日後の 2027-01-30 に終了します。
 
 ---
 
@@ -96,4 +96,4 @@ Not verified:
 - Report problems in [GitHub Issues](https://github.com/armaniacs/yasumaro/issues). The "Report a Bug" button on the dashboard "Diagnostics" tab drafts a report that includes the extension version and its state. Do not paste API keys or certificates.
 - Right after updating from 6.8.21, the diagnostic log may show one ERROR entry (the key that protects the consent record was regenerated) and, if you had a custom Base URL, one WARN ("Base URL not authorized, skipped", followed by a re-sync). They appear once, are expected, and are harmless.
 - Common questions are in the [FAQ](FAQ.md).
-- Support for the 6.8 line ends 30 days after the v6.10.0 publication date (the end date will be filled in after publication).
+- Support for the 6.8 line ends on 2027-01-30 (30 days after the v6.10.0 release on 2026-12-31).
