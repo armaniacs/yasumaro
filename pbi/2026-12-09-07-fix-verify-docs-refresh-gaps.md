@@ -70,3 +70,10 @@ Scenario: 確認できない項目がある
 | docs/guides.html の AI、クレンジング、開発者向け説明文 | 一致 | AI_SUMMARY_GUIDE の「1から3位フォールバック」（ガイド内に1から3位設定の節あり）、USER-GUIDE-AI-PROMPT の「5種類プリセット」（default、tagged、bullet、english、technical の5件を確認）、CLEANSING_CUSTOMIZATION_GUIDE の「4プリセット、誤削除報告、ドメイン別上書き」（minimal、balanced、aggressive、custom と各機能を確認）、開発者向け分類の5要素（CSP、ACCESSIBILITY、i18n、RELEASE_VERIFICATION、PERFORMANCE_TEST を確認）。修正なし |
 | レビュー指摘を反映した最後のコミットの再レビュー | 一致 | 対象5件（606bd5d8d、9b12a6e51、cda1600aa、7a9af8ca5、4e1f67401）の指摘文言の代表例を現行 tree で grep 確認し、全件残存。注記として、9b12a6e51 の「月次は当月」の記述は PBI 02 の修正で「終了した前月」へ更新済み（docs/SETUP_GUIDE.md の130行、docs/DATA_ANALYTICS_GUIDE.md の175行） |
 | 全テスト実行でタイムアウトした6件の再現性 | 一致、再現せず | 6件を単独で各1回実行し全件 pass（extractor 150件 1.21秒、dashboardSqliteService 29件 2.20秒、encryptedBackupService 27件 4.82秒、encryptedBackupSplitCodec 28件 10.13秒、backupByteBudget 6件 3.71秒、GeminiProvider 35件 0.19秒、参考に providers 側 GeminiProvider 6件 7.22秒も pass）。制限として全テスト同時実行の負荷は再現していない。単独タイムアウトなしのため新規 PBI は起票しない |
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 16 / 21
+- RICE スコア: 2.40 (Reach=2 / Impact=1.5 / Confidence=0.8 / Effort=1)
+- 根拠・制約: 人による実機・画像確認
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

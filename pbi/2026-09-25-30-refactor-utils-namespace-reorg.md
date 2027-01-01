@@ -166,3 +166,10 @@ Scenario: 関連 PBI と同一領域を競合して変更しない
 - [ ] 既存のビルド、テスト、ユーザーに観測される動作に回帰がない。
 - [ ] BDD 受け入れシナリオとテスト戦略の検証が完了している。
 - [ ] コードレビューが完了している。
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 21 / 21
+- RICE スコア: 0.30 (Reach=3 / Impact=1 / Confidence=0.8 / Effort=8)
+- 根拠・制約: 着手ゲート未発火
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

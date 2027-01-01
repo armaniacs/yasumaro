@@ -81,3 +81,10 @@ Scenario: 死んだ ID が見つかった場合
 - [x] 四半期レビュー記録に結果が追記されている
 - [ ] 死んだ ID がある場合は修正 PR がマージされ、`npm run validate` が通っている
 - [ ] 親 PBI の最終ゲートに結果 (変更なし、または修正済み) を連絡した
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 3 / 21
+- RICE スコア: 6.40 (Reach=4 / Impact=2 / Confidence=0.8 / Effort=1)
+- 根拠・制約: 結果記録済み、条件項目の確認
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

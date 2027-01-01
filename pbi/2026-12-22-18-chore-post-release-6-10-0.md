@@ -84,3 +84,10 @@ Scenario: 公開後 1 週間を監視する
 - [x] RELEASE_POLICY、AGENTS、CONTRIBUTING にコードフリーズ節が残っておらず、解除日が記録されている
 - [ ] 3 ストアの公開結果と 7 日間の監視記録がこの PBI にある
 - [ ] 親 PBI がアーカイブされ、`pbi/00-INDEX.md` が更新されている
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 15 / 21
+- RICE スコア: 2.40 (Reach=3 / Impact=2 / Confidence=0.8 / Effort=2)
+- 根拠・制約: 01・03・17 に依存、7日監視は 2027-01-07 まで時間ゲート
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

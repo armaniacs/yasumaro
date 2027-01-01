@@ -79,3 +79,10 @@ Scenario: ストア提出が途中で止まる
 - [ ] ドライランの結果が PR に記録されている
 - [ ] docs chars と参照実在テストが通っている
 - [ ] `pbi/00-INDEX.md` の状態が更新されている
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 7 / 21
+- RICE スコア: 4.80 (Reach=3 / Impact=2 / Confidence=0.8 / Effort=1)
+- 根拠・制約: 文書あり、ドライラン・レビュー残
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

@@ -178,3 +178,10 @@ rtk proxy grep -rn -e "宣言 31" -e "31 declared" /Users/yaar/Playground/yasuma
 
 ## 引き継ぎ
 状態: 未着手。進捗と引き継ぎ情報は [handoff/2026-11-24-09-fix-host-permissions-minimization.md](handoff/2026-11-24-09-fix-host-permissions-minimization.md) に記録する(ファイルが無ければ未着手)
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 20 / 21
+- RICE スコア: 1.00 (Reach=5 / Impact=2 / Confidence=0.5 / Effort=5)
+- 根拠・制約: 見送り裁定済み、再開判断待ち
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

@@ -229,3 +229,10 @@ Go/No-Go 判定: 2026-12-31 (判定者: リリース責任者 = リポジトリ 
 - [ ] 最終リリースゲートと実機 smoke の結果、残 blocker がこの PBI に記録されている
 - [ ] リリース版の採番・CHANGELOG・版同期が承認済みの版で行われ、版一致チェックが通っている
 - [ ] v6.10.0 のリリース後に凍結節を解除し、この PBI を完了・アーカイブして `pbi/00-INDEX.md` を更新している
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 19 / 21
+- RICE スコア: 1.60 (Reach=2 / Impact=1 / Confidence=0.8 / Effort=1)
+- 根拠・制約: 18 に依存
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)

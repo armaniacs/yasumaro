@@ -47,7 +47,7 @@ Scenario: UI を非表示にする判断は例外承認を伴う
 - [x] 06: PDF が記録対象外であることを docs/SETUP_GUIDE.md と docs/RECORDING_CONDITIONS.md の日英に書いた
 - [x] 08: 回答系 E2E 2 件は未確認のまま出荷する旨を記録した (リリース責任者の決定)
 - [x] `docs/blog-6_9/` と CHROMEWEBSTORE.md を確認し、判断結果と矛盾する記述はなかった (blog-6_9 に該当語なし。CHROMEWEBSTORE.md は「https loopback のみ・experimental」と既に記述)。矛盾していた ROADMAP.md (Webhook を「冪等再送」「31 件許可リスト」と記述) と docs/FAQ.md Q68 は修正した。AMO / Edge の説明文はリポジトリ外のため未確認 (PBI 15 の範囲)
-- [ ] pbi/00-INDEX.md の 🔶 を判断結果へ更新した (INDEX は統括側が更新する。提案は実装報告に記載)
+- [x] pbi/00-INDEX.md の 🔶 を判断結果へ更新した (INDEX は統括側が更新する。提案は実装報告に記載)
 
 ## 判断記録 (2026-12-24・リリース責任者)
 
@@ -97,5 +97,5 @@ UI 非表示化の判断はないため、例外承認の記録は不要 (挙動
 
 ## Definition of Done
 - [x] 5 件の判断と理由が記録され、利用者向け文書と一致している
-- [ ] INDEX の 🔶 表示が更新されている
+- [x] INDEX の 🔶 表示が更新されている
 - [x] 挙動を変える判断には例外承認が PR に記録されている (挙動を変える判断はなく、該当なし)

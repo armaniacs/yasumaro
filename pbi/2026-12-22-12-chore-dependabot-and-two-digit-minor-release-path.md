@@ -118,3 +118,10 @@ Scenario: ストア提出が 2 桁マイナーを版として扱う
 - #281 (action-gh-release 3.0.5 から 3.0.6): release.yml の Release 作成 step に直結する (patch 更新)。CI は SUCCESS だが、release.yml の実タグ経路は PR の CI では通らない。release.yml には dry-run / workflow_dispatch の経路が無い (`on: push: tags: v*` のみ)。受け入れ基準のとおり、経路が無いため 6.10.0 後に回すことを推奨する
 - #265 (dtolnay/rust-toolchain の SHA 更新): 変更は `ci.yml` の 2 行 (SHA のみ。コメントは master のまま)。release.yml には関係しない。CI は SUCCESS。推奨は取り込み可
 - 上の 5 件の PR には、操作 (コメント・マージ・クローズ) を一切していない。受け入れ基準の 2 項目と DoD の Dependabot 項目は、リリース責任者の判断待ちとして未チェックのまま残す
+
+## 優先度 (2027-01-01 再採点)
+
+- 順位: 6 / 21
+- RICE スコア: 4.80 (Reach=3 / Impact=2 / Confidence=0.8 / Effort=1)
+- 根拠・制約: 一部は後続 PR で解消済み
+- 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)
