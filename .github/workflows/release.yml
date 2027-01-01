@@ -44,6 +44,18 @@ jobs:
         run: |
           VERSION=$(node -p "require('./package.json').version")
           echo "version=$VERSION" >> $GITHUB_OUTPUT
+      - name: Determine stable release line
+        id: release-line
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          STABLE=$(node --input-type=module -e "import { isStableReleaseLine } from './scripts/release-checks/release-version.mjs'; console.log(isStableReleaseLine(process.env.VERSION) ? 'true' : 'false')")
+          echo "stable=$STABLE" >> "$GITHUB_OUTPUT"
+          if [ "$STABLE" = "true" ]; then
+            echo "Stable release line: $VERSION (store uploads eligible)"
+          else
+            echo "Development release line: $VERSION (store uploads skipped)"
+          fi
       - name: Check tag matches package.json version
         env:
           REF_NAME: ${{ github.ref_name }}
@@ -125,6 +137,7 @@ jobs:
           draft: false
           prerelease: false
       - name: Upload to Chrome Web Store
+        if: ${{ steps.release-line.outputs.stable == 'true' }}
         env:
           CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
           CHROME_PUBLISHER_ID: ${{ secrets.CHROME_PUBLISHER_ID }}
@@ -140,7 +153,8 @@ jobs:
         run: node scripts/publish/cws.mjs
       - name: Upload to Edge Add-ons
         # Independent of the Chrome step: a Chrome Web Store failure must not skip Edge.
-        if: ${{ always() && hashFiles('dist/yasumaro-*-edge.zip') != '' }}
+        # Store uploads run only on stable release lines (even minor versions).
+        if: ${{ always() && steps.release-line.outputs.stable == 'true' && hashFiles('dist/yasumaro-*-edge.zip') != '' }}
         env:
           EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
           EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
@@ -161,10 +175,10 @@ jobs:
         # dist/<name>-<packageVersion>-sources.zip (wxt.config.ts zip.excludeSources keeps it
         # uploadable). Making the producer explicit means a wxt default change surfaces as a
         # failed step with a message instead of a silent hashFiles() skip that never submits.
-        # Only runs when AMO submission is switched on, mirroring the gate of the step below.
+        # Only runs on stable release lines when AMO submission is switched on, mirroring the gate of the step below.
         # always(): a Chrome/Edge failure must not skip the AMO preparation —
         # same failure policy as the Submit step below (P16).
-        if: ${{ always() && vars.AMO_AUTO_SUBMIT == 'true' }}
+        if: ${{ always() && steps.release-line.outputs.stable == 'true' && vars.AMO_AUTO_SUBMIT == 'true' }}
         env:
           VERSION: ${{ steps.version.outputs.version }}
           # Same strip flag as the release builds, so a regenerated archive matches them.
@@ -177,10 +191,10 @@ jobs:
         # whole step is gated on the repository variable. Independent of the other store steps.
         # hashFiles() guard: the archive is produced by 'Prepare AMO sources archive' above,
         # which fails loudly instead of leaving this guard to skip on its own.
-        # Whole step is gated on the repository variable (mirroring the Prepare
-        # step above) plus the archive guard. always(): independent of the other
-        # store steps — a Chrome/Edge failure must not skip AMO (P16).
-        if: ${{ always() && vars.AMO_AUTO_SUBMIT == 'true' && hashFiles('dist/yasumaro-*-sources.zip') != '' }}
+        # Whole step is gated on the stable release line, the repository variable
+        # (mirroring the Prepare step above), and the archive guard. always(): independent
+        # of the other store steps — a Chrome/Edge failure must not skip AMO (P16).
+        if: ${{ always() && steps.release-line.outputs.stable == 'true' && vars.AMO_AUTO_SUBMIT == 'true' && hashFiles('dist/yasumaro-*-sources.zip') != '' }}
         env:
           # publish-browser-extension reads FIREFOX_JWT_ISSUER / FIREFOX_JWT_SECRET
           # from the child environment; the AMO secrets keep their existing names.

@@ -56,4 +56,4 @@ Checklist and flow: [CONTRIBUTING.md](CONTRIBUTING.md).
 Branch and version policy: [docs/RELEASE_POLICY.md](docs/RELEASE_POLICY.md).
 
 - Store uploads (Chrome Web Store, Edge Add-ons, Firefox Add-ons / AMO) are allowed only for stable-line updates. As of 2027-01-01, `v6.10.0` is the latest stable release: do not upload to any store unless the user explicitly instructs it.
-- Pushing a release tag triggers `.github/workflows/release.yml`, which uploads to the stores. Do not push release tags or run store uploads without the user's explicit instruction.
+- Pushing a release tag triggers `.github/workflows/release.yml`. The workflow uploads to stores only for stable-line versions (even minor, e.g. `6.10.x`) and skips all store uploads for development-line versions (odd minor, e.g. `6.11.x`). Do not push stable release tags or run store uploads without the user's explicit instruction.
