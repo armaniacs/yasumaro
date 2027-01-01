@@ -204,6 +204,8 @@ Go/No-Go 判定: 2026-12-31 (判定者: リリース責任者 = リポジトリ 
 - PBI 01: v6.10.0 (2026-12-31 公開) の 30 日後として support/6.8 の EOL 日を 2027-01-30 に確定し、SECURITY.md と docs/RELEASE_POLICY.md に記録した。CI の `support/**` 対応は PR #296 で完了済み
 - PBI 08: `npm audit --omit=dev` 0 件、`npm run check:deps:audit-warn` 警告 0 件。Firefox の `data_collection_permissions: none` と公開文書の整合を確認した。監視中 4 件は 2027-01-01 に最終確認し、wasm 再現性の gate 入力変更トリガーは再評価のうえ契約維持・追加修正不要と判定した
 - PBI 09: 既定モデル ID (`openai/gpt-oss-20b`、`gemini-3.1-flash-lite`、`gpt-6-luna`) の生存を 2027-01-01 に公式一覧で確認し、退役 ID は 0 件だった。`llama3` は利用者環境依存として対象外。変更なし
+- PBI 10: v6.9.88 と同一ソースの候補で bench:micro / サイズ / wasm 予算を比較し、決定的カウンタの劣化と予算超過はなし。bench:e2e は Chromium の SW cold start を記録し、ポップアップ表示は bench 不在・Chrome 不在のため未測定と理由を記録した。shipped v6.10.0 にはその後のアプリ修正 (#301 / #303 / #320) が入るため、数値は同一ソース基準として読む
+- PBI 12: Dependabot 5 件は #280・#265 がマージ済み、#282・#293・#281 は後継 PR / 方針でクローズ済みで open 0 件。`@types/node` は Node 26 移行後の `^26.6.12`、dependabot の ignore 追加は不要と判断。2 桁マイナー版の版管理経路はテスト・実タグ実行で確認済み
 
 ## テスト戦略
 - 文書ゲート: `node scripts/check-docs-chars.mjs`、`scripts/release-checks/index.mjs --category=docs`、`AGENTS.md` の参照先実在テスト (`src/__tests__/agent-doc-references.test.ts`)
