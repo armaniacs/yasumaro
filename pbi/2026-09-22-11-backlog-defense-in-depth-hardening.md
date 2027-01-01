@@ -77,3 +77,13 @@ Scenario: 発火条件が観測された項目は個別 PBI に分割される
 - [x] 本 PBI 自体はコードを変更しない（索引と監視契約）
 - [ ] 分割時は個別 PBI の DoD に従う
 - [x] 監査エビデンス（`obsidian-smart-history_VULNHUNT_RESULTS_2026-09-22-063916/README.md` の Code Quality セクション）への参照を維持する
+
+## 2027-01-01 最終確認（PBI 2026-12-22-08）
+
+発火条件を現行コードで再確認した。項目1は 2026-10-12 に対応済みで、残る項目2〜4はいずれも未発火。
+
+- 項目1: 2026-10-12 実装 (`c66a2cce`) を維持。`normalizeHostname` による正規化と NAT64 判定は現行 `src/utils/ssrfGuard.ts` に存在する
+- 項目2 (senderTrust fail-closed): 未発火。`src/background/handlers/senderTrust.ts:68` は `runtimeId !== undefined && sender.id !== runtimeId` のガード形状のまま。Firefox の `src/background/InPageOffscreenTransport.ts:49` は送信元に `id: chrome.runtime.id` を明示的に渡しており、`runtimeId` が未定義になる文脈は確認できない。`wxt.config.ts` に `externally_connectable` なし。`senderTrust.test.ts` を含む対象テストは通過 (下記)
+- 項目3 (`archive_update` 一貫性): 未発火。staging エンジンへの第2 principal / ロールゲート列は未導入 (`grep -rn -i "roleGate\|principalId\|second principal" src/` で該当なし)。`DASHBOARD_MUTABLE_SUBSET` は `src/background/handlers/dashboardSqlite/deps.ts:16`、`coreCrudHandler.ts:65`、`dashboardSqlite/__tests__/dashboardMutableSubset.test.ts` にのみ存在し、包含テストが維持されている
+- 項目4 (レガシー KDF sunset): 未発火。`src/utils/crypto/cryptoParams.ts:12` に `LEGACY_PBKDF2_ITERATIONS: 100_000` が残り、`src/utils/crypto/kdfNegotiator.ts:69,77,117` と `src/utils/crypto/primitives.ts:490,525` が互換経路を使用している。移行期間は終了していない (`src/utils/crypto/__tests__/cryptoParamsSSOT.test.ts:28` が 100_000 を pin)
+- 検証: `npx vitest run` で `senderTrust.test.ts`、`dashboardMutableSubset.test.ts`、`cryptoParamsSSOT.test.ts`、`ssrfDnsPinning.test.ts`、`webhookExportDestinations.test.ts` の 5 ファイル 75 テストが通過 (2027-01-01)

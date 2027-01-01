@@ -94,3 +94,13 @@ seamはPBI 2026-11-08-01で実装済みのため作り直さないこと。確�
 ## 着手条件(本PBI固有)
 - **明示的な着手宣言があるまで実装しない。** manifest権限拡大は全利用者への恒久的な露出増のため、権限設計の判断と一体で着手する
 - 経緯: PBI 2026-11-08-01でseam+opt-in配線まで実施し、既定DoHはblast radiusの観点から本PBIへ分離した
+
+## 2027-01-01 最終確認（PBI 2026-12-22-08）
+
+**判定: 未発火（明示的な着手宣言なし、既定 DoH 解決器は未配線）。**
+
+- 明示的な着手宣言はリポジトリ内に見つからない (`pbi/00-INDEX.md:294` も「明示的な着手宣言があるまで実装しない」の記載のまま)
+- seam は既存だが既定解決器は未実装: `src/utils/ssrfGuard.ts:38` (`DnsResolveFn`)、`:137` (`resolveAndGuardHostname`)、`:163` (`assertDnsPinStable`)、`src/utils/fetch.ts:113,130,202-205`、`src/background/handlers/systemHandlers.ts:40,97-99` の `resolveHostname` は任意依存
+- 本番コードに DoH エンドポイント・解決器の実装はない (`grep -rn -i "doh\|dns.google\|cloudflare-dns\|dns-json" src/ wxt.config.ts` の本番ヒットは `src/utils/ssrfGuard.ts:28` のコメントのみ)
+- manifest `host_permissions` は `wxt.config.ts:287-291` でローカル (`buildLocalHostPermissions`)、AI プロバイダー (`AI_PROVIDER_HOST_PERMISSIONS`)、Gist (`GIST_EGRESS_HOST_PERMISSIONS`) のみで、DoH ホストは追加されていない
+- 2026-11-08 以降の `ssrfGuard.ts` / `fetch.ts` の変更はピン留めと fail-closed 正規化の強化 (`10790439b`、`fc1533e56`、`c5b55c776`、`bb7e0e137`、`eb738e302`) で、既定解決器の配線ではない
