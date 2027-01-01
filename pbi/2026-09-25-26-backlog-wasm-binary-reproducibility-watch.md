@@ -1,6 +1,6 @@
 # PBI: wasm ship バイナリ再現性リスクの監視契約
 
-**状態: 監視継続。2026-10-12 に gate 入力変更で再評価済み（下記）。次回は次の gate 入力変更または byte provenance 要求で発火する。**
+**状態: 監視継続。2026-10-12 および 2027-01-01 に gate 入力変更で再評価済み（下記）。2027-01-01 の再評価はコーディネータが確認し、契約維持・追加修正不要と判定した。次回は次の gate 入力変更または byte provenance 要求で発火する。**
 
 ## 2026-10-12 再評価（トリガー発火: gate 入力の変更）
 
@@ -174,7 +174,14 @@ Scenario: 供給網監査から byte provenance を求められる
 
 ## 2027-01-01 最終確認（PBI 2026-12-22-08）
 
-**判定: 再評価トリガー発火。2026-10-12 以降に gate 入力が変更されており、「未発火」として扱わない。**
+**判定: 再評価トリガー発火。2026-10-12 以降に gate 入力が変更されており、「未発火」として扱わない。2027-01-01 にコーディネータが再評価を確認し、既存の gate は維持され、契約は維持、追加の修正 PBI・コード修正は不要と判定した。**
+
+### 2027-01-01 再評価結論（コーディネータ確認済み）
+- トリガー発火の入力: `Cargo.lock` 更新と WASM 成果物再ビルド (`19f95cd1a`)、ship manifest `wasm/crates.json` 変更 (`d42e2b02d`)、`package-lock.json` の変更、CI の Node 26 化 (`2e919c1f6`) と rust-toolchain action 更新 (`797b01fb2`)
+- 再評価結果: **基本契約を維持**。防御範囲は fresh/committed の行動 parity (7 suite paths)、ship 対象 3 組の src/public byte 一致、glue/d.ts stale check、サイズ予算のままで、弱体化していない
+- Cargo.lock 更新分は PBI 2026-12-19-02 で paritySuites 8 ファイル / 377 tests 通過、4 クレートが `maxBytes` 内、`npm run build`・`npm run validate` 緑、CI `wasm-test` で確認済み
+- 追加修正: **不要**。新規の修正 PBI・コード変更は起票しない
+- 次回トリガー: 次の gate 入力変更 (Rust toolchain、Cargo lock、`wasm-pack`、build/postprocess scripts、ship manifest、lockfile / `.npmrc`) または供給網監査による byte provenance 要求
 
 - `19f95cd1a` (2026-12-19): 5 クレートの `Cargo.lock` を patch 更新し、WASM 成果物と glue/d.ts を再ビルド (PBI 2026-12-19-02、PR #285)。`Cargo.lock` は本 PBI の gate 入力
 - `d42e2b02d` (2026-10-20): ship manifest `wasm/crates.json` で `tag-cooccur` の `pkgDts` / `dtsCopy` を `null` に変更 (PBI 2026-10-20-04)。ship manifest は gate 入力
@@ -182,4 +189,4 @@ Scenario: 供給網監査から byte provenance を求められる
 - `.github/workflows/ci.yml` は 2026-12-23 `2e919c1f6` で Node 24 から 26 へ、2026-12-24 `797b01fb2` で `dtolnay/rust-toolchain` action を変更。`rust-toolchain.toml` は 1.98.1 pin のまま変更なし。`scripts/build-wasm.mjs`、`scripts/postprocess-wasm-glue.mjs`、`scripts/wasm-crates.mjs` は 2026-10-12 以降変更なし (`git log --since=2026-10-12` で確認)
 - 現在の gate は維持されている: `.github/workflows/ci.yml:266-348` に `wasm-test` (Rust tests、fresh rebuild、fresh/committed parity、glue/d.ts staleness、src/public byte 比較、size budget) があり、`scripts/wasm-crates.mjs:329-343` の `checkGate` は publicShip 3 組の byte 一致と glue/d.ts の stale check を行う。parity suite の `parity-args` は 7 paths (`src/wasm/pii-sanitizer/__tests__/` ほか)
 - 2026-12-19 の Cargo.lock 更新分は PBI 2026-12-19-02 の実施結果で paritySuites 8 ファイル / 377 tests 通過、4 クレートのサイズが `maxBytes` 内、`npm run build`・`npm run validate` 緑、CI `wasm-test` 確認として記録されている
-- 残る扱い: 本 PBI の再評価記録としては今回の追記が最初で、その後の `package-lock.json` / CI 変更まで含めた契約再評価の裁定はコーディネータ / オーナー確認待ち。PBI 2026-12-22-08 の監視チェックボックスは未チェックのままとする
+- 残る扱い: 2027-01-01 の再評価はコーディネータ確認済みで、契約維持・追加修正不要。PBI 2026-12-22-08 の監視チェックボックスも完了とする

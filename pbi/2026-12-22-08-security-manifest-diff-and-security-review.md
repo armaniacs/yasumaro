@@ -44,7 +44,7 @@ Scenario: 監視中 PBI の発火条件を最終確認する
 - [x] v6.9.88 から最終ツリーの差分に security-review を実施し、結果を記録した。重大・高は修正済み、中以下は受容理由つきで記録した
 - [x] `npm audit --omit=dev` が 0 件であることを確認した (`npm run check:deps:audit-warn` の結果も併記する)。dev 依存の警告は受容か更新かを記録した (2027-01-01 再実行で prod 0 件・警告 0 件。従来の受容は docs/DEPENDINGS.md §6.3、2026-12-31 に解消済み)
 - [x] open の Dependabot PR (#293、#282、#281、#280、#265) のうち、セキュリティ修正を含むものと含まないものを分類した。#282 (`@types/node` 26) は Node 24 に揃える方針と衝突するため取り込まない判断を記録した
-- [ ] 監視中 4 件の発火条件を確認し、各 PBI に最終確認日を追記した (defense-in-depth、wasm 再現性、既定 DoH、security-audit run-2) (2027-01-01 に 4 件とも最終確認日を追記済み。ただし wasm 再現性は gate 入力変更でトリガー発火済みのため、コーディネータ確認まで未チェック)
+- [x] 監視中 4 件の発火条件を確認し、各 PBI に最終確認日を追記した (defense-in-depth、wasm 再現性、既定 DoH、security-audit run-2) (2027-01-01 に 4 件とも最終確認日を追記済み。wasm 再現性のトリガー発火はコーディネータが再評価し、契約維持・追加修正不要と確認)
 - [x] 指摘が出た場合は fix PBI を起票した (新規の指摘なし・fix PBI なし。根拠は 2027-01-01 の最終確認記録を参照)
 
 ## テスト戦略
@@ -75,7 +75,7 @@ Scenario: 監視中 PBI の発火条件を最終確認する
 ## Definition of Done
 - [x] manifest 差分表と、各追加項目の説明箇所の対応が記録されている
 - [x] security-review と `npm audit` の結果が記録され、重大な指摘が残っていない
-- [ ] 監視中 4 件の最終確認が記録されている (2027-01-01 に 4 件とも記録済み。wasm 再現性のトリガー発火が残るためコーディネータ確認まで未チェック)
+- [x] 監視中 4 件の最終確認が記録されている (2027-01-01 に 4 件とも記録済み。wasm 再現性のトリガー発火はコーディネータが再評価し、契約維持・追加修正不要と確認)
 
 ## 実施結果 (2026-12-22)
 
@@ -150,7 +150,7 @@ Scenario: 監視中 PBI の発火条件を最終確認する
 | PBI | 判定 | 根拠 |
 |---|---|---|
 | `2026-09-22-11-backlog-defense-in-depth-hardening.md` | 未発火 (項目1は 2026-10-12 対応済み) | 項目2: `senderTrust.ts:68` の `runtimeId !== undefined` ガードのまま、`InPageOffscreenTransport.ts:49` は `id: chrome.runtime.id` を渡す。項目3: 第2 principal / ロールゲート列なし (`DASHBOARD_MUTABLE_SUBSET` は `deps.ts:16` と `coreCrudHandler.ts:65`、テスト `dashboardMutableSubset.test.ts` のみ)。項目4: `cryptoParams.ts:12` の `LEGACY_PBKDF2_ITERATIONS: 100_000` と `kdfNegotiator.ts:69,77,117` / `primitives.ts:490,525` が残存 |
-| `2026-09-25-26-backlog-wasm-binary-reproducibility-watch.md` | トリガー発火 (要再評価) | 2026-12-19 `19f95cd1a` が 5 クレートの `Cargo.lock` を更新して成果物を再ビルド、2026-10-20 `d42e2b02d` が ship manifest `wasm/crates.json` の `pkgDts` / `dtsCopy` を変更、`package-lock.json` も 2026-12-19 以降に複数変更 (`wasm-test` の `npm ci` に波及)、`.github/workflows/ci.yml` も 2026-12-23 `2e919c1f6` (Node 26) と 2026-12-24 `797b01fb2` (rust-toolchain action) で変更。gate 自体は `ci.yml:266-348` と `scripts/wasm-crates.mjs:329-343` で維持され、Cargo.lock 更新分は PBI 2026-12-19-02 が parity 377 tests・サイズ上限内・CI wasm-test を記録済み |
+| `2026-09-25-26-backlog-wasm-binary-reproducibility-watch.md` | トリガー発火・再評価済み (契約維持、追加修正不要) | 2026-12-19 `19f95cd1a` が 5 クレートの `Cargo.lock` を更新して成果物を再ビルド、2026-10-20 `d42e2b02d` が ship manifest `wasm/crates.json` の `pkgDts` / `dtsCopy` を変更、`package-lock.json` も 2026-12-19 以降に複数変更 (`wasm-test` の `npm ci` に波及)、`.github/workflows/ci.yml` も 2026-12-23 `2e919c1f6` (Node 26) と 2026-12-24 `797b01fb2` (rust-toolchain action) で変更。gate 自体は `ci.yml:266-348` と `scripts/wasm-crates.mjs:329-343` で維持され、Cargo.lock 更新分は PBI 2026-12-19-02 が parity 377 tests・サイズ上限内・CI wasm-test を記録済み。2027-01-01 にコーディネータが再評価を確認し、契約維持・追加修正不要と判定 |
 | `2026-11-08-18-backlog-default-doh.md` | 未発火 | 明示的な着手宣言なし。seam は `ssrfGuard.ts:38,137,163`、`fetch.ts:113,130,202-205`、`systemHandlers.ts:40,97-99` に既存だが既定解決器の配線なし。grep で本番コードに DoH エンドポイントなし (コメント `ssrfGuard.ts:28` のみ)。`wxt.config.ts:287-291` の `host_permissions` はローカル・AI プロバイダー・Gist のみで DoH ホストなし |
 | `2026-10-18-00-backlog-security-audit-run2.md` | 完了 (追跡対象なし) | 子 PBI 25 件すべてが `dev-docs/archived/pbi/2026-10-18-01` 〜 `-25` にアーカイブ済み (25/25 確認)。後続の `2026-11-24-14-backlog-security-audit-run3.md` も状態「完了」で修正 PBI 15〜19 はアーカイブ済み |
 
@@ -158,5 +158,5 @@ Scenario: 監視中 PBI の発火条件を最終確認する
 - なし。根拠: `npm audit --omit=dev` 0 件、`npm run check:deps:audit-warn` 警告 0 件、v6.9.88 以降の security-review で新規指摘 0 件、Firefox のデータ開示は公開文書と整合、監視 4 件に新規のセキュリティ欠陥なし。wasm 再現性のトリガー発火は既存契約の再評価・記録更新であり、修正 PBI ではなくコーディネータ / オーナーの確認事項
 
 ### 残り
-- 監視の受入基準と DoD の監視項目は、wasm 再現性のトリガー発火が残るためコーディネータ確認まで未チェック
-- `pbi/00-INDEX.md` の状態更新とアーカイブはコーディネータ作業のため未実施
+- 監視中 4 件は 2027-01-01 に最終確認済み。wasm 再現性のトリガー発火はコーディネータが再評価し、契約維持・追加修正不要と確認したため、本 PBI の監視チェックボックスは完了
+- `pbi/00-INDEX.md` の状態更新とアーカイブはコーディネータ作業のため未実施 (唯一の残項目)
