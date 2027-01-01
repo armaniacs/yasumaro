@@ -171,3 +171,15 @@ Scenario: 供給網監査から byte provenance を求められる
 - [x] manifest、build plan、unit test、stale check の現状と、release check および artifact の限界を記載している。
 - [x] paths filter、lockfile、`.npmrc` に関する依存条件を記載している。
 - [x] 採用済みの behavior parity と 3 組の src/public byte equality を弱めない方針を明記している。
+
+## 2027-01-01 最終確認（PBI 2026-12-22-08）
+
+**判定: 再評価トリガー発火。2026-10-12 以降に gate 入力が変更されており、「未発火」として扱わない。**
+
+- `19f95cd1a` (2026-12-19): 5 クレートの `Cargo.lock` を patch 更新し、WASM 成果物と glue/d.ts を再ビルド (PBI 2026-12-19-02、PR #285)。`Cargo.lock` は本 PBI の gate 入力
+- `d42e2b02d` (2026-10-20): ship manifest `wasm/crates.json` で `tag-cooccur` の `pkgDts` / `dtsCopy` を `null` に変更 (PBI 2026-10-20-04)。ship manifest は gate 入力
+- `package-lock.json` は 2026-12-19 以降に複数回変更 (`f8d76447b`、`ace2a79d0`、`2e919c1f6`、`31cabc97a`、`5e30e0181` など)。lockfile は `wasm-test` の `npm ci` に波及する gate 入力
+- `.github/workflows/ci.yml` は 2026-12-23 `2e919c1f6` で Node 24 から 26 へ、2026-12-24 `797b01fb2` で `dtolnay/rust-toolchain` action を変更。`rust-toolchain.toml` は 1.98.1 pin のまま変更なし。`scripts/build-wasm.mjs`、`scripts/postprocess-wasm-glue.mjs`、`scripts/wasm-crates.mjs` は 2026-10-12 以降変更なし (`git log --since=2026-10-12` で確認)
+- 現在の gate は維持されている: `.github/workflows/ci.yml:266-348` に `wasm-test` (Rust tests、fresh rebuild、fresh/committed parity、glue/d.ts staleness、src/public byte 比較、size budget) があり、`scripts/wasm-crates.mjs:329-343` の `checkGate` は publicShip 3 組の byte 一致と glue/d.ts の stale check を行う。parity suite の `parity-args` は 7 paths (`src/wasm/pii-sanitizer/__tests__/` ほか)
+- 2026-12-19 の Cargo.lock 更新分は PBI 2026-12-19-02 の実施結果で paritySuites 8 ファイル / 377 tests 通過、4 クレートのサイズが `maxBytes` 内、`npm run build`・`npm run validate` 緑、CI `wasm-test` 確認として記録されている
+- 残る扱い: 本 PBI の再評価記録としては今回の追記が最初で、その後の `package-lock.json` / CI 変更まで含めた契約再評価の裁定はコーディネータ / オーナー確認待ち。PBI 2026-12-22-08 の監視チェックボックスは未チェックのままとする

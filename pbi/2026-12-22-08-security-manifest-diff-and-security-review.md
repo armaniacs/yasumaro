@@ -40,12 +40,12 @@ Scenario: 監視中 PBI の発火条件を最終確認する
 - [x] 6.8.21 と最終ツリーで `npx wxt build -b chrome`、`-b edge`、`-b firefox` (または `npm run build` 系) の出力 manifest を比較し、差分表を作った (表は本 PBI の末尾か dev-docs に置く。置き場所は着手時に確認)
 - [x] host_permissions の追加 (api.github.com) が Gist 同期の用途に限られ、PERMISSIONS.md と PRIVACY.md に記述がある。更新時の再承認の実測は PBI 2026-12-22-04 の結果を参照する
 - [x] CSP の `wasm-unsafe-eval` が必要な理由 (PII sanitizer、TextRank、tag-cooccur の WASM) と、`unsafe-eval` が無いことを確認した
-- [ ] Firefox の `data_collection_permissions: none` が、実際の外部送信 (AI プロバイダ、Gist、Webhook) の記述と矛盾しない。利用者が設定した送信先は任意設定である旨で説明が成り立つかを確認した
+- [x] Firefox の `data_collection_permissions: none` が、実際の外部送信 (AI プロバイダ、Gist、Webhook) の記述と矛盾しない。利用者が設定した送信先は任意設定である旨で説明が成り立つかを確認した (2027-01-01 確認。オーナー判断は none 維持)
 - [x] v6.9.88 から最終ツリーの差分に security-review を実施し、結果を記録した。重大・高は修正済み、中以下は受容理由つきで記録した
-- [ ] `npm audit --omit=dev` が 0 件であることを確認した (`npm run check:deps:audit-warn` の結果も併記する)。dev 依存の警告は受容か更新かを記録した
+- [x] `npm audit --omit=dev` が 0 件であることを確認した (`npm run check:deps:audit-warn` の結果も併記する)。dev 依存の警告は受容か更新かを記録した (2027-01-01 再実行で prod 0 件・警告 0 件。従来の受容は docs/DEPENDINGS.md §6.3、2026-12-31 に解消済み)
 - [x] open の Dependabot PR (#293、#282、#281、#280、#265) のうち、セキュリティ修正を含むものと含まないものを分類した。#282 (`@types/node` 26) は Node 24 に揃える方針と衝突するため取り込まない判断を記録した
-- [ ] 監視中 4 件の発火条件を確認し、各 PBI に最終確認日を追記した (defense-in-depth、wasm 再現性、既定 DoH、security-audit run-2)
-- [ ] 指摘が出た場合は fix PBI を起票した
+- [ ] 監視中 4 件の発火条件を確認し、各 PBI に最終確認日を追記した (defense-in-depth、wasm 再現性、既定 DoH、security-audit run-2) (2027-01-01 に 4 件とも最終確認日を追記済み。ただし wasm 再現性は gate 入力変更でトリガー発火済みのため、コーディネータ確認まで未チェック)
+- [x] 指摘が出た場合は fix PBI を起票した (新規の指摘なし・fix PBI なし。根拠は 2027-01-01 の最終確認記録を参照)
 
 ## テスト戦略
 - 自動: `npm run validate` (privacy check と依存監査を含む)、`node scripts/release-checks/check-privacy.mjs`、`npm run check:dependings`
@@ -74,8 +74,8 @@ Scenario: 監視中 PBI の発火条件を最終確認する
 
 ## Definition of Done
 - [x] manifest 差分表と、各追加項目の説明箇所の対応が記録されている
-- [ ] security-review と `npm audit` の結果が記録され、重大な指摘が残っていない
-- [ ] 監視中 4 件の最終確認が記録されている
+- [x] security-review と `npm audit` の結果が記録され、重大な指摘が残っていない
+- [ ] 監視中 4 件の最終確認が記録されている (2027-01-01 に 4 件とも記録済み。wasm 再現性のトリガー発火が残るためコーディネータ確認まで未チェック)
 
 ## 実施結果 (2026-12-22)
 
@@ -131,3 +131,32 @@ Scenario: 監視中 PBI の発火条件を最終確認する
 - RICE スコア: 6.40 (Reach=4 / Impact=2 / Confidence=0.8 / Effort=1)
 - 根拠・制約: 監査0件・受容記録あり、残確認
 - 台帳: [2027-01-01-00-backlog-remaining-prioritized.md](2027-01-01-00-backlog-remaining-prioritized.md)
+
+## 最終確認 (2027-01-01)
+
+### 依存監査の再実行
+- `npm audit --omit=dev`: `found 0 vulnerabilities` (終了コード 0)
+- `npm run check:deps:audit-warn`: `Passed: 1` / `Failed: 0` / `Warnings: 0`、`ALL CHECKS PASSED` (終了コード 0)
+- dev 依存の受容は `docs/DEPENDINGS.md` §6.3 (GHSA-WP8C-JM64-5G84 の連鎖 6 件、2026-12-22 記録) を確認した。同 §6.3 は web-ext 廃止と `overrides.htmlparser2` 12.0.0 により 2026-12-31 に解消済みで、§6.4 / §6.5 の受容も同日解消され `npm audit` は 0 件。今回の再実行でもフル監査の警告は 0 件で、新規の受容記録は作っていない
+
+### Firefox `data_collection_permissions: none` の記述整合
+- manifest は `wxt.config.ts:222-240` で Firefox に `data_collection_permissions: { required: ['none'] }` を設定し、オーナー判断 (2026-12-22) で none を維持する
+- 公開文書は開発者によるデータ収集がないことを明記している: `public/PRIVACY.md` と `docs/PRIVACY.md` の L58 (開発者はサーバーを運営していない)、L71 (ユーザーが選択した AI プロバイダーへの送信)、L229-248 (第三者サービスの列挙: ユーザー選択の AI プロバイダー、ローカル Obsidian、Tranco、任意の不具合報告、オプトインの Gist 同期、オプトイン・既定無効の最小 Webhook)、L276 (すべてのデータ処理は明示的な設定に基づき、開発者はデータを収集しない)
+- `PERMISSIONS.md:205-206` も送信先を 4 種類に限定し、Webhook はオプトイン・既定 OFF でループバック 16 件の許可リストのみ、開発者サーバーへは送信しないと記載している。許可リストの固定は `src/utils/storage/__tests__/webhookExportDestinations.test.ts:59` で pin されている
+- 内部コメント `wxt.config.ts:231-234` は「all user data stays on-device」と要約しつつ、直後に「AI provider calls go to user-configured endpoints, never to the developer」と限定している。公開文書側では外部送信を明示しており、none の説明と矛盾しない
+- ストア掲載文の入力は owner 作業で PBI 2026-12-22-15 が扱う。リポジトリ内の公開文書と manifest の整合は確認済み
+
+### 監視中 4 件の最終確認 (各 PBI に 2027-01-01 付で追記)
+| PBI | 判定 | 根拠 |
+|---|---|---|
+| `2026-09-22-11-backlog-defense-in-depth-hardening.md` | 未発火 (項目1は 2026-10-12 対応済み) | 項目2: `senderTrust.ts:68` の `runtimeId !== undefined` ガードのまま、`InPageOffscreenTransport.ts:49` は `id: chrome.runtime.id` を渡す。項目3: 第2 principal / ロールゲート列なし (`DASHBOARD_MUTABLE_SUBSET` は `deps.ts:16` と `coreCrudHandler.ts:65`、テスト `dashboardMutableSubset.test.ts` のみ)。項目4: `cryptoParams.ts:12` の `LEGACY_PBKDF2_ITERATIONS: 100_000` と `kdfNegotiator.ts:69,77,117` / `primitives.ts:490,525` が残存 |
+| `2026-09-25-26-backlog-wasm-binary-reproducibility-watch.md` | トリガー発火 (要再評価) | 2026-12-19 `19f95cd1a` が 5 クレートの `Cargo.lock` を更新して成果物を再ビルド、2026-10-20 `d42e2b02d` が ship manifest `wasm/crates.json` の `pkgDts` / `dtsCopy` を変更、`package-lock.json` も 2026-12-19 以降に複数変更 (`wasm-test` の `npm ci` に波及)、`.github/workflows/ci.yml` も 2026-12-23 `2e919c1f6` (Node 26) と 2026-12-24 `797b01fb2` (rust-toolchain action) で変更。gate 自体は `ci.yml:266-348` と `scripts/wasm-crates.mjs:329-343` で維持され、Cargo.lock 更新分は PBI 2026-12-19-02 が parity 377 tests・サイズ上限内・CI wasm-test を記録済み |
+| `2026-11-08-18-backlog-default-doh.md` | 未発火 | 明示的な着手宣言なし。seam は `ssrfGuard.ts:38,137,163`、`fetch.ts:113,130,202-205`、`systemHandlers.ts:40,97-99` に既存だが既定解決器の配線なし。grep で本番コードに DoH エンドポイントなし (コメント `ssrfGuard.ts:28` のみ)。`wxt.config.ts:287-291` の `host_permissions` はローカル・AI プロバイダー・Gist のみで DoH ホストなし |
+| `2026-10-18-00-backlog-security-audit-run2.md` | 完了 (追跡対象なし) | 子 PBI 25 件すべてが `dev-docs/archived/pbi/2026-10-18-01` 〜 `-25` にアーカイブ済み (25/25 確認)。後続の `2026-11-24-14-backlog-security-audit-run3.md` も状態「完了」で修正 PBI 15〜19 はアーカイブ済み |
+
+### fix PBI の要否
+- なし。根拠: `npm audit --omit=dev` 0 件、`npm run check:deps:audit-warn` 警告 0 件、v6.9.88 以降の security-review で新規指摘 0 件、Firefox のデータ開示は公開文書と整合、監視 4 件に新規のセキュリティ欠陥なし。wasm 再現性のトリガー発火は既存契約の再評価・記録更新であり、修正 PBI ではなくコーディネータ / オーナーの確認事項
+
+### 残り
+- 監視の受入基準と DoD の監視項目は、wasm 再現性のトリガー発火が残るためコーディネータ確認まで未チェック
+- `pbi/00-INDEX.md` の状態更新とアーカイブはコーディネータ作業のため未実施

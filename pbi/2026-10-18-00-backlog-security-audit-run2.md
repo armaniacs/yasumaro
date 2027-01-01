@@ -191,3 +191,11 @@ Confidence = 100% / 80% / 50% / Effort = 人月
 | `opfsMigrationV2Reader.readOldDbRecords:ten-column-select-drops-legacy-columns` | 旧 OPFS プールの DDL 履歴（158b4221 / 494181e6）が、落ちた列が当時から存在しなかったことを示す。唯一の実害（`obsidian_synced` の 0 化）は再ミラー相当 |
 | `03edd885…`（built-in AI の quota 会計） | 下信頼エントリポイント無し（`externally_connectable` 宣言なし）。スキップされたゲートは有料 API 費用目的の意図的スコープ |
 | `settings-blob:cross-context-verify-then-set-stale-writer` | popup / dashboard / SW は同一 principal の自己レース。攻撃者制御の writer が両側に存在しない |
+
+## 2027-01-01 最終確認（PBI 2026-12-22-08）
+
+**判定: 追跡対象なし（run-2 の子 PBI は全件完了・アーカイブ済み）。**
+
+- run-2 の子 PBI 25 件すべてが `dev-docs/archived/pbi/2026-10-18-01` 〜 `2026-10-18-25` にアーカイブ済み (25/25 を実ファイルで確認)。01 / 05 / 08 は 2026-10-19 完了、残り 22 件は 2026-10-20〜21 に完了・アーカイブ
+- 後続の `pbi/2026-11-24-14-backlog-security-audit-run3.md` は状態「完了」で、confirmed 6 件の修正 PBI 15〜19 は `dev-docs/archived/pbi/` にアーカイブ済み。owner の製品判断 3 件も 2026-11-24 に回答・反映済み
+- 未完了の run-2 finding はなく、本 PBI をトリガー発火として扱う条件はない
